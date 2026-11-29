@@ -2296,3 +2296,91 @@ describe("EmployeeDetailModulePage — 版本对比（与当前生效版逐字�
     expect(calls.length).toBe(before);
   });
 });
+
+describe("EmployeeDetailModulePage — 配置块的数据来源与读取时刻", () => {
+  const qid = (t: string) => container.querySelector(`[data-testid="${t}"]`);
+  const PROFILE = "emp-a3f1b2c4"; // emp_A3F1B2C4D5E6 → 尾段 8 位小写
+
+  /** 七个配置块各自读口的真回包形状，一网打尽（切分类时页面会按需再问）。 */
+  function serveAll() {
+    mockApi((url) => {
+      if (url.includes("/agent-api/api/employee?id=")) {
+        return Promise.resolve({ id: EMP, name: "小鲤", title: "客服专员", lifecycleState: "active", revision: 3 });
+      }
+      if (url.includes("/agent-api/api/effective-config")) {
+        return Promise.resolve({ grants: [], version: { versionNo: 1, knowledgeScopes: [] }, snapshotRef: "snap_1" });
+      }
+      if (url.includes("/agent-api/api/matrix")) {
+        return Promise.resolve({ items: [{ employeeId: EMP, skillCount: 1, skillRefs: ["kb"] }] });
+      }
+      if (url.includes("/api/skills")) return Promise.resolve([{ name: "kb", enabled: true }]);
+      if (url.includes("/api/tools/toolsets")) {
+        return Promise.resolve({ toolsets: [{ name: "core", label: "核心工具", enabled: true }] });
+      }
+      if (url.includes("/agent-api/api/mcp/servers")) return Promise.resolve({ servers: [] });
+      if (url.includes("/agent-api/api/employee-versions")) {
+        return Promise.resolve({ items: [{ id: "empv_1", versionNo: 1, effectiveFrom: "2026-11-20T02:00:00Z", changeNote: "首版" }] });
+      }
+      if (url.includes(`/api/profiles/${PROFILE}/soul`)) return Promise.resolve({ content: "你是谁", exists: true });
+      if (url.includes("/api/profiles")) {
+        return Promise.resolve({ profiles: [{ name: PROFILE, model: "deepseek-v4", provider: "opencode-go" }] });
+      }
+      return Promise.resolve({});
+    });
+  }
+
+  async function press(testid: string) {
+    const el = container.querySelector(`[data-testid="${testid}"]`) as HTMLElement | null;
+    expect(el, testid).toBeTruthy();
+    await act(async () => {
+      el!.click();
+    });
+    for (let i = 0; i < 4; i += 1) await act(async () => {});
+  }
+
+  /** 七块 → 它的中文业务来源名。 */
+  const BLOCKS: ReadonlyArray<{ sub: string; block: string; source: string }> = [
+    { sub: "identity", block: "identity", source: "员工档案" },
+    { sub: "lifecycle", block: "lifecycle", source: "员工档案" },
+    { sub: "permission", block: "permission", source: "授权记录" },
+    { sub: "capability", block: "capability", source: "能力矩阵" },
+    { sub: "tools", block: "tools", source: "运行时工具配置" },
+    { sub: "versions", block: "versions", source: "版本链" },
+    { sub: "model", block: "model", source: "运行时档案" },
+  ];
+
+  it("(a) 身份块底部标出「数据来源：员工档案」", async () => {
+    serveAll();
+    await renderAt(page, at("config"));
+    const line = qid("edcfg-source-identity");
+    expect(line).toBeTruthy();
+    expect(line?.textContent).toContain("数据来源：员工档案");
+  });
+
+  it("(b) 同一行写出「读取于 HH:mm:ss」，且不冒充服务端的更新时间", async () => {
+    serveAll();
+    await renderAt(page, at("config"));
+    const txt = qid("edcfg-source-identity")?.textContent ?? "";
+    expect(txt).toMatch(/读取于 \d{2}:\d{2}:\d{2}/);
+    // 口径纪律：这一刻是浏览器收到回包的时刻，不是服务端生成/更新时间。
+    expect(txt).not.toContain("数据更新于");
+    expect(txt).not.toContain("生成于");
+  });
+
+  it("(c) 七块都有一行来源，文案里没有网址、端口号与档案名", async () => {
+    serveAll();
+    await renderAt(page, at("config"));
+    for (const b of BLOCKS) {
+      await press(`edcfg-rail-item-${b.sub}`);
+      const line = qid(`edcfg-source-${b.block}`);
+      expect(line, b.block).toBeTruthy();
+      const txt = line?.textContent ?? "";
+      expect(txt, b.block).toContain(`数据来源：${b.source}`);
+      expect(txt, b.block).toMatch(/读取于 \d{2}:\d{2}:\d{2}/);
+      expect(txt, b.block).not.toMatch(/https?:\/\//);
+      expect(txt, b.block).not.toMatch(/\d{4,5}/); // 端口号形态；时刻只有两位一组
+      expect(txt, b.block).not.toContain("emp-");
+      expect(txt, b.block).not.toContain("localhost");
+    }
+  });
+});

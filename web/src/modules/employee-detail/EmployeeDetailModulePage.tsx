@@ -130,10 +130,12 @@ import "./employee-detail.css";
 
 type Rec = Record<string, unknown>;
 
+/** `at` = 浏览器收到回包的时刻（毫秒），只在 `.then` 里 `Date.now()`；
+ *  这是「读取于」的唯一口径 —— 不是服务端的生成/更新时间。 */
 type Resource<T> =
   | { phase: "loading" }
   | { phase: "empty" }
-  | { phase: "ready"; data: T }
+  | { phase: "ready"; data: T; at: number | null }
   | { phase: "denied"; message: string; requestId: string | null; code: string | null }
   | { phase: "error"; message: string; requestId: string | null; code: string | null };
 
@@ -319,7 +321,7 @@ function useList<T>(url: string, read: (body: unknown) => T[]): [Resource<T[]>, 
     fetchJSON<unknown>(url)
       .then((body) => {
         const rows = read(body);
-        setResource(rows.length ? { phase: "ready", data: rows } : { phase: "empty" });
+        setResource(rows.length ? { phase: "ready", data: rows, at: Date.now() } : { phase: "empty" });
       })
       .catch(() => {
         /* 静默重读失败不覆盖现有内容；用户仍看得到旧列表与写口回执 */
@@ -335,7 +337,7 @@ function useList<T>(url: string, read: (body: unknown) => T[]): [Resource<T[]>, 
       .then((body) => {
         if (cancelled) return;
         const rows = read(body);
-        setResource(rows.length ? { phase: "ready", data: rows } : { phase: "empty" });
+        setResource(rows.length ? { phase: "ready", data: rows, at: Date.now() } : { phase: "empty" });
       })
       .catch((err: unknown) => {
         if (!cancelled) setResource(toResourceError(err));
@@ -360,10 +362,10 @@ function useOne<T>(
   const [resource, setResource] = useState<Resource<T>>({ phase: "loading" });
   const [nonce, setNonce] = useState(0);
   const retry = useCallback(() => setNonce((n) => n + 1), []);
-  const replace = useCallback((data: T) => setResource({ phase: "ready", data }), []);
+  const replace = useCallback((data: T) => setResource({ phase: "ready", data, at: Date.now() }), []);
   const refresh = useCallback(() => {
     fetchJSON<unknown>(url)
-      .then((body) => setResource({ phase: "ready", data: read(body) }))
+      .then((body) => setResource({ phase: "ready", data: read(body), at: Date.now() }))
       .catch(() => {
         /* 静默重读失败不覆盖现有内容；用户可继续看旧值与错误提示 */
       });
@@ -376,7 +378,7 @@ function useOne<T>(
     setResource({ phase: "loading" });
     fetchJSON<unknown>(url)
       .then((body) => {
-        if (!cancelled) setResource({ phase: "ready", data: read(body) });
+        if (!cancelled) setResource({ phase: "ready", data: read(body), at: Date.now() });
       })
       .catch((err: unknown) => {
         if (!cancelled) setResource(toResourceError(err));
@@ -707,13 +709,40 @@ function ZoneError({ title, message, requestId, onRetry, testid }: { title: stri
   );
 }
 
+/** 毫秒时间戳 → 北京时间 HH:mm:ss（与页面其它时刻同为 UTC+8 口径）。 */
+function clockTime(at: number): string {
+  const t = new Date(at + 8 * 60 * 60 * 1000);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(t.getUTCHours())}:${p(t.getUTCMinutes())}:${p(t.getUTCSeconds())}`;
+}
+
+/**
+ * 每个配置块底部的「数据来源」小件。
+ *
+ * `source` 只用中文业务口径（员工档案 / 授权记录 / 版本链 / 运行时工具配置 /
+ * 技能目录 / 运行时档案 / 能力矩阵），不写 URL、端口或内部服务名。
+ *
+ * `at` 是**浏览器收到回包的时刻**（各分节 fetch 的 `.then` 里 `Date.now()`），
+ * 所以这里只写「读取于」——不写「数据更新于 / 生成于」，避免让人以为这是
+ * 服务端生成或更新时间。`at` 为 null（还没读到回包）时只写来源，不编时间。
+ */
+function SourceLine({ source, at, testid }: { source: string; at: number | null; testid: string }) {
+  return (
+    <p className="px-4 py-2 text-[11px] text-white/45" data-testid={testid}>
+      {at === null
+        ? `数据来源：${source}`
+        : `数据来源：${source} · 读取于 ${clockTime(at)}`}
+    </p>
+  );
+}
+
 /** 分节里单对象腿的四态包装：denied/error 走同款诚实卡，ready 交 render。 */
 function SectionState<T>({ resource, retry, title, prefix, render }: {
   resource: Resource<T>;
   retry: () => void;
   title: string;
   prefix: string;
-  render: (value: T) => ReactNode;
+  render: (value: T, at: number | null) => ReactNode;
 }) {
   if (resource.phase === "loading") return <ZoneLoading testid={`${prefix}-loading`} />;
   if (resource.phase === "denied") {
@@ -725,7 +754,7 @@ function SectionState<T>({ resource, retry, title, prefix, render }: {
   if (resource.phase === "empty") {
     return <ZoneEmpty title={`${title}暂无内容`} hint="这是服务端的真实回答，不是加载失败。" testid={`${prefix}-empty`} />;
   }
-  return <>{render(resource.data)}</>;
+  return <>{render(resource.data, resource.at)}</>;
 }
 
 function SectionKv({ rows, prefix }: { rows: Array<{ id: string; label: string; value: ReactNode; title?: string | null; num?: boolean }>; prefix: string }) {
@@ -919,7 +948,7 @@ function IdentitySection({ empId }: { empId: string }) {
       retry={retry}
       title="身份与组织"
       prefix="edcfg-id"
-      render={(d) => <IdentityEditor d={d} empId={empId} onSaved={replace} onReload={refresh} />}
+      render={(d, at) => <IdentityEditor d={d} empId={empId} at={at} onSaved={replace} onReload={refresh} />}
     />
   );
 }
@@ -927,11 +956,13 @@ function IdentitySection({ empId }: { empId: string }) {
 function IdentityEditor({
   d,
   empId,
+  at,
   onSaved,
   onReload,
 }: {
   d: Rec;
   empId: string;
+  at: number | null;
   onSaved: (next: Rec) => void;
   onReload: () => void;
 }) {
@@ -1110,6 +1141,7 @@ function IdentityEditor({
             { id: "updated", label: "更新时间", num: true, value: pickString(d.updatedAt) ? beijing(pickString(d.updatedAt)) : FIELD_MISSING, title: pickString(d.updatedAt) ? "北京时间，精确到分" : FIELD_MISSING_TITLE },
           ]}
         />
+        <SourceLine source="员工档案" at={at} testid="edcfg-source-identity" />
       </CardContent>
     </Card>
   );
@@ -1205,6 +1237,7 @@ function LifecycleSection({ empId }: { empId: string }) {
               写口未接：本环境的后端没有接生命周期迁移接口，本节已降级为只读。
             </p>
           ) : null}
+          <SourceLine source="员工档案" at={res.at} testid="edcfg-source-lifecycle" />
           <p className="edw-write-note">
             只显示当前状态可达的下一步；每次迁移都要填原因，开始离职还要选交接到谁。
           </p>
@@ -1402,7 +1435,7 @@ function PermissionSection({ empId }: { empId: string }) {
       retry={retry}
       title="权限与授权"
       prefix="edcfg-perm"
-      render={(cfg) => {
+      render={(cfg, at) => {
         const grants = itemsOf({ items: cfg.grants });
         const version = isRecord(cfg.version) ? cfg.version : null;
         const snapshot = pickString(cfg.snapshotRef);
@@ -1465,6 +1498,7 @@ function PermissionSection({ empId }: { empId: string }) {
                 />
                 <div className="console-divider" />
                 <GrantPanel empId={empId} grants={grants} />
+                <SourceLine source="授权记录" at={at} testid="edcfg-source-permission" />
               </CardContent>
             </Card>
           </>
@@ -1815,7 +1849,7 @@ function CapabilitySection({ empId }: { empId: string }) {
         retry={matrixRetry}
         title="能力与技能"
         prefix="edcfg-cap"
-        render={(row) => {
+        render={(row, at) => {
           if (!row) {
             return (
               <ZoneEmpty
@@ -1840,6 +1874,7 @@ function CapabilitySection({ empId }: { empId: string }) {
                     { id: "refs", label: "挂载引用", value: refs.length ? refs.join(" · ") : "0 项挂载（真 0）", title: refs.length ? undefined : "当前矩阵行 skillRefs 为空集" },
                   ]}
                 />
+                <SourceLine source="能力矩阵" at={at} testid="edcfg-source-capability" />
                 <p className="px-4 py-2 text-[11px] text-white/45" data-testid="edcfg-cap-note">
                   矩阵读口不支持按员工过滤，本页为前端筛选。
                 </p>
@@ -1898,6 +1933,7 @@ function CapabilitySection({ empId }: { empId: string }) {
           {skillError ? (
             <p className="px-4 pb-2 text-[11px] text-red-300/80" data-testid="edcfg-skills-toggle-error">{skillError}</p>
           ) : null}
+          <SourceLine source="技能目录" at={skills.phase === "ready" ? skills.at : null} testid="edcfg-source-skills" />
         </CardContent>
       </Card>
     </>
@@ -2003,6 +2039,7 @@ function ToolsSection({ empId }: { empId: string }) {
               })}
             </ul>
           )}
+          <SourceLine source="运行时工具配置" at={tools.phase === "ready" ? tools.at : null} testid="edcfg-source-tools" />
           <p className="px-4 py-2 text-[11px] text-white/45">
             口径：按工具组（toolset）分组展示该员工档案的真回包字段；开关写的是这位员工的档案，下一次新会话生效（已打开的会话仍用旧工具面）。
           </p>
@@ -2295,6 +2332,7 @@ function VersionsSection({ empId }: { empId: string }) {
             );
           })}
         </ul>
+        <SourceLine source="版本链" at={versions.at} testid="edcfg-source-versions" />
         <p className="px-4 py-2 text-[11px] text-white/45">只读版本链；发布在上方「发布新版本」，回滚不在本页进行。</p>
       </CardContent>
     </Card>
@@ -2807,6 +2845,11 @@ function ModelSection({ empId }: { empId: string }) {
   const text = draft ?? (soul.phase === "ready" ? soul.data.content : "");
   const saved = soul.phase === "ready" ? soul.data.content : "";
   const soulExists = soul.phase === "ready" && soul.data.exists;
+  // 本块两腿（档案清单 + 身份正文）都是同一次「运行时档案」读取，取较晚的那次回包时刻，
+  // 免得把先到的那腿的时刻标在整块上。
+  const modelAt = [profiles.phase === "ready" ? profiles.at : null, soul.phase === "ready" ? soul.at : null]
+    .filter((x): x is number => typeof x === "number")
+    .reduce<number | null>((newest, x) => (newest === null || x > newest ? x : newest), null);
   const dirty = draft !== null && draft !== saved;
   const saving = state.k === "saving";
 
@@ -2838,6 +2881,7 @@ function ModelSection({ empId }: { empId: string }) {
           <p className="text-xs text-white/55" data-testid="edcfg-model-note">
             这位员工的编号无法映射到运行时档案名（需要至少一位数字或字母），因此本页不展示模型与人设。
           </p>
+          <SourceLine source="无读口" at={null} testid="edcfg-source-model" />
         </CardContent>
       </Card>
     );
@@ -2915,6 +2959,7 @@ function ModelSection({ empId }: { empId: string }) {
             </div>
           </>
         )}
+        <SourceLine source="运行时档案" at={modelAt} testid="edcfg-source-model" />
       </CardContent>
     </Card>
   );
