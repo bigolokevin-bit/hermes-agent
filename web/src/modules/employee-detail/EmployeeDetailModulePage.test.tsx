@@ -1422,7 +1422,7 @@ describe("EmployeeDetailModulePage — 配置写口（身份 / 生命周期 / �
     expect(headers["content-type"]).toBe("application/json");
     expect(JSON.parse(String(patch!.init!.body))).toEqual({ title: "资深产品助理" });
 
-    expect(qid("edcfg-id-status")?.textContent).toBe("已保存（revision 6）");
+    expect(qid("edcfg-id-status")?.textContent).toContain("已写入档案（revision 6）");
     expect(qid("edcfg-id-revision")?.textContent).toBe("revision 6");
     expect((qid("edcfg-id-input-title") as HTMLInputElement).value).toBe("资深产品助理");
   });
@@ -1708,6 +1708,152 @@ describe("EmployeeDetailModulePage — 配置写口（身份 / 生命周期 / �
     await press("edcfg-perm-grant-submit");
     expect(qid("edcfg-perm-readonly")?.textContent).toContain("写口未接");
     expect(qid("edcfg-perm-grant-status")).toBeNull();
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 保存反馈四态（saving / published / localOnly / failed）—— 2026-11-29
+ * 核心判据：写档类保存成功后只能是 localOnly（档案变了、会话没变），
+ * 只有发版请求本身才置 published 并带版本号；失败保留请求编号。
+ * ------------------------------------------------------------------ */
+
+describe("EmployeeDetailModulePage — 保存反馈四态", () => {
+  const qid = (id: string) => container.querySelector(`[data-testid="${id}"]`);
+  const kindOf = () => qid("edcfg-save-state-kind")?.textContent?.trim() ?? null;
+  const EMPLOYEE = {
+    id: EMP,
+    name: "AgentOS 产品助理",
+    title: "产品助理（数字员工 · Pilot）",
+    department: "产品部",
+    lifecycleState: "active",
+    revision: 5,
+    currentVersionId: "empv_5",
+    updatedAt: "2026-11-26T03:53:07.456Z",
+  };
+  const V5 = {
+    id: "empv_5",
+    employeeId: EMP,
+    versionNo: 5,
+    effectiveFrom: "2026-11-21T18:39:20.008Z",
+    jobDescription: "负责产品助理工作：整理需求与会议要点。",
+    knowledgeScopes: ["product_assistant"],
+    skillRefs: [] as string[],
+    grantIds: ["gr_A"],
+    responsePolicy: { triggers: ["mention"], mode: "realtime" },
+    memoryScope: { employeeScope: true, retentionDays: 30 },
+    budget: { dailyTokens: 2000000 },
+    changeNote: "v5 收尾",
+  };
+
+  function serve(handler: (url: string, init?: RequestInit) => Promise<unknown>) {
+    vi.mocked(fetchJSON).mockImplementation(((url: string, init?: RequestInit) => handler(url, init)) as never);
+  }
+
+  async function typeInto(testid: string, value: string) {
+    const el = container.querySelector(`[data-testid="${testid}"]`) as HTMLInputElement | HTMLTextAreaElement | null;
+    expect(el, testid).toBeTruthy();
+    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, "value")!.set!;
+    await act(async () => {
+      setter.call(el!, value);
+      el!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+
+  async function press(testid: string) {
+    const el = container.querySelector(`[data-testid="${testid}"]`) as HTMLElement | null;
+    expect(el, testid).toBeTruthy();
+    await act(async () => {
+      el!.click();
+    });
+    for (let i = 0; i < 4; i += 1) await act(async () => {});
+  }
+
+  afterEach(() => {
+    document.cookie = "console_csrf=; path=/; max-age=0";
+  });
+
+  it("(a) 改名成功 → localOnly：档案写了，但说清「对正在运行的会话尚未生效」", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    serve((_url, init) => {
+      if (init?.method === "PATCH") return Promise.resolve({ ...EMPLOYEE, title: "资深产品助理", revision: 6 });
+      return Promise.resolve(EMPLOYEE);
+    });
+    await renderAt(page, at("config"));
+
+    // 未点保存前没有任何反馈条。
+    expect(qid("edcfg-save-state")).toBeNull();
+
+    await typeInto("edcfg-id-input-title", "资深产品助理");
+    await press("edcfg-id-save");
+
+    expect(kindOf()).toBe("localOnly");
+    expect(qid("edcfg-save-state")?.getAttribute("data-kind")).toBe("localOnly");
+    const line = qid("edcfg-id-status")?.textContent ?? "";
+    expect(line).toContain("已写入档案（revision 6）");
+    expect(line).toContain("尚未生效");
+    expect(line).toContain("需发布新版本");
+    // 不能把「写档」说成「已发版」。
+    expect(line).not.toContain("已发布 v");
+  });
+
+  it("(b) 发版成功 → published，上一版预填字段带上新版本号", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    serve((url, init) => {
+      if (init?.method === "POST") {
+        return Promise.resolve({
+          id: "empv_7",
+          employeeId: EMP,
+          versionNo: 7,
+          effectiveFrom: "2026-11-26T04:30:00.000Z",
+          grantIds: ["gr_A"],
+        });
+      }
+      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V5] });
+      if (url.includes("/api/employee")) return Promise.resolve(EMPLOYEE);
+      return Promise.resolve({});
+    });
+    await renderAt(page, at("config"));
+    await press("edcfg-rail-item-versions");
+    await press("edcfg-vers-publish-toggle");
+    await press("edcfg-vers-submit");
+
+    expect(kindOf()).toBe("published");
+    expect(qid("edcfg-save-state")?.getAttribute("data-kind")).toBe("published");
+    const line = qid("edcfg-vers-status")?.textContent ?? "";
+    expect(line).toContain("已发布 v7");
+    expect(line).toContain("empv_7");
+    // 发版这一档说的是「已发布」，不是「已写档待发版」。
+    expect(line).not.toContain("尚未生效");
+  });
+
+  it("(c) 保存失败 → failed，原样带原因与请求编号", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    serve((url, init) => {
+      if (init?.method === "PATCH") {
+        return Promise.reject(
+          new ApiError("权限不足", {
+            status: 403,
+            body: JSON.stringify({ code: "auth.forbidden", message: "只有责任人能改这位员工的档案" }),
+            url,
+            requestId: "rid-四态-403",
+          }),
+        );
+      }
+      return Promise.resolve(EMPLOYEE);
+    });
+    await renderAt(page, at("config"));
+    await typeInto("edcfg-id-input-title", "改不动的标题");
+    await press("edcfg-id-save");
+
+    expect(kindOf()).toBe("failed");
+    expect(qid("edcfg-save-state")?.getAttribute("data-kind")).toBe("failed");
+    const err = qid("edcfg-id-error")?.textContent ?? "";
+    expect(err).toContain("请求编号 rid-四态-403");
+    expect(err).toContain("auth.forbidden");
+    expect(err).toContain("权限不足");
+    // 失败不给绿色回执。
+    expect(qid("edcfg-id-status")).toBeNull();
   });
 });
 

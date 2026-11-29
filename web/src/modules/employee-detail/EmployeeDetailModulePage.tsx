@@ -809,11 +809,90 @@ function RailGrid<A extends string>({
  * 配置区：九个分类，一列一内容，一节一真读口（身份/生命周期/授权三节可真写）
  * ------------------------------------------------------------------ */
 
+/**
+ * 保存反馈四态。`idle` 不是一种反馈，是「还没点过保存」，因此不渲染任何一行。
+ *
+ *   saving    —— 请求在途。
+ *   published —— 这一次请求本身就是发版（POST /api/employee-versions），带回版本号。
+ *   localOnly —— 只写进了档案（身份 / 生命周期 / 授权 / 人格）：档案是新的，
+ *                但正在运行的会话还没拿到它，必须发一版才生效。
+ *   failed    —— 上游文案与请求编号原样带上。
+ *
+ * 不做猜测式判定：保存成功后不去拿版本列表的 effectiveFrom/versionNo 和本次改动
+ * 时间相比来猜「这算不算已经发布了」。版本链的生效时间是域侧排期字段，回包时序、
+ * 时钟偏移和「排期在今天之后」都会让那种比较给出看似精确、其实错误的结论。
+ * 规则只有一条 —— 只有发版请求本身能置 published，其余写档类保存一律 localOnly。
+ */
 type SaveState =
   | { k: "idle" }
   | { k: "saving" }
-  | { k: "ok"; text: string }
-  | { k: "error"; text: string; requestId: string | null };
+  | { k: "published"; versionNo: string | number | null; text: string }
+  | { k: "localOnly"; text: string }
+  | { k: "failed"; text: string; requestId: string | null; readOnly?: boolean };
+
+/** localOnly 必须说清的那句话：档案改了 ≠ 会话换了人格/权限。 */
+const LOCAL_ONLY_ACTION = "对正在运行的会话尚未生效，需发布新版本。";
+
+const SAVE_KIND_CHIP: Record<"saving" | "published" | "localOnly" | "failed", string> = {
+  saving: "保存中",
+  published: "已发版",
+  localOnly: "已写档 · 未发版",
+  failed: "未保存",
+};
+
+/**
+ * 一条保存反馈：左边一道色条 + 一个状态小签，右边是这句话本身。
+ *
+ * 契约：容器 `edcfg-save-state`（默认）、机器可读的状态值在 `edcfg-save-state-kind`
+ * 里（saving / published / localOnly / failed，按需用 scopeTestid 隔离第二处写口）。
+ * 机器值用 sr-only 呈现，人眼看到的是 SAVE_KIND_CHIP 里的中文小签。
+ */
+function SaveFeedback({
+  state,
+  savingText,
+  statusTestid,
+  errorTestid,
+  scopeTestid = "edcfg-save-state",
+}: {
+  state: SaveState;
+  savingText: string;
+  statusTestid: string;
+  errorTestid: string;
+  scopeTestid?: string;
+}) {
+  if (state.k === "idle") return null;
+  const kind = state.k;
+  // 发版档把小签直接写成「已发版 vN」：版本号是这一档唯一要让人记住的信息。
+  const chip = kind === "published" && state.versionNo !== null ? `已发版 v${state.versionNo}` : SAVE_KIND_CHIP[kind];
+  return (
+    <div className={`edw-save edw-save--${kind}`} data-testid={scopeTestid} data-kind={kind}>
+      <span className="edw-save-kind sr-only" data-testid={`${scopeTestid}-kind`} data-kind={kind}>
+        {kind}
+      </span>
+      <span className="edw-save-chip" aria-hidden="true">{chip}</span>
+      <div className="edw-save-body">
+        {kind === "saving" ? (
+          <p className="edw-write-note" role="status" data-testid={statusTestid}>{savingText}</p>
+        ) : null}
+        {kind === "published" ? (
+          <p className="edw-write-ok" role="status" data-testid={statusTestid}>{state.text}</p>
+        ) : null}
+        {kind === "localOnly" ? (
+          <p className="edw-write-note" role="status" data-testid={statusTestid}>
+            {state.text}
+            <span className="edw-save-must">{LOCAL_ONLY_ACTION}</span>
+          </p>
+        ) : null}
+        {kind === "failed" ? (
+          <p className="edw-write-error" role="alert" data-testid={errorTestid}>
+            {state.text}
+            {state.requestId ? <span className="edw-write-rid">请求编号 {state.requestId}</span> : null}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
 
 /** 写失败一句话：上游 code 与 message 原样带上，不翻译、不吞。 */
 function writeErrorText(err: unknown, lead: string): { text: string; requestId: string | null; stale: boolean; readOnly: boolean } {
@@ -874,19 +953,19 @@ function IdentityEditor({
 
   const fill = (field: keyof IdentityDraft) => (value: string) => {
     setDraft((prev) => ({ ...prev, [field]: value }));
-    if (state.k === "error") setState({ k: "idle" });
+    if (state.k === "failed") setState({ k: "idle" });
   };
 
   async function submit() {
     if (saving || readOnly) return;
     if (issues.length > 0) {
-      setState({ k: "error", text: issues[0]!.message, requestId: null });
+      setState({ k: "failed", text: issues[0]!.message, requestId: null });
       return;
     }
     if (!dirty) return;
     if (rev === null) {
       setState({
-        k: "error",
+        k: "failed",
         text: "档案没有回传 revision，无法安全保存（缺 If-Match 会被服务端 428 拒）。请重读后再试。",
         requestId: null,
       });
@@ -898,11 +977,19 @@ function IdentityEditor({
       onSaved(body);
       setDraft(readIdentityDraft(body));
       const nextRev = readRevision(body) ?? rev + 1;
-      setState({ k: "ok", text: `已保存（revision ${nextRev}）` });
+      // 写档类保存：档案更新了，但正在跑的会话沿用旧配置 —— 只有发版才算生效。
+      setState({
+        k: "localOnly",
+        text: `已写入档案（revision ${nextRev}）。${
+          version
+            ? `当前生效版本仍是 v${shortCode(version)}，本次保存不生成新版本。`
+            : "该员工当前没有生效版本，发布后才会形成版本。"
+        }`,
+      });
     } catch (err: unknown) {
       const e = writeErrorText(err, "保存没有成功：");
       if (e.readOnly) setReadOnly(true);
-      setState({ k: "error", text: e.text, requestId: e.requestId });
+      setState({ k: "failed", text: e.text, requestId: e.requestId, readOnly: e.readOnly });
       // revision 过期：按契约重读，让下一次保存用新 revision；草稿保持不动。
       if (e.stale) onReload();
     }
@@ -991,23 +1078,12 @@ function IdentityEditor({
             </Button>
             <span className="text-[11px] text-white/45">姓名 ≤ {NAME_MAX} 字，岗位 ≤ {TITLE_MAX} 字，部门 ≤ {DEPARTMENT_MAX} 字。</span>
           </div>
-          {state.k === "ok" ? (
-            <p className="edw-write-ok" role="status" data-testid="edcfg-id-status">{state.text}</p>
-          ) : null}
-          {state.k === "ok" ? (
-            <p className="edw-write-note" data-testid="edcfg-id-next">
-              {version
-                ? `改动已立即生效；当前生效版本仍是 v${shortCode(version)}（保存不生成新版本）。`
-                : "改动已立即生效；该员工当前没有生效版本，发布后才会形成版本。"}
-              本次改动如需留痕成版，请到「版本与变更」发布。
-            </p>
-          ) : null}
-          {state.k === "error" ? (
-            <p className="edw-write-error" role="alert" data-testid="edcfg-id-error">
-              {state.text}
-              {state.requestId ? <span className="edw-write-rid">请求编号 {state.requestId}</span> : null}
-            </p>
-          ) : null}
+          <SaveFeedback
+            state={state}
+            savingText="正在保存身份与组织…"
+            statusTestid="edcfg-id-status"
+            errorTestid="edcfg-id-error"
+          />
           {readOnly ? (
             <p className="edw-write-note" data-testid="edcfg-id-readonly">
               写口未接：本环境的后端没有接员工的保存接口，本节已降级为只读；上面的值仍按真实读口显示。
@@ -1048,7 +1124,7 @@ function LifecycleSection({ empId }: { empId: string }) {
   const [res, retry, replace, refresh] = useOne(`/agent-api/api/employee?id=${enc}`, (b) => (isRecord(b) ? b : {}));
   const [pending, setPending] = useState<TransitionOption | null>(null);
   const [readOnly, setReadOnly] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<SaveState>({ k: "idle" });
 
   if (res.phase === "loading") return <ZoneLoading testid="edcfg-life-loading" />;
   if (res.phase === "denied") {
@@ -1102,7 +1178,7 @@ function LifecycleSection({ empId }: { empId: string }) {
                   data-testid={`edcfg-life-to-${opt.to}`}
                   onClick={() => {
                     setPending(opt);
-                    setNotice(null);
+                    setFeedback({ k: "idle" });
                   }}
                 >
                   {opt.label}
@@ -1115,9 +1191,15 @@ function LifecycleSection({ empId }: { empId: string }) {
               「归档」按钮置灰：域侧尚未实现「离职中 → 已归档」这条迁移（调用恒 409）。
             </p>
           ) : null}
-          {notice ? (
-            <p className="edw-write-ok" role="status" data-testid="edcfg-life-status">{notice}</p>
-          ) : null}
+          {feedback.k === "idle" ? null : (
+            <SaveFeedback
+              state={feedback}
+              savingText="正在提交迁移…"
+              statusTestid="edcfg-life-status"
+              errorTestid="edcfg-life-error-line"
+              scopeTestid="edcfg-life-state"
+            />
+          )}
           {readOnly ? (
             <p className="edw-write-note" data-testid="edcfg-life-readonly">
               写口未接：本环境的后端没有接生命周期迁移接口，本节已降级为只读。
@@ -1135,7 +1217,7 @@ function LifecycleSection({ empId }: { empId: string }) {
           onCancel={() => setPending(null)}
           onDone={(next, message) => {
             setPending(null);
-            setNotice(message);
+            setFeedback({ k: "localOnly", text: message });
             if (next) replace(next);
             else refresh();
           }}
@@ -1188,11 +1270,11 @@ function TransitionConfirm({
   async function submit() {
     if (saving) return;
     if (!reasonOk) {
-      setState({ k: "error", text: "原因必填：请写一句这次迁移为什么发生。", requestId: null });
+      setState({ k: "failed", text: "原因必填：请写一句这次迁移为什么发生。", requestId: null });
       return;
     }
     if (!handoverOk) {
-      setState({ k: "error", text: "开始离职必须选一个交接对象。", requestId: null });
+      setState({ k: "failed", text: "开始离职必须选一个交接对象。", requestId: null });
       return;
     }
     setState({ k: "saving" });
@@ -1203,7 +1285,7 @@ function TransitionConfirm({
     } catch (err: unknown) {
       const e = writeErrorText(err, "迁移没有成功：");
       if (e.readOnly) onBlocked();
-      setState({ k: "error", text: e.text, requestId: e.requestId });
+      setState({ k: "failed", text: e.text, requestId: e.requestId, readOnly: e.readOnly });
     }
   }
 
@@ -1222,7 +1304,7 @@ function TransitionConfirm({
               value={reason}
               onChange={(e) => {
                 setReason(e.target.value);
-                if (state.k === "error") setState({ k: "idle" });
+                if (state.k === "failed") setState({ k: "idle" });
               }}
               maxLength={200}
               disabled={saving}
@@ -1275,12 +1357,12 @@ function TransitionConfirm({
               取消
             </Button>
           </div>
-          {state.k === "error" ? (
-            <p className="edw-write-error" role="alert" data-testid="edcfg-life-error-line">
-              {state.text}
-              {state.requestId ? <span className="edw-write-rid">请求编号 {state.requestId}</span> : null}
-            </p>
-          ) : null}
+          <SaveFeedback
+            state={state}
+            savingText="正在提交迁移…"
+            statusTestid="edcfg-life-confirm-status"
+            errorTestid="edcfg-life-error-line"
+          />
         </div>
       </CardContent>
     </Card>
@@ -1429,14 +1511,14 @@ function GrantPanel({ empId, grants }: { empId: string; grants: Rec[] }) {
 
   const fill = <K extends keyof GrantDraft>(field: K) => (value: GrantDraft[K]) => {
     setDraft((prev) => ({ ...prev, [field]: value }));
-    if (formState.k === "error") setFormState({ k: "idle" });
+    if (formState.k === "failed") setFormState({ k: "idle" });
   };
 
   async function create() {
     if (saving || readOnly) return;
     setAttempted(true);
     if (issues.length > 0) {
-      setFormState({ k: "error", text: issues[0]!.message, requestId: null });
+      setFormState({ k: "failed", text: issues[0]!.message, requestId: null });
       return;
     }
     // 先本地构体（buildGrantBody 会再做一次选择器/时间校验）。
@@ -1445,7 +1527,7 @@ function GrantPanel({ empId, grants }: { empId: string; grants: Rec[] }) {
       buildGrantBody(empId, draft);
     } catch (err: unknown) {
       valid = false;
-      setFormState({ k: "error", text: err instanceof Error ? err.message : String(err), requestId: null });
+      setFormState({ k: "failed", text: err instanceof Error ? err.message : String(err), requestId: null });
     }
     if (!valid) return;
     setFormState({ k: "saving" });
@@ -1455,8 +1537,9 @@ function GrantPanel({ empId, grants }: { empId: string; grants: Rec[] }) {
       // 成功一次就回到干净表单（保留范围/有效期），校验红字随之收起。
       setDraft((prev) => ({ ...prev, source: "role", actions: "", approvalRef: "" }));
       setAttempted(false);
+      // grant 写进了档案，但有效授权要等下一版解析才更新 —— 写档类保存，不发版。
       setFormState({
-        k: "ok",
+        k: "localOnly",
         text: grant.id
           ? `已创建（${grant.id}），需随下一版发布才会出现在有效授权中。`
           : "后台确认已创建，但回包没有 grant 编号；需随下一版发布后在有效授权中核对。",
@@ -1464,7 +1547,7 @@ function GrantPanel({ empId, grants }: { empId: string; grants: Rec[] }) {
     } catch (err: unknown) {
       const e = writeErrorText(err, "新增授权没有成功：");
       if (e.readOnly) setReadOnly(true);
-      setFormState({ k: "error", text: e.text, requestId: e.requestId });
+      setFormState({ k: "failed", text: e.text, requestId: e.requestId, readOnly: e.readOnly });
     }
   }
 
@@ -1476,13 +1559,13 @@ function GrantPanel({ empId, grants }: { empId: string; grants: Rec[] }) {
       const res = await revokeGrant(empId, grantId);
       setRevoked((prev) => ({ ...prev, [grantId]: res.revokedAt }));
       setRevokeState({
-        k: "ok",
-        text: `已撤销（${grantId}）${res.revokedAt ? ` · ${beijing(res.revokedAt)}` : ""}`,
+        k: "localOnly",
+        text: `已撤销（${grantId}）${res.revokedAt ? ` · ${beijing(res.revokedAt)}` : ""}；有效授权要等下一次解析才反映。`,
       });
     } catch (err: unknown) {
       const e = writeErrorText(err, "撤销没有成功：");
       if (e.readOnly) setReadOnly(true);
-      setRevokeState({ k: "error", text: e.text, requestId: e.requestId });
+      setRevokeState({ k: "failed", text: e.text, requestId: e.requestId, readOnly: e.readOnly });
     } finally {
       setBusyId(null);
     }
@@ -1560,15 +1643,13 @@ function GrantPanel({ empId, grants }: { empId: string; grants: Rec[] }) {
             ))}
         </div>
       ) : null}
-      {revokeState.k === "ok" ? (
-        <p className="edw-write-ok" role="status" data-testid="edcfg-perm-revoke-status">{revokeState.text}</p>
-      ) : null}
-      {revokeState.k === "error" ? (
-        <p className="edw-write-error" role="alert" data-testid="edcfg-perm-revoke-error">
-          {revokeState.text}
-          {revokeState.requestId ? <span className="edw-write-rid">请求编号 {revokeState.requestId}</span> : null}
-        </p>
-      ) : null}
+      <SaveFeedback
+        state={revokeState}
+        savingText="正在撤销…"
+        statusTestid="edcfg-perm-revoke-status"
+        errorTestid="edcfg-perm-revoke-error"
+        scopeTestid="edcfg-perm-revoke-state"
+      />
 
       <div className="console-divider" />
       <div className="edw-form" data-testid="edcfg-perm-grant-form">
@@ -1666,15 +1747,12 @@ function GrantPanel({ empId, grants }: { empId: string; grants: Rec[] }) {
           </Button>
           <span className="text-[11px] text-white/45">有效期没有默认值，表单预填 7 天后，请按实际需要调整。</span>
         </div>
-        {formState.k === "ok" ? (
-          <p className="edw-write-ok" role="status" data-testid="edcfg-perm-grant-status">{formState.text}</p>
-        ) : null}
-        {formState.k === "error" ? (
-          <p className="edw-write-error" role="alert" data-testid="edcfg-perm-grant-error">
-            {formState.text}
-            {formState.requestId ? <span className="edw-write-rid">请求编号 {formState.requestId}</span> : null}
-          </p>
-        ) : null}
+        <SaveFeedback
+          state={formState}
+          savingText="正在创建授权…"
+          statusTestid="edcfg-perm-grant-status"
+          errorTestid="edcfg-perm-grant-error"
+        />
         {readOnly ? (
           <p className="edw-write-note" data-testid="edcfg-perm-readonly">
             写口未接：本环境的后端没有接授权创建/撤销接口，本节已降级为只读。
@@ -2379,24 +2457,24 @@ function PublishVersionPanel({
 
   const fill = <K extends keyof VersionDraft>(field: K) => (value: VersionDraft[K]) => {
     setDraft((prev) => ({ ...prev, [field]: value }));
-    if (state.k === "error") setState({ k: "idle" });
+    if (state.k === "failed") setState({ k: "idle" });
   };
 
   function addGrantId(id: string) {
     setDraft((prev) => ({ ...prev, grantIdsText: [...parseListText(prev.grantIdsText), id].join("\n") }));
-    if (state.k === "error") setState({ k: "idle" });
+    if (state.k === "failed") setState({ k: "idle" });
   }
 
   async function submit() {
     if (saving || readOnly) return;
     setAttempted(true);
     if (issues.length > 0) {
-      setState({ k: "error", text: issues[0]!.message, requestId: null });
+      setState({ k: "failed", text: issues[0]!.message, requestId: null });
       return;
     }
     if (!latest) {
       setState({
-        k: "error",
+        k: "failed",
         text: "还没有基础版本，域侧会拒绝第一版发布；请先让管理员建一版基础版本。",
         requestId: null,
       });
@@ -2412,15 +2490,17 @@ function PublishVersionPanel({
       const head = pub.id
         ? `已发布${pub.versionNo === null ? "" : ` v${pub.versionNo}`}（${pub.id}）`
         : "后台确认已发布，但回包没有版本编号；请在下方版本列表核对。";
+      // 只有这条路径能置 published：请求本身就是发版，回包带回版本号。
       setState({
-        k: "ok",
+        k: "published",
+        versionNo: pub.versionNo ?? null,
         text: `${head}${pub.effectiveFrom ? ` · 生效 ${beijing(pub.effectiveFrom)}` : ""} · 本次新增 ${addedGrants.length} 条授权`,
       });
       setAttempted(false);
     } catch (err: unknown) {
       const e = versionFailure(err, latestLabel);
       if (e.readOnly) setReadOnly(true);
-      setState({ k: "error", text: e.text, requestId: e.requestId });
+      setState({ k: "failed", text: e.text, requestId: e.requestId, readOnly: e.readOnly });
     }
   }
 
@@ -2597,15 +2677,12 @@ function PublishVersionPanel({
           发布后版本链会多一条；新增的授权随这一版进入有效授权。
         </span>
       </div>
-      {state.k === "ok" ? (
-        <p className="edw-write-ok" role="status" data-testid="edcfg-vers-status">{state.text}</p>
-      ) : null}
-      {state.k === "error" ? (
-        <p className="edw-write-error" role="alert" data-testid="edcfg-vers-error">
-          {state.text}
-          {state.requestId ? <span className="edw-write-rid">请求编号 {state.requestId}</span> : null}
-        </p>
-      ) : null}
+      <SaveFeedback
+        state={state}
+        savingText="正在发布新版本…"
+        statusTestid="edcfg-vers-status"
+        errorTestid="edcfg-vers-error"
+      />
       {readOnly ? (
         <p className="edw-write-note" data-testid="edcfg-vers-readonly">
           写口未接：本环境的后端没有接版本发布接口，本节已降级为只读；下方版本链仍按真实读口显示。
@@ -2745,10 +2822,11 @@ function ModelSection({ empId }: { empId: string }) {
       replaceSoul({ content: text, exists: true });
       setDraft(null);
       profilesRefresh();
-      setState({ k: "ok", text: "已保存。下一次新会话生效（已打开的会话仍用旧的人格）。" });
+      // 人格正文写进档案：新会话才会读到，正在跑的会话仍用旧人格 —— 要生效得发版。
+      setState({ k: "localOnly", text: "已写入档案。" });
     } catch (err: unknown) {
       const e = writeErrorText(err, "身份正文没有保存成功：");
-      setState({ k: "error", text: e.text, requestId: e.requestId });
+      setState({ k: "failed", text: e.text, requestId: e.requestId, readOnly: e.readOnly });
     }
   };
 
@@ -2823,13 +2901,12 @@ function ModelSection({ empId }: { empId: string }) {
                   放弃改动
                 </Button>
               </div>
-              {state.k === "ok" ? <p className="edw-write-ok" role="status" data-testid="edcfg-model-status">{state.text}</p> : null}
-              {state.k === "error" ? (
-                <p className="edw-write-error" role="alert" data-testid="edcfg-model-error-save">
-                  {state.text}
-                  {state.requestId ? <span className="edw-write-rid">请求编号 {state.requestId}</span> : null}
-                </p>
-              ) : null}
+              <SaveFeedback
+                state={state}
+                savingText="正在写入身份正文…"
+                statusTestid="edcfg-model-status"
+                errorTestid="edcfg-model-error-save"
+              />
               <p className="edw-write-note" data-testid="edcfg-model-soul-note">
                 {soulExists
                   ? "这份正文决定它「是谁」。保存后只影响新会话；正在进行的会话沿用旧值。"
