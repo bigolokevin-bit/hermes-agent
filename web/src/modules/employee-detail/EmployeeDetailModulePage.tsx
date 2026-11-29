@@ -85,10 +85,12 @@ import {
   TITLE_MAX,
   SCOPE_TYPES,
   SOURCE_LABEL,
+  VERSION_DIFF_MISSING,
   buildIdentityPatch,
   buildGrantBody,
   createGrant,
   defaultExpiryLocal,
+  diffVersionFields,
   failureLine,
   newGrantIds,
   newIdempotencyKey,
@@ -116,6 +118,7 @@ import {
   type IdentityDraft,
   type ScopeType,
   type TransitionOption,
+  type VersionDiffRow,
   type VersionDraft,
   type VersionFieldIssue,
 } from "./employeeEdits";
@@ -2068,6 +2071,25 @@ function latestVersionRow(rows: Rec[]): Rec | null {
   return best;
 }
 
+/**
+ * 版本对比：当前生效版（版本号最大的那一版，缺 versionNo 时退回按生效时间取最大）
+ * 在列表里的下标。对比一律以它为准，不按读口返回顺序猜。
+ */
+function effectiveVersionIndex(rows: Rec[]): number | null {
+  let best = -1;
+  let bestNo = -Infinity;
+  rows.forEach((row, i) => {
+    const no = pickNumber(row.versionNo);
+    if (no !== null && no > bestNo) {
+      bestNo = no;
+      best = i;
+    }
+  });
+  if (best >= 0) return best;
+  const fallback = latestVersionRow(rows);
+  return fallback ? rows.indexOf(fallback) : null;
+}
+
 function VersionsSection({ empId }: { empId: string }) {
   const enc = encodeURIComponent(empId);
   const [versions, retry, refreshVersions] = useList(`/agent-api/api/employee-versions?id=${enc}`, (b) => itemsOf(b));
@@ -2076,6 +2098,9 @@ function VersionsSection({ empId }: { empId: string }) {
   // 回滚等于改写历史版本的语义，历史必须可追溯。所以这里做的是「复制旧版 → 发布新版」，
   // 与 agent-pilot 的 rollback 在结果上等价（当前生效配置回到旧值），但留下完整版本链。
   const [seed, setSeed] = useState<Rec | null>(null);
+  // 对比面板只开一格：再点另一行就切过去，点同一行收起。全部是已在内存里的
+  // 版本行做本地比较，不触发任何请求（对比是纯读）。
+  const [diffIndex, setDiffIndex] = useState<number | null>(null);
   if (versions.phase === "loading") return <ZoneLoading testid="edcfg-vers-loading" />;
   if (versions.phase === "denied") return <ZoneDenied title="版本与变更" message={versions.message} requestId={versions.requestId} onRetry={retry} testid="edcfg-vers-denied" />;
   if (versions.phase === "error") return <ZoneError title="版本与变更" message={versions.message} requestId={versions.requestId} onRetry={retry} testid="edcfg-vers-error" />;
@@ -2083,6 +2108,8 @@ function VersionsSection({ empId }: { empId: string }) {
     return <ZoneEmpty testid="edcfg-vers-empty" title="该员工暂无版本记录" hint="版本读口按员工 id 查询，空集是服务端的真实回答；没有基础版本时域侧会拒绝首版发布，需先由管理员建档。" />;
   }
   const latest = latestVersionRow(versions.data);
+  const effectiveIndex = effectiveVersionIndex(versions.data);
+  const effective = effectiveIndex === null ? null : versions.data[effectiveIndex] ?? null;
   return (
     <Card data-testid="edcfg-vers">
       <CardContent className="p-0">
@@ -2132,34 +2159,169 @@ function VersionsSection({ empId }: { empId: string }) {
         )}
         <div className="console-divider" />
         <ul className="divide-y divide-white/5" data-testid="edcfg-vers-list">
-          {versions.data.map((v, i) => (
-            <li key={`${pickString(v.id) ?? i}`} className="grid grid-cols-1 gap-1 px-4 py-3 sm:grid-cols-[minmax(0,0.5fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-2" data-testid={`edcfg-vers-row-${i}`}>
-              <span className="text-sm">v{dash(pickString(v.versionNo) ?? pickNumber(v.versionNo))}</span>
-              <span className="min-w-0 truncate text-xs text-white/60" title={pickString(v.changeNote) ?? undefined}>
-                {pickString(v.changeNote) ?? "（无变更说明）"}
-              </span>
-              <span className="font-mono text-xs text-white/55" title={`生效时间 ${pickString(v.effectiveFrom) ?? "未回传"}`}>
-                {beijing(pickString(v.effectiveFrom))} · {actorLabel(pickString(v.createdBy))}
-              </span>
-              <Button
-                size="sm"
-                outlined
-                onClick={() => {
-                  setSeed(v);
-                  setPublishing(true);
-                }}
-                data-testid={`edcfg-vers-seed-${i}`}
-                title="复制这一版的字段到发布表单；发布后是新版本，历史不改写"
-              >
-                以此为底稿
-              </Button>
-            </li>
-          ))}
+          {versions.data.map((v, i) => {
+            const isEffective = i === effectiveIndex;
+            const open = diffIndex === i;
+            return (
+              <li key={`${pickString(v.id) ?? i}`} className="px-4 py-3" data-testid={`edcfg-vers-row-${i}`}>
+                <div className="grid grid-cols-1 gap-1 sm:grid-cols-[minmax(0,0.5fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-2">
+                  <span className="flex min-w-0 items-center gap-2 text-sm">
+                    <span>v{dash(pickString(v.versionNo) ?? pickNumber(v.versionNo))}</span>
+                    {isEffective ? (
+                      <span className="shrink-0 rounded border border-white/15 px-1 text-[10px] leading-4 text-white/60" data-testid={`edcfg-vers-effective-${i}`}>
+                        当前生效
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="min-w-0 truncate text-xs text-white/60" title={pickString(v.changeNote) ?? undefined}>
+                    {pickString(v.changeNote) ?? "（无变更说明）"}
+                  </span>
+                  <span className="font-mono text-xs text-white/55" title={`生效时间 ${pickString(v.effectiveFrom) ?? "未回传"}`}>
+                    {beijing(pickString(v.effectiveFrom))} · {actorLabel(pickString(v.createdBy))}
+                  </span>
+                  <div className="flex flex-wrap gap-2 sm:justify-end">
+                    <Button
+                      size="sm"
+                      outlined
+                      aria-expanded={open ? "true" : "false"}
+                      onClick={() => setDiffIndex(open ? null : i)}
+                      data-testid={`edcfg-vers-diff-${i}`}
+                      title="逐字段对比：当前生效版 → 这一版；纯读，不发写请求"
+                    >
+                      {open ? "收起对比" : "与生效版对比"}
+                    </Button>
+                    <Button
+                      size="sm"
+                      outlined
+                      onClick={() => {
+                        setSeed(v);
+                        setPublishing(true);
+                      }}
+                      data-testid={`edcfg-vers-seed-${i}`}
+                      title="复制这一版的字段到发布表单；发布后是新版本，历史不改写"
+                    >
+                      以此为底稿
+                    </Button>
+                  </div>
+                </div>
+                {open && effective !== null ? (
+                  <VersionDiffPanel
+                    base={effective}
+                    target={v}
+                    baseIndex={effectiveIndex ?? 0}
+                    targetIndex={i}
+                    onClose={() => setDiffIndex(null)}
+                  />
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
         <p className="px-4 py-2 text-[11px] text-white/45">只读版本链；发布在上方「发布新版本」，回滚不在本页进行。</p>
       </CardContent>
     </Card>
   );
+}
+
+/**
+ * 版本对比面板：当前生效版（左）→ 这一版（右），逐字段给「新增/删除/修改/相同」。
+ *
+ * 纯读：两个版本对象都来自已加载的列表，diffVersionFields 只做本地比较，这里
+ * 不发任何请求。缺字段的哪一边就写「该版无此字段」，不补默认值、不显示 0。
+ * 375 下两列降一列上下堆叠（grid-cols-1 → sm:grid-cols-2）。
+ */
+function VersionDiffPanel({
+  base,
+  target,
+  baseIndex,
+  targetIndex,
+  onClose,
+}: {
+  base: Rec;
+  target: Rec;
+  baseIndex: number;
+  targetIndex: number;
+  onClose: () => void;
+}) {
+  const rows = diffVersionFields(base, target);
+  const changed = rows.filter((row) => row.mark !== "相同").length;
+  const sameVersion = baseIndex === targetIndex;
+  return (
+    <section className="mt-3 rounded-md border border-white/10" data-testid="edcfg-vers-diff-panel" aria-label="版本字段对比">
+      <div className="ui-c-head">
+        <h4 className="ui-c-head-title" data-testid="edcfg-vers-diff-head">
+          逐字段对比：{versionNumberLabel(base)}（当前生效）→ {versionNumberLabel(target)}
+        </h4>
+      </div>
+      <p className="px-4 pt-2 text-[11px] text-white/45" data-testid="edcfg-vers-diff-note">
+        {sameVersion
+          ? "这一行就是当前生效版，逐字段与自己相同。"
+          : `${rows.length} 个字段里 ${changed} 个不同。标记方向是「当前生效 → 这一版」：新增 = 这一版才有，删除 = 这一版没有，修改 = 取值不同。`}
+        对比只读，不发写请求。
+      </p>
+      <ul className="divide-y divide-white/5">
+        {rows.map((row) => (
+          <li key={row.field} className="px-4 py-2.5" data-testid={`edcfg-vers-diff-row-${row.field}`}>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-white/75">{row.label}</span>
+              <Pill tone={diffMarkTone(row.mark)} data-testid={`edcfg-vers-diff-${row.field}-mark`}>
+                {row.mark}
+              </Pill>
+              {row.diffKeys.length > 0 ? (
+                <span className="text-[11px] text-white/45" data-testid={`edcfg-vers-diff-${row.field}-keys`}>
+                  差异键：{row.diffKeys.join("、")}
+                </span>
+              ) : null}
+            </div>
+            <div className="mt-1 grid grid-cols-1 gap-1 sm:grid-cols-2 sm:gap-3">
+              {(
+                [
+                  { side: "base", label: "当前生效版", text: row.baseText },
+                  { side: "target", label: "这一版", text: row.targetText },
+                ] as const
+              ).map((cell) => (
+                <div key={cell.side} className="min-w-0" data-testid={`edcfg-vers-diff-${row.field}-${cell.side}`}>
+                  <div className="text-[10px] text-white/40">{cell.label}</div>
+                  <div
+                    className={`text-xs break-words text-white/65${row.kind === "object" ? " font-mono text-[11px]" : ""}`}
+                    title={row.kind === "time" && cell.text ? cell.text : undefined}
+                  >
+                    {diffValueText(row, cell.text)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="flex justify-end px-4 py-2">
+        <Button size="sm" outlined onClick={onClose} data-testid="edcfg-vers-diff-close">
+          收起对比
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** 差异标记 → 胶囊色调：新增=info、删除=bad、修改=warn、相同=mut。 */
+function diffMarkTone(mark: VersionDiffRow["mark"]): PillTone {
+  if (mark === "新增") return "info";
+  if (mark === "删除") return "bad";
+  if (mark === "修改") return "warn";
+  return "mut";
+}
+
+/** 版本号 → v5 / 未编号版本（不编造）。 */
+function versionNumberLabel(row: Rec): string {
+  const no = pickNumber(row.versionNo) ?? pickString(row.versionNo);
+  return no === null ? "未编号版本" : `v${no}`;
+}
+
+/** 单元格：缺字段说缺，生效时间按北京时间显示（原始 ISO 在 title）。 */
+function diffValueText(row: VersionDiffRow, text: string | null): string {
+  if (text === null) return VERSION_DIFF_MISSING;
+  if (row.kind === "time") return beijing(text);
+  return text;
 }
 
 /**

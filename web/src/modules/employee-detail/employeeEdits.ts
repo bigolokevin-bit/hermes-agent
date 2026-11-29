@@ -607,6 +607,132 @@ export function readVersionDraft(latest: Rec | null): VersionPrefill {
   };
 }
 
+/* ------------------------------------------------------------------ *
+ * 版本对比（纯函数，只读；不读网络、不写任何东西）
+ * ------------------------------------------------------------------ */
+
+export type VersionDiffMark = "新增" | "删除" | "修改" | "相同";
+
+/** 对比字段的三类取值形制：文本、集合、对象。 */
+export type VersionDiffKind = "text" | "list" | "object" | "time";
+
+export type VersionDiffRow = {
+  field: string;
+  label: string;
+  kind: VersionDiffKind;
+  /** 当前生效版的显示值；null = 该版没有这个字段（不补默认值）。 */
+  baseText: string | null;
+  /** 被对比那一版的显示值；null 同上。 */
+  targetText: string | null;
+  mark: VersionDiffMark;
+  /** 对象类字段的差异键名（只有两边都有值且不相等时才列）。 */
+  diffKeys: string[];
+};
+
+/** 缺字段的界面措辞（同一句，页面与测试共用）。 */
+export const VERSION_DIFF_MISSING = "该版无此字段";
+/** 字段在、值是空的措辞——与「缺字段」严格区分。 */
+export const VERSION_DIFF_EMPTY = "（空）";
+
+/**
+ * 固定 9 项：7 项配置 + 生效时间 + 变更说明。versionNo / createdBy 是身份列，
+ * 已经显示在行首，不参与逐字段对比。
+ */
+const VERSION_DIFF_FIELDS: Array<{ field: string; label: string; kind: VersionDiffKind }> = [
+  { field: "jobDescription", label: "岗位职责", kind: "text" },
+  { field: "knowledgeScopes", label: "知识范围", kind: "list" },
+  { field: "skillRefs", label: "技能引用", kind: "list" },
+  { field: "grantIds", label: "授权 ID", kind: "list" },
+  { field: "responsePolicy", label: "回复策略", kind: "object" },
+  { field: "memoryScope", label: "记忆范围", kind: "object" },
+  { field: "budget", label: "预算", kind: "object" },
+  { field: "effectiveFrom", label: "生效时间", kind: "time" },
+  { field: "changeNote", label: "变更说明", kind: "text" },
+];
+
+export const VERSION_DIFF_FIELD_NAMES = VERSION_DIFF_FIELDS.map((f) => f.field);
+
+/** 键序无关的深比较序列化（数组保持原序，对象键先排序）。 */
+function stableValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stableValue);
+  if (value && typeof value === "object") {
+    const rec = value as Rec;
+    const out: Rec = {};
+    for (const key of Object.keys(rec).sort()) out[key] = stableValue(rec[key]);
+    return out;
+  }
+  return value;
+}
+
+function stableStringify(value: unknown): string {
+  return JSON.stringify(stableValue(value)) ?? "null";
+}
+
+function absent(value: unknown): boolean {
+  return value === undefined || value === null;
+}
+
+/** 集合类（字符串数组）→ 排序去重后的比较键 + 展示串。 */
+function listShape(value: unknown): { key: string; text: string } {
+  const items = (Array.isArray(value) ? value : [value])
+    .filter((x) => x !== undefined && x !== null)
+    .map((x) => String(x))
+    .sort();
+  const unique = items.filter((x, i) => i === 0 || items[i - 1] !== x);
+  return {
+    key: JSON.stringify(unique),
+    text: unique.length > 0 ? unique.join("、") : VERSION_DIFF_EMPTY,
+  };
+}
+
+/** 对象类按紧凑 JSON 展示（不截断：屏幕窄就换行，别藏内容）。 */
+function objectShape(value: unknown): { key: string; text: string } {
+  const json = stableStringify(value);
+  return { key: json, text: json };
+}
+
+function shapeOf(kind: VersionDiffKind, value: unknown): { key: string | null; text: string | null } {
+  if (absent(value)) return { key: null, text: null };
+  if (kind === "list") return listShape(value);
+  if (kind === "object") {
+    if (typeof value !== "object" || Array.isArray(value)) {
+      return { key: stableStringify(value), text: String(value) };
+    }
+    return objectShape(value);
+  }
+  const text = typeof value === "string" ? value : String(value);
+  return { key: text, text: text.trim() === "" ? VERSION_DIFF_EMPTY : text };
+}
+
+/** 对象两边都有值时的顶层差异键（按字母序，空串不列）。 */
+function differingKeys(base: unknown, target: unknown): string[] {
+  if (!base || !target || typeof base !== "object" || typeof target !== "object") return [];
+  const a = base as Rec;
+  const b = target as Rec;
+  const keys = Array.from(new Set([...Object.keys(a), ...Object.keys(b)])).sort();
+  return keys.filter((key) => stableStringify(a[key]) !== stableStringify(b[key]));
+}
+
+/**
+ * 当前生效版 → 某一历史版，逐字段比较。
+ *
+ * 方向写死为「生效版 → 该版」：新增 = 该版有而生效版没有；删除 = 生效版有而
+ * 该版没有；修改 = 两边都有且取值不同。两边都没有这个键 → 相同（都是缺）。
+ */
+export function diffVersionFields(base: Rec, target: Rec): VersionDiffRow[] {
+  return VERSION_DIFF_FIELDS.map(({ field, label, kind }) => {
+    const from = shapeOf(kind, base[field]);
+    const to = shapeOf(kind, target[field]);
+    let mark: VersionDiffMark;
+    if (from.key === null && to.key === null) mark = "相同";
+    else if (to.key === null) mark = "删除";
+    else if (from.key === null) mark = "新增";
+    else mark = from.key === to.key ? "相同" : "修改";
+    const keys = kind === "object" && mark === "修改" ? differingKeys(base[field], target[field]) : [];
+    return { field, label, kind, baseText: from.text, targetText: to.text, mark, diffKeys: keys };
+  });
+}
+
 function parseJsonObject(text: string, label: string): { value: Rec | null; error: string | null } {
   const trimmed = text.trim();
   if (!trimmed) return { value: null, error: `${label}不能为空（要一个 JSON 对象）。` };

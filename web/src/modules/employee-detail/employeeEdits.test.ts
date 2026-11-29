@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildGrantBody,
   buildIdentityPatch,
+  diffVersionFields,
   parseActions,
   readCreatedGrant,
   readHandoverCandidates,
@@ -120,5 +121,60 @@ describe("employeeEdits — 授权表单", () => {
       "emp_SELF",
     );
     expect(rows).toEqual([{ employeeId: "emp_A", name: "甲" }]);
+  });
+});
+
+describe("employeeEdits — 版本对比（纯函数）", () => {
+  const base = {
+    jobDescription: "新职责",
+    knowledgeScopes: ["b", "a"],
+    skillRefs: [],
+    grantIds: ["gr_A"],
+    responsePolicy: { triggers: ["dm"], mode: "realtime" },
+    memoryScope: { employeeScope: true },
+    budget: { dailyTokens: 10 },
+    effectiveFrom: "2026-11-26T04:30:00.000Z",
+    changeNote: "新",
+  };
+
+  it("固定 9 个字段，逐个给出取值与标记；集合按键序无关比较", () => {
+    const rows = diffVersionFields(base, { ...base, knowledgeScopes: ["a", "b", "c"], jobDescription: "旧职责" });
+    expect(rows.map((r) => r.field)).toEqual([
+      "jobDescription",
+      "knowledgeScopes",
+      "skillRefs",
+      "grantIds",
+      "responsePolicy",
+      "memoryScope",
+      "budget",
+      "effectiveFrom",
+      "changeNote",
+    ]);
+    const mark = (field: string) => rows.find((r) => r.field === field)?.mark;
+    expect(mark("jobDescription")).toBe("修改");
+    // 顺序不同但集合相同 → 相同；多一项 → 修改。
+    expect(diffVersionFields(base, { ...base, knowledgeScopes: ["a", "b"] }).find((r) => r.field === "knowledgeScopes")?.mark).toBe("相同");
+    expect(mark("knowledgeScopes")).toBe("修改");
+    expect(mark("memoryScope")).toBe("相同");
+  });
+
+  it("缺字段只写 null（界面说「该版无此字段」），不补默认值；对象列出差异键", () => {
+    const withoutBudget: Record<string, unknown> = { ...base };
+    delete withoutBudget.budget;
+    const rows = diffVersionFields(base, withoutBudget);
+    const budget = rows.find((r) => r.field === "budget")!;
+    expect(budget.mark).toBe("删除");
+    expect(budget.targetText).toBeNull();
+    expect(budget.baseText).toContain("10");
+
+    const added = diffVersionFields(withoutBudget, base).find((r) => r.field === "budget")!;
+    expect(added.mark).toBe("新增");
+    expect(added.baseText).toBeNull();
+
+    const policy = diffVersionFields(base, { ...base, responsePolicy: { ...base.responsePolicy, mode: "batch" } }).find(
+      (r) => r.field === "responsePolicy",
+    )!;
+    expect(policy.mark).toBe("修改");
+    expect(policy.diffKeys).toEqual(["mode"]);
   });
 });

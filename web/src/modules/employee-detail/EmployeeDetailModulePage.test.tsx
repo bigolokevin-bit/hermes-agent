@@ -2012,3 +2012,141 @@ describe("EmployeeDetailModulePage — 版本发布（版本与变更节）", ()
     expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe("EmployeeDetailModulePage — 版本对比（与当前生效版逐字段）", () => {
+  const qid = (id: string) => container.querySelector(`[data-testid="${id}"]`);
+  // 当前生效版（versionNo 最大）。
+  const V6 = {
+    id: "empv_6",
+    employeeId: EMP,
+    versionNo: 6,
+    effectiveFrom: "2026-11-26T04:30:00.000Z",
+    jobDescription: "负责产品助理工作：整理需求、会议要点与周报。",
+    knowledgeScopes: ["product_assistant", "nist-ai-rmf-100-1"],
+    skillRefs: [] as string[],
+    grantIds: ["gr_A", "gr_B"],
+    responsePolicy: { triggers: ["mention", "dm"], mode: "realtime", loopGuard: { maxTurnsPerConversation: 4, maxToolCallsPerRun: 8 } },
+    memoryScope: { employeeScope: true, retentionDays: 30 },
+    budget: { dailyTokens: 2000000 },
+    changeNote: "v6 当前生效",
+    createdBy: "human:kevin",
+  };
+  // 历史版：职责/范围/授权/策略都不同，budget 整个字段不存在（缺字段不补默认值）。
+  const V5 = {
+    id: "empv_5",
+    employeeId: EMP,
+    versionNo: 5,
+    effectiveFrom: "2026-11-21T18:39:20.008Z",
+    jobDescription: "负责产品助理工作：整理需求与会议要点。",
+    knowledgeScopes: ["product_assistant"],
+    skillRefs: [] as string[],
+    grantIds: ["gr_A"],
+    responsePolicy: { triggers: ["mention"], mode: "realtime", loopGuard: { maxTurnsPerConversation: 3, maxToolCallsPerRun: 8 } },
+    memoryScope: { employeeScope: true, retentionDays: 30 },
+    changeNote: "v5 旧版",
+    createdBy: "human:kevin",
+  };
+
+  function serve(handler: (url: string, init?: RequestInit) => Promise<unknown>) {
+    vi.mocked(fetchJSON).mockImplementation(((url: string, init?: RequestInit) => handler(url, init)) as never);
+  }
+
+  async function press(testid: string) {
+    const el = container.querySelector(`[data-testid="${testid}"]`) as HTMLElement | null;
+    expect(el, testid).toBeTruthy();
+    await act(async () => {
+      el!.click();
+    });
+    for (let i = 0; i < 4; i += 1) await act(async () => {});
+  }
+
+  async function openVersions() {
+    await renderAt(page, at("config"));
+    await press("edcfg-rail-item-versions");
+  }
+
+  afterEach(() => {
+    document.cookie = "console_csrf=; path=/; max-age=0";
+  });
+
+  it("点「与生效版对比」展开面板：首行是岗位职责的差异，集合与对象按各自形制比较", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    serve((url) => (url.includes("/api/employee-versions") ? Promise.resolve({ items: [V6, V5] }) : Promise.resolve({})));
+    await openVersions();
+
+    expect(qid("edcfg-vers-diff-panel")).toBeNull();
+    // 行 0 = 生效版 v6，行 1 = 历史版 v5。
+    expect(qid("edcfg-vers-effective-0")?.textContent).toContain("当前生效");
+    await press("edcfg-vers-diff-1");
+
+    const panel = qid("edcfg-vers-diff-panel");
+    expect(panel).toBeTruthy();
+    expect(qid("edcfg-vers-diff-1")?.getAttribute("aria-expanded")).toBe("true");
+    expect(qid("edcfg-vers-diff-head")?.textContent).toContain("v6（当前生效）→ v5");
+
+    const rowIds = Array.from(panel!.querySelectorAll('[data-testid^="edcfg-vers-diff-row-"]')).map((el) =>
+      el.getAttribute("data-testid"),
+    );
+    expect(rowIds).toHaveLength(9);
+    expect(rowIds[0]).toBe("edcfg-vers-diff-row-jobDescription");
+
+    // 岗位职责：文本不同 → 修改，两侧各显示自己的取值。
+    expect(qid("edcfg-vers-diff-jobDescription-mark")?.textContent).toBe("修改");
+    expect(qid("edcfg-vers-diff-jobDescription-base")?.textContent).toContain("周报");
+    expect(qid("edcfg-vers-diff-jobDescription-target")?.textContent).toContain("整理需求与会议要点");
+
+    // 集合：知识范围多一项 → 修改；技能引用两边都是空集 → 相同。
+    expect(qid("edcfg-vers-diff-knowledgeScopes-mark")?.textContent).toBe("修改");
+    expect(qid("edcfg-vers-diff-skillRefs-mark")?.textContent).toBe("相同");
+
+    // 对象：深比较给出「修改」，并列出差异键名。
+    expect(qid("edcfg-vers-diff-responsePolicy-mark")?.textContent).toBe("修改");
+    const keys = qid("edcfg-vers-diff-responsePolicy-keys")?.textContent ?? "";
+    expect(keys).toContain("triggers");
+    expect(keys).toContain("loopGuard");
+    // 完全相同的对象不列差异键。
+    expect(qid("edcfg-vers-diff-memoryScope-mark")?.textContent).toBe("相同");
+    expect(qid("edcfg-vers-diff-memoryScope-keys")).toBeNull();
+
+    // 切到生效版自己：说清「就是当前生效版」，各字段相同；再点一次收起。
+    await press("edcfg-vers-diff-0");
+    expect(qid("edcfg-vers-diff-panel")?.textContent).toContain("就是当前生效版");
+    expect(qid("edcfg-vers-diff-jobDescription-mark")?.textContent).toBe("相同");
+    await press("edcfg-vers-diff-close");
+    expect(qid("edcfg-vers-diff-panel")).toBeNull();
+  });
+
+  it("该版缺字段时写「该版无此字段」：不补默认值、不显示 0", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    serve((url) => (url.includes("/api/employee-versions") ? Promise.resolve({ items: [V6, V5] }) : Promise.resolve({})));
+    await openVersions();
+    await press("edcfg-vers-diff-1");
+
+    expect(qid("edcfg-vers-diff-budget-mark")?.textContent).toBe("删除");
+    expect(qid("edcfg-vers-diff-budget-base")?.textContent).toContain("2000000");
+    expect(qid("edcfg-vers-diff-budget-base")?.textContent).not.toContain("该版无此字段");
+    const missingSide = qid("edcfg-vers-diff-budget-target")?.textContent ?? "";
+    expect(missingSide).toContain("该版无此字段");
+    expect(missingSide).not.toMatch(/\d/);
+  });
+
+  it("对比是纯读：展开、切换、收起期间一个写请求都不发，也不新增读请求", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    const calls: Array<{ url: string; method: string }> = [];
+    serve((url, init) => {
+      calls.push({ url, method: (init?.method ?? "GET").toUpperCase() });
+      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V6, V5] });
+      return Promise.resolve({});
+    });
+    await openVersions();
+    const before = calls.length;
+
+    await press("edcfg-vers-diff-1");
+    await press("edcfg-vers-diff-0");
+    await press("edcfg-vers-diff-0");
+
+    expect(qid("edcfg-vers-diff-panel")).toBeNull();
+    expect(calls.filter((c) => c.method !== "GET")).toHaveLength(0);
+    expect(calls.length).toBe(before);
+  });
+});
