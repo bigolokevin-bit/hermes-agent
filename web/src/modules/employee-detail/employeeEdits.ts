@@ -494,7 +494,11 @@ export type VersionDraft = {
   changeNote: string;
 };
 
-export type VersionFieldIssue = { field: keyof VersionDraft; message: string };
+/** 报错可指向的表单字段：草稿键，外加两个集合类字段的对外名字
+ *  （界面按 grantIds / skillRefs 定位，与请求体同名）。 */
+export type VersionIssueField = keyof VersionDraft | "grantIds" | "skillRefs";
+
+export type VersionFieldIssue = { field: VersionIssueField; message: string };
 
 export const VERSION_FIELD_LABEL: Record<string, string> = {
   jobDescription: "岗位职责",
@@ -748,14 +752,44 @@ function parseJsonObject(text: string, label: string): { value: Rec | null; erro
   return { value: parsed as Rec, error: null };
 }
 
+/** 岗位职责的字数区间（对 trim 后的值计数）。 */
+export const VERSION_JOB_MIN = 10;
+export const VERSION_JOB_MAX = 4000;
+
+/** 授权 ID 的形态契约：`gr_` + 至少 6 位十六进制。 */
+export const GRANT_ID_PATTERN = /^gr_[0-9A-Fa-f]{6,}$/;
+
 /**
- * 本地校验。effectiveFrom 早于/等于最新版一律在本地拦下（后端会 409
- * employee.version_effective_conflict），错误句给出上一版的真时间。
+ * 存在性校验的可用清单（技能名 / 授权 ID）。某一项为 null 或省略 = 该清单
+ * 未就绪（仍在加载、读取失败，或确实是空集）：跳过存在性校验，不因未加载
+ * 而把用户填的每一项都报成「不存在」。
  */
-export function validateVersionDraft(draft: VersionDraft, latestEffectiveFrom: string | null): VersionFieldIssue[] {
+export type VersionScope = {
+  skillNames?: string[] | null;
+  grantIds?: string[] | null;
+};
+
+/** 校验区固定措辞：至少一路清单没就绪时要明说「没校验」，不假装查过。 */
+export const VERSION_SCOPE_UNCHECKED = "存在性未校验（列表未就绪）";
+
+export function versionScopeUnchecked(scope?: VersionScope): boolean {
+  return !scope?.skillNames || !scope?.grantIds;
+}
+
+/**
+ * 本地校验。effectiveFrom 早于最新版一律在本地拦下（后端会 409
+ * employee.version_effective_conflict），错误句给出上一版的真时间；与上一版
+ * 相等放行（后端按「不早于」判）。
+ */
+export function validateVersionDraft(
+  draft: VersionDraft,
+  latestEffectiveFrom: string | null,
+  scope?: VersionScope,
+): VersionFieldIssue[] {
   const issues: VersionFieldIssue[] = [];
-  if (!draft.jobDescription.trim()) {
-    issues.push({ field: "jobDescription", message: "岗位职责不能为空。" });
+  const job = draft.jobDescription.trim();
+  if (job.length < VERSION_JOB_MIN || job.length > VERSION_JOB_MAX) {
+    issues.push({ field: "jobDescription", message: `岗位职责需 ${VERSION_JOB_MIN}–${VERSION_JOB_MAX} 字` });
   }
   const policy = parseJsonObject(draft.responsePolicyText, "回复策略");
   if (policy.error) issues.push({ field: "responsePolicyText", message: policy.error });
@@ -771,11 +805,39 @@ export function validateVersionDraft(draft: VersionDraft, latestEffectiveFrom: s
       issues.push({ field: "effectiveFrom", message: "生效时间格式无法识别，请重新选择。" });
     } else if (latestEffectiveFrom && Number.isFinite(Date.parse(latestEffectiveFrom))) {
       const prev = Date.parse(latestEffectiveFrom);
-      if (ms <= prev) {
+      if (ms < prev) {
         issues.push({
           field: "effectiveFrom",
-          message: `生效时间必须晚于上一版（${isoToLocalInput(latestEffectiveFrom).replace("T", " ")} 之后）。`,
+          message: `生效时间不得早于上一版（${isoToLocalInput(latestEffectiveFrom).replace("T", " ")} 或之后）。`,
         });
+      }
+    }
+  }
+
+  // 授权 ID 先看形态：手抄的编号最容易多一位、少一位或少了 gr_ 前缀。
+  const grantIds = parseListText(draft.grantIdsText);
+  for (const id of grantIds) {
+    if (!GRANT_ID_PATTERN.test(id)) {
+      issues.push({ field: "grantIds", message: `授权 ID 形态不对：${id}` });
+    }
+  }
+
+  // 存在性只在清单就绪时判；未就绪一律跳过（界面另有「存在性未校验」提示）。
+  const skillNames = scope?.skillNames;
+  if (skillNames) {
+    const known = new Set(skillNames);
+    for (const name of parseListText(draft.skillRefsText)) {
+      if (!known.has(name)) {
+        issues.push({ field: "skillRefs", message: `该技能/授权不在当前可用范围内：${name}` });
+      }
+    }
+  }
+  const availableGrants = scope?.grantIds;
+  if (availableGrants) {
+    const known = new Set(availableGrants);
+    for (const id of grantIds) {
+      if (!known.has(id)) {
+        issues.push({ field: "grantIds", message: `该技能/授权不在当前可用范围内：${id}` });
       }
     }
   }

@@ -5,6 +5,7 @@ import {
   buildGrantBody,
   buildIdentityPatch,
   diffVersionFields,
+  isoToLocalInput,
   parseActions,
   readCreatedGrant,
   readHandoverCandidates,
@@ -12,7 +13,10 @@ import {
   transitionOptions,
   validateGrantDraft,
   validateIdentityDraft,
+  validateVersionDraft,
+  versionScopeUnchecked,
   type GrantDraft,
+  type VersionDraft,
 } from "@/modules/employee-detail/employeeEdits";
 
 const baseDraft: GrantDraft = {
@@ -176,5 +180,55 @@ describe("employeeEdits — 版本对比（纯函数）", () => {
     )!;
     expect(policy.mark).toBe("修改");
     expect(policy.diffKeys).toEqual(["mode"]);
+  });
+});
+
+describe("employeeEdits — 发版草稿校验（字段级）", () => {
+  const draft: VersionDraft = {
+    jobDescription: "负责产品助理工作：整理需求与会议要点。",
+    knowledgeScopesText: "product_assistant",
+    skillRefsText: "",
+    grantIdsText: "",
+    responsePolicyText: '{"triggers":["dm"]}',
+    memoryScopeText: '{"employeeScope":true}',
+    budgetText: "",
+    effectiveFrom: "",
+    changeNote: "",
+  };
+  // 秒位为 0：datetime-local 只有分钟精度，比较才可复现。
+  const base = "2026-11-21T18:39:00.000Z";
+  const check = (patch: Partial<VersionDraft>, scope?: Parameters<typeof validateVersionDraft>[2]) =>
+    validateVersionDraft({ ...draft, ...patch }, base, scope);
+
+  it("岗位职责按 trim 后字数判 10–4000", () => {
+    const nine = "一二三四五六七八九";
+    expect(check({ jobDescription: `  ${nine}  ` })).toEqual([{ field: "jobDescription", message: "岗位职责需 10–4000 字" }]);
+    expect(check({ jobDescription: `${nine}十` })).toEqual([]);
+    expect(check({ jobDescription: "字".repeat(4001) })[0]?.field).toBe("jobDescription");
+    expect(check({ jobDescription: "字".repeat(4000) })).toEqual([]);
+  });
+
+  it("生效时间不得早于上一版；相等放行，空值按立即生效放行", () => {
+    expect(check({ effectiveFrom: "2020-01-01T00:00" })[0]?.field).toBe("effectiveFrom");
+    expect(check({ effectiveFrom: isoToLocalInput(base) })).toEqual([]);
+    expect(check({ effectiveFrom: "" })).toEqual([]);
+  });
+
+  it("授权 ID 必须形如 gr_ + 至少 6 位十六进制", () => {
+    expect(check({ grantIdsText: "gr_A1B2C3\ngr_ZZ" })).toEqual([
+      { field: "grantIds", message: "授权 ID 形态不对：gr_ZZ" },
+    ]);
+    expect(check({ grantIdsText: "gr_A1B2C3\ngr_D4E5F6" })).toEqual([]);
+  });
+
+  it("存在性按已加载清单判；清单为 null 时跳过（不因未加载误报）", () => {
+    const scope = { skillNames: ["skill_query"], grantIds: ["gr_A1B2C3"] };
+    expect(check({ skillRefsText: "skill_missing" }, scope)).toEqual([
+      { field: "skillRefs", message: "该技能/授权不在当前可用范围内：skill_missing" },
+    ]);
+    expect(check({ grantIdsText: "gr_FFFFFF" }, scope)[0]?.field).toBe("grantIds");
+    expect(check({ skillRefsText: "skill_missing", grantIdsText: "gr_FFFFFF" }, { skillNames: null, grantIds: null })).toEqual([]);
+    expect(versionScopeUnchecked(scope)).toBe(false);
+    expect(versionScopeUnchecked({})).toBe(true);
   });
 });

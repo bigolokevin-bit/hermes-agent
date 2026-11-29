@@ -1738,7 +1738,7 @@ describe("EmployeeDetailModulePage — 保存反馈四态", () => {
     jobDescription: "负责产品助理工作：整理需求与会议要点。",
     knowledgeScopes: ["product_assistant"],
     skillRefs: [] as string[],
-    grantIds: ["gr_A"],
+    grantIds: ["gr_A1B2C3"],
     responsePolicy: { triggers: ["mention"], mode: "realtime" },
     memoryScope: { employeeScope: true, retentionDays: 30 },
     budget: { dailyTokens: 2000000 },
@@ -1867,7 +1867,7 @@ describe("EmployeeDetailModulePage — 版本发布（版本与变更节）", ()
     jobDescription: "负责产品助理工作：整理需求与会议要点。",
     knowledgeScopes: ["product_assistant", "nist-ai-rmf-100-1"],
     skillRefs: [] as string[],
-    grantIds: ["gr_A", "gr_B"],
+    grantIds: ["gr_A1B2C3", "gr_B2C3D4"],
     responsePolicy: { triggers: ["mention", "dm"], mode: "realtime" },
     memoryScope: { employeeScope: true, retentionDays: 30 },
     budget: { dailyTokens: 2000000 },
@@ -1937,7 +1937,7 @@ describe("EmployeeDetailModulePage — 版本发布（版本与变更节）", ()
     expect((qid("edcfg-vers-f-job") as HTMLTextAreaElement).value).toBe(V5.jobDescription);
     expect((qid("edcfg-vers-f-scopes") as HTMLTextAreaElement).value).toBe("product_assistant\nnist-ai-rmf-100-1");
     expect((qid("edcfg-vers-f-skills") as HTMLTextAreaElement).value).toBe("");
-    expect((qid("edcfg-vers-f-grants") as HTMLTextAreaElement).value).toBe("gr_A\ngr_B");
+    expect((qid("edcfg-vers-f-grants") as HTMLTextAreaElement).value).toBe("gr_A1B2C3\ngr_B2C3D4");
     expect(JSON.parse((qid("edcfg-vers-f-policy") as HTMLTextAreaElement).value)).toEqual(V5.responsePolicy);
     expect(JSON.parse((qid("edcfg-vers-f-memory") as HTMLTextAreaElement).value)).toEqual(V5.memoryScope);
     expect(JSON.parse((qid("edcfg-vers-f-budget") as HTMLTextAreaElement).value)).toEqual(V5.budget);
@@ -2013,11 +2013,15 @@ describe("EmployeeDetailModulePage — 版本发布（版本与变更节）", ()
     await press("edcfg-vers-publish-toggle");
 
     await typeInto("edcfg-vers-f-effective", "2020-01-01T00:00");
-    await press("edcfg-vers-submit");
 
+    // 报错实时贴在该字段下，提交按钮同步禁用；点不动也就不发请求。
+    expect(qid("edcfg-field-error-effectiveFrom")?.textContent).toContain("不得早于上一版");
+    expect(qid("edcfg-vers-issue-effective")?.textContent).toContain("不得早于上一版");
+    await press("edcfg-vers-submit");
     expect(posts).toHaveLength(0);
-    expect(qid("edcfg-vers-issue-effective")?.textContent).toContain("必须晚于上一版");
-    expect(qid("edcfg-vers-error")?.textContent).toContain("必须晚于上一版");
+    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(true);
+    expect(qid("edcfg-vers-submit")?.getAttribute("aria-disabled")).toBe("true");
+    expect(qid("edcfg-vers-error")).toBeNull();
     expect(qid("edcfg-vers-status")).toBeNull();
   });
 
@@ -2043,9 +2047,9 @@ describe("EmployeeDetailModulePage — 版本发布（版本与变更节）", ()
     await press("edcfg-vers-publish-toggle");
 
     // 有效授权里的 gr_C 可一键补入（多行输入 + 显式填写新建的 gr_…）。
-    await typeInto("edcfg-vers-f-grants", "gr_A\ngr_B\ngr_NEW");
+    await typeInto("edcfg-vers-f-grants", "gr_A1B2C3\ngr_B2C3D4\ngr_D4E5F6");
     expect(qid("edcfg-vers-added")?.textContent).toContain("新增 1 条授权");
-    expect(qid("edcfg-vers-added")?.textContent).toContain("gr_NEW");
+    expect(qid("edcfg-vers-added")?.textContent).toContain("gr_D4E5F6");
 
     await press("edcfg-vers-submit");
 
@@ -2056,7 +2060,7 @@ describe("EmployeeDetailModulePage — 版本发布（版本与变更节）", ()
     expect(headers["Idempotency-Key"]).toBeTruthy();
     const body = JSON.parse(String(posts[0]!.init!.body));
     expect(body.employeeId).toBe(EMP);
-    expect(body.grantIds).toEqual(["gr_A", "gr_B", "gr_NEW"]);
+    expect(body.grantIds).toEqual(["gr_A1B2C3", "gr_B2C3D4", "gr_D4E5F6"]);
     expect(body.jobDescription).toBe(V5.jobDescription);
     expect(body.responsePolicy).toEqual(V5.responsePolicy);
     expect(body.memoryScope).toEqual(V5.memoryScope);
@@ -2081,7 +2085,7 @@ describe("EmployeeDetailModulePage — 版本发布（版本与变更节）", ()
           versionNo: 6,
           effectiveFrom: "2026-11-26T04:30:00.000Z",
           jobDescription: V5.jobDescription,
-          grantIds: ["gr_A", "gr_B", "gr_NEW"],
+          grantIds: ["gr_A1B2C3", "gr_B2C3D4", "gr_C3D4E5"],
         });
       }
       reads.push(url);
@@ -2095,8 +2099,9 @@ describe("EmployeeDetailModulePage — 版本发布（版本与变更节）", ()
           employee: { id: EMP },
           version: { versionNo: 5 },
           grants: [
-            { id: "gr_A", scopeType: "channel", actions: ["send"], source: "role" },
-            { id: "gr_C", scopeType: "tool", actions: ["invoke"], source: "role" },
+            { id: "gr_A1B2C3", scopeType: "channel", actions: ["send"], source: "role" },
+            { id: "gr_B2C3D4", scopeType: "channel", actions: ["send"], source: "role" },
+            { id: "gr_C3D4E5", scopeType: "tool", actions: ["invoke"], source: "role" },
           ],
         });
       }
@@ -2106,9 +2111,9 @@ describe("EmployeeDetailModulePage — 版本发布（版本与变更节）", ()
     await press("edcfg-vers-publish-toggle");
 
     // 有效授权里 gr_C 不在本表 → 给一键补入；点它写进 grantIds。
-    expect(qid("edcfg-vers-add-grant-gr_C")).toBeTruthy();
-    await press("edcfg-vers-add-grant-gr_C");
-    expect((qid("edcfg-vers-f-grants") as HTMLTextAreaElement).value).toBe("gr_A\ngr_B\ngr_C");
+    expect(qid("edcfg-vers-add-grant-gr_C3D4E5")).toBeTruthy();
+    await press("edcfg-vers-add-grant-gr_C3D4E5");
+    expect((qid("edcfg-vers-f-grants") as HTMLTextAreaElement).value).toBe("gr_A1B2C3\ngr_B2C3D4\ngr_C3D4E5");
     expect(qid("edcfg-vers-added")?.textContent).toContain("新增 1 条授权");
 
     await typeInto("edcfg-vers-f-note", "v4-console 发版表单验证");
@@ -2116,7 +2121,7 @@ describe("EmployeeDetailModulePage — 版本发布（版本与变更节）", ()
 
     expect(posts).toHaveLength(1);
     const body = JSON.parse(String(posts[0]!.init!.body));
-    expect(body.grantIds).toEqual(["gr_A", "gr_B", "gr_C"]);
+    expect(body.grantIds).toEqual(["gr_A1B2C3", "gr_B2C3D4", "gr_C3D4E5"]);
     expect(body.changeNote).toBe("v4-console 发版表单验证");
     expect(Number.isFinite(Date.parse(body.effectiveFrom))).toBe(true);
     // 生效时间必须是 draft 里那个值（晚于 v5），不是硬编码。
@@ -2156,6 +2161,138 @@ describe("EmployeeDetailModulePage — 版本发布（版本与变更节）", ()
     expect(qid("edcfg-vers-readonly")?.textContent).toContain("写口未接");
     expect(qid("edcfg-vers-status")).toBeNull();
     expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("岗位职责不足 10 字：贴在该字段下、提交禁用、已填内容不被清空", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    const posts: Call[] = [];
+    serve((url, init) => {
+      if (init?.method === "POST") {
+        posts.push({ url, init });
+        return Promise.resolve({ id: "empv_SHOULD_NOT_EXIST" });
+      }
+      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V5] });
+      return Promise.resolve({});
+    });
+    await openVersions();
+    await press("edcfg-vers-publish-toggle");
+
+    await typeInto("edcfg-vers-f-grants", "gr_A1B2C3\ngr_B2C3D4\ngr_D4E5F6");
+    await typeInto("edcfg-vers-f-job", "太短");
+
+    expect(qid("edcfg-field-error-jobDescription")?.textContent).toContain("岗位职责需 10–4000 字");
+    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(true);
+    expect(qid("edcfg-vers-submit")?.getAttribute("aria-disabled")).toBe("true");
+
+    await press("edcfg-vers-submit");
+    expect(posts).toHaveLength(0);
+    // 校验失败不清空任何已填内容。
+    expect((qid("edcfg-vers-f-job") as HTMLTextAreaElement).value).toBe("太短");
+    expect((qid("edcfg-vers-f-grants") as HTMLTextAreaElement).value).toBe("gr_A1B2C3\ngr_B2C3D4\ngr_D4E5F6");
+
+    // 补够字数后错误消失、按钮恢复可用。
+    await typeInto("edcfg-vers-f-job", "负责产品助理的日常整理与会议纪要。");
+    expect(qid("edcfg-field-error-jobDescription")).toBeNull();
+    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("岗位职责超过 4000 字：同一句字段错，提交禁用", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    const posts: Call[] = [];
+    serve((url, init) => {
+      if (init?.method === "POST") {
+        posts.push({ url, init });
+        return Promise.resolve({ id: "empv_SHOULD_NOT_EXIST" });
+      }
+      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V5] });
+      return Promise.resolve({});
+    });
+    await openVersions();
+    await press("edcfg-vers-publish-toggle");
+
+    await typeInto("edcfg-vers-f-job", "字".repeat(4001));
+
+    expect(qid("edcfg-field-error-jobDescription")?.textContent).toContain("岗位职责需 10–4000 字");
+    await press("edcfg-vers-submit");
+    expect(posts).toHaveLength(0);
+
+    // 4000 字整好卡在边界内。
+    await typeInto("edcfg-vers-f-job", "字".repeat(4000));
+    expect(qid("edcfg-field-error-jobDescription")).toBeNull();
+  });
+
+  it("授权 ID 形态不对：点名那一行，提交禁用", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    const posts: Call[] = [];
+    serve((url, init) => {
+      if (init?.method === "POST") {
+        posts.push({ url, init });
+        return Promise.resolve({ id: "empv_SHOULD_NOT_EXIST" });
+      }
+      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V5] });
+      return Promise.resolve({});
+    });
+    await openVersions();
+    await press("edcfg-vers-publish-toggle");
+
+    await typeInto("edcfg-vers-f-grants", "gr_A1B2C3\ngr_ZZ");
+
+    expect(qid("edcfg-field-error-grantIds")?.textContent).toContain("授权 ID 形态不对：gr_ZZ");
+    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(true);
+    await press("edcfg-vers-submit");
+    expect(posts).toHaveLength(0);
+
+    await typeInto("edcfg-vers-f-grants", "gr_A1B2C3\ngr_D4E5F6");
+    expect(qid("edcfg-field-error-grantIds")).toBeNull();
+    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("技能不在已加载目录里：存在性报错点名该技能；目录里有的不报", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    const posts: Call[] = [];
+    serve((url, init) => {
+      if (init?.method === "POST") {
+        posts.push({ url, init });
+        return Promise.resolve({ id: "empv_SHOULD_NOT_EXIST" });
+      }
+      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V5] });
+      if (url.includes("/api/skills")) return Promise.resolve([{ name: "skill_query" }, { name: "skill_summary" }]);
+      return Promise.resolve({});
+    });
+    await openVersions();
+    await press("edcfg-vers-publish-toggle");
+
+    await typeInto("edcfg-vers-f-skills", "skill_missing");
+    expect(qid("edcfg-field-error-skillRefs")?.textContent).toContain("该技能/授权不在当前可用范围内：skill_missing");
+    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(true);
+    await press("edcfg-vers-submit");
+    expect(posts).toHaveLength(0);
+
+    await typeInto("edcfg-vers-f-skills", "skill_query\nskill_summary");
+    expect(qid("edcfg-field-error-skillRefs")).toBeNull();
+    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("清单未就绪：不把填写的技能/授权误报成不存在，并注明「存在性未校验」", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    serve((url, init) => {
+      if (init?.method === "POST") return Promise.resolve({ id: "empv_NO" });
+      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V5] });
+      if (url.includes("/api/skills")) return silent502(url, "req-skills-down");
+      if (url.includes("/api/effective-config")) return silent502(url, "req-cfg-down");
+      return Promise.resolve({});
+    });
+    await openVersions();
+    await press("edcfg-vers-publish-toggle");
+
+    await typeInto("edcfg-vers-f-skills", "skill_whatever");
+    await typeInto("edcfg-vers-f-grants", "gr_A1B2C3\ngr_FFFFFF");
+
+    // 只校验形态，不判存在性：两条都不报。
+    expect(qid("edcfg-field-error-skillRefs")).toBeNull();
+    expect(qid("edcfg-field-error-grantIds")).toBeNull();
+    expect(qid("edcfg-vers-scope-note")?.textContent).toContain("存在性未校验（列表未就绪）");
+    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(false);
   });
 });
 

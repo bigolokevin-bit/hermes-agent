@@ -101,6 +101,8 @@ import {
   readVersionDraft,
   validateVersionDraft,
   versionFailure,
+  versionScopeUnchecked,
+  VERSION_SCOPE_UNCHECKED,
   readHandoverCandidates,
   readIdentityDraft,
   readRevision,
@@ -121,6 +123,7 @@ import {
   type VersionDiffRow,
   type VersionDraft,
   type VersionFieldIssue,
+  type VersionScope,
 } from "./employeeEdits";
 import "./employee-detail.css";
 
@@ -2440,6 +2443,17 @@ function diffValueText(row: VersionDiffRow, text: string | null): string {
   return text;
 }
 
+/** 字段级报错：外层 `data-testid="edcfg-field-error-<field>"` 是定位契约，
+ *  内层保留发版区原有的 `edcfg-vers-issue-*` 名字（两处读同一句，不重复渲染）。 */
+function FieldIssue({ field, message, legacy }: { field: string; message: string | null; legacy: string }) {
+  if (!message) return null;
+  return (
+    <span className="edw-field-error" data-testid={`edcfg-field-error-${field}`}>
+      <span data-testid={legacy}>{message}</span>
+    </span>
+  );
+}
+
 /**
  * 发布新版本表单。
  *
@@ -2463,11 +2477,15 @@ function PublishVersionPanel({
   const [draft, setDraft] = useState<VersionDraft>(prefill.draft);
   const [state, setState] = useState<SaveState>({ k: "idle" });
   const [readOnly, setReadOnly] = useState(false);
-  const [attempted, setAttempted] = useState(false);
   // 幂等键按「一次发布意图」走：失败重试复用同一条（避免重复发版），
   // 成功后再换一条，免得第二次发布被后端当成同一次请求的缓存回包。
   const [idemKey, setIdemKey] = useState(() => newIdempotencyKey());
   const [cfg, , , cfgRefresh] = useOne(`/agent-api/api/effective-config?id=${enc}`, (b) => (isRecord(b) ? b : {}));
+  // 存在性校验的两个清单：技能按「这位员工」的档案读（同能力节同一条读口），
+  // 有效授权取 effective-config.grants[]。任一清单没就绪就跳过存在性校验。
+  const profileName = employeeProfileName(empId) ?? "";
+  const profileQuery = profileName ? `?profile=${encodeURIComponent(profileName)}` : "";
+  const [skills] = useList(`/api/skills${profileQuery}`, (b) => (Array.isArray(b) ? (b as Rec[]) : []));
 
   const previousGrantIds = Array.isArray(latest?.grantIds)
     ? (latest!.grantIds as unknown[]).filter((x): x is string => typeof x === "string")
@@ -2482,10 +2500,23 @@ function PublishVersionPanel({
       : [];
   const grantCandidates = effectiveGrants.filter((id) => !selectedGrants.includes(id));
 
-  const issues = validateVersionDraft(draft, prefill.sourceEffectiveFrom);
-  const issueOf = (field: VersionFieldIssue["field"]) =>
-    attempted ? issues.find((i) => i.field === field)?.message ?? null : null;
+  // 空集也算「没就绪」：一页零条候选时拿它当白名单，会把用户手抄的每一条
+  // 都报成不存在，那是误报，不是校验。
+  const skillNames =
+    skills.phase === "ready"
+      ? skills.data.map((row) => pickString(row.name)).filter((name): name is string => Boolean(name))
+      : [];
+  const scope: VersionScope = {
+    skillNames: skillNames.length > 0 ? skillNames : null,
+    grantIds: effectiveGrants.length > 0 ? effectiveGrants : null,
+  };
+  const scopeUnchecked = versionScopeUnchecked(scope);
+
+  const issues = validateVersionDraft(draft, prefill.sourceEffectiveFrom, scope);
+  // 报错实时显示：提交按钮在有问题时是禁用的，不能指望点一次才把红字翻出来。
+  const issueOf = (field: VersionFieldIssue["field"]) => issues.find((i) => i.field === field)?.message ?? null;
   const saving = state.k === "saving";
+  const blocked = saving || readOnly || issues.length > 0;
   const latestLabel =
     prefill.sourceEffectiveFrom === null
       ? null
@@ -2504,12 +2535,8 @@ function PublishVersionPanel({
   }
 
   async function submit() {
-    if (saving || readOnly) return;
-    setAttempted(true);
-    if (issues.length > 0) {
-      setState({ k: "failed", text: issues[0]!.message, requestId: null });
-      return;
-    }
+    // 有字段错（按钮 disabled）就不该走到这里；这一行是给键盘/程序化点击兜底。
+    if (blocked) return;
     if (!latest) {
       setState({
         k: "failed",
@@ -2534,7 +2561,6 @@ function PublishVersionPanel({
         versionNo: pub.versionNo ?? null,
         text: `${head}${pub.effectiveFrom ? ` · 生效 ${beijing(pub.effectiveFrom)}` : ""} · 本次新增 ${addedGrants.length} 条授权`,
       });
-      setAttempted(false);
     } catch (err: unknown) {
       const e = versionFailure(err, latestLabel);
       if (e.readOnly) setReadOnly(true);
@@ -2553,7 +2579,7 @@ function PublishVersionPanel({
       </h4>
       <div className="edw-form-grid">
         <label className="edw-form-field edw-form-field--wide">
-          <span className="edw-form-label">岗位职责{missing("jobDescription")}</span>
+          <span className="edw-form-label">岗位职责（10–4000 字）{missing("jobDescription")}</span>
           <textarea
             className="edw-input edw-textarea"
             data-testid="edcfg-vers-f-job"
@@ -2564,7 +2590,7 @@ function PublishVersionPanel({
             aria-invalid={issueOf("jobDescription") ? "true" : undefined}
           />
           {issueOf("jobDescription") ? (
-            <span className="edw-field-error" data-testid="edcfg-vers-issue-job">{issueOf("jobDescription")}</span>
+            <FieldIssue field="jobDescription" legacy="edcfg-vers-issue-job" message={issueOf("jobDescription")} />
           ) : null}
         </label>
         <label className="edw-form-field">
@@ -2580,7 +2606,7 @@ function PublishVersionPanel({
           />
         </label>
         <label className="edw-form-field">
-          <span className="edw-form-label">技能引用（一行一个）{missing("skillRefs")}</span>
+          <span className="edw-form-label">技能引用（一行一个，须在当前技能目录里）{missing("skillRefs")}</span>
           <textarea
             className="edw-input edw-textarea"
             data-testid="edcfg-vers-f-skills"
@@ -2589,11 +2615,13 @@ function PublishVersionPanel({
             rows={3}
             placeholder="没有就留空"
             disabled={saving || readOnly}
+            aria-invalid={issueOf("skillRefs") ? "true" : undefined}
           />
+          <FieldIssue field="skillRefs" legacy="edcfg-vers-issue-skills" message={issueOf("skillRefs")} />
         </label>
         <label className="edw-form-field edw-form-field--wide">
           <span className="edw-form-label">
-            授权 ID（一行一个）{missing("grantIds")} · 本次新增 {addedGrants.length} 条
+            授权 ID（一行一个，形如 gr_ + 至少 6 位十六进制）{missing("grantIds")} · 本次新增 {addedGrants.length} 条
           </span>
           <textarea
             className="edw-input edw-textarea"
@@ -2603,7 +2631,9 @@ function PublishVersionPanel({
             rows={4}
             placeholder="gr_…（新建的授权在「权限与授权」节创建后把编号粘到这里）"
             disabled={saving || readOnly}
+            aria-invalid={issueOf("grantIds") ? "true" : undefined}
           />
+          <FieldIssue field="grantIds" legacy="edcfg-vers-issue-grants" message={issueOf("grantIds")} />
           <span className="text-[11px] text-white/45" data-testid="edcfg-vers-added">
             {addedGrants.length === 0
               ? `相对 ${src} 没有新增授权（不构成提权）。`
@@ -2640,7 +2670,7 @@ function PublishVersionPanel({
             aria-invalid={issueOf("responsePolicyText") ? "true" : undefined}
           />
           {issueOf("responsePolicyText") ? (
-            <span className="edw-field-error" data-testid="edcfg-vers-issue-policy">{issueOf("responsePolicyText")}</span>
+            <FieldIssue field="responsePolicy" legacy="edcfg-vers-issue-policy" message={issueOf("responsePolicyText")} />
           ) : null}
         </label>
         <label className="edw-form-field">
@@ -2655,7 +2685,7 @@ function PublishVersionPanel({
             aria-invalid={issueOf("memoryScopeText") ? "true" : undefined}
           />
           {issueOf("memoryScopeText") ? (
-            <span className="edw-field-error" data-testid="edcfg-vers-issue-memory">{issueOf("memoryScopeText")}</span>
+            <FieldIssue field="memoryScope" legacy="edcfg-vers-issue-memory" message={issueOf("memoryScopeText")} />
           ) : null}
         </label>
         <label className="edw-form-field">
@@ -2671,11 +2701,11 @@ function PublishVersionPanel({
             aria-invalid={issueOf("budgetText") ? "true" : undefined}
           />
           {issueOf("budgetText") ? (
-            <span className="edw-field-error" data-testid="edcfg-vers-issue-budget">{issueOf("budgetText")}</span>
+            <FieldIssue field="budget" legacy="edcfg-vers-issue-budget" message={issueOf("budgetText")} />
           ) : null}
         </label>
         <label className="edw-form-field">
-          <span className="edw-form-label">生效时间（必须晚于上一版，留空取现在）</span>
+          <span className="edw-form-label">生效时间（不得早于上一版，留空取现在）</span>
           <input
             type="datetime-local"
             className="edw-input"
@@ -2686,7 +2716,7 @@ function PublishVersionPanel({
             aria-invalid={issueOf("effectiveFrom") ? "true" : undefined}
           />
           {issueOf("effectiveFrom") ? (
-            <span className="edw-field-error" data-testid="edcfg-vers-issue-effective">{issueOf("effectiveFrom")}</span>
+            <FieldIssue field="effectiveFrom" legacy="edcfg-vers-issue-effective" message={issueOf("effectiveFrom")} />
           ) : null}
         </label>
         <label className="edw-form-field edw-form-field--wide">
@@ -2705,16 +2735,28 @@ function PublishVersionPanel({
         <Button
           size="sm"
           onClick={() => void submit()}
-          disabled={saving || readOnly}
-          aria-disabled={saving || readOnly ? "true" : undefined}
+          disabled={blocked}
+          aria-disabled={blocked ? "true" : undefined}
           data-testid="edcfg-vers-submit"
+          title={issues.length > 0 ? `先改掉 ${issues.length} 处问题才能发布` : undefined}
         >
           {saving ? "发布中…" : "发布新版本"}
         </Button>
-        <span className="text-[11px] text-white/45">
-          发布后版本链会多一条；新增的授权随这一版进入有效授权。
-        </span>
+        {issues.length > 0 ? (
+          <span className="edw-field-error" data-testid="edcfg-vers-issues-count">
+            还有 {issues.length} 处需要修改，改完才能发布。
+          </span>
+        ) : (
+          <span className="text-[11px] text-white/45">
+            发布后版本链会多一条；新增的授权随这一版进入有效授权。
+          </span>
+        )}
       </div>
+      {scopeUnchecked ? (
+        <p className="text-[11px] text-white/45" data-testid="edcfg-vers-scope-note">
+          {VERSION_SCOPE_UNCHECKED}：技能与有效授权还没读回来（或本就没有候选），本次只校验形态，不判断存在性。
+        </p>
+      ) : null}
       <SaveFeedback
         state={state}
         savingText="正在发布新版本…"
