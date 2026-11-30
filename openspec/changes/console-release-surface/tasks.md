@@ -6,8 +6,11 @@
 
 - [x] 0.1 拍板：A（2026-11-30，用户）——肯定要做成真正对外上线的动作；配置项存在即代表可用，
   配置之后必须真正生效
-- [ ] 0.2 把决策记录（A + 2026-11-30 + 用户）同步到
+- [x] 0.2 把决策记录（A + 2026-11-30 + 用户）同步到
   `docs/_artifacts/parity/PARITY-20261130.md` §六 第 1 项与 IA 台账（S）
+  - PARITY §六 第 1 项已改：「已拍板（2026-11-30，用户）：A —— 改成「对外上线动作」保留」，并写明三条约束（保留导航 / 配置即代表可用 / 配置后必须真正生效）与施工登记 change；只改该一行，§六 其余五项未动。
+  - **IA 台账在本仓不存在**（`grep -rn "IA 台账\|IA台账" . --include="*.md" --exclude-dir=node_modules` 仅命中本 tasks 自身；`docs/product/design/UI-FOUNDATION-CONTRACT.md` 的「台账」是第五节现算台账，不是 IA 台账）。控制台 IA 台账在 seakoi-agent-os `docs/`（L0 写域，本拍禁改）⇒ 以**交接文本**留档、不代写不声明已同步（全文见 `evidence-0-2.md` 第三节）。
+  - 自验：`tsc -p tsconfig.app.json` exit 0；`openspec validate --strict console-release-surface` valid；零源码改未重建 dist。
 
 ## 1. 共有：深链不得静默落回全量队列
 
