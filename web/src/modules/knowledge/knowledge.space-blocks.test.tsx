@@ -237,3 +237,100 @@ describe("知识空间 2.1 空间瓦片（空间名 / 库数 / 条目数 / 索�
     expect(text("knw5-space-tile-check-1")).toContain("无法核对");
   });
 });
+
+describe("知识空间 2.2 库明细（按空间归组 · 五列 · 空库与读失败分陈）", () => {
+  const SPACES_BODY = {
+    asOf: "2026-11-30T10:00:00.000Z",
+    items: [
+      { id: "1", name: "产品空间", libraryCount: 2, documentCount: 2, status: "ready" },
+      { id: "3", name: "合同空间", documentCount: 0, status: "ready" },
+    ],
+  };
+  const DOCS_BODY = {
+    asOf: "2026-11-30T10:00:00.000Z",
+    items: [
+      {
+        documentId: "d_a",
+        fileName: "采购合同.pdf",
+        spaceId: "1",
+        type: "pdf",
+        chunkCount: 5,
+        status: "indexed",
+        updatedAt: "2026-11-30T02:00:00.000Z",
+      },
+      { documentId: "d_b", fileName: "验收单.docx", spaceId: "1", type: "docx", status: "processing" },
+      { documentId: "d_c", fileName: "无主.txt", type: "txt" },
+    ],
+  };
+
+  it("按所属空间归组，五列来自同一条文档行；条目数缺就给「—」不拿大小顶", () => {
+    act(() => {
+      settleKnwOk("doc-search", DOCUMENTS_URL, DOCS_BODY);
+    });
+    draw();
+
+    // 空间 id=1 一组 + 没有空间 id 的行归「未标注空间」一组
+    expect(attr("knw5-lib-groups", "data-group-count")).toBe("2");
+    expect(attr("knw5-lib-group-1", "data-row-count")).toBe("2");
+    expect(attr("knw5-lib-group-__unlabeled", "data-row-count")).toBe("1");
+
+    const head = container.querySelector('[data-testid="knw5-lib-group-1"] thead') as HTMLElement;
+    expect(head.textContent).toContain("名称");
+    expect(head.textContent).toContain("来源类型");
+    expect(head.textContent).toContain("条目数");
+    expect(head.textContent).toContain("索引状态");
+    expect(head.textContent).toContain("最近更新");
+
+    expect(text("knw5-lib-name-d_a")).toBe("采购合同.pdf");
+    expect(text("knw5-lib-kind-d_a")).toBe("PDF");
+    expect(text("knw5-lib-scale-d_a")).toContain("5 条");
+    expect(text("knw5-lib-status-d_a")).toBe("正常");
+    expect(text("knw5-lib-at-d_a")).not.toBe("—");
+
+    // d_b 没有分块数：条目数「—」+ 原因，不拿文件大小顶
+    expect(text("knw5-lib-scale-d_b")).toBe("—");
+    expect(container.querySelector('[data-testid="knw5-lib-scale-d_b"]')?.getAttribute("title")).toContain("没有给出");
+    expect(text("knw5-lib-status-d_b")).toBe("处理中");
+
+    // 没有空间 id 的行归到「未标注空间」，不猜归属
+    expect(text("knw5-lib-group-name-__unlabeled")).toBe("未标注空间");
+  });
+
+  it("空间台账里有、文档回包一行也没有的空间写「空库（不是读取失败）」", () => {
+    act(() => {
+      settleKnwOk("spaces", SPACES_URL, SPACES_BODY);
+      settleKnwOk("doc-search", DOCUMENTS_URL, DOCS_BODY);
+    });
+    draw();
+
+    expect(attr("knw5-lib-empty-3", "data-row-count")).toBe("0");
+    expect(text("knw5-lib-empty-note-3")).toContain("空库");
+    expect(text("knw5-lib-empty-note-3")).toContain("不是读取失败");
+    // 有文档的空间不出空库块
+    expect(container.querySelector('[data-testid="knw5-lib-empty-1"]')).toBeNull();
+  });
+
+  it("回包形状读不出明细时照实声明，不当作空库", () => {
+    act(() => {
+      settleKnwOk("spaces", SPACES_URL, SPACES_BODY);
+      settleKnwOk("doc-search", DOCUMENTS_URL, { asOf: "2026-11-30T10:00:00.000Z", meta: { note: "shape changed" } });
+    });
+    draw();
+
+    expect(text("knw5-lib-unreadable")).toContain("不当作空库");
+    expect(container.querySelector('[data-testid^="knw5-lib-empty-"]')).toBeNull();
+  });
+
+  it("库明细读失败时整块写故障，不落任何空库结论", () => {
+    act(() => {
+      settleKnwOk("spaces", SPACES_URL, SPACES_BODY);
+      settleKnwFail("doc-search", DOCUMENTS_URL, new ApiError("读不到", { status: 503, body: "upstream down", url: DOCUMENTS_URL }));
+    });
+    draw();
+
+    expect(attr("knw5-block-docs", "data-state")).toBe("error");
+    expect(text("knw5-block-body-docs")).toContain("这次读取没有成功");
+    expect(container.querySelector('[data-testid="knw5-lib-groups"]')).toBeNull();
+    expect(text("knw5-block-body-docs")).not.toContain("空库");
+  });
+});

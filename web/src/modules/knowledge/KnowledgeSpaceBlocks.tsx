@@ -18,7 +18,7 @@ import { useState, type ReactNode } from "react";
 
 import { fetchJsonStrict } from "@/modules/models/fetchJson";
 
-import { DOCUMENTS_URL, SPACES_URL, type SpaceTile } from "./knowledge";
+import { DOCUMENTS_URL, SPACES_URL, type LibraryRow, type SpaceTile } from "./knowledge";
 import {
   KNM_STATUS_LABEL,
   markKnwLoading,
@@ -260,6 +260,110 @@ function SpaceTiles({ tiles, docsCounts }: { tiles: SpaceTile[]; docsCounts: Rec
   );
 }
 
+/**
+ * knowledge-space 2.2 — 库明细：把文档回包按所属空间归组，五列表格。
+ *
+ * 归组只认行内自带的所属空间 id（与 2.1 的归行计数同一处解析），没有 id 的行归到
+ * 「未标注空间」，不猜。`rows === null` 表示回答形状读不出明细：照实声明，
+ * 不当作空库。空间台账里有、文档回包里一行也没有的空间单独列一组并写「空库」——
+ * 空库（真 0 条）与读失败（整块 error 态、本组件不渲染）是两种不同的说法。
+ */
+function groupLibrary(rows: LibraryRow[]): { key: string; label: string; rows: LibraryRow[] }[] {
+  const groups: { key: string; label: string; rows: LibraryRow[] }[] = [];
+  const index = new Map<string, number>();
+  for (const row of rows) {
+    const key = row.spaceId === "" ? "__unlabeled" : row.spaceId;
+    const at = index.get(key);
+    if (at === undefined) {
+      index.set(key, groups.length);
+      groups.push({ key, label: row.spaceLabel, rows: [row] });
+    } else {
+      groups[at].rows.push(row);
+    }
+  }
+  return groups;
+}
+
+const LIB_COLUMNS = ["名称", "来源类型", "条目数", "索引状态", "最近更新"] as const;
+
+function LibraryDetail({ rows, tiles }: { rows: LibraryRow[] | null; tiles: SpaceTile[] | null }): ReactNode {
+  if (rows === null) {
+    return (
+      <p className="knw5-block-muted" data-testid="knw5-lib-unreadable">
+        这次回答的形状读不出库明细的行：不当作空库，也不列样例。
+      </p>
+    );
+  }
+  const groups = groupLibrary(rows);
+  const seen = new Set(groups.map((group) => group.key));
+  const empties = (tiles ?? []).filter((tile) => tile.id !== "" && !seen.has(tile.id));
+  return (
+    <div className="knw5-lib-groups" data-testid="knw5-lib-groups" data-group-count={groups.length + empties.length}>
+      {groups.map((group) => (
+        <section
+          key={group.key}
+          className="knw5-lib-group"
+          data-testid={`knw5-lib-group-${group.key}`}
+          data-row-count={group.rows.length}
+        >
+          <div className="knw5-lib-group-head">
+            <span data-testid={`knw5-lib-group-name-${group.key}`}>{group.label}</span>
+            <span className="knw5-block-muted">{group.rows.length} 条</span>
+          </div>
+          <table className="knw5-lib-table">
+            <thead>
+              <tr>
+                {LIB_COLUMNS.map((column) => (
+                  <th key={column}>{column}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {group.rows.map((row) => {
+                const key = row.id === "" ? `na-${group.rows.indexOf(row)}` : row.id;
+                return (
+                  <tr key={key} data-testid={`knw5-lib-row-${key}`}>
+                    <td data-testid={`knw5-lib-name-${key}`} title={row.nameReason ?? undefined}>
+                      {row.name}
+                    </td>
+                    <td data-testid={`knw5-lib-kind-${key}`} title={row.kindReason ?? undefined}>
+                      {row.kind}
+                    </td>
+                    <td data-testid={`knw5-lib-scale-${key}`} title={row.scaleReason ?? undefined}>
+                      {row.scale}
+                    </td>
+                    <td data-testid={`knw5-lib-status-${key}`} title={row.statusReason ?? undefined}>
+                      {row.status}
+                    </td>
+                    <td data-testid={`knw5-lib-at-${key}`} title={row.atReason ?? undefined}>
+                      {row.at}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      ))}
+      {empties.map((tile) => (
+        <section
+          key={tile.id}
+          className="knw5-lib-group knw5-lib-group-empty"
+          data-testid={`knw5-lib-empty-${tile.id}`}
+          data-row-count={0}
+        >
+          <div className="knw5-lib-group-head">
+            <span>{tile.name}</span>
+            <span className="knw5-block-muted" data-testid={`knw5-lib-empty-note-${tile.id}`}>
+              该空间本次没有文档——空库（不是读取失败）。
+            </span>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export function KnowledgeSpaceBlocks(): ReactNode {
   const { rows } = useKnwSources();
   const [pending, setPending] = useState<null | SpaceBlockKey>(null);
@@ -312,6 +416,9 @@ export function KnowledgeSpaceBlocks(): ReactNode {
         onRetry={docsState.kind === "error" ? () => retry("docs") : undefined}
       >
         {bodyOf(docsState, "这个视图还没有读取文档列表；打开某个空间或文档面时读取，不在这里另发一次。")}
+        {docsState.kind === "ok" || docsState.kind === "empty" ? (
+          <LibraryDetail rows={docsRow?.libraryRows ?? null} tiles={spacesRow?.spaceTiles ?? null} />
+        ) : null}
       </Block>
       <Block
         blockKey="grants"

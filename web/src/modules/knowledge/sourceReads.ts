@@ -19,8 +19,10 @@ import {
   countDocsBySpace,
   countRowsOf,
   knAsOfFacts,
+  readLibraryRows,
   readSpaceTiles,
   type KnAsOfFacts,
+  type LibraryRow,
   type SpaceTile,
 } from "./knowledge";
 
@@ -68,6 +70,8 @@ export interface KnmRow {
   spaceTiles: SpaceTile[] | null;
   /** knowledge-space 2.1：库明细按空间归行的行数（documents 两口会填）；不认识为 null。 */
   docCountsBySpace: Record<string, number> | null;
+  /** knowledge-space 2.2：库明细行（documents 两口会填）；形状不认识为 null，不得当空库。 */
+  libraryRows: LibraryRow[] | null;
 }
 
 const LABELS: Record<KnmId, string> = {
@@ -97,6 +101,7 @@ function idleRow(id: KnmId): KnmRow {
     rowCount: null,
     spaceTiles: null,
     docCountsBySpace: null,
+    libraryRows: null,
   };
 }
 
@@ -155,6 +160,7 @@ export function markKnwLoading(id: KnmId, path: string): void {
     rowCount: null,
     spaceTiles: null,
     docCountsBySpace: null,
+    libraryRows: null,
   });
 }
 
@@ -170,6 +176,7 @@ export function settleKnwOk(id: KnmId, path: string, body: unknown): void {
     rowCount: countRowsOf(body),
     spaceTiles: id === "spaces" ? readSpaceTiles(body) : null,
     docCountsBySpace: id === "spaces" ? null : countDocsBySpace(body),
+    libraryRows: id === "spaces" ? null : readLibraryRows(body),
     ...factsPatch(facts),
   });
 }
@@ -200,6 +207,7 @@ export function settleKnwFail(id: KnmId, path: string, cause: unknown): void {
     rowCount: null,
     spaceTiles: null,
     docCountsBySpace: null,
+    libraryRows: null,
   });
 }
 

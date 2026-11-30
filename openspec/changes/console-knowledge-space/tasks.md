@@ -42,8 +42,13 @@
   - 同源核对：`data-check` = `match`（一致 N）/ `diff`（不一致——瓦片 X，库明细 Y）/ `unknown`（库明细未读、上游没给库数、库明细无该空间行，三种原因各一句）；两数不同量纲只做同源呈现与差异暴露，不替上游改数。
   - 测试 `knowledge.space-blocks.test.tsx` +3 例（两空间字段齐 + 缺库数写「—」/ 一致与不一致 / 未读写「无法核对」）。
   - 自验：tsc(app) exit 0（root 亦 0）；vitest `src/modules/knowledge` **81 files / 323 passed**；build entry `assets/index-BJ0x4mN0.js`（23:04），9122 root/entry 均 200。本环境 spaces 404（Bisheng 登录态缺失）故实时只见「缺读口」，真值渲染由台账注入单测覆盖；375 档留 3.1。
-- [ ] 2.2 库明细：按空间归组，列名称 / 来源类型 / 条目数 / 索引状态 / 最近更新；
+- [x] 2.2 库明细：按空间归组，列名称 / 来源类型 / 条目数 / 索引状态 / 最近更新；
   空库与读失败分陈（M，依赖 2.1、库明细读口）
+  - 落地：行解析在 `readLibraryRows`（knowledge.ts），五列单点派生（名称/类型沿用 `docOf`；条目数只认分块/词数，缺写「—」+原因，不拿大小顶；索引状态 `statusLabel` 人话，缺「待核实」；最近更新沿用文档时间解析）；归属空间用 `docSpaceIdOf`，与 2.1 的 `countDocsBySpace` **同一处解析**，归组与归行计数同源；无 id 的行归「未标注空间」。
+  - 不新开读口：库明细行随台账 `doc-search` 行（`KnmRow.libraryRows`）下发，渲染请求数 0；重试沿用 1.2 的 `knw5-block-retry-docs`。
+  - 空库与读失败分陈：空间台账有而文档 0 行 → `knw5-lib-empty-<空间>`「空库（不是读取失败）」`data-row-count=0`；整条读失败 → 不渲染组、块位走 `error` 态写原因；形状读不出行 → `knw5-lib-unreadable`「不当作空库」；读成功 0 行 → 块位 `empty` + 按台账列空库组。
+  - 测试 `knowledge.space-blocks.test.tsx` +4 例（归组与五列/缺字段/空库/形状读不出/读失败不落空库）。
+  - 自验：tsc(app) exit 0（root 亦 0）；vitest `src/modules/knowledge` **81 files / 327 passed**；build entry `assets/index-CBwtIK7L.js`（23:25），9122 root/entry 均 200。本环境 documents 404（Bisheng 登录态缺失）故实时只见「缺读口」，五列真值由台账注入单测覆盖；375 档留 3.1。证据 `evidence-2-2.md`。
 - [ ] 2.3 权限边界：每空间列可读/可写主体与读取时刻；授权读口未接时声明缺读口，
   禁止「全员可见」默认（M，依赖 1.1、授权读口）
 - [ ] 2.4 记忆条目：摘要 / 归属员工 / 来源会话 / 写入时刻，可按空间过滤；

@@ -1985,17 +1985,90 @@ export function readSpaceTiles(body: unknown): SpaceTile[] | null {
  * knowledge-space 2.1 — 库明细按空间归行的行数（同源核对用）。
  * 只数文档行、只认行内的空间 id；读不出行数组返回 null，不写成「该空间 0 条」。
  */
+/**
+ * 一行文档属于哪个空间：只认行内自带的 id（六个别名），没有就是空串。
+ * 2.1 的归行计数与 2.2 的按空间归组共用这一处，免得两处各读一套别名、数字对不上。
+ */
+function docSpaceIdOf(row: Rec): string {
+  return (
+    pickString(row.spaceId, row.space_id, row.knowledgeId, row.knowledge_id, row.knowledgeSpaceId, row.knowledge_space_id) ?? ""
+  );
+}
+
 export function countDocsBySpace(body: unknown): Record<string, number> | null {
   const rows = rowsOf(body);
   if (rows === null) return null;
   const counts: Record<string, number> = {};
   for (const row of rows) {
-    const spaceId =
-      pickString(row.spaceId, row.space_id, row.knowledgeId, row.knowledge_id, row.knowledgeSpaceId, row.knowledge_space_id) ?? "";
+    const spaceId = docSpaceIdOf(row);
     if (spaceId === "") continue;
     counts[spaceId] = (counts[spaceId] ?? 0) + 1;
   }
   return counts;
+}
+
+/**
+ * knowledge-space 2.2 — 库明细行：名称 / 来源类型 / 条目数 / 索引状态 / 最近更新 + 所属空间。
+ *
+ * 五列都来自同一份文档回包：名称与类型沿用 `docOf` 的解析；条目数只认上游给的分块/词数
+ * （没给就「—」+ 原因，不拿文件大小顶「条目数」）；索引状态用人话，缺字段「待核实」；
+ * 最近更新沿用文档时间解析。所属空间缺失时写「未标注空间」，不猜它属于谁。
+ */
+export interface LibraryRow {
+  id: string;
+  /** 行内自带的所属空间 id；没有是空串（归到「未标注空间」组）。 */
+  spaceId: string;
+  spaceLabel: string;
+  name: string;
+  nameReason: string | null;
+  kind: string;
+  kindReason: string | null;
+  scale: string;
+  scaleReason: string | null;
+  status: string;
+  statusReason: string | null;
+  at: string;
+  atReason: string | null;
+}
+
+export function readLibraryRows(body: unknown): LibraryRow[] | null {
+  const rows = rowsOf(body);
+  if (rows === null) return null;
+  return rows.map((row) => {
+    const doc = docOf(row);
+    const count = pickNumber(
+      row.chunkCount,
+      row.chunk_count,
+      row.chunks,
+      row.wordCount,
+      row.word_count,
+      row.itemCount,
+      row.item_count,
+    );
+    const statusRaw = pickString(
+      row.status,
+      row.state,
+      row.indexStatus,
+      row.index_status,
+      row.syncStatus,
+      row.sync_status,
+    );
+    return {
+      id: doc.id,
+      spaceId: docSpaceIdOf(row),
+      spaceLabel: doc.spaceLabel ?? "未标注空间",
+      name: doc.name,
+      nameReason: doc.nameHint,
+      kind: doc.type,
+      kindReason: doc.typeHint,
+      scale: count === null ? "—" : `${count.toLocaleString("zh-CN")} 条`,
+      scaleReason: count === null ? "上游没有给出这条明细的条目数（分块/词数）" : null,
+      status: statusLabel(statusRaw),
+      statusReason: statusRaw ? null : "上游没有给出这条明细的索引状态",
+      at: doc.at,
+      atReason: doc.atHint,
+    };
+  });
 }
 
 export function readSessions(body: unknown): SessionSummary[] {

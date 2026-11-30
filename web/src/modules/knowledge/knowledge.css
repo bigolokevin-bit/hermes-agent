@@ -2128,3 +2128,103 @@
   text-decoration: underline;
   color: var(--color-text-link, inherit);
 }
+
+/* knowledge-space 2.1 — 空间瓦片与 2.2 库明细（同源呈现，窄卡内自滚动，不撑破块位）。 */
+.knw5-tiles,
+.knw5-lib-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.knw5-tile {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm, 6px);
+}
+
+.knw5-tile-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.knw5-tile-kv {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 11px;
+}
+
+.knw5-tile-kv > div {
+  display: flex;
+  gap: 4px;
+}
+
+.knw5-tile-kv dt {
+  color: var(--color-text-faint-ls, var(--color-text-muted));
+}
+
+.knw5-tile-kv dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.knw5-tile-check {
+  font-size: 11px;
+  color: var(--color-text-faint-ls, var(--color-text-muted));
+}
+
+.knw5-tile[data-check="diff"] .knw5-tile-check,
+.knw5-tile[data-check="diff"] [data-testid^="knw5-space-tile-check-"] {
+  color: var(--color-warning-ls, var(--color-text-muted));
+}
+
+.knw5-lib-group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.knw5-lib-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.knw5-lib-group-empty .knw5-block-muted {
+  font-weight: 400;
+}
+
+.knw5-lib-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.knw5-lib-table th,
+.knw5-lib-table td {
+  padding: 2px 6px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.knw5-lib-table th {
+  font-weight: 500;
+  color: var(--color-text-faint-ls, var(--color-text-muted));
+  white-space: nowrap;
+}
