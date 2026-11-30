@@ -96,4 +96,11 @@
 ## 5. 收尾
 
 - [ ] 5.1 `openspec validate --strict console-knowledge-connectors` 通过，evidence 补齐（S）
-- [ ] 5.2 归档：把 `knowledge-connectors` 能力并入主 specs（S，全部前置完成后）
+- [x] 5.2 归档：把 `knowledge-connectors` 能力并入主 specs（S，全部前置完成后）
+  - 准予留痕：总控 @3149 核盘（tip cb7d4ec570、5 条 Scenario 均有证据引用、validate --strict valid、spec 四条 Requirement 标题一致、proposal 转出表 6 行）后明确「准予归档」。
+  - 命令：`openspec archive console-knowledge-connectors -y --json` → `archivedAs: 2026-12-01-console-knowledge-connectors`，`specsUpdated: true`，totals **added 4 / modified 0 / removed 0 / renamed 0**。
+  - 随迁 **9 个文件**：design.md、proposal.md、tasks.md、specs/knowledge-connectors/spec.md、evidence-0-1、evidence-1-1-1-2-4-2、evidence-1-3、evidence-2-4、evidence-survey-filelist（无丢失）。
+  - 主 specs 新增 `openspec/specs/knowledge-connectors/spec.md`：**4 条 Requirement / 5 条 Scenario**（清单读不到时如实声明 / 连接状态只来自探测时刻 / 缺字段逐列标注 / 写口未接通时禁用）；主 specs 由 9 项变 **10 项**。
+  - `openspec validate --all` 尾行：`Totals: 17 passed, 0 failed (17 items)`；`openspec list | grep -c knowledge-connectors` = **0**（不再列出）。
+  - git 坑（沿用）：`git add` 新 archive 路径不暂存旧路径删除，须再 `git add openspec/changes/console-knowledge-connectors`；看暂存用 `git diff --cached --name-status`。
+  - BFF 事实（总控核）：`file_list` 只读透传的 BFF 在 **seakoi-agent-os** 仓（本 fork 内 `bff-v4-serve` 不计），是否开分支属跨仓决策，未得新令前 3.x 保持 BLOCKED。
