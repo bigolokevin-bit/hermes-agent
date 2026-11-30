@@ -85,10 +85,27 @@
 
 ## 4. 引用门口径
 
-- [ ] 4.1 值班台逐门明细中引用门保持「未接入·不进分母」标注，确认该门既不显示 0
+- [x] 4.1 值班台逐门明细中引用门保持「未接入·不进分母」标注，确认该门既不显示 0
   也不计入通过数与分母（S，依赖：无；为回归保护项，读口接入前不得删标注）
+  - 落地（2026-12-01，只加回归档、零产品源码改动）：`web/src/modules/approvals/approvals.v3-denominator.test.ts`
+    打真聚合 `buildReadiness`（不是复刻公式）三例——①V3 从「未接入」改成真「失败」（wired:true,count:0）：
+    分母仍 2、分子不变、百分比不变、decidableGateCount 仍 3；②三重读数（未接/失败/通过）分母恒 2、
+    分子恒 2、百分比恒 100%，`excludedGates` 均 `[V3]` 且 reason 写「读口」；③V3 行 decidable 恒 false
+    （屏上只能写「未接策略」，唯一开关），现网未接线档连原始读数都没有（pass/fail null、state unknown）。
+    提示语一致性由既有 `EmployeeDetailWorkbench.gates.test.tsx`「V3 恒未接策略」承接，本次未改。
+  - **牙齿证明**：临时把 `GATE_READ_PORTS.V3.decidable` 改成 true 跑一次 → 三例全红
+    （`decidableDenom` 变 null），随后还原（`readiness.ts` 无 diff）、再跑 3 passed。
+    证据：`openspec/changes/console-approvals-trail/evidence-4.1.md`。
+  - 自验：`tsc -p tsconfig.app.json` **0**；本档 **3 passed**；`vitest run src/modules/approvals`
+    **591 passed / 3 failed（594）**，3 红为既存（ApprovalParity R78×2 / caliber R92）；`npm run build`
+    → entry **`assets/index-DjP6ACw5.js`**，9122 root/entry 均 200。
 - [ ] 4.2 引用门读口接入后改为真实分子/分母并附读取时刻，从「未接入」标注中移除
   （M，依赖：引用门读口排期，不在本 change 内可完成）
+  - **BLOCKED（2026-12-01，不硬做）**：上游没有引用门读口 —— BFF `_KNOWLEDGE_NOT_WIRED_ROUTES`
+    对 `/api/knowledge/citations` fail-closed 404，`v3Verdict` 的 pass 分支需要
+    `policy.wired === true`，而强制引用策略腿在整个 BFF 无任何端点。**没有取证方式 ⇒ 接线前不做**；
+    理由与实测见 `evidence-0-survey.md`（关系链落点 / 审计反查键两节）与 `evidence-4.1.md` 第五节。
+    解阻条件：BFF 或域侧新增「强制引用策略」只读口，并能给出读取时刻。
 
 ## 5. 测试与证据
 
