@@ -35,6 +35,7 @@ const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: (...args: unknown[]) => api.fetchJSON(...args) }));
 
 import DutyPage from "./DutyPage";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -330,8 +331,8 @@ describe("DU-08⑤ 工程语言与裸 id 只进 title／详情披露", () => {
   it("原始 employee_id 全值只在折叠明细里，卡面走短码", async () => {
     await mountDuty();
     const rail = q('[data-testid="duty-fleet-id-list"]');
-    expect(rail?.textContent ?? "", "折叠明细给全值").toContain("emp_0aaaabbbbccccdddd");
-    const cardText = container.querySelector('[data-testid="duty-fleet-rail"]')?.textContent ?? "";
+    expect(must(rail, "文本节点").textContent, "折叠明细给全值").toContain("emp_0aaaabbbbccccdddd");
+    const cardText = must(container.querySelector('[data-testid="duty-fleet-rail"]'), "文本节点").textContent;
     expect(cardText).not.toContain("emp_0aaaabbbbccccdddd");
   });
 

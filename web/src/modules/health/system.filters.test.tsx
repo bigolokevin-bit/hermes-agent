@@ -25,6 +25,7 @@ import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { DEFAULT_WINDOW, filterWindowOf, windowBounds } from "@/modules/audit/window";
 import { ConsoleModulePage } from "@/shell/console";
 import { resolveTab } from "@/shell/routes";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -73,7 +74,7 @@ function BackProbe(): ReactNode {
   );
 }
 const locationText = (): string =>
-  document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+  must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
 
 const urls = (): string[] => api.fetchJSON.mock.calls.map((call) => String(call[0]));
 const listReads = (): string[] => urls().filter((url) => url.startsWith("/agent-api/api/audit?"));

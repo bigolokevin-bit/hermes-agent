@@ -57,6 +57,7 @@ vi.mock("@nous-research/ui", () => ({
 import { fetchJSON } from "@/lib/api";
 import ApprovalsHistoryModulePage from "@/modules/approvals/ApprovalsHistoryModulePage";
 import { riskView, statusView } from "@/modules/approvals/model";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -236,9 +237,9 @@ describe("R221 approvals missing-field four shapes across row/copy/drawer/CSV", 
     const row = q("apr5-row-ap_m2");
     expect(row, "row ap_m2").toBeTruthy();
     const amountCell = fieldByLabel(row, "涉及金额");
-    expect(amountCell?.textContent ?? "", "行金额文本").toBe("—");
+    expect(must(amountCell, "文本节点").textContent, "行金额文本").toBe("—");
     expect(amountCell?.getAttribute("title"), "行金额 title").toBe("服务未提供该数值");
-    expect(q("apv-time-row-ap_m2")?.textContent ?? "", "行处理时间缺值句").toBe("该字段未返回");
+    expect(must(q("apv-time-row-ap_m2"), "文本节点").textContent, "行处理时间缺值句").toBe("该字段未返回");
     expect(q("apv-trunc-row-reason-ap_m2"), "事由段不渲染").toBeNull();
 
     // —— 载体②apr-row-copy 六段 ——
@@ -258,14 +259,14 @@ describe("R221 approvals missing-field four shapes across row/copy/drawer/CSV", 
     const drawer = q("apr5-detail");
     expect(drawer, "drawer").toBeTruthy();
     const decidedCell = fieldByLabel(drawer, "决定时间");
-    expect(decidedCell?.textContent ?? "", "抽屉决定时间缺值").toBe("—");
+    expect(must(decidedCell, "文本节点").textContent, "抽屉决定时间缺值").toBe("—");
     expect(decidedCell?.getAttribute("title"), "抽屉决定时间 title").toBe("服务未提供该时间");
     const drawerAmount = fieldByLabel(drawer, "涉及金额");
-    expect(drawerAmount?.textContent ?? "", "抽屉金额缺值").toBe("—");
+    expect(must(drawerAmount, "文本节点").textContent, "抽屉金额缺值").toBe("—");
     expect(drawerAmount?.getAttribute("title"), "抽屉金额 title").toBe("服务未提供该数值");
     const verdictCell = fieldByLabel(drawer, "结论");
-    expect(verdictCell?.textContent ?? "", "无决策的结论位").toBe("—");
-    expect(q("apd9-correlation")?.textContent ?? "", "抽屉 rid 缺位句").toContain("该字段未返回");
+    expect(must(verdictCell, "文本节点").textContent, "无决策的结论位").toBe("—");
+    expect(must(q("apd9-correlation"), "文本节点").textContent, "抽屉 rid 缺位句").toContain("该字段未返回");
 
     // —— 载体④导出 CSV ——
     const grid = await grabCsvGrid();
@@ -320,7 +321,7 @@ describe("R221 approvals missing-field four shapes across row/copy/drawer/CSV", 
     const grid = await grabCsvGrid();
     expect(grid[1]?.[4], "CSV updated_at 空字段一致").toBe("");
     expect(grid[1]?.[6], "CSV rid 空字段一致").toBe("");
-    expect(q("apv5-count")?.textContent ?? "", "计数位与行集同源").toBe(
+    expect(must(q("apv5-count"), "文本节点").textContent, "计数位与行集同源").toBe(
       String(document.querySelectorAll('[data-testid^="apr5-row-ap_"]').length),
     );
   });

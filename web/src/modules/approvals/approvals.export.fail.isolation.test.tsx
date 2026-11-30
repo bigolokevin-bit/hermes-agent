@@ -50,6 +50,7 @@ vi.mock("@nous-research/ui", () => ({
 import { ApiError } from "@/lib/api-error";
 import { fetchJSON } from "@/lib/api";
 import ApprovalsHistoryModulePage from "@/modules/approvals/ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -182,7 +183,7 @@ describe("R243 export stays isolated from a mid-page failure", () => {
 
     const grid = await grabCsv();
     const dataRows = grid.slice(1);
-    const count = q("apv5-count")?.textContent ?? "";
+    const count = must(q("apv5-count"), "文本节点").textContent;
     expect(count, "计数位在失败站仍与表体同源").toBe(String(rowIds().length));
     expect(dataRows.length, "CSV 数据行==计数位==表体三值").toBe(Number(count));
     expect(dataRows.map((r) => r[0]), "行 id 序与屏上逐位一致").toEqual(rowIds());

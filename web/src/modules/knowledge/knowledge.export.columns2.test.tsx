@@ -25,6 +25,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
 import { DOC_LINE_HEADER } from "./knowledge";
+import { must } from "@/test/must";
 
 const createObjectUrl = vi.fn();
 beforeEach(() => {
@@ -143,9 +144,9 @@ describe("knowledge export column dual-standard guards (R214, executable body)",
     const fRow = dataLines(String(writeText.mock.calls[0][0])).find((l) => l.startsWith("A 手册.pdf"))!;
     const cols = fRow.split(" | ");
     const row = [...container.querySelectorAll('[data-testid="kn3-docs-row"]')].find((r) => (r.textContent ?? "").includes("A 手册.pdf"))!;
-    expect(cols[1]).toBe((row.querySelector('[data-testid="kn3-docs-type"]')?.textContent ?? "").trim());
-    expect(cols[2]).toBe((row.querySelector('[data-testid="kn3-docs-size"]')?.textContent ?? "").trim());
-    expect(cols[3]).toBe((row.querySelector('[data-testid="kn3-docs-updated"]')?.textContent ?? "").trim());
+    expect(cols[1]).toBe((must(row.querySelector('[data-testid="kn3-docs-type"]'), "文本节点").textContent).trim());
+    expect(cols[2]).toBe((must(row.querySelector('[data-testid="kn3-docs-size"]'), "文本节点").textContent).trim());
+    expect(cols[3]).toBe((must(row.querySelector('[data-testid="kn3-docs-updated"]'), "文本节点").textContent).trim());
     expect(cols[1]).toBe("PDF");
     expect(cols[2]).toBe("2.4 MB");
     expect(cols[3]).toBe("2026-11-19 15:10"); // 北京时间到分（updatedText 单点，R75）
@@ -164,9 +165,9 @@ describe("knowledge export column dual-standard guards (R214, executable body)",
     wire(DOCS);
     await render(DETAIL);
     const row = [...container.querySelectorAll('[data-testid="kn3-docs-row"]')].find((r) => (r.textContent ?? "").includes("M 缺项档"))!;
-    expect((row.querySelector('[data-testid="kn3-docs-type"]')?.textContent ?? "").trim()).toBe("—");
-    expect((row.querySelector('[data-testid="kn3-docs-size"]')?.textContent ?? "").trim()).toBe("—");
-    expect((row.querySelector('[data-testid="kn3-docs-updated"]')?.textContent ?? "").trim()).toBe("—");
+    expect((must(row.querySelector('[data-testid="kn3-docs-type"]'), "文本节点").textContent).trim()).toBe("—");
+    expect((must(row.querySelector('[data-testid="kn3-docs-size"]'), "文本节点").textContent).trim()).toBe("—");
+    expect((must(row.querySelector('[data-testid="kn3-docs-updated"]'), "文本节点").textContent).trim()).toBe("—");
     await click("knF-copy");
     const mCols = dataLines(String(writeText.mock.calls[0][0]))
       .find((l) => l.startsWith("M 缺项档"))!

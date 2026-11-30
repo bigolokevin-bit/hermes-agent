@@ -205,7 +205,7 @@ const detailBadges = (): string[] => {
 // Field 容器 testid 的 textContent 含 dt 标签（「决定时间…」），值腿在 dd
 // （approvals.parity.test.tsx L247 先例公式）。
 const decidedCell = (): string =>
-  (q("apd5-field-decided-at")?.querySelector("dd")?.textContent ?? "").trim();
+  (must(q("apd5-field-decided-at")?.querySelector("dd"), "文本节点").textContent).trim();
 
 const DR1 = {
   approvalId: "ap_dr1",

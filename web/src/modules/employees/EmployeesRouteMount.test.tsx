@@ -30,6 +30,7 @@ vi.mock("@nous-research/ui", () => ({
 import { ConsoleModulePage } from "@/shell/console";
 import { pickOption, selectValue } from "@/shell/selectHarness";
 import { EmployeesModulePage } from "./EmployeesModulePage";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root | null = null;
@@ -141,7 +142,7 @@ describe("/employees mount chain (R38)", () => {
     fetchJSON.mockImplementation(() => Promise.reject(new ApiError("nope", { status: 403, body: "{}", url: "/agent-api/api/employees" })));
     await mountRoute("/employees");
     await settle();
-    const d403 = q("employees-denied")?.textContent ?? "";
+    const d403 = must(q("employees-denied"), "文本节点").textContent;
     expect(d403).toContain("员工列表暂不可见");
     fetchJSON.mockImplementation(() => Promise.reject(new ApiError("nope", { status: 404, body: "{}", url: "/agent-api/api/employees" })));
     await mountRoute("/employees");

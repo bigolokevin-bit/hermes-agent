@@ -21,6 +21,7 @@ import { ToolsPage } from "../tools/ToolsPage";
 import { resetToolsTabState } from "../tools/useToolsData";
 import { resetCapabilityCounts } from "./counts";
 import { resetTabView } from "./tabView";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let container: HTMLDivElement;
@@ -88,17 +89,17 @@ async function settleTools(entry: string) {
 const q = (testid: string) => container.querySelector<HTMLElement>(`[data-testid='${testid}']`);
 const skillNames = () =>
   [...container.querySelectorAll("[data-testid^='skl4-row-']")].map(
-    (tr) => tr.querySelectorAll(".skl4-cell")[0]?.firstElementChild?.textContent?.trim() ?? "",
+    (tr) => must(tr.querySelectorAll(".skl4-cell")[0]?.firstElementChild, "文本节点").textContent?.trim(),
   );
 const toolNames = () =>
   [...container.querySelectorAll("[data-testid='tol5-row']")].map(
-    (tr) => tr.querySelector("[data-testid='tl3-name']")?.textContent?.trim() ?? "",
+    (tr) => must(tr.querySelector("[data-testid='tl3-name']"), "文本节点").textContent?.trim(),
   );
 const calledUrls = () =>
   api.fetchJsonStrict.mock.calls.map((call) => call[0]).filter((url): url is string => typeof url === "string");
 /** Numeric N the list caliber itself prints, first 「N 项」 in cap-page-scope. */
 function scopeN(): number | null {
-  const match = (q("cap-page-scope")?.textContent ?? "").match(/(\d+)\s*项/);
+  const match = (must(q("cap-page-scope"), "文本节点").textContent).match(/(\d+)\s*项/);
   return match ? Number(match[1]) : null;
 }
 async function copiedListText(): Promise<string> {

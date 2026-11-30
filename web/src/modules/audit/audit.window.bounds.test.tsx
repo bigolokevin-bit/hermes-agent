@@ -22,6 +22,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { beijingSeconds } from "@/modules/audit/model";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -89,7 +90,7 @@ function paramOf(url: string, key: string): string | null {
 }
 
 function pairs(): string[] {
-  const text = node("probe-location")?.textContent ?? "";
+  const text = must(node("probe-location"), "文本节点").textContent;
   const query = text.includes("?") ? text.slice(text.indexOf("?") + 1) : "";
   return [...new URLSearchParams(query)]
     .map(([key, value]) => `${key}=${value}`)
@@ -194,7 +195,7 @@ async function exportFile(): Promise<{ name: string; lines: string[] }> {
 }
 
 function screenCount(): number {
-  const digits = /(\d+)/.exec(node("aud5-export-count")?.textContent ?? "");
+  const digits = /(\d+)/.exec(must(node("aud5-export-count"), "文本节点").textContent);
   return digits ? Number(digits[1]) : -1;
 }
 
@@ -258,7 +259,7 @@ describe("R203 - the window the page asks with", () => {
     expect(urls()).toEqual([]);
     expect(paintedRows()).toEqual([]);
     // the page says so, in words, and does not call it an empty answer
-    const hint = node("aud01-custom-hint")?.textContent ?? "";
+    const hint = must(node("aud01-custom-hint"), "文本节点").textContent;
     expect(hint).toContain("自定义时间窗还不完整");
     expect(hint).toContain("不会退化成全表扫描");
     for (const panel of ["aud01-empty", "aud01-loading", "aud01-error", "aud01-denied"]) {
@@ -296,7 +297,7 @@ describe("R203 - the window the page asks with", () => {
     // no throw on the way here, and nothing asked on the way out
     expect(listReads()).toBe(0);
     expect(urls()).toEqual([]);
-    const hint = node("aud01-custom-hint")?.textContent ?? "";
+    const hint = must(node("aud01-custom-hint"), "文本节点").textContent;
     expect(hint).toContain("自定义时间窗还不完整");
     // the address is not corrected, not cleared, not re-serialised
     expect(pairs()).toEqual(

@@ -34,6 +34,7 @@ vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: clip.copyTextToClipboar
 
 import { MetricsModulePage } from "./MetricsModulePage";
 import { beijingDayKey } from "./metrics";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -190,7 +191,7 @@ function q(id: string): HTMLElement | null {
 }
 
 function text(id: string): string {
-  return (q(id)?.textContent ?? "").trim();
+  return (must(q(id), "文本节点").textContent).trim();
 }
 
 function urls(): string[] {
@@ -353,7 +354,8 @@ describe("R206 ① a window with no data says so without writing zeros", () => {
     // 24h is not the 7-day suggestion, so the offer to widen must be there.
     expect(q("metD-empty-window")).not.toBeNull();
     expect(text("met6-empty").length).toBeGreaterThan(0);
-    expect(text("metD-card-reason")).toBe("");
+    // 5.5：这一位本来就不该出现。原写法读空串恒真，改为直接断言节点缺席。
+    expect(q("metD-card-reason")).toBeNull();
 
     // The heat card has its own empty state and it names the same rule.
     expect(q("met5-empty")).not.toBeNull();
@@ -403,7 +405,7 @@ describe("R206 ② a failed first screen is said as a failure, not as an empty w
 
     const ridInBlock = q("metD-card-rid")?.querySelector('[data-testid="met5-request-id"]') ?? null;
     expect(ridInBlock).not.toBeNull();
-    expect(ridInBlock?.textContent ?? "").toContain(RID);
+    expect(must(ridInBlock, "文本节点").textContent).toContain(RID);
     const copy = ridInBlock?.querySelector('[aria-label="复制请求编号"]');
     expect(copy).not.toBeNull();
     await act(async () => {

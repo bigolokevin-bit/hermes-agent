@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import ApprovalsPendingModulePage from "@/modules/approvals/ApprovalsPendingModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -151,7 +152,7 @@ describe("pending queue states", () => {
     expect(text()).toContain("李思");
     expect(text()).toContain("员工 · 8812");
     // R76: 提交时间的绝对到秒在 title。
-    expect(document.querySelector("[data-testid='apv-time-row-submitted-ap_9F3A1111']")?.getAttribute("title") ?? "").toContain("2026-11-19 09:20:00");
+    expect(must(document.querySelector("[data-testid='apv-time-row-submitted-ap_9F3A1111']"), "节点").getAttribute("title") ?? "").toContain("2026-11-19 09:20:00");
     expect(text()).toContain("$25.00");
     // AP-01①：队列首屏的分母口径＝汇总条分母句＋与之同行的待处理读数；
     // 「已显示 N 条申请」这种能被读成总量的句式已退出（条数只在分母句里报）。
@@ -324,7 +325,7 @@ describe("pending queue states", () => {
     expect(text()).not.toContain("run_77aaee33");
     // R75：导出文件名契约本就要求 tab/status 段——裸 token 不泄漏断言限定在
     // 文件名以外的界面文本。
-    const nameEl = document.querySelector('[data-testid="apv-export-name"]')?.textContent ?? "";
+    const nameEl = must(document.querySelector('[data-testid="apv-export-name"]'), "文本节点").textContent;
     expect(text().replace(nameEl, "")).not.toContain("pending");
     expect(text()).not.toContain("message_send");
 
@@ -938,7 +939,7 @@ describe("R100 row detail copy (apd11-*)", () => {
     });
     expect(writeText.mock.calls[0]?.[0]).toBe(P100_TEXT);
     await waitFor(
-      () => (document.querySelector('[data-testid="apd11-copy-status"]')?.textContent ?? "") === "已复制",
+      () => (must(document.querySelector('[data-testid="apd11-copy-status"]'), "文本节点").textContent) === "已复制",
     );
     expect(api.fetchJSON.mock.calls.length).toBe(base);
   });

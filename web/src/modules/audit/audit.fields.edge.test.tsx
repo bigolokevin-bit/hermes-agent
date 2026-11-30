@@ -36,6 +36,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 import { ApiError } from "@/lib/api-error";
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { CSV_HEADER } from "@/modules/audit/csv";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -103,12 +104,12 @@ function node(testId: string): Element | null {
 }
 
 function textOf(testId: string): string {
-  return node(testId)?.textContent ?? "";
+  return must(node(testId), "文本节点").textContent;
 }
 
 /** Field 的值只在 dd：dt 是标签。 */
 function fieldValue(testId: string): string {
-  return node(testId)?.querySelector("dd")?.textContent?.trim() ?? "";
+  return must(node(testId)?.querySelector("dd"), "文本节点").textContent?.trim();
 }
 
 /** 详情面板里按标签找那一行的 dd 文本；找不到标签返回 null。 */
@@ -117,7 +118,7 @@ function detailField(label: string): string | null {
   if (!panel) return null;
   for (const dl of Array.from(panel.querySelectorAll("dl"))) {
     const dt = dl.querySelector("dt");
-    if ((dt?.textContent ?? "").trim() !== label) continue;
+    if ((must(dt, "文本节点").textContent).trim() !== label) continue;
     return dl.querySelector("dd")?.textContent?.trim() ?? null;
   }
   return null;

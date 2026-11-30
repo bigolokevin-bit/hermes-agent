@@ -19,6 +19,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
 import { docLine, shortId } from "./knowledge";
+import { must } from "@/test/must";
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 const DOCUMENTS_PLAIN = "/agent-api/api/documents?limit=50";
@@ -66,7 +67,7 @@ async function clickNode(node: Element | null, label: string) {
   await act(async () => {});
 }
 const qDoc = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
-const txt = (el: Element | null) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+const txt = (el: Element | null) => (must(el, "文本节点").textContent).replace(/\s+/g, " ").trim();
 
 const wire = () =>
   fetchMock.mockImplementation((url: string) => {

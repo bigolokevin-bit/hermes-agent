@@ -33,6 +33,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { CSV_HEADER } from "@/modules/audit/csv";
 import { DETAIL_COPY_DISABLED_TITLE } from "@/modules/audit/detailCopy";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -167,7 +168,7 @@ const paramOf = (url: string, key: string): string | null =>
   new URL(url, "http://console.test").searchParams.get(key);
 /** Every query pair, decoded, in sort order — repeated keys each appear once. */
 const pairs = (): string[] => {
-  const address = document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+  const address = must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
   const query = address.slice(address.indexOf("?") + 1);
   if (!address.includes("?")) return [];
   return [...new URLSearchParams(query)].map(([key, value]) => `${key}=${value}`).sort();

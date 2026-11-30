@@ -45,6 +45,7 @@ vi.mock("@nous-research/ui", () => ({
 import { fetchJSON } from "@/lib/api";
 import ApprovalsHistoryModulePage from "@/modules/approvals/ApprovalsHistoryModulePage";
 import { APPROVAL_RID_MISSING, FIELD_MISSING_SENTENCE } from "@/modules/approvals/stateCopy";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -199,7 +200,7 @@ const openDetail = async (id: string) => {
 const rowBadge = (id: string) => {
   const title = q(`apv-trunc-row-title-${id}`);
   const header = title?.closest("button")?.parentElement;
-  return (header?.lastElementChild?.textContent ?? "").trim();
+  return (must(header?.lastElementChild, "文本节点").textContent).trim();
 };
 
 /** 详情头部的两枚徽标 = [状态, 风险]（h2 之后的兄弟）。 */
@@ -228,9 +229,9 @@ describe("R120 ① same record reads identically across row / preview / detail",
     const n0 = listCalls().length;
     await openPreview(Q1.approvalId);
     const [pvStatus, pvRisk] = previewDds(Q1.approvalId);
-    const pvTitle = q(`apv-trunc-preview-title-${Q1.approvalId}`)?.textContent ?? "";
+    const pvTitle = must(q(`apv-trunc-preview-title-${Q1.approvalId}`), "文本节点").textContent;
     const pvTime = q(`apv-time-preview-${Q1.approvalId}`)?.getAttribute("title");
-    const pvRid = q(`apv9-preview-${Q1.approvalId}`)?.textContent ?? "";
+    const pvRid = must(q(`apv9-preview-${Q1.approvalId}`), "文本节点").textContent;
     expect(listCalls().length, "preview never refetches").toBe(n0);
 
     await openDetail(Q1.approvalId);
@@ -244,7 +245,7 @@ describe("R120 ① same record reads identically across row / preview / detail",
     expect(pvRisk, "preview risk == detail risk badge").toBe(detailBadges()[1]);
     expect(pvTitle).toBe("季度预算复议");
     // decidedAt 同一时刻：行 title / 预览 title / 详情决定时间字段逐字同分。
-    const dtDecided = q("apd5-field-decided-at")?.querySelector("dd")?.textContent ?? "";
+    const dtDecided = must(q("apd5-field-decided-at")?.querySelector("dd"), "文本节点").textContent;
     expect(dtDecided.length, "detail carries a decided minute").toBeGreaterThan(0);
     expect(absMinute(pvTime), "preview minute == detail decided").toBe(dtDecided);
     expect(absMinute(q(`apv-time-row-${Q1.approvalId}`)?.getAttribute("title")), "row minute == detail decided").toBe(dtDecided);
@@ -257,10 +258,10 @@ describe("R120 ① same record reads identically across row / preview / detail",
     serve([Q1, Q2]);
     await render("/approvals?tab=history");
     await openPreview(Q2.approvalId);
-    const pvText = q(`apv9-preview-${Q2.approvalId}`)?.textContent ?? "";
+    const pvText = must(q(`apv9-preview-${Q2.approvalId}`), "文本节点").textContent;
     expect(pvText, "preview missing rid uses APPROVAL_RID_MISSING").toContain(APPROVAL_RID_MISSING);
     await openDetail(Q2.approvalId);
-    const corr = q("apd9-correlation")?.textContent ?? "";
+    const corr = must(q("apd9-correlation"), "文本节点").textContent;
     expect(corr, "detail rid line uses the same constant sentence").toContain(APPROVAL_RID_MISSING);
     // 现状记录：详情技术位的缺值句是另一个单点常量（wave-29 口径）。
     expect(q("apd5-request-id-missing")?.textContent).toBe(FIELD_MISSING_SENTENCE);
@@ -313,10 +314,10 @@ describe("R120 ④ CSV export mirrors both surfaces", () => {
     await render("/approvals?tab=history");
     await openPreview(Q1.approvalId);
     const [pvStatus, pvRisk] = previewDds(Q1.approvalId);
-    const rowTitle = q(`apv-trunc-row-title-${Q1.approvalId}`)?.textContent ?? "";
+    const rowTitle = must(q(`apv-trunc-row-title-${Q1.approvalId}`), "文本节点").textContent;
     const statusBadge = rowBadge(Q1.approvalId);
     await openDetail(Q1.approvalId);
-    const dtDecided = q("apd5-field-decided-at")?.querySelector("dd")?.textContent ?? "";
+    const dtDecided = must(q("apd5-field-decided-at")?.querySelector("dd"), "文本节点").textContent;
 
     const downloads: string[] = [];
     const clicks = vi

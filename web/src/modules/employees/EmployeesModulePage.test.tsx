@@ -38,6 +38,7 @@ import {
   FIELD_MISSING_TITLE,
   departmentView,
 } from "./EmployeesModulePage";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root | null = null;
@@ -153,7 +154,7 @@ describe("EmployeesModulePage list depth", () => {
     expect(link.textContent).not.toContain("emp_217A91BA995044DFBB3E2E940B");
     // 「可上岗」列现在只出三态（门读数未到前是「—」），生命周期词不再占这一列。
     const avail = q("emp-life-emp_217A91BA995044DFBB3E2E940B");
-    expect(["可上岗", "受限", "停用", "—"].some((word) => (avail?.textContent ?? "").includes(word))).toBe(true);
+    expect(["可上岗", "受限", "停用", "—"].some((word) => (must(avail, "文本节点").textContent).includes(word))).toBe(true);
     expect(link.textContent).not.toContain("待核实");
     const dept = document.querySelector('[data-label="部门"]');
     expect(dept?.textContent).toBe("未标注部门"); // R96：部门键在值为空=未标注口径（不再显 —）
@@ -277,7 +278,7 @@ describe("EmployeesModulePage list depth", () => {
       Promise.reject(new ApiError("nope", { status, body: "{}", url: "/agent-api/api/employees" }));
     fetchJSON.mockImplementation(mk(403));
     await render("/employees");
-    const deniedText = q("employees-denied")?.textContent ?? "";
+    const deniedText = must(q("employees-denied"), "文本节点").textContent;
     expect(deniedText).toContain("员工列表暂不可见");
     fetchJSON.mockImplementation(mk(404));
     await render("/employees");
@@ -926,7 +927,7 @@ describe("R69 list state consistency (emp-list-state-*)", () => {
     await render("/employees");
     expect(q("emp-list-state-denied"), "denied card").toBeTruthy();
     expect(q("emp-list-state-error"), "denied is not an error card").toBeNull();
-    const deniedText = q("employees-denied")?.textContent ?? "";
+    const deniedText = must(q("employees-denied"), "文本节点").textContent;
     expect(deniedText).toContain("没有查看权限");
     expect(q("emp-list-page-more"), "denied 态没有续取钮").toBeNull();
 

@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import ApprovalsPendingModulePage from "@/modules/approvals/ApprovalsPendingModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -70,7 +71,7 @@ const cards = (): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElem
 describe("待处理 pane 九卡骨架", () => {
   it("骨架的九张卡都在，卡头逐字对得上", async () => {
     await mount();
-    const labels = cards().map((card) => card.querySelector("h2")?.textContent ?? "");
+    const labels = cards().map((card) => must(card.querySelector("h2"), "文本节点").textContent);
     expect(labels).toEqual([
       "待办队列 · 按等待时长排序",
       "批量操作",
@@ -123,7 +124,7 @@ describe("待处理 pane 九卡骨架", () => {
     await mount();
     const releaseFoot = document.querySelector('[data-testid="apr5-release-missing"]') as HTMLElement;
     expect(releaseFoot.textContent).toContain("缺读口");
-    const pageText = document.querySelector('[data-testid="apr5-page-pending"]')?.textContent ?? "";
+    const pageText = must(document.querySelector('[data-testid="apr5-page-pending"]'), "文本节点").textContent;
     expect(pageText).not.toContain("/api/");
     expect(pageText).not.toContain("console.");
   });

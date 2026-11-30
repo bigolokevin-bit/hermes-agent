@@ -34,6 +34,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { CSV_HEADER } from "@/modules/audit/csv";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -123,12 +124,12 @@ function node(testId: string): Element | null {
 }
 
 function textOf(testId: string): string {
-  return node(testId)?.textContent?.trim() ?? "";
+  return must(node(testId), "文本节点").textContent?.trim();
 }
 
 /** 表体里那一格的原文：Field 的值只在 dd。 */
 function cell(testId: string): string {
-  return document.querySelector(`[data-testid='${testId}'] dd`)?.textContent?.trim() ?? "";
+  return must(document.querySelector(`[data-testid='${testId}'] dd`), "文本节点").textContent?.trim();
 }
 
 const urls = (): string[] => api.fetchJSON.mock.calls.map((call) => String(call[0]));

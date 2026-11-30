@@ -41,6 +41,7 @@ import { ApiError } from "@/lib/api-error";
 import { COPY_SCOPE_TEXT } from "./copyScope";
 import { HealthPage } from "./HealthPage";
 import { resetSourceMatrix } from "./sourceReads";
+import { must } from "@/test/must";
 
 const HEADER = ["口径名", "路径", "状态", "耗时", "采集时刻"];
 const BLOCKED_TITLE = "当前没有可导出/复制的可用读口行：读口未接入或读取失败";
@@ -78,13 +79,13 @@ function q<T extends HTMLElement = HTMLElement>(testid: string): T | null {
 }
 
 function textOf(testid: string): string {
-  return q(testid)?.textContent?.trim() ?? "";
+  return must(q(testid), "文本节点").textContent?.trim();
 }
 
 /** Prefer the trunc span, fall back to the cell — the copied text is compared to what is on screen. */
 function textOr(primary: string, fallback: string): string {
   const node = q(primary) ?? q(fallback);
-  return node?.textContent?.trim() ?? "";
+  return must(node, "文本节点").textContent?.trim();
 }
 
 function rowIds(): string[] {
@@ -251,7 +252,7 @@ describe("R159 — /system 读源矩阵复制与四态同源", () => {
     expect(pipeCells.join(" | ")).not.toContain(reason);
 
     // On screen the bare id is never shown: only the 8-char short code, full id in the title.
-    const rowText = q("sys6-row-runtime")?.textContent ?? "";
+    const rowText = must(q("sys6-row-runtime"), "文本节点").textContent;
     expect(rowText).toContain("req-runt");
     expect(rowText).not.toContain("req-runtime-500");
     expect(q("sys6-rid-runtime")?.getAttribute("title")).toBe("req-runtime-500");

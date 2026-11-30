@@ -34,6 +34,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { CSV_HEADER } from "@/modules/audit/csv";
 import { shortCode } from "@/modules/audit/model";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -142,17 +143,17 @@ function node(testId: string): Element | null {
 }
 
 function textOf(testId: string): string {
-  return node(testId)?.textContent?.trim() ?? "";
+  return must(node(testId), "文本节点").textContent?.trim();
 }
 
 /** Field 的值只在 dd：dt 是标签，读值必须落到 dd。 */
 function fieldValue(testId: string): string {
-  return document.querySelector(`[data-testid='${testId}'] dd`)?.textContent?.trim() ?? "";
+  return must(document.querySelector(`[data-testid='${testId}'] dd`), "文本节点").textContent?.trim();
 }
 
 /** 同源标记的机读值（data-audj-value），与屏上文本是一对。 */
 function markValue(testId: string): string {
-  return document.querySelector(`[data-testid='${testId}']`)?.getAttribute("data-audj-value") ?? "";
+  return must(document.querySelector(`[data-testid='${testId}']`), "节点").getAttribute("data-audj-value") ?? "";
 }
 
 /** 详情面板里按标签找一格（关联 · 同一次操作 这类没有专属 testid 的面）。 */
@@ -161,9 +162,9 @@ function detailField(label: string): string {
   if (!pane) return "";
   for (const dl of Array.from(pane.querySelectorAll("dl"))) {
     const dt = dl.querySelector("dt");
-    if ((dt?.textContent ?? "").trim() !== label) continue;
+    if ((must(dt, "文本节点").textContent).trim() !== label) continue;
     const dd = dl.querySelector("dd");
-    return (dd?.textContent ?? "").trim();
+    return (must(dd, "文本节点").textContent).trim();
   }
   return "";
 }

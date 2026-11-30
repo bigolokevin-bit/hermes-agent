@@ -18,6 +18,7 @@ const { fetchJSON } = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON }));
 import { ApiError } from "@/lib/api-error";
 import { AnomalyView } from "./AnomalyView";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -56,7 +57,7 @@ function q(testid: string): HTMLElement | null {
 }
 
 function text(testid: string): string {
-  return q(testid)?.textContent?.trim() ?? "";
+  return must(q(testid), "文本节点").textContent?.trim();
 }
 
 function event(over: Record<string, unknown>): Record<string, unknown> {

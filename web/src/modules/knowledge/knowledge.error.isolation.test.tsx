@@ -29,6 +29,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 }));
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
+import { must } from "@/test/must";
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 const DOCUMENTS_PLAIN = "/agent-api/api/documents?limit=50";
@@ -123,9 +124,9 @@ describe("knowledge dual-failure isolation guards (R210, gap-only)", () => {
     expect(q("kn3-docs-error")).toBeTruthy();
     expect(q("kn7-preview-error")).toBeTruthy();
     // 两枚 rid 各自独立在场：列表锚含 rid-L、抽屉锚含 rid-D，互不覆盖
-    expect((q("kn3-docs-error")?.textContent ?? "")).toContain(`请求编号：${RID_LIST}`);
-    expect((q("kn7-preview-error")?.textContent ?? "")).toContain(`请求编号：${RID_DRAWER}`);
-    expect((q("kn3-docs-error")?.textContent ?? "")).not.toContain(RID_DRAWER);
+    expect((must(q("kn3-docs-error"), "文本节点").textContent)).toContain(`请求编号：${RID_LIST}`);
+    expect((must(q("kn7-preview-error"), "文本节点").textContent)).toContain(`请求编号：${RID_DRAWER}`);
+    expect((must(q("kn3-docs-error"), "文本节点").textContent)).not.toContain(RID_DRAWER);
     // rid 可点击复制（实测 RequestId 自带钮——不是伪称）：点抽屉锚的钮，投递的是 rid-D
     const drawerCopyBtn = q("kn7-preview-error")?.querySelector('button[aria-label="复制请求编号"]');
     expect(drawerCopyBtn).toBeTruthy();
@@ -160,7 +161,7 @@ describe("knowledge dual-failure isolation guards (R210, gap-only)", () => {
     const added = urls().slice(c0);
     expect(added).toEqual([DETAIL_URL]); // 只 +1 详情（列表/spaces 零连带）
     expect(q("kn7-preview-error")).toBeNull();
-    expect(q("kn7-preview-field-source")?.textContent ?? "").toContain("A 原件.pdf"); // 内容就位
+    expect(must(q("kn7-preview-field-source"), "文本节点").textContent).toContain("A 原件.pdf"); // 内容就位
     expect(q("kn3-docs-error")).toBeTruthy(); // 列表锚独立存留
     // 再修列表：两锚同时消失
     fetchMock.mockImplementation((url: string) => {
@@ -205,12 +206,12 @@ describe("knowledge dual-failure isolation guards (R210, gap-only)", () => {
     expect(q("kn3-page-cap")).toBeNull();
     // 对禁用表头的点击零副作用：无 URL 写、无新请求
     const c0 = urls().length;
-    const loc0 = (document.querySelector('[data-testid="loc"]')?.textContent ?? "") as string;
+    const loc0 = (must(document.querySelector('[data-testid="loc"]'), "文本节点").textContent) as string;
     await act(async () => {
       (sortHead as HTMLElement).dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     await act(async () => {});
     expect(urls().length).toBe(c0);
-    expect((document.querySelector('[data-testid="loc"]')?.textContent ?? "")).toBe(loc0);
+    expect((must(document.querySelector('[data-testid="loc"]'), "文本节点").textContent)).toBe(loc0);
   });
 });

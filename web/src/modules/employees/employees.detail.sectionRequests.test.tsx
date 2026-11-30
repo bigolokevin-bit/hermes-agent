@@ -29,6 +29,7 @@ vi.mock("@/lib/api", () => ({
 }));
 
 import EmployeeDetailPage from "@/pages/EmployeeDetailPage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -55,7 +56,7 @@ const urls = (): string[] => fetchJSON.mock.calls.map((call) => String(call[0]))
 const urlFor = (endpoint: string): string =>
   urls().find((u) => u.startsWith(`/agent-api/api/${endpoint}?`)) ?? "";
 const panel = (): HTMLElement => container.querySelector('[role="tabpanel"]') as HTMLElement;
-const panelText = (): string => panel()?.textContent ?? "";
+const panelText = (): string => must(panel(), "文本节点").textContent;
 const rowCount = (): number => panel()?.querySelectorAll("li").length ?? 0;
 
 /** 四端点各自返回「只属于该员工」的行，键名按 BFF 实测形制：

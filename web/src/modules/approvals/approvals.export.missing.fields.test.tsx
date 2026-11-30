@@ -45,6 +45,7 @@ vi.mock("@nous-research/ui", () => ({
 }));
 
 import ApprovalsHistoryModulePage from "./ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -194,7 +195,7 @@ const rowBadge = (id: string): string => {
   const titleBtn = q(`apv-trunc-row-title-${id}`)?.closest("button");
   const parent = titleBtn?.parentElement;
   const last = parent?.lastElementChild;
-  return (last?.textContent ?? "").trim();
+  return (must(last, "文本节点").textContent).trim();
 };
 
 const MISS = {
@@ -239,7 +240,7 @@ describe("R257 approvals export missing-field column guards", () => {
     const gap = grid.find((r) => r[0] === "ap_mf1");
     expect(gap).toBeTruthy();
     expect(gap?.[1], "标题列==屏上标题").toBe(
-      (q("apv-trunc-row-title-ap_mf1")?.textContent ?? "").trim(),
+      (must(q("apv-trunc-row-title-ap_mf1"), "文本节点").textContent).trim(),
     );
     expect(gap?.[2], "状态列==屏上徽标人话").toBe(rowBadge("ap_mf1"));
     expect(gap?.[3], "risk 缺值=人话句（R107 现状）").toBe("未标注风险");

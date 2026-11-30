@@ -53,6 +53,7 @@ import { ApiError } from "@/lib/api-error";
 import { fetchJSON } from "@/lib/api";
 import ApprovalsHistoryModulePage from "@/modules/approvals/ApprovalsHistoryModulePage";
 import { APPROVAL_DENIED_TITLE } from "@/modules/approvals/stateCopy";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -175,7 +176,7 @@ describe("R244 approvals detail × multipage selection state", () => {
       mock.mock.calls.filter((c) => String(c[0]).includes("/api/approvals")).length,
       "开详情不重取列表",
     ).toBe(listBefore);
-    expect(q("apr5-detail")?.textContent ?? "", "详情内容=该行本身").toContain("第四条");
+    expect(must(q("apr5-detail"), "文本节点").textContent, "详情内容=该行本身").toContain("第四条");
     expect(rowIds(), "屏上集合不回到第 1 页").toEqual(["ap_p1", "ap_p2", "ap_p3", "ap_p4"]);
 
     // rail 序号与 4 行序逐位对应（详情打开态不漂移）。
@@ -223,15 +224,15 @@ describe("R244 approvals detail × multipage selection state", () => {
     });
     await render("/approvals?tab=history");
     await waitFor(() => rowIds().length === 3, "list lands");
-    const countBefore = q("apv5-count")?.textContent ?? "";
+    const countBefore = must(q("apv5-count"), "文本节点").textContent;
 
     await openDetail("ap_p1");
     // 404 现场落 DeniedPanel（api.ts 403≡404 同体），不是 500 的 apr5-detail-error。
     expect(q("apr5-denied"), "详情 404=同体无权面板").toBeTruthy();
     expect(q("apr5-detail-error"), "不是错误面板（现状锁）").toBeNull();
-    const deniedText = (q("apr5-denied")?.textContent ?? "");
+    const deniedText = (must(q("apr5-denied"), "文本节点").textContent);
     expect(deniedText, "可读句=单点标题").toContain(APPROVAL_DENIED_TITLE);
-    expect(q("apv-state-rid")?.textContent ?? "", "rid 载体在面板上").toContain("req-r244-404");
+    expect(must(q("apv-state-rid"), "文本节点").textContent, "rid 载体在面板上").toContain("req-r244-404");
 
     const written: string[] = [];
     stubClipboard(written);

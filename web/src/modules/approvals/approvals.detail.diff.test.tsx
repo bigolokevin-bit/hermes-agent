@@ -540,7 +540,7 @@ describe("AP-02 changeKind-bracketed diff — four确定形态", () => {
       toggle!.click();
     });
     const disclosure = document.querySelector("[data-testid$='-details']");
-    expect(disclosure?.textContent ?? "", "详情技术行带摘要说明").toContain(
+    expect(must(disclosure, "文本节点").textContent, "详情技术行带摘要说明").toContain(
       "参数摘要：22eadfcebfdaa88b5451bb8622503c876ddfd7418e692056baa29786bb9fb63f（不可逆摘要，非差异）",
     );
     expect(text("apd10-diff")).not.toContain("22eadfcebfdaa88b");

@@ -32,6 +32,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { auditCopyText } from "@/modules/audit/detailCopy";
 import { auditDetailFrom } from "@/modules/audit/model";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -96,7 +97,7 @@ function button(): HTMLElement {
 }
 
 function status(): string {
-  return node("aud-detail-copy-status")?.textContent?.trim() ?? "";
+  return must(node("aud-detail-copy-status"), "文本节点").textContent?.trim();
 }
 
 function urls(): string[] {

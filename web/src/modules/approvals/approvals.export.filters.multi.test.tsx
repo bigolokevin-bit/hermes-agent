@@ -42,6 +42,7 @@ vi.mock("@nous-research/ui", () => ({
 
 import ApprovalsHistoryModulePage from "./ApprovalsHistoryModulePage";
 import { riskView, statusView } from "./model";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -110,7 +111,7 @@ const clickTestId = async (id: string): Promise<void> => {
 const rowBadge = (id: string): string => {
   const link = q(`apv-trunc-row-title-${id}`);
   const btn = link?.closest("button");
-  return String(btn?.parentElement?.lastElementChild?.textContent ?? "");
+  return String(must(btn?.parentElement?.lastElementChild, "文本节点").textContent);
 };
 
 function parseCsv(text: string): string[][] {

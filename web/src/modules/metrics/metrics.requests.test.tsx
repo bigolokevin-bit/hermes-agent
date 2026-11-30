@@ -37,6 +37,7 @@ vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: clip.copyTextToClipboar
 
 import { MetricsModulePage } from "./MetricsModulePage";
 import { beijingDayKey, WINDOW_PRESETS, windowRange } from "./metrics";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -203,7 +204,7 @@ function q(id: string): HTMLElement | null {
 }
 
 function text(id: string): string {
-  return q(id)?.textContent ?? "";
+  return must(q(id), "文本节点").textContent;
 }
 
 function urls(): string[] {
@@ -291,7 +292,7 @@ async function press(id: string): Promise<void> {
 
 function bodyLabels(): string[] {
   return [...document.querySelectorAll('[data-testid^="met6-row-"]')].map(
-    (row) => row.querySelector(".met6-rowname")?.textContent?.trim() ?? "",
+    (row) => must(row.querySelector(".met6-rowname"), "文本节点").textContent?.trim(),
   );
 }
 

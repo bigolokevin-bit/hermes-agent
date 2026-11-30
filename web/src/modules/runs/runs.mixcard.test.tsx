@@ -18,6 +18,7 @@ vi.mock("@/lib/api", async () => {
 vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: vi.fn().mockResolvedValue(true) }));
 
 import RunsModulePage from "./RunsModulePage";
+import { must, mustText } from "@/test/must";
 
 let root: Root | null = null;
 
@@ -79,11 +80,12 @@ function serve(
  */
 function cardText(): string {
   const node = document.querySelector('[data-testid^="run6-mix-"]');
-  return (node?.closest(".console-card")?.textContent ?? "").trim();
+  return (must(node?.closest(".console-card"), "文本节点").textContent).trim();
 }
 
+/** 5.5：走公共 mustText —— 取不到就抛，别让「卡内不含某句」这类否定断言空过。 */
 function text(testid: string): string {
-  return document.querySelector(`[data-testid='${testid}']`)?.textContent?.trim() ?? "";
+  return mustText(testid);
 }
 
 async function render(entry = "/runs"): Promise<void> {

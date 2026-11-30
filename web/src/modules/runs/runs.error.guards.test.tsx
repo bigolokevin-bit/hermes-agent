@@ -18,6 +18,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { RunsModulePage } from "./RunsModulePage";
 import { ApiError } from "@/lib/api-error";
+import { must } from "@/test/must";
 
 /** Stands where the router thinks we are: proves nothing rewrote the URL. */
 function LocationProbe() {
@@ -82,7 +83,7 @@ function node(testid: string): HTMLElement | null {
 }
 
 function textOf(testid: string): string {
-  return node(testid)?.textContent ?? "";
+  return must(node(testid), "文本节点").textContent;
 }
 
 function bodyRows(): number {

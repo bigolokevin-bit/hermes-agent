@@ -32,6 +32,7 @@ import {
   runStatusWord,
 } from "./runAside";
 import { runChainOf } from "./contextLinks";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -55,7 +56,7 @@ const urls = (): string[] => api.fetchJSON.mock.calls.map((c) => String(c[0]));
 const runReads = (): number => urls().filter((u) => u.startsWith("/agent-api/api/run-detail")).length;
 const q = (sel: string): Element | null => document.querySelector(sel);
 const txt = (testId: string): string =>
-  (q(`[data-testid='${testId}']`)?.textContent ?? "").trim();
+  (must(q(`[data-testid='${testId}']`), "文本节点").textContent).trim();
 
 async function waitFor(cond: () => boolean, label: string): Promise<void> {
   const start = Date.now();

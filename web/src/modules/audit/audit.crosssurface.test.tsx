@@ -19,6 +19,7 @@ import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { NO_REQUEST_ID } from "@/modules/audit/states";
 import { AUDJ_TIME_MISSING } from "@/modules/audit/timeActor";
 import { DENIED_BODY_SENTENCE, STATE_LABEL, stateSentenceFor } from "@/modules/audit/stateCopy";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -208,7 +209,7 @@ describe("audV - the four-state vocabulary is one source, not three", () => {
     expect(inScope(`aud6-preview-${ID}`, "audF-preview-denied-sentence")).toBe(
       inScope("aud02-detail", "aud02-detail-denied-sentence"),
     );
-    const scope = document.querySelector(`[data-testid='aud6-preview-${ID}']`)?.textContent ?? "";
+    const scope = must(document.querySelector(`[data-testid='aud6-preview-${ID}']`), "文本节点").textContent;
     expect(scope).toContain(DENIED_BODY_SENTENCE);
   });
 

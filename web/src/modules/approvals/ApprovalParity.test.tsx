@@ -127,7 +127,7 @@ describe("R78 approval parity (ed8 zone vs apv queue)", () => {
       (document.querySelector(`[data-testid^="apv9-toggle-"][data-record="ap_p78a"]`) as HTMLButtonElement).click();
     });
     await waitFor(() => !!q("apv9-preview-ap_p78a"), "preview open");
-    const pvText = q("apv9-preview-ap_p78a")?.textContent ?? "";
+    const pvText = must(q("apv9-preview-ap_p78a"), "文本节点").textContent;
     const pvTimes = Array.from(q("apv9-preview-ap_p78a")!.querySelectorAll("span[title]")) as HTMLElement[];
     const pvTime = pvTimes.find((el) => (el.getAttribute("title") ?? "").includes("ISO")) ?? null;
 
@@ -165,7 +165,7 @@ describe("R78 approval parity (ed8 zone vs apv queue)", () => {
       (document.querySelector(`[data-testid^="apv9-toggle-"][data-record="ap_p78m"]`) as HTMLButtonElement).click();
     });
     await waitFor(() => !!q("apv9-preview-ap_p78m"), "preview open");
-    const pv = q("apv9-preview-ap_p78m")?.textContent ?? "";
+    const pv = must(q("apv9-preview-ap_p78m"), "文本节点").textContent;
     expect(pv).toContain("未标注风险");
     expect(pv).toContain("状态未识别");
     expect(pv).toContain("该字段未返回"); // 更新时间与 rid 的缺值句

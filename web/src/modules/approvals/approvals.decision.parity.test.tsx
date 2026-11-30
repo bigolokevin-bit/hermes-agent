@@ -53,6 +53,7 @@ vi.mock("@nous-research/ui", () => ({
 
 import { fetchJSON } from "@/lib/api";
 import ApprovalsHistoryModulePage from "@/modules/approvals/ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -248,9 +249,9 @@ describe("R168 ① decided minute chains through row / preview / drawer / CSV", 
 
     // 抽屉载体。
     await openDetail("ap_d1");
-    const drawer = q("apd5-field-decided-at")?.querySelector("dd")?.textContent ?? "";
+    const drawer = must(q("apd5-field-decided-at")?.querySelector("dd"), "文本节点").textContent;
     expect(drawer, "抽屉决定时间 == row").toBe(rowTime);
-    const node = q("apd6-step-node-0")?.textContent ?? "";
+    const node = must(q("apd6-step-node-0"), "文本节点").textContent;
     expect(node, "节点 who").toContain("郑涛");
     expect(node, "节点备注").toContain("意见：同意，按计划轮转");
 
@@ -286,7 +287,7 @@ describe("R168 ② missing decided fields keep each carrier's own gap form", () 
     serve([D1, D2]);
     await render();
 
-    const rowTime = q("apv-time-row-ap_d2")?.textContent ?? "";
+    const rowTime = must(q("apv-time-row-ap_d2"), "文本节点").textContent;
     expect(rowTime, "行时间缺值=RelativeTime 屏上句（R76 单点）").toBe("该字段未返回");
 
     await openPreview("ap_d2");

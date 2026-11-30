@@ -53,6 +53,7 @@ vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: clipboard.copyTextToCli
 
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { ApiError } from "@/lib/api-error";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -74,7 +75,7 @@ function LocationProbe() {
   const loc = useLocation();
   return <span data-testid="probe-location">{`${loc.pathname}${loc.search}`}</span>;
 }
-const address = (): string => document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+const address = (): string => must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
 const paramOf = (url: string, key: string): string | null =>
   new URL(url, "http://console.test").searchParams.get(key);
 const cursorsOf = (url: string): string[] =>
@@ -120,7 +121,7 @@ const ridButtons = (): number =>
   document.querySelectorAll("[data-testid^='aud01-cell-'] button[aria-label='复制请求编号']").length;
 
 const textOf = (testId: string): string =>
-  document.querySelector(`[data-testid='${testId}']`)?.textContent?.trim() ?? "";
+  must(document.querySelector(`[data-testid='${testId}']`), "文本节点").textContent?.trim();
 /** 读数行/导出读数里的第一个「N 条」；没有数字给 -1（失败态那句本来就不带数字）。 */
 function shownOf(testId: string): number {
   const match = textOf(testId).match(/(\d+)\s*条/);
@@ -399,7 +400,8 @@ describe("R257 — /system 事件表 ?window=7d 站的三值口径", () => {
     const back = paintedRows();
     expect(back, "爬起来画的是重试那一页的集合，不是并集（R213 :302 的裁决）").toEqual([C, D, E]);
     expect(new Set(back).size, "行集唯一").toBe(back.length);
-    expect(textOf("aud01-error-request-id"), "失败锚连同标记一起消失").toBe("");
+    // 5.5：失败锚「消失」= 节点不存在。原写法读空串恒真，改为断言缺席。
+    expect(document.querySelector("[data-testid='aud01-error-request-id']"), "失败锚连同标记一起消失").toBeNull();
     // 三值重新对齐到同一个数 —— 「一起动、一起对」的两半都钉住了。
     expect(shownOf("aud01-status"), "恢复后读数行与表体同一个数").toBe(back.length);
     expect(shownOf("aud5-export-count"), "恢复后导出读数与表体同一个数").toBe(back.length);

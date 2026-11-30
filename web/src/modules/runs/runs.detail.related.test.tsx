@@ -94,7 +94,7 @@ const node = (testid: string): HTMLElement | null =>
   document.querySelector(`[data-testid='${testid}']`) as HTMLElement | null;
 const cell = (index: number, field: string): string => must(node(`run5-row-${index}-${field}`), `run5-row-${index}-${field}`).textContent ?? "";
 const preview = (index: number, field: string): string =>
-  node(`run-row-preview-${index}-${field}`)?.querySelector("dd")?.textContent ?? "";
+  must(node(`run-row-preview-${index}-${field}`)?.querySelector("dd"), "文本节点").textContent;
 
 /** `/api/runs` is the list leg; the two detail legs answer for `?run=`. */
 const okList = (items: unknown[]) => async (url: string) => {
@@ -255,7 +255,7 @@ describe("R227 run association carriers — one gap, three shapes", () => {
     expect(screen).not.toContain("abc");
 
     await clickNode("run-row-toggle-0");
-    const region = node("run-row-preview-0")?.textContent ?? "";
+    const region = must(node("run-row-preview-0"), "文本节点").textContent;
     expect(region).not.toContain("nope");
     expect(region).not.toContain("cheap");
     expect(region).not.toContain("abc");
@@ -284,7 +284,7 @@ describe("R227 run association carriers — one gap, three shapes", () => {
     await clickNode("run-row-toggle-0");
     expect(preview(0, "status")).toBe(FIELD_MISSING);
     // word-string cost never fabricates a figure even with costStatus known
-    expect(node("run5-row-0-cost")?.textContent ?? "").not.toContain("$");
+    expect(must(node("run5-row-0-cost"), "文本节点").textContent).not.toContain("$");
     // word-string time collapses to the gap wording on both faces
     expect(cell(0, "start")).toBe(DASH);
     expect(preview(0, "started")).toBe(FIELD_MISSING);

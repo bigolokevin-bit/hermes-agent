@@ -37,6 +37,7 @@ vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: clip.copyTextToClipboar
 
 import { MetricsModulePage } from "./MetricsModulePage";
 import { beijingDayKey, employeeLabel, formatUsd } from "./metrics";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -252,7 +253,7 @@ function bodyRows(): Element[] {
 }
 
 function rowName(row: Element): string {
-  return (row.querySelector(".met6-rowname")?.textContent ?? "").trim();
+  return (must(row.querySelector(".met6-rowname"), "文本节点").textContent).trim();
 }
 
 /** The cell's own text, without the `.met6-rowsub` note line the count cell carries. */

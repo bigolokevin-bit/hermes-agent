@@ -51,6 +51,7 @@ import { ToolsPage } from "../tools/ToolsPage";
 import { resetToolsTabState } from "../tools/useToolsData";
 import { resetCapabilityCounts } from "./counts";
 import { resetTabView } from "./tabView";
+import { must } from "@/test/must";
 
 const TOOLSETS = [
   { name: "web", label: "Web Search", enabled: true, configured: true, platform_label: "CLI", tools: ["web_search", "web_extract"] },
@@ -69,7 +70,7 @@ function q<T extends HTMLElement = HTMLElement>(testid: string): T | null {
   return document.querySelector<T>(`[data-testid='${testid}']`);
 }
 function textOf(testid: string): string {
-  return q(testid)?.textContent?.trim() ?? "";
+  return must(q(testid), "文本节点").textContent?.trim();
 }
 function rows(): Element[] {
   return [...document.querySelectorAll("[data-testid='tol5-row']")];
@@ -79,10 +80,10 @@ function rowKeys(): string[] {
   return [...document.querySelectorAll("[data-testid^='tl3-row-']")].map((el) => el.getAttribute("data-testid")!.slice("tl3-row-".length));
 }
 function names(): string[] {
-  return rows().map((row) => row.querySelector("[data-testid='tl3-name']")?.textContent?.trim() ?? "");
+  return rows().map((row) => must(row.querySelector("[data-testid='tl3-name']"), "文本节点").textContent?.trim());
 }
 function types(): string[] {
-  return rows().map((row) => row.querySelector("[data-testid='tl3-type']")?.textContent?.trim() ?? "");
+  return rows().map((row) => must(row.querySelector("[data-testid='tl3-type']"), "文本节点").textContent?.trim());
 }
 function copyButtons(): number {
   return document.querySelectorAll("button[data-testid^='cap-row-copy-']").length;
@@ -108,7 +109,7 @@ function faceSnapshot(): Record<string, string | number | null> {
     rowCount: rows().length,
     copyButtons: copyButtons(),
     toolsHead: textOf("tol5-tools-head"),
-    mcpHead: String(digits(q("tol5-mcp-section")?.textContent ?? "")),
+    mcpHead: String(digits(must(q("tol5-mcp-section"), "文本节点").textContent)),
     countTools: textOf("cap4-count-tools"),
     scope: textOf("cap-page-scope"),
     exportCount: textOf("cap6-export-count"),

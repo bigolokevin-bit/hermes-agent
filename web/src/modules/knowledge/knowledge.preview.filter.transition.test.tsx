@@ -78,7 +78,7 @@ async function clickNode(node: Element | null | undefined, label: string) {
 const click = (testid: string) => clickNode(document.querySelector(`[data-testid="${testid}"]`), testid);
 
 const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
-const txt = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+const txt = (el: Element | null | undefined) => (must(el, "文本节点").textContent).replace(/\s+/g, " ").trim();
 const loc = () => (must(q("loc"), "loc").textContent ?? "") as string;
 const params = () => new URLSearchParams(loc());
 const urls = () => fetchMock.mock.calls.map((c: unknown[]) => String(c[0]));
@@ -90,7 +90,7 @@ const btnSeq = () =>
     .sort((a, b) => a - b);
 const bucketBtn = (label: string) => {
   const buttons = [...document.querySelectorAll('[data-testid="kn-type-row"] button')] as HTMLButtonElement[];
-  return buttons.find((b) => (b.childNodes[0]?.textContent ?? "").trim() === label);
+  return buttons.find((b) => (must(b.childNodes[0], "文本节点").textContent ?? "").trim() === label);
 };
 
 const A = { documentId: "d_a", fileName: "A 手册.pdf", mimeType: "application/pdf", sizeBytes: 2048, updatedAt: "2026-11-19T07:00:00Z" };

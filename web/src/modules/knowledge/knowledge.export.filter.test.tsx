@@ -32,6 +32,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 }));
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
+import { must } from "@/test/must";
 
 const createObjectUrl = vi.fn();
 beforeEach(() => {
@@ -169,7 +170,7 @@ describe("knowledge export × filter stacking guards (R207, gap-only)", () => {
     // 旧键单飞：type=表格（无 ktype）→ 兜底读生效、桶按下（回填由 R146① 锁，此处补三值链）
     await render("/knowledge?tab=spaces&panel=spaces&space=sp_x&type=%E8%A1%A8%E6%A0%BC");
     const btn = [...document.querySelectorAll('[data-testid="kn-type-row"] button')].find(
-      (b) => (b.childNodes[0]?.textContent ?? "").trim() === "表格",
+      (b) => (must(b.childNodes[0], "文本节点").textContent ?? "").trim() === "表格",
     );
     expect(btn?.getAttribute("aria-pressed")).toBe("true");
     const names = rowNames();

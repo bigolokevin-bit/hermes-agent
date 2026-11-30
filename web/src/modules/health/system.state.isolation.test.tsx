@@ -49,6 +49,7 @@ vi.mock("@nous-research/ui", () => ({
 import { HealthPage } from "./HealthPage";
 import { ApiError } from "@/lib/api-error";
 import { resetSourceMatrix } from "./sourceReads";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -152,7 +153,7 @@ describe("R145 — /system 读源失败不互相污染", () => {
     expect(container.querySelector("[data-testid='sys6-row-runtime']")?.getAttribute("data-status")).toBe("failed");
     expect(textOf("sys6-asof-runtime")).toBe("—");
     expect(textOf("hlt5-asof-runtime")).toBe("—");
-    const failedRow = container.querySelector("[data-testid='hlt5-row-runtime']")?.textContent ?? "";
+    const failedRow = must(container.querySelector("[data-testid='hlt5-row-runtime']"), "文本节点").textContent;
     expect(failedRow).toContain("异常");
     expect(failedRow).toContain("req-isolate-500".slice(0, 8));
 

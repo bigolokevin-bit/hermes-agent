@@ -35,6 +35,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { DETAIL_COPY_DISABLED_TITLE } from "@/modules/audit/detailCopy";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -120,12 +121,12 @@ function node(testId: string): Element | null {
 }
 
 function textOf(testId: string): string {
-  return node(testId)?.textContent?.trim() ?? "";
+  return must(node(testId), "文本节点").textContent?.trim();
 }
 
 /** Field 的值只在 dd。 */
 function fieldValue(testId: string): string {
-  return node(testId)?.querySelector("dd")?.textContent?.trim() ?? "";
+  return must(node(testId)?.querySelector("dd"), "文本节点").textContent?.trim();
 }
 
 function markValue(testId: string): string {

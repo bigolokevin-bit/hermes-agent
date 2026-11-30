@@ -35,6 +35,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 }));
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
+import { must } from "@/test/must";
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 const DOCUMENTS_PLAIN = "/agent-api/api/documents?limit=50";
@@ -80,7 +81,7 @@ async function click(testid: string) {
 }
 
 const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
-const txt = (el: Element | null) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+const txt = (el: Element | null) => (must(el, "文本节点").textContent).replace(/\s+/g, " ").trim();
 const rowNames = () =>
   [...document.querySelectorAll('[data-testid="kn3-docs-row"] [data-testid="kn3-docs-name"]')].map((n) => txt(n));
 const spaceBtnIds = () =>

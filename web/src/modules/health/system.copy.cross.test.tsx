@@ -295,7 +295,7 @@ describe("R248 — 事件侧换窗与两族复制：健康逐行复制窗惰性�
     const auditCopy = await copyAuditRow(W1);
     expect(auditCopy, "事件行复制写这一行自己的 rid").toBe(RID_W1);
     const copyButton = () => container.querySelector<HTMLButtonElement>(`[data-testid='aud01-cell-${W1}-request-value'] button`);
-    await waitFor(() => (copyButton()?.textContent ?? "").trim() === "已复制", "事件族的回执写进按钮自己的文字");
+    await waitFor(() => (must(copyButton(), "文本节点").textContent).trim() === "已复制", "事件族的回执写进按钮自己的文字");
     expect(copyButton()!.textContent?.trim(), "CopyValue 的「已复制」落在 button 文字上，不另设播报").toBe("已复制");
     expect(totalReads(), "复制不花请求").toBe(readsOnEvents);
     // 现场裁决（实测推翻派工前提）：AuditEventsModulePage.tsx:1390 就地挂了 DetailCopy，事件 pane 唯一一枚

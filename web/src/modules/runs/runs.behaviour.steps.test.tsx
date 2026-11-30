@@ -87,7 +87,7 @@ function serve(detail: Record<string, unknown> | Error) {
 const detailBlock = (): HTMLElement | null => node("run5-detail") ?? node("run5-detail-error");
 
 /** 只在这个块里找，避免被页面其它部分的同名词误伤 */
-const inBlock = (block: HTMLElement | null, re: RegExp): boolean => re.test(block?.textContent ?? "");
+const inBlock = (block: HTMLElement | null, re: RegExp): boolean => re.test(must(block, "文本节点").textContent);
 
 afterEach(async () => {
   await act(async () => {
@@ -148,7 +148,7 @@ describe("5.2a 行为：进度不画 / 缺号不写 0 / 失败不改状态", () 
     expect(row?.getAttribute("aria-label") ?? "").toContain("运行中");
 
     // 失败态必须能追到一次请求
-    expect(detailBlock()?.textContent ?? "").toContain("rid-run-500-behaviour");
+    expect(must(detailBlock(), "文本节点").textContent).toContain("rid-run-500-behaviour");
 
     // 详情没读出来时，不许先报一个步数（尤其不许报 0 步）
     expect(node("run6-steps-executed")).toBeNull();

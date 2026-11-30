@@ -34,6 +34,7 @@ vi.mock("@nous-research/ui", () => ({
 
 import { fetchJSON } from "@/lib/api";
 import EmployeesModulePage from "@/modules/employees/EmployeesModulePage";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -124,7 +125,7 @@ describe("员工列表 · 四列真值显示格式（3.1）", () => {
     await render();
     const cell = q(`emp-rate-${EMP_ID}`);
     expect(cell?.textContent?.trim()).toBe("98.8%");
-    expect(cell?.textContent ?? "").not.toContain("99%");
+    expect(must(cell, "文本节点").textContent).not.toContain("99%");
     expect(cell?.getAttribute("title") ?? "").toContain("保留一位小数");
   });
 
@@ -144,7 +145,7 @@ describe("员工列表 · 四列真值显示格式（3.1）", () => {
     });
     await render();
     const cell = q(`emp-cost-${EMP_ID}`);
-    expect(cell?.textContent ?? "").toContain("$0.0115");
+    expect(must(cell, "文本节点").textContent).toContain("$0.0115");
     expect(cell?.querySelector(".emp-zero")).toBeNull();
   });
 

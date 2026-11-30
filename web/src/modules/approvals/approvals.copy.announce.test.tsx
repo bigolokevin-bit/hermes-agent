@@ -48,6 +48,7 @@ vi.mock("@nous-research/ui", () => ({
 }));
 
 import ApprovalsHistoryModulePage from "./ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -213,7 +214,7 @@ describe("R301 approvals copy announcer guards", () => {
     await render("/approvals?tab=history");
     await clickTestId("apr-row-copy-0");
     await waitFor(
-      () => (q("apr-row-copy-status")?.textContent ?? "").includes("剪贴板写入被拒绝"),
+      () => (must(q("apr-row-copy-status"), "文本节点").textContent).includes("剪贴板写入被拒绝"),
       "rejection announced",
     );
     expect(spokenCount("剪贴板写入被拒绝"), "rejection sentence plays once").toBe(1);

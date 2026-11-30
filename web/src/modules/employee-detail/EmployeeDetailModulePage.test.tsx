@@ -367,7 +367,7 @@ describe("EmployeeDetailModulePage — approvals / runs / audit", () => {
     await renderAt(page, at("runs"));
     const card = container.querySelector('[data-testid="ed5-runs"]');
     expect(card?.querySelector("a")?.getAttribute("href")).toBe("/runs?run=rn_01M7D7421P5PA27TEXMT9YVDZ8");
-    const text = card?.textContent ?? "";
+    const text = must(card, "文本节点").textContent;
     expect(text).toContain("12 分钟");
     // 真 0 与缺失可区分：$0.00 有金额，null 走「—」。
     expect(text).toContain("$0.00");
@@ -713,7 +713,7 @@ describe("EmployeeDetailModulePage — R28 not-found honesty", () => {
       expect(denied).toBeTruthy();
       expect(denied?.textContent).toContain("这块数据还没接入，或你没有查看权限");
       expect(container.textContent).not.toContain("console-sessions");
-      if (first === null) first = denied?.textContent ?? "";
+      if (first === null) first = must(denied, "文本节点").textContent;
       else expect(denied?.textContent).toBe(first);
     }
   });
@@ -1118,6 +1118,7 @@ describe("R86 approvals zone announcement (apv-live)", () => {
 
 // R87: 成本口径互指——本页常量与 metrics（ui2）句族的「实扣」关键短语同侧断言。
 import metricsSource from "@/modules/metrics/MetricsModulePage.tsx?raw";
+import { must } from "@/test/must";
 
 describe("R87 cost caliber note (ed10-cost-caliber)", () => {
   it("states the caliber under the cost column and cross-points /metrics in the title", async () => {
@@ -1222,7 +1223,7 @@ describe("R93 approvals zone state parity with the queue", () => {
     const ps = Array.from(denied?.querySelectorAll("p") ?? []);
     expect(ps[0]?.textContent).toBe(APPROVAL_DENIED_TITLE);
     expect(ps[1]?.textContent).toBe(APPROVAL_DENIED_BODY);
-    const asForbidden = denied?.textContent ?? "";
+    const asForbidden = must(denied, "文本节点").textContent;
     mockApi((url: string) => missing(String(url)));
     await renderAt(page, at("approvals"));
     const denied404 = container.querySelector('[data-testid="ed5-approvals-denied"]');
@@ -1325,7 +1326,7 @@ describe("UI-C2 header department reads the same caliber as the identity card", 
     expect(headerDept()?.textContent).toBe(`部门 · 增长组`);
     expect(headerDept()?.getAttribute("title")).toBeNull();
     expect(qid2("ed1-identity-department")?.textContent).toBe(
-      (headerDept()?.textContent ?? "").replace("部门 · ", ""),
+      (must(headerDept(), "文本节点").textContent).replace("部门 · ", ""),
     );
   });
 
@@ -2067,7 +2068,7 @@ describe("EmployeeDetailModulePage — 保存反馈四态", () => {
 
     expect(kindOf()).toBe("localOnly");
     expect(qid("edcfg-save-state")?.getAttribute("data-kind")).toBe("localOnly");
-    const line = qid("edcfg-id-status")?.textContent ?? "";
+    const line = must(qid("edcfg-id-status"), "文本节点").textContent;
     expect(line).toContain("已写入档案（revision 6）");
     expect(line).toContain("改动已立即生效");
     expect(line).toContain("审计");
@@ -2118,7 +2119,7 @@ describe("EmployeeDetailModulePage — 保存反馈四态", () => {
 
     expect(kindOf()).toBe("failed");
     expect(qid("edcfg-save-state")?.getAttribute("data-kind")).toBe("failed");
-    const err = qid("edcfg-id-error")?.textContent ?? "";
+    const err = must(qid("edcfg-id-error"), "文本节点").textContent;
     expect(err).toContain("请求编号 rid-四态-403");
     expect(err).toContain("auth.forbidden");
     expect(err).toContain("权限不足");
@@ -2292,7 +2293,7 @@ describe("EmployeeDetailModulePage — 版本对比（与当前生效版逐字�
 
     // 对象：深比较给出「修改」，并列出差异键名。
     expect(qid("edcfg-vers-diff-responsePolicy-mark")?.textContent).toBe("修改");
-    const keys = qid("edcfg-vers-diff-responsePolicy-keys")?.textContent ?? "";
+    const keys = must(qid("edcfg-vers-diff-responsePolicy-keys"), "文本节点").textContent;
     expect(keys).toContain("triggers");
     expect(keys).toContain("loopGuard");
     // 完全相同的对象不列差异键。
@@ -2316,7 +2317,7 @@ describe("EmployeeDetailModulePage — 版本对比（与当前生效版逐字�
     expect(qid("edcfg-vers-diff-budget-mark")?.textContent).toBe("删除");
     expect(qid("edcfg-vers-diff-budget-base")?.textContent).toContain("2000000");
     expect(qid("edcfg-vers-diff-budget-base")?.textContent).not.toContain("该版无此字段");
-    const missingSide = qid("edcfg-vers-diff-budget-target")?.textContent ?? "";
+    const missingSide = must(qid("edcfg-vers-diff-budget-target"), "文本节点").textContent;
     expect(missingSide).toContain("该版无此字段");
     expect(missingSide).not.toMatch(/\d/);
   });
@@ -2405,7 +2406,7 @@ describe("EmployeeDetailModulePage — 配置块的数据来源与读取时刻",
   it("(b) 同一行写出「读取于 HH:mm:ss」，且不冒充服务端的更新时间", async () => {
     serveAll();
     await renderAt(page, at("config"));
-    const txt = qid("edcfg-source-identity")?.textContent ?? "";
+    const txt = must(qid("edcfg-source-identity"), "文本节点").textContent;
     expect(txt).toMatch(/读取于 \d{2}:\d{2}:\d{2}/);
     // 口径纪律：这一刻是浏览器收到回包的时刻，不是服务端生成/更新时间。
     expect(txt).not.toContain("数据更新于");
@@ -2419,7 +2420,7 @@ describe("EmployeeDetailModulePage — 配置块的数据来源与读取时刻",
       await press(`edcfg-rail-item-${b.sub}`);
       const line = qid(`edcfg-source-${b.block}`);
       expect(line, b.block).toBeTruthy();
-      const txt = line?.textContent ?? "";
+      const txt = must(line, "文本节点").textContent;
       expect(txt, b.block).toContain(`数据来源：${b.source}`);
       expect(txt, b.block).toMatch(/读取于 \d{2}:\d{2}:\d{2}/);
       expect(txt, b.block).not.toMatch(/https?:\/\//);
@@ -2511,7 +2512,7 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     expect(JSON.parse(String(patch!.init!.body))).toEqual({ budget: { monthlyCostUsd: 250 } });
 
     expect(qid("edcfg-budget-limit-current")?.textContent).toBe("当前：$250.00");
-    const status = qid("edcfg-budget-limit-status")?.textContent ?? "";
+    const status = must(qid("edcfg-budget-limit-status"), "文本节点").textContent;
     expect(status).toContain("已保存");
     expect(status).toContain("已立即生效");
     expect(status).toContain("审计");
@@ -2561,7 +2562,7 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     await typeInto("edcfg-budget-limit-input", "50");
     await press("edcfg-budget-limit-save");
 
-    const err = qid("edcfg-budget-limit-error")?.textContent ?? "";
+    const err = must(qid("edcfg-budget-limit-error"), "文本节点").textContent;
     expect(err).toContain("auth.forbidden");
     expect(err).toContain("权限不足");
     expect(err).toContain("rid-budget-403");
@@ -2616,7 +2617,7 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     expect(headers["X-Console-CSRF"]).toBe("csrf-test");
     expect(JSON.parse(String(patch!.init!.body))).toEqual({ knowledgeScopes: ["sp_a", "sp_b"] });
 
-    const status = qid("edcfg-knowledge-scopes-status")?.textContent ?? "";
+    const status = must(qid("edcfg-knowledge-scopes-status"), "文本节点").textContent;
     expect(status).toContain("知识范围已保存");
     expect(status).toContain("已立即生效");
     expect(status).toContain("审计");
@@ -2664,7 +2665,7 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     });
     await openSub("knowledge");
 
-    const err = qid("edcfg-knowledge-scopes-error")?.textContent ?? "";
+    const err = must(qid("edcfg-knowledge-scopes-error"), "文本节点").textContent;
     expect(err).toContain("服务暂时不可用");
     expect(qid("edcfg-knowledge-scopes-retry")).toBeTruthy();
     expect(qid("edcfg-knowledge-scope-toggle-0")).toBeNull();

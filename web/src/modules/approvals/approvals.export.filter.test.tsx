@@ -51,6 +51,7 @@ vi.mock("@nous-research/ui", () => ({
 
 import { fetchJSON } from "@/lib/api";
 import ApprovalsHistoryModulePage from "@/modules/approvals/ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 const api = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -105,7 +106,7 @@ const rowIds = (): string[] =>
 const rowBadge = (id: string): string => {
   const title = document.querySelector(`[data-testid="apv-trunc-row-title-${id}"]`);
   const header = title?.closest("button")?.parentElement;
-  return (header?.lastElementChild?.textContent ?? "").trim();
+  return (must(header?.lastElementChild, "文本节点").textContent).trim();
 };
 const urlsAll = (): string[] => api.mock.calls.map((c) => String(c[0]));
 

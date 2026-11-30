@@ -21,6 +21,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import { TasksBoardModulePage } from "../tasks/TasksBoardModulePage";
 import { RunsModulePage } from "../runs/RunsModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -139,7 +140,7 @@ describe("/work 信息密度契约", () => {
     expect(host.querySelectorAll('[role="tablist"]').length).toBe(0);
     expect(host.querySelectorAll(".console-board__card").length).toBe(2);
     // 副行是真读数：N 个任务 · N 待分配 · N 进行中 · N 今日完成
-    const sub = host.querySelector('[data-testid="tsk4-sub"]')?.textContent ?? "";
+    const sub = must(host.querySelector('[data-testid="tsk4-sub"]'), "文本节点").textContent;
     expect(sub).toContain("2 个任务");
     expect(sub).toContain("1 进行中");
     // 卡片走公共基元，不再各自手搓一套卡
@@ -164,7 +165,7 @@ describe("/work 信息密度契约", () => {
     expect(surface).not.toContain(RUN_ULID);
     expect(surface).toContain("运行 · 7MNP");
     // 读不到统计时数字是「—」（本用例给了真读数，先不出现 0 冒充）
-    expect(host.querySelector('[data-testid="run5-counts"]')?.textContent ?? "").toContain("本页 1 次");
+    expect(must(host.querySelector('[data-testid="run5-counts"]'), "文本节点").textContent).toContain("本页 1 次");
   });
 
   it("破折号治理：任务列恒在（骨架七列），缺关联的行格内留空、卡底只点名一次", async () => {
@@ -188,18 +189,18 @@ describe("/work 信息密度契约", () => {
     // 骨架定义性列不因缺读口消失：表头仍在，行内该列也仍在（只是格内空着）。
     expect(host.querySelector('[data-testid="run5-table"]')).not.toBeNull();
     expect(host.querySelector('[data-testid="run5-head"]')).not.toBeNull();
-    const head = host.querySelector('[data-testid="run5-head"]')?.textContent ?? "";
+    const head = must(host.querySelector('[data-testid="run5-head"]'), "文本节点").textContent;
     expect(head).toContain("任务");
     const cell = host.querySelector('[data-testid="run5-row-0-task"]');
     expect(cell, "任务列结构保留").not.toBeNull();
-    expect(cell?.textContent ?? "", "缺值不摆占位符").toBe("");
-    expect(host.querySelector('[data-testid="run5-row-1-task"]')?.textContent ?? "").toBe("");
+    expect(must(cell, "文本节点").textContent, "缺值不摆占位符").toBe("");
+    expect(must(host.querySelector('[data-testid="run5-row-1-task"]'), "文本节点").textContent).toBe("");
     const avail = host.querySelector('[data-testid="run5-table"] .console-card__availability');
     expect(avail, "卡底数据可用性点名任务列").toBeTruthy();
-    expect(avail?.textContent ?? "").toContain("任务列");
+    expect(must(avail, "文本节点").textContent).toContain("任务列");
     // 一处声明就够了：这句只出现在卡底可用性里，不在每一行重复
     expect((host.textContent ?? "").match(/没有回传任务关联/g) ?? []).toHaveLength(1);
-    expect(avail?.textContent ?? "").toContain("没有回传任务关联");
+    expect(must(avail, "文本节点").textContent).toContain("没有回传任务关联");
   });
 
   it("计划任务面：排期表七列照骨架立起，调度四列留空、卡底点名一次", async () => {
@@ -208,14 +209,14 @@ describe("/work 信息密度契约", () => {
 
     // chip 是来源筛选，不是页签
     const chip = host.querySelector('[data-testid="tsk4-chip-scheduled"]');
-    expect(chip?.textContent ?? "").toContain("计划任务");
+    expect(must(chip, "文本节点").textContent).toContain("计划任务");
     await act(async () => {
       (chip as HTMLButtonElement).click();
     });
 
     expect(host.querySelector('[data-testid="tsk4-columns"]'), "切到排期时看板收起").toBeNull();
     expect(host.querySelector('[data-testid="tsk4-schedule"]')).not.toBeNull();
-    const head = host.querySelector('[data-testid="tsk4-schedule-head"]')?.textContent ?? "";
+    const head = must(host.querySelector('[data-testid="tsk4-schedule-head"]'), "文本节点").textContent;
     for (const label of ["名称", "运行员工", "频率", "下次触发", "近 7 天", "上次", "操作"]) {
       expect(head, `表头有「${label}」`).toContain(label);
     }
@@ -225,14 +226,14 @@ describe("/work 信息密度契约", () => {
     const row = host.querySelector('[data-testid^="tsk4-schedule-row-"]');
     expect(row, "有来源=渠道/定时的任务就该出现一行").not.toBeNull();
     const rowId = row?.getAttribute("data-testid")?.replace("tsk4-schedule-row-", "") ?? "";
-    expect(host.querySelector(`[data-testid="tsk4-schedule-name-${rowId}"]`)?.textContent ?? "").toContain("渠道 ROI");
+    expect(must(host.querySelector(`[data-testid="tsk4-schedule-name-${rowId}"]`), "文本节点").textContent).toContain("渠道 ROI");
     for (const key of ["freq", "next", "week", "last"]) {
-      expect(host.querySelector(`[data-testid="tsk4-schedule-${key}-${rowId}-value"]`)?.textContent ?? "").toBe("");
+      expect(must(host.querySelector(`[data-testid="tsk4-schedule-${key}-${rowId}-value"]`), "文本节点").textContent).toBe("");
     }
     const avail = host.querySelector('[data-testid="tsk4-schedule"] .console-card__availability');
     expect(avail).toBeTruthy();
-    expect(avail?.textContent ?? "").toContain("频率 / 下次触发");
-    expect(avail?.textContent ?? "").toContain("近 7 天 / 上次");
+    expect(must(avail, "文本节点").textContent).toContain("频率 / 下次触发");
+    expect(must(avail, "文本节点").textContent).toContain("近 7 天 / 上次");
     expect(host.querySelectorAll('[role="tablist"]').length).toBe(0);
   });
 
@@ -251,10 +252,10 @@ describe("/work 信息密度契约", () => {
     expect(host.textContent ?? "").not.toContain("成本 —");
     const foot = host.querySelector('[data-testid="tsk4-board-foot"]');
     expect(foot, "页脚不再列没有来源的目标对比").toBeTruthy();
-    expect(foot?.textContent ?? "").not.toContain("目标");
+    expect(must(foot, "文本节点").textContent).not.toContain("目标");
     const avail = host.querySelector(".console-card__availability");
     expect(avail, "卡底数据可用性点名成本与目标").toBeTruthy();
-    expect(avail?.textContent ?? "").toContain("任务成本");
-    expect(avail?.textContent ?? "").toContain("今日目标数");
+    expect(must(avail, "文本节点").textContent).toContain("任务成本");
+    expect(must(avail, "文本节点").textContent).toContain("今日目标数");
   });
 });

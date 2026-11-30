@@ -28,6 +28,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { CSV_HEADER } from "@/modules/audit/csv";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 
@@ -154,7 +155,7 @@ function node(testId: string): HTMLElement | null {
 }
 
 function textOf(testId: string): string {
-  return node(testId)?.textContent ?? "";
+  return must(node(testId), "文本节点").textContent;
 }
 
 function urls(): string[] {

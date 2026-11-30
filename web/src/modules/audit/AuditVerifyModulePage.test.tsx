@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import AuditVerifyModulePage from "@/modules/audit/AuditVerifyModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -215,7 +216,7 @@ describe("a check that cannot run", () => {
       });
     });
     await runWindow();
-    return document.querySelector("[data-testid='aud01-verify-unavailable']")?.outerHTML ?? "";
+    return must(document.querySelector("[data-testid='aud01-verify-unavailable']"), "节点").outerHTML ?? "";
   };
 
   it("403 and 404 render one identical 本环境未启用 body, with reason and request id", async () => {

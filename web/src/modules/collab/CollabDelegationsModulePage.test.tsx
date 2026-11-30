@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import { CollabDelegationsModulePage } from "./CollabDelegationsModulePage";
+import { must } from "@/test/must";
 
 /** Reads the router's own location, so a URL claim is measured, not assumed. */
 function LocationProbe(): ReactNode {
@@ -165,9 +166,9 @@ describe("what a row is allowed to say", () => {
     api.fetchJSON.mockImplementation(okList([DELEG_A]));
     await render("/collab");
     await waitFor(() => rowNodes() === 1, "one row");
-    const effective = document.querySelector("[data-testid='col5-row-0-effective']")?.textContent ?? "";
+    const effective = must(document.querySelector("[data-testid='col5-row-0-effective']"), "文本节点").textContent;
     expect(effective).toBe("起 2026-11-01 08:00");
-    const expiry = document.querySelector("[data-testid='col5-row-0-expiry']")?.textContent ?? "";
+    const expiry = must(document.querySelector("[data-testid='col5-row-0-expiry']"), "文本节点").textContent;
     expect(expiry).toContain("至 2999-01-01 08:00");
     expect(text()).not.toContain("2999-01-01T00:00:00Z");
   });
@@ -275,7 +276,7 @@ describe("the four states and the login leg", () => {
     api.fetchJSON.mockRejectedValue(new ApiError("x", { status: 403, body: "{}", url: "/x", requestId: "same-rid" }));
     await render("/collab");
     await waitFor(() => document.querySelector("[data-testid='col5-denied']") !== null, "denied 403");
-    const forbidden = document.querySelector("[data-testid='col5-denied']")?.outerHTML ?? "";
+    const forbidden = must(document.querySelector("[data-testid='col5-denied']"), "节点").outerHTML ?? "";
     expect(rowNodes()).toBe(0);
     expect(document.querySelector("[data-testid='col5-table']")).toBeNull();
 
@@ -291,7 +292,7 @@ describe("the four states and the login leg", () => {
     );
     await render("/collab");
     await waitFor(() => document.querySelector("[data-testid='col5-denied']") !== null, "denied");
-    const panel = document.querySelector("[data-testid='col5-denied']")?.textContent ?? "";
+    const panel = must(document.querySelector("[data-testid='col5-denied']"), "文本节点").textContent;
     expect(panel).not.toMatch(/delegations|agent-api|40[34]|not_found|console\./);
   });
 
@@ -358,7 +359,7 @@ describe("read-only: no control that cannot do anything", () => {
     const buttons = Array.from(document.querySelectorAll("button"));
     expect(buttons.length).toBeGreaterThan(0);
     for (const button of buttons) {
-      const owner = button.closest("[data-testid]")?.getAttribute("data-testid") ?? "";
+      const owner = must(button.closest("[data-testid]"), "节点").getAttribute("data-testid") ?? "";
       const label = `${owner}|${button.textContent ?? ""}`;
       const plannedButton =
         button.getAttribute("data-planned") === "true" &&
@@ -603,7 +604,7 @@ describe("R39 — the ?state= repro legs paint panels and ask for nothing", () =
   };
 
   const panelOf = (state: string): Element | null => document.querySelector(`[data-testid='col5-${state}']`);
-  const panelText = (state: string): string => panelOf(state)?.textContent ?? "";
+  const panelText = (state: string): string => must(panelOf(state), "文本节点").textContent;
   const bodyLen = (): number => (document.body.textContent ?? "").length;
   /** A panel reduced to its body: the mark and the request-id line come and go. */
   const bare = (markup: string): string =>
@@ -623,14 +624,14 @@ describe("R39 — the ?state= repro legs paint panels and ask for nothing", () =
     expect(panelOf(state)?.getAttribute("data-fixture")).toBe(state);
     expect(document.querySelectorAll("[data-fixture]").length).toBe(2);
     // The repro owns up to it on the surface.
-    const note = document.querySelector("[data-testid='col5-forced-note']")?.textContent ?? "";
+    const note = must(document.querySelector("[data-testid='col5-forced-note']"), "文本节点").textContent;
     expect(note).toContain(`?state=${state}`);
     expect(note).toContain("没有向服务要过任何东西");
     // It is a panel, not a painted list. The count line stays honest too: an
     // empty answer counts zero, a leg that was never answered prints a dash.
     expect(rowNodes()).toBe(0);
     expect(document.querySelector("[data-testid='col5-table']")).toBeNull();
-    const counts = document.querySelector("[data-testid='col5-counts']")?.textContent ?? "";
+    const counts = must(document.querySelector("[data-testid='col5-counts']"), "文本节点").textContent;
     expect(counts).toContain(state === "empty" ? "本页 0 条" : "本页 — 条");
     // The control that would ask is disabled, with the reason on it.
     const refresh = document.querySelector("[data-testid='col5-refresh']") as HTMLButtonElement | null;
@@ -675,7 +676,7 @@ describe("R39 — the ?state= repro legs paint panels and ask for nothing", () =
     api.fetchJSON.mockImplementation(okList([DELEG_A]));
     await render("/collab");
     await waitFor(() => rowNodes() === 1, "ready rows");
-    const readyPanel = document.querySelector("[data-testid='col5-table']")?.textContent ?? "";
+    const readyPanel = must(document.querySelector("[data-testid='col5-table']"), "文本节点").textContent;
     const readyBody = bodyLen();
     expect(errorPanel).not.toBe(readyPanel);
     expect(errorBody).not.toBe(readyBody);

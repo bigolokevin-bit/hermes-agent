@@ -33,6 +33,7 @@ const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -79,7 +80,7 @@ function node(testId: string): Element | null {
 }
 
 function textOf(testId: string): string {
-  return node(testId)?.textContent?.trim() ?? "";
+  return must(node(testId), "文本节点").textContent?.trim();
 }
 
 const urls = (): string[] => api.fetchJSON.mock.calls.map((call) => String(call[0]));

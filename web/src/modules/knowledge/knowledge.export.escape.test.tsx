@@ -27,6 +27,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
 import { DOC_LINE_HEADER } from "./knowledge";
+import { must } from "@/test/must";
 
 // 全程 spy：任何一路都不许动 blob-URL（④腿与各腿末复查计数 0）
 const createObjectUrl = vi.fn();
@@ -77,7 +78,7 @@ async function click(testid: string) {
 }
 
 const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
-const txt = (el: Element | null) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+const txt = (el: Element | null) => (must(el, "文本节点").textContent).replace(/\s+/g, " ").trim();
 const urls = () => fetchMock.mock.calls.map((c: unknown[]) => String(c[0]));
 
 // 怪名：逗号 + 双引号 + 换行——真若走 CSV 转义必被加引号翻倍；本模块是竖线表样文本，

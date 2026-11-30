@@ -24,6 +24,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 }));
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
+import { must } from "@/test/must";
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 const docsUrlFor = (id: string) => `/agent-api/api/documents?limit=50&spaceId=${id}`;
@@ -68,7 +69,7 @@ async function click(testid: string) {
 }
 
 const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
-const txt = (el: Element | null) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+const txt = (el: Element | null) => (must(el, "文本节点").textContent).replace(/\s+/g, " ").trim();
 const urls = () => fetchMock.mock.calls.map((c: unknown[]) => String(c[0]));
 const rows = () => [...container.querySelectorAll('[data-testid="kn3-docs-row"]')];
 const rowCount = () => rows().length;
@@ -192,7 +193,7 @@ describe("knowledge paging × filters guards (R131, tests only)", () => {
 /** 桶按钮按标签找。 */
 async function clickBucket(label: string) {
   const buttons = [...document.querySelectorAll('[data-testid="kn-type-row"] button')] as HTMLButtonElement[];
-  const hit = buttons.find((b) => (b.childNodes[0]?.textContent ?? "").trim() === label);
+  const hit = buttons.find((b) => (must(b.childNodes[0], "文本节点").textContent ?? "").trim() === label);
   expect(hit, `bucket ${label}`).toBeTruthy();
   await act(async () => {
     hit?.dispatchEvent(new MouseEvent("click", { bubbles: true }));

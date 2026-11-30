@@ -59,6 +59,7 @@ import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { ConsoleModulePage } from "@/shell/console";
 import { HealthPage } from "./HealthPage";
 import { resetSourceMatrix, useSourceMatrix } from "./sourceReads";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -225,7 +226,7 @@ function paintedRows(): string[] {
   return [...container.querySelectorAll("[data-testid^='aud01-row-']")].map((node) => node.getAttribute("data-testid")!.replace("aud01-row-", ""));
 }
 function textOf(testid: string): string {
-  return container.querySelector(`[data-testid='${testid}']`)?.textContent?.trim() ?? "";
+  return must(container.querySelector(`[data-testid='${testid}']`), "文本节点").textContent?.trim();
 }
 function address(): string {
   return textOf("combo-location");

@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import RetentionModulePage from "@/modules/audit/RetentionModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -127,8 +128,8 @@ describe("an environment with no retention route", () => {
     await render();
     await waitFor(() => q("ret4-unwired-note") !== null, "unwired note");
     const surface = document.querySelector('[data-testid="ret4-sections"]');
-    expect(surface?.textContent ?? "").not.toContain("GAP-");
-    expect(surface?.textContent ?? "").not.toContain("404");
+    expect(must(surface, "文本节点").textContent).not.toContain("GAP-");
+    expect(must(surface, "文本节点").textContent).not.toContain("404");
     expect(q("ret4-unwired-audit")?.getAttribute("title")).toContain("GAP-13");
     const toggle = q("ret4-tech-details")?.querySelector("button");
     expect(toggle, "technical toggle").not.toBeNull();

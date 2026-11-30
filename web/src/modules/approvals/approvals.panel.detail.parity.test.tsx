@@ -60,6 +60,7 @@ vi.mock("@nous-research/ui", () => ({
 
 import { fetchJSON } from "@/lib/api";
 import ApprovalsHistoryModulePage from "@/modules/approvals/ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -178,7 +179,7 @@ const openDetail = async (id: string) => {
 const rowBadge = (id: string) => {
   const title = q(`apv-trunc-row-title-${id}`);
   const header = title?.closest("button")?.parentElement;
-  return (header?.lastElementChild?.textContent ?? "").trim();
+  return (must(header?.lastElementChild, "文本节点").textContent).trim();
 };
 
 const detailBadges = () => {
@@ -223,8 +224,8 @@ describe("R230 ③④ combo — switch to ?status=approved keeps every carrier i
 
     // 抽屉同帧对照。
     await openDetail("ap_pd1");
-    const rowTitle = (q("apv-trunc-row-title-ap_pd1")?.textContent ?? "").trim();
-    const drawerTitle = (q("apv-trunc-detail-title")?.textContent ?? "").trim();
+    const rowTitle = (must(q("apv-trunc-row-title-ap_pd1"), "文本节点").textContent).trim();
+    const drawerTitle = (must(q("apv-trunc-detail-title"), "文本节点").textContent).trim();
     expect(drawerTitle, "抽屉标题==行卡标题逐字").toBe(rowTitle);
     expect(rowTitle).toBe("季度预算复议");
     const badge = rowBadge("ap_pd1");
@@ -232,7 +233,7 @@ describe("R230 ③④ combo — switch to ?status=approved keeps every carrier i
     const dBadges = detailBadges();
     expect(dBadges[0], "抽屉状态徽标==行徽标").toBe(badge);
     expect(pvRisk, "预览风险==抽屉风险徽标").toBe(dBadges[1] ?? "");
-    const dtDecided = (q("apd5-field-decided-at")?.querySelector("dd")?.textContent ?? "").trim();
+    const dtDecided = (must(q("apd5-field-decided-at")?.querySelector("dd"), "文本节点").textContent).trim();
     expect(dtDecided, "抽屉决定时间==预览绝对分钟").toBe(DT);
     expect(absMinute(q(`apv-time-row-${"ap_pd1"}`)?.getAttribute("title")), "行时间绝对分钟").toBe(DT);
 

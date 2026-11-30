@@ -35,6 +35,7 @@ vi.mock("@nous-research/ui", () => ({
 
 import { fetchJSON } from "@/lib/api";
 import EmployeesModulePage from "@/modules/employees/EmployeesModulePage";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -149,7 +150,7 @@ describe("员工列表 · 今日预算读口（2.4）", () => {
     expect(title).toContain("读不到");
     expect(title).toContain("不冒充「未设预算」");
     // 今日已花一条仍可读（运行腿成功且窗口取全 → 真空集「无」），本行不因预算腿失败丢读数。
-    expect(cell?.textContent ?? "").toContain("无");
+    expect(must(cell, "文本节点").textContent).toContain("无");
   });
 
   it("矩阵回包不带 budget 对象 → 也算读不到（不是未设）", async () => {

@@ -35,6 +35,7 @@ vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: clip.copyTextToClipboar
 import { RunsModulePage } from "./RunsModulePage";
 import { PAGE_LIMIT, RUN_PARAM_TABLE } from "./runs";
 import { pickByValue, selectValue } from "@/shell/selectHarness";
+import { must } from "@/test/must";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -116,7 +117,7 @@ function node(testid: string): HTMLElement | null {
 }
 
 function textOf(testid: string): string {
-  return node(testid)?.textContent ?? "";
+  return must(node(testid), "文本节点").textContent;
 }
 
 async function click(testid: string) {
@@ -173,7 +174,7 @@ function chipKeys(): string[] {
 }
 
 const pressedWindow = (): string =>
-  document.querySelector("[data-testid^='run-window-'][aria-pressed='true']")?.getAttribute("data-testid") ?? "";
+  must(document.querySelector("[data-testid^='run-window-'][aria-pressed='true']"), "节点").getAttribute("data-testid") ?? "";
 
 const navType = (): string => textOf("probe-navtype");
 

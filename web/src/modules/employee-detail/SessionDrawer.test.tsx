@@ -41,6 +41,7 @@ import SessionDrawer, {
   parseSessionDetail,
   sessionDetailUrl,
 } from "@/modules/employee-detail/SessionDrawer";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -315,7 +316,7 @@ describe("SessionDrawer — 长会话渲染切片诚实", () => {
     const rows = () =>
       Array.from(container.querySelectorAll("li")).filter((li) => li.getAttribute("data-testid")?.startsWith("sd-msg-"));
     expect(rows().length).toBe(RENDER_WINDOW);
-    const note = qid("sd-slice-note")?.textContent ?? "";
+    const note = must(qid("sd-slice-note"), "文本节点").textContent;
     expect(note).toContain(String(RENDER_WINDOW + 50));
     expect(note).toContain("渲染切片");
     expect(note).not.toContain("已全部加载");
@@ -340,7 +341,7 @@ describe("SessionDrawer — 长会话渲染切片诚实", () => {
       }),
     );
     await renderDrawer(<SessionDrawer sessionId={SID} onClose={() => {}} />);
-    const mismatch = qid("sd-count-mismatch")?.textContent ?? "";
+    const mismatch = must(qid("sd-count-mismatch"), "文本节点").textContent;
     expect(mismatch).toContain("messageCount=9");
     expect(mismatch).toContain("2 条");
   });

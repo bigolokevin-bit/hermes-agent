@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { RunsModulePage } from "./RunsModulePage";
 import { ApiError } from "@/lib/api-error";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 const clip = vi.hoisted(() => ({ copyTextToClipboard: vi.fn(() => Promise.resolve(true)) }));
@@ -101,7 +102,7 @@ describe("runs empty state exclusivity", () => {
     expect(metrics?.getAttribute("href")).toBe("/metrics");
     expect(work?.getAttribute("onclick")).toBeNull();
 
-    const text = node("run5-empty")?.textContent ?? "";
+    const text = must(node("run5-empty"), "文本节点").textContent;
     expect(text).toContain("确实没有运行");
     expect(text).not.toContain("$0.00");
     expect(text).not.toContain("当前筛选下没有运行记录");
@@ -127,7 +128,7 @@ describe("runs empty state exclusivity", () => {
     await act(async () => {
       clear?.click();
     });
-    await waitFor(() => (node("probe-location")?.textContent ?? "").includes("status=") === false, "status cleared");
+    await waitFor(() => (must(node("probe-location"), "文本节点").textContent).includes("status=") === false, "status cleared");
     expect(node("probe-location")?.textContent).toContain("window=7d");
     await waitFor(() => requests("/api/runs") > runsBefore, "refetched after clearing");
     const lastRuns = urls().filter((url) => url.includes("/api/runs")).at(-1) ?? "";

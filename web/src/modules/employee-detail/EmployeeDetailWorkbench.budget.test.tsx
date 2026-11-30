@@ -21,6 +21,7 @@ vi.mock("./EmployeeDetailRail", () => ({ default: () => <div data-testid="stub-r
 import { fetchJSON } from "@/lib/api";
 import { fetchApprovalsEvidence, fetchEffectiveConfig, fetchWorkstations } from "@/modules/duty/api";
 import EmployeeDetailWorkbench from "@/modules/employee-detail/EmployeeDetailWorkbench";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -66,7 +67,7 @@ async function render() {
 }
 
 function text(testid: string): string {
-  return container.querySelector(`[data-testid="${testid}"]`)?.textContent ?? "";
+  return must(container.querySelector(`[data-testid="${testid}"]`), "文本节点").textContent;
 }
 
 function attr(testid: string, name: string): string | null {

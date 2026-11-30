@@ -78,7 +78,7 @@ const urls = () => fetchMock.mock.calls.map((c: unknown[]) => String(c[0])).sort
 const visibleRows = () => document.querySelectorAll('[data-testid="kn3-docs-row"]').length;
 const bucketPressed = (label: string) => {
   const buttons = [...document.querySelectorAll('[data-testid="kn-type-row"] button')] as HTMLButtonElement[];
-  const hit = buttons.find((b) => (b.childNodes[0]?.textContent ?? "").trim() === label);
+  const hit = buttons.find((b) => (must(b.childNodes[0], "文本节点").textContent ?? "").trim() === label);
   return hit?.getAttribute("aria-pressed") ?? null;
 };
 

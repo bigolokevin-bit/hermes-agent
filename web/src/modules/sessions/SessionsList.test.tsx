@@ -22,6 +22,7 @@ import {
   shortSessionId,
   MISSING_PLACEHOLDER,
 } from "./sessionsApi";
+import { must } from "@/test/must";
 
 const EMP = "emp_86A81CE8FF6F42E187BCF2B540";
 
@@ -273,7 +274,7 @@ describe("SE-06 本页筛选（不是全局搜索）", () => {
     expect(rows).toHaveLength(1);
     expect(q("se2-sessions-id-0")?.getAttribute("title")).toBe(ROW_A.sessionId);
 
-    const note = q("se6-sessions-scope-note")?.textContent ?? "";
+    const note = must(q("se6-sessions-scope-note"), "文本节点").textContent;
     expect(note).toContain("本页筛选");
     expect(note).toContain("在已加载的 2 条里");
     expect(note).toContain("上游需加 q 或 search 端点");
@@ -289,7 +290,7 @@ describe("SE-06 本页筛选（不是全局搜索）", () => {
     await typeFilter("zzz-not-there");
     const empty = q("se6-sessions-filter-empty");
     expect(empty).toBeTruthy();
-    expect(empty?.textContent ?? "").toContain("本页已加载的 2 条里没有匹配");
+    expect(must(empty, "文本节点").textContent).toContain("本页已加载的 2 条里没有匹配");
     expect(q("se2-sessions-empty")).toBeNull();
 
     await typeFilter("   ");
@@ -309,7 +310,7 @@ describe("SE-06 本页筛选（不是全局搜索）", () => {
 
     const input = q("se6-sessions-filter") as HTMLInputElement;
     const label = container.querySelector(`label[for="${input.id}"]`);
-    expect(label?.textContent ?? "").toContain("筛选已加载的会话");
+    expect(must(label, "文本节点").textContent).toContain("筛选已加载的会话");
     expect(input.getAttribute("aria-controls")).toBe(list?.id);
     expect(input.getAttribute("aria-describedby")).toBe(q("se6-sessions-scope-note")?.id);
   });

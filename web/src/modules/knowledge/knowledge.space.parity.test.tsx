@@ -32,6 +32,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 }));
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
+import { must } from "@/test/must";
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 const DOCUMENTS_PLAIN = "/agent-api/api/documents?limit=50";
@@ -197,7 +198,7 @@ describe("knowledge global × space-detail parity remainder (R213, gap-only)", (
     expect(document.querySelectorAll('[data-testid="kn6-search-table"] [data-testid^="knE-page"]').length).toBe(0); // 全局面零分页控件（名实）
     const hitRowsBefore = hitNames();
     const hitLenBefore = document.querySelector('[data-testid="kn6-search"]')?.getAttribute("data-len");
-    const capBefore = (document.querySelector('[data-testid="kn3-page-cap"]')?.textContent ?? "").replace(/\s+/g, " ");
+    const capBefore = (must(document.querySelector('[data-testid="kn3-page-cap"]'), "文本节点").textContent).replace(/\s+/g, " ");
     expect(capBefore).toContain("本页最多显示 50 篇（当前已加载 50 篇；复制清单也只含这些篇）"); // M 满页
     expect(q2("kn3-page-cap-more")).toBeTruthy(); // 恰满 50：「可能还有更多」提示在场
     // 详情翻页：增量恰为 P2URL 一条；命中面行数与 data-len 逐字不动
@@ -208,7 +209,7 @@ describe("knowledge global × space-detail parity remainder (R213, gap-only)", (
     expect(document.querySelector('[data-testid="kn6-search"]')?.getAttribute("data-len")).toBe(hitLenBefore);
     // 详情面自身：行数与 cap M 随翻页增长（50 为常量位）；满页提示随 51>50 退场
     expect(detailNames()).toHaveLength(51);
-    const capAfter = (document.querySelector('[data-testid="kn3-page-cap"]')?.textContent ?? "").replace(/\s+/g, " ");
+    const capAfter = (must(document.querySelector('[data-testid="kn3-page-cap"]'), "文本节点").textContent).replace(/\s+/g, " ");
     expect(capAfter).toContain("本页最多显示 50 篇（当前已加载 51 篇；复制清单也只含这些篇）");
     expect(capAfter).not.toBe(capBefore); // M 可变位 50→51；50 常量位不动
     // 全局面没有上限句（kn3-page-cap 只属详情面）

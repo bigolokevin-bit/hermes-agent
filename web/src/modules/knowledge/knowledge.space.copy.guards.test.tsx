@@ -37,6 +37,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
 import { SPACE_COPY_HEADER } from "./knowledge";
+import { must } from "@/test/must";
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 
@@ -77,7 +78,7 @@ async function clickNode(node: Element | null | undefined, label: string) {
 }
 
 const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
-const txt = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+const txt = (el: Element | null | undefined) => (must(el, "文本节点").textContent).replace(/\s+/g, " ").trim();
 const loc = () => txt(q("loc"));
 const urls = () => fetchMock.mock.calls.map((c: unknown[]) => String(c[0]));
 const spaceRows = () => [...document.querySelectorAll('[data-testid="knw5-spaces-row"]')];

@@ -137,10 +137,10 @@ const paintedRows = (): string[] => all("[data-testid^='aud01-row-']").map((node
 const keysWith = (suffix: string): string[] => all(`[data-testid^='aud01-cell-'][data-testid$='${suffix}']`).map((node) => node.getAttribute("data-testid")!.replace("aud01-cell-", "").replace(suffix, ""));
 /** 值列的屏上形：CopyValue 外层带 testid，firstElementChild 才是那一格（短码在文字里、全形在 title 里）。 */
 const ridNode = (key: string): Element | null | undefined => q(`aud01-cell-${key}-request-value`)?.firstElementChild;
-const screenRid = (key: string): string => ridNode(key)?.textContent?.trim() ?? "";
+const screenRid = (key: string): string => must(ridNode(key), "文本节点").textContent?.trim();
 const ridTitle = (key: string): string => ridNode(key)?.getAttribute("title") ?? "";
 /** -time 是 Field 的 dt+dd，屏上的值在 dd 里；-type 与 -result 整格文字就是用词。 */
-const fieldDd = (key: string, field: string): string => q(`aud01-cell-${key}-${field}`)?.querySelector("dd")?.textContent?.trim() ?? "";
+const fieldDd = (key: string, field: string): string => must(q(`aud01-cell-${key}-${field}`)?.querySelector("dd"), "文本节点").textContent?.trim();
 const cellWords = (key: string, field: string): string => textOf(`aud01-cell-${key}-${field}`);
 /** 读数句里的第一个「N 条」；句子（错误句）没有数字，如实返回 -1。 */
 const shownOf = (testid: string): number => Number(/(\d+)\s*条/.exec(textOf(testid))?.[1] ?? -1);

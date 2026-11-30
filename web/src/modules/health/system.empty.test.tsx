@@ -53,6 +53,7 @@ vi.mock("@nous-research/ui", () => ({
 import { ApiError } from "@/lib/api-error";
 import { HealthPage } from "./HealthPage";
 import { resetSourceMatrix } from "./sourceReads";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -294,7 +295,7 @@ describe("R212 — /system 空态、未接入与错误锚互斥", () => {
     expect(q("sys-state-rid")?.getAttribute("title")).toBe("req-empty-500");
     // Mutual exclusion, error side: the empty anchor and its sentence are absent.
     expect(q("sys-state-empty")).toBeNull();
-    const surface = q("sys3-error")?.textContent ?? "";
+    const surface = must(q("sys3-error"), "文本节点").textContent;
     expect(surface).not.toContain("健康接口返回了空清单");
     expect(surface).not.toContain("不补服务行");
 

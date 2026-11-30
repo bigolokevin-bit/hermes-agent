@@ -24,6 +24,7 @@ vi.mock("@/lib/api", async () => {
 vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: vi.fn().mockResolvedValue(true) }));
 
 import RunsModulePage from "./RunsModulePage";
+import { must } from "@/test/must";
 
 const COUNT_KEYS = ["succeeded", "failed", "running", "pending", "cancelled", "interrupted"];
 
@@ -67,11 +68,11 @@ function card(): HTMLElement | null {
 }
 
 function cardText(): string {
-  return (card()?.textContent ?? "").trim();
+  return (must(card(), "文本节点").textContent).trim();
 }
 
 function text(testid: string): string {
-  return document.querySelector(`[data-testid='${testid}']`)?.textContent?.trim() ?? "";
+  return must(document.querySelector(`[data-testid='${testid}']`), "文本节点").textContent?.trim();
 }
 
 async function render(entry = "/runs?window=24h"): Promise<void> {

@@ -23,6 +23,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 }));
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
+import { must } from "@/test/must";
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 const DOCUMENTS_PLAIN = "/agent-api/api/documents?limit=50";
@@ -246,7 +247,7 @@ describe("knowledge space-docs copy triple-source guards (R142, tests only)", ()
       return fail(404, "这个数据接口还没有接入。", "rid-r142");
     });
     await render(GHOST);
-    expect((q("loc")?.textContent ?? "")).toBe("?tab=spaces&panel=spaces&space=sp_ghost");
+    expect((must(q("loc"), "文本节点").textContent)).toBe("?tab=spaces&panel=spaces&space=sp_ghost");
     expect(spaceRows()).toHaveLength(0);
     expect(spaceBtns()).toHaveLength(0);
     expect(q("kn3-page-cap")).toBeNull();

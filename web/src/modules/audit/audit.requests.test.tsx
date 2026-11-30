@@ -37,6 +37,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { PAGE_LIMIT } from "@/modules/audit/api";
 import { pickByValue } from "@/shell/selectHarness";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -98,7 +99,7 @@ function node(testId: string): Element | null {
 }
 
 function textOf(testId: string): string {
-  return node(testId)?.textContent?.trim() ?? "";
+  return must(node(testId), "文本节点").textContent?.trim();
 }
 
 const urls = (): string[] => api.fetchJSON.mock.calls.map((call) => String(call[0]));
@@ -127,7 +128,7 @@ function entriesWithoutCursor(url: string): string[] {
 }
 
 function pairs(): string[] {
-  const search = document.querySelector("[data-testid='probe-location']")?.getAttribute("data-search") ?? "";
+  const search = must(document.querySelector("[data-testid='probe-location']"), "节点").getAttribute("data-search") ?? "";
   return [...new URLSearchParams(search).entries()]
     .map(([key, value]) => `${key}=${decodeURIComponent(value)}`)
     .sort();

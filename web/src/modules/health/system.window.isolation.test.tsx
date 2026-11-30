@@ -54,6 +54,7 @@ import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { ConsoleModulePage } from "@/shell/console";
 import { HealthPage } from "./HealthPage";
 import { resetSourceMatrix, useSourceMatrix } from "./sourceReads";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -300,7 +301,7 @@ describe("R224 — 事件表活跃期间，矩阵存储面与 health 读口零�
 
     await click(container.querySelector("[data-testid='sys-refresh']"), "页级刷新");
     await waitFor(() => !!container.querySelector("[data-testid='sys-updated-at']"), "读取时刻落下");
-    const stamp = container.querySelector("[data-testid='sys-updated-at']")?.textContent ?? "";
+    const stamp = must(container.querySelector("[data-testid='sys-updated-at']"), "文本节点").textContent;
     expect(stamp).toContain("（读取时刻，不是数据时刻）");
     for (const face of Object.values(probeFaces())) {
       const asOf = face.split("|")[1];

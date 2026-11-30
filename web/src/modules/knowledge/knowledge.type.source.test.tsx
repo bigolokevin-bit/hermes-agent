@@ -166,7 +166,7 @@ describe("knowledge type×paging cross guards (R164, gap-only)", () => {
     expect(loc()).toBe("?tab=spaces&panel=spaces&space=sp_x"); // 只剩位置键
     // 行回全量默认序（updated/desc：A 07:00 先）
     expect(visibleRows()).toBe(3);
-    expect((document.querySelector('[data-testid="kn3-docs-row"]')?.textContent ?? "")).toContain("人事手册.pdf");
+    expect((must(document.querySelector('[data-testid="kn3-docs-row"]'), "文本节点").textContent)).toContain("人事手册.pdf");
     expect(q("kn3-page-cap")).toBeTruthy(); // 非空 ready 态 cap 回归（对照 R157 空态不渲染）
   });
 });

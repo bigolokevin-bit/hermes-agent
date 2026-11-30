@@ -11,6 +11,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import { ApprovalsPendingModulePage } from "@/modules/approvals/ApprovalsPendingModulePage";
 import { resolveHashTarget } from "@/shell/bridge";
+import { must } from "@/test/must";
 
 const AUTH = new Set([
   "/", "/sessions", "/files", "/analytics", "/models", "/logs", "/cron",
@@ -84,7 +85,7 @@ describe("console-release-surface 1.2：深链两种形制同一上线面", () =
     const t = resolveHashTarget(HASH_FORM, AUTH);
     await render(`${t.pathname}${t.search}`, <ApprovalsPendingModulePage />);
     expectReleaseSurface();
-    expect((q("apr5-release-title")?.textContent ?? "").trim()).toBe("对外上线");
+    expect((must(q("apr5-release-title"), "文本节点").textContent).trim()).toBe("对外上线");
   });
 
   it("pathname 形制渲染上线面（同一判据）", async () => {

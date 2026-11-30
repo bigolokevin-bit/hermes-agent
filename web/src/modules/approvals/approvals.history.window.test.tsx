@@ -54,6 +54,7 @@ vi.mock("@nous-research/ui", () => ({
 import { fetchJSON } from "@/lib/api";
 import ApprovalsHistoryModulePage from "@/modules/approvals/ApprovalsHistoryModulePage";
 import { selectDisabled, selectValue } from "@/shell/selectHarness";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -177,7 +178,7 @@ describe("R233 history window guards", () => {
     // 三值同源：apv5-count == 表体行 == 行末复制钮数。
     await waitFor(() => rowIds().length === 2, "rows painted");
     expect(rowIds(), "both rows on screen").toEqual(["ap_w331", "ap_w332"]);
-    const count = q("apv5-count")?.textContent ?? "";
+    const count = must(q("apv5-count"), "文本节点").textContent;
     expect(count, "apv5-count matches the body rows").toBe(String(rowIds().length));
     expect(railCount(), "the copy rail follows the rows").toBe(rowIds().length);
     expect(count, "the counter is never a bare 0 while rows stand").not.toBe("0");

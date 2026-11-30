@@ -11,6 +11,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CapSkillsPane } from "./SkillsPane";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -116,9 +117,9 @@ describe("提案审核 4.1", () => {
     await mount();
 
     const meta = q('[data-testid="cap-proposal-meta-ap_1"]');
-    expect(meta?.textContent ?? "").toContain("来源 emp_01");
-    expect(meta?.textContent ?? "").toContain("生成");
-    expect(meta?.textContent ?? "").toContain("状态 待审");
+    expect(must(meta, "文本节点").textContent).toContain("来源 emp_01");
+    expect(must(meta, "文本节点").textContent).toContain("生成");
+    expect(must(meta, "文本节点").textContent).toContain("状态 待审");
 
     const supplement = q('[data-testid="cap-proposal-supplement-ap_1"]') as HTMLButtonElement;
     expect(supplement.disabled).toBe(true);
@@ -162,8 +163,8 @@ describe("提案审核 4.1", () => {
 
     const result = q('[data-testid="cap-proposal-result-ap_1"]');
     expect(result?.getAttribute("data-phase")).toBe("ok");
-    expect(result?.textContent ?? "").toContain("批准已写入");
-    expect(result?.textContent ?? "").toContain("服务端返回状态 已批准");
+    expect(must(result, "文本节点").textContent).toContain("批准已写入");
+    expect(must(result, "文本节点").textContent).toContain("服务端返回状态 已批准");
     // 写完必须重读列表：列表 GET 至少多一次。
     expect(listReads()).toBeGreaterThan(firstReads);
   });
@@ -183,14 +184,14 @@ describe("提案审核 4.1", () => {
 
     const result = q('[data-testid="cap-proposal-result-ap_1"]');
     expect(result?.getAttribute("data-phase")).toBe("fail");
-    expect(result?.textContent ?? "").toContain("批准没有成功");
-    expect(result?.textContent ?? "").toContain("agent 不能自批");
-    expect(result?.textContent ?? "").toContain("状态未变");
-    expect(result?.textContent ?? "").toContain("rid-403-abc");
+    expect(must(result, "文本节点").textContent).toContain("批准没有成功");
+    expect(must(result, "文本节点").textContent).toContain("agent 不能自批");
+    expect(must(result, "文本节点").textContent).toContain("状态未变");
+    expect(must(result, "文本节点").textContent).toContain("rid-403-abc");
     // 行状态仍是「待审」；该行内不出现「已批准」。
     //（失败句本身含「不当作已批准」的否定说明，所以只查行、不查整页。）
-    expect(q('[data-testid="cap-proposal-meta-ap_1"]')?.textContent ?? "").toContain("状态 待审");
-    expect(q('[data-testid="cap-proposal-row"]')?.textContent ?? "").not.toContain("已批准");
+    expect(must(q('[data-testid="cap-proposal-meta-ap_1"]'), "文本节点").textContent).toContain("状态 待审");
+    expect(must(q('[data-testid="cap-proposal-row"]'), "文本节点").textContent).not.toContain("已批准");
     // 失败不重读列表（没有乐观改状态，也就没有刷新必要）。
     expect(calls.filter((call) => call.method === "POST")).toHaveLength(1);
   });
@@ -223,6 +224,6 @@ describe("提案审核 4.1", () => {
     await click('[data-testid="cap-proposal-reject-ap_1"]');
     const write = calls.find((call) => call.method === "POST" && call.url.includes("/ap_1/reject"));
     expect(write?.body).toBe(JSON.stringify({ reason: "评测未过门槛" }));
-    expect(q('[data-testid="cap-proposal-result-ap_1"]')?.textContent ?? "").toContain("服务端返回状态 已驳回");
+    expect(must(q('[data-testid="cap-proposal-result-ap_1"]'), "文本节点").textContent).toContain("服务端返回状态 已驳回");
   });
 });

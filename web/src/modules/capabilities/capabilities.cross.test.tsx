@@ -59,6 +59,7 @@ import { resetToolsTabState } from "../tools/useToolsData";
 import { resetCapabilityCounts } from "./counts";
 import { stateAnchor } from "./stateAnchor";
 import { resetTabView } from "./tabView";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -118,21 +119,21 @@ const sectionButtons = (testid: string) => allIn(q(testid), "button[data-testid^
 function skillNames(): string[] {
   return skillRows().map((row) => {
     const cell = row.querySelectorAll(".skl4-cell")[0];
-    return cell?.firstElementChild?.textContent?.trim() ?? "";
+    return must(cell?.firstElementChild, "文本节点").textContent?.trim();
   });
 }
 function toolSources(): string[] {
   return toolRows().map((row) => row.getAttribute("data-source") ?? "");
 }
 function countValue(key: "skills" | "tools"): string {
-  return q(`cap4-count-${key}`)?.querySelector(".cap4-count-value")?.textContent ?? "";
+  return must(q(`cap4-count-${key}`)?.querySelector(".cap4-count-value"), "文本节点").textContent;
 }
 function scopeN(): number {
-  const match = /(\d+)\s*项/.exec(q("cap-page-scope")?.textContent ?? "");
+  const match = /(\d+)\s*项/.exec(must(q("cap-page-scope"), "文本节点").textContent);
   return match ? Number(match[1]) : -1;
 }
 function mcpHead(): number {
-  const match = /MCP 连接：(\d+) 个/.exec(q("tol5-mcp-section")?.textContent ?? "");
+  const match = /MCP 连接：(\d+) 个/.exec(must(q("tol5-mcp-section"), "文本节点").textContent);
   return match ? Number(match[1]) : -1;
 }
 function inputValue(): string {
@@ -142,7 +143,7 @@ function reads(): string[] {
   return api.fetchJsonStrict.mock.calls.map((call) => String(call[0])).filter((url) => url !== "undefined");
 }
 function searchOf(): string {
-  return q("cap8-location")?.textContent ?? "";
+  return must(q("cap8-location"), "文本节点").textContent;
 }
 function paramsOf(): Record<string, string> {
   return Object.fromEntries(new URLSearchParams(searchOf()));

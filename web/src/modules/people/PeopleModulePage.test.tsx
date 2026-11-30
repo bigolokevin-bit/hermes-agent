@@ -23,6 +23,7 @@ vi.mock("@nous-research/ui", () => ({
 import { fetchJSON } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import PeopleModulePage from "@/modules/people/PeopleModulePage";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -182,7 +183,7 @@ describe("people directory ppl5", () => {
     expect(Array.from(container.querySelectorAll(".ppl5-thead > span")).map((el) => el.textContent))
       .toEqual(["姓名", "状态"]);
     expect(container.textContent).toContain("在册人员名录 · 姓名 / 状态");
-    const source = container.querySelector('[data-testid="ppl5-source"]')?.textContent ?? "";
+    const source = must(container.querySelector('[data-testid="ppl5-source"]'), "文本节点").textContent;
     expect(source).toContain("数字员工台账");
     expect(source).toContain("真人用户中心接口尚未接入");
     expect(source).toContain("这里不冒充真人名单");

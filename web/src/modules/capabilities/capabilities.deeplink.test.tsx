@@ -115,7 +115,7 @@ const q = <T extends HTMLElement = HTMLElement>(testid: string): T | null =>
   document.querySelector<T>(`[data-testid='${testid}']`);
 const rows = (): Element[] => [...document.querySelectorAll("[data-testid='tol5-row']")];
 const toolNames = (): string[] =>
-  rows().map((row) => row.querySelector("[data-testid='tl3-name']")?.textContent?.trim() ?? "");
+  rows().map((row) => must(row.querySelector("[data-testid='tl3-name']"), "文本节点").textContent?.trim());
 const searchOf = (): string => must(q("cap8-location"), "cap8-location").textContent ?? "";
 const paramsOf = (): Record<string, string> => Object.fromEntries(new URLSearchParams(searchOf()).entries());
 /** Real page reads only: the spy is also invoked without arguments during teardown. */

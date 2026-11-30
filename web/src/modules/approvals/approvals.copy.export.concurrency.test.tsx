@@ -50,6 +50,7 @@ vi.mock("@nous-research/ui", () => ({
 
 import { ApiError } from "@/lib/api-error";
 import ApprovalsHistoryModulePage from "./ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -249,8 +250,8 @@ describe("R303 approvals copy x export concurrency guards", () => {
     serveQuiet();
     await render();
     await waitFor(() => rowIds().length === 3, "three rows settled");
-    const exportCountBefore = q("apv7-export-count")?.textContent ?? "";
-    const listCountBefore = q("apv5-count")?.textContent ?? "";
+    const exportCountBefore = must(q("apv7-export-count"), "文本节点").textContent;
+    const listCountBefore = must(q("apv5-count"), "文本节点").textContent;
     expect(exportCountBefore, "导出计数文案与健康站同源").toContain("3");
 
     const first = await grabCsv();

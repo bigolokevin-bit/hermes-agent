@@ -30,6 +30,7 @@ const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import { AuditEventsModulePage } from "./AuditEventsModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -74,7 +75,7 @@ const listReads = (): string[] => urls().filter((url) => /^\/agent-api\/api\/aud
 
 /** 地址作为排序后的 key=value 集合（audit.deeplink 同款读法）。 */
 function pairs(): string[] {
-  const text = document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+  const text = must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
   const query = text.includes("?") ? text.slice(text.indexOf("?") + 1) : "";
   return [...new URLSearchParams(query)].map(([key, value]) => `${key}=${value}`).sort();
 }
@@ -237,7 +238,7 @@ describe("R190 ④ illegal sort params rewrite nothing", () => {
     // 读数行如实。现场裁决：工单点名的 aud5-row-count 在全 src 不存在——
     // 本模块的计数位=aria-live 读数行 aud01-status（L1546，文本「已显示 N 条
     // 审计事件（窗口）…」），按其现名锁。
-    const countText = document.querySelector('[data-testid="aud01-status"]')?.textContent ?? "";
+    const countText = must(document.querySelector('[data-testid="aud01-status"]'), "文本节点").textContent;
     expect(countText, "读数行报三行").toContain("已显示 3 条审计事件");
     expect(listReads().length, "非法参不触发额外读").toBe(1);
   });

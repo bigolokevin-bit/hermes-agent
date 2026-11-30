@@ -128,12 +128,12 @@ const textOf = (testId: string): string => must(q(testId), testId).textContent?.
 /** 值列屏上的那一句：`CopyValue` 外层是 testid 节点，内层 mono span 才是屏上形。 */
 function screenRid(key: string): string {
   const cell = q(`aud01-cell-${key}-request-value`);
-  return cell?.firstElementChild?.textContent?.trim() ?? "";
+  return must(cell?.firstElementChild, "文本节点").textContent?.trim();
 }
 /** Field 格（-time/-actor/-object）渲染 dt+dd，屏上的值在 dd 里。 */
 function fieldDd(key: string, field: string): string {
   const cell = q(`aud01-cell-${key}-${field}`);
-  return cell?.querySelector("dd")?.textContent?.trim() ?? "";
+  return must(cell?.querySelector("dd"), "文本节点").textContent?.trim();
 }
 /** 读数句里的第一个「N 条」；没有数字（错误句）返回 -1。 */
 function shownOf(testId: string): number {

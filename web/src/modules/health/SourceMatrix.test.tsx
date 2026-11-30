@@ -19,6 +19,7 @@ import { ASOF_KEYS, ASOF_MISSING_TITLE, readTopAsOf } from "./systemHealth";
 import { HealthPage } from "./HealthPage";
 import { resetSourceMatrix } from "./sourceReads";
 import { COPY_SCOPE_TEXT } from "./copyScope";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -174,7 +175,7 @@ describe("source matrix", () => {
     const lines = text.trimEnd().split("\n");
     expect(lines[0]).toBe("口径名 | 路径 | 状态 | 耗时 | 采集时刻");
     expect(lines).toHaveLength(5);
-    const tableNames = rowIds().map((id) => q(`sys6-name-${id}`)?.textContent ?? "");
+    const tableNames = rowIds().map((id) => must(q(`sys6-name-${id}`), "文本节点").textContent);
     expect(lines.slice(1).map((line) => line.split(" | ")[0])).toEqual(tableNames);
     expect(lines[1].startsWith(tableNames[0])).toBe(true);
     expect(lines[lines.length - 1].startsWith(tableNames[tableNames.length - 1])).toBe(true);
@@ -457,7 +458,7 @@ describe("matrix table copy", () => {
     const lines = text.trimEnd().split("\n");
     expect(lines[0]).toBe("口径名\t路径\t状态\t耗时\t采集时刻");
     expect(lines).toHaveLength(5);
-    const tableNames = rowIds().map((id) => q(`sys6-name-${id}`)?.textContent ?? "");
+    const tableNames = rowIds().map((id) => must(q(`sys6-name-${id}`), "文本节点").textContent);
     expect(lines.slice(1).map((line) => line.split("\t")[0])).toEqual(tableNames);
     const healthLine = lines.find((line) => line.startsWith("系统健康清单"));
     expect(healthLine).toContain("系统健康清单\t/agent-api/api/health\t成功");
@@ -468,7 +469,7 @@ describe("matrix table copy", () => {
     await act(async () => { (q("sys-matrix-copy") as HTMLButtonElement).click(); await Promise.resolve(); });
     const sorted = (writeText.mock.calls[1][0] as string).trimEnd().split("\n");
     expect(sorted.slice(1).map((line) => line.split("\t")[0]))
-      .toEqual(rowIds().map((id) => q(`sys6-name-${id}`)?.textContent ?? ""));
+      .toEqual(rowIds().map((id) => must(q(`sys6-name-${id}`), "文本节点").textContent));
     expect(api.fetchJSON).toHaveBeenCalledTimes(4);
   });
 
@@ -511,10 +512,10 @@ describe("matrix table copy", () => {
     await waitFor(() => rowIds().length === 3, "three probed rows");
     const calls = api.fetchJSON.mock.calls.length;
     await act(async () => { (q("sys-matrix-copy") as HTMLButtonElement).click(); await Promise.resolve(); });
-    await waitFor(() => (q("sys-matrix-copy-status")?.textContent ?? "") !== "", "copied under search+sort");
+    await waitFor(() => (must(q("sys-matrix-copy-status"), "文本节点").textContent) !== "", "copied under search+sort");
     const lines = (writeText.mock.calls[0][0] as string).trimEnd().split("\n");
     const names = lines.slice(1).map((line) => line.split("\t")[0]);
-    const tableNames = rowIds().map((id) => q(`sys6-name-${id}`)?.textContent ?? "");
+    const tableNames = rowIds().map((id) => must(q(`sys6-name-${id}`), "文本节点").textContent);
     expect(names).toEqual(tableNames);
     expect(lines).toHaveLength(tableNames.length + 1);
     expect(lines[1].startsWith(`${tableNames[0]}\t`)).toBe(true);

@@ -39,6 +39,7 @@ const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -129,7 +130,7 @@ async function render(entry: string): Promise<void> {
 }
 
 function textOf(testId: string): string {
-  return node(testId)?.textContent ?? "";
+  return must(node(testId), "文本节点").textContent;
 }
 
 const urls = (): string[] => api.fetchJSON.mock.calls.map((call) => String(call[0]));
@@ -169,7 +170,7 @@ const chipKeys = (): string[] =>
 
 /** chip 的词面：× 按钮的字要剥掉，句柄不该在词面上。 */
 function chipWords(key: string): string {
-  return (node(`aud-chip-${key}`)?.textContent ?? "").replace("×", "").trim();
+  return (must(node(`aud-chip-${key}`), "文本节点").textContent).replace("×", "").trim();
 }
 
 /** 题句在 chip 那枚 span 上（states.tsx:409），× 按钮只有 aria-label。 */

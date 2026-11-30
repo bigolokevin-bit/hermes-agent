@@ -16,6 +16,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 }));
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
+import { must } from "@/test/must";
 
 const TASKS = "/agent-api/api/knowledge/sources?limit=20";
 
@@ -99,8 +100,8 @@ describe("连接状态 1.2：只认探测时刻与探测结果", () => {
     await renderConnectors([{ sourceId: "src_on", name: "人事制度库", enabled: true, status: "active" }]);
 
     expect(node("knw5-ingest-tasks-conn-label")?.textContent?.trim()).toBe("未探测");
-    expect(node("knw5-ingest-tasks-conn-state")?.textContent ?? "").toContain("没有探测时刻");
-    expect(node("knw5-ingest-tasks-conn-note")?.textContent ?? "").toContain("按探测为准记为未探测");
+    expect(must(node("knw5-ingest-tasks-conn-state"), "文本节点").textContent).toContain("没有探测时刻");
+    expect(must(node("knw5-ingest-tasks-conn-note"), "文本节点").textContent).toContain("按探测为准记为未探测");
   });
 
   it("有探测时刻且探测成功 ⇒ 「已连接」并带上探测时刻", async () => {
@@ -114,7 +115,7 @@ describe("连接状态 1.2：只认探测时刻与探测结果", () => {
     ]);
 
     expect(node("knw5-ingest-tasks-conn-label")?.textContent?.trim()).toBe("已连接");
-    expect(node("knw5-ingest-tasks-conn-state")?.textContent ?? "").toContain("探测于 2026-11-30 15:05");
+    expect(must(node("knw5-ingest-tasks-conn-state"), "文本节点").textContent).toContain("探测于 2026-11-30 15:05");
   });
 
   it("反例（4.2）：配置声明已启用、探测失败 ⇒ 「探测失败」+ 时刻 + 原因，页面不出现「已连接」", async () => {
@@ -130,9 +131,9 @@ describe("连接状态 1.2：只认探测时刻与探测结果", () => {
     ]);
 
     expect(node("knw5-ingest-tasks-conn-label")?.textContent?.trim()).toBe("探测失败");
-    expect(node("knw5-ingest-tasks-conn-state")?.textContent ?? "").toContain("探测于 2026-11-30 15:10");
-    expect(node("knw5-ingest-tasks-conn-failure")?.textContent ?? "").toContain("凭据已过期，源站拒绝连接");
-    expect(node("knw5-ingest-tasks-conn-note")?.textContent ?? "").toContain("按探测为准，不写「已连接」");
+    expect(must(node("knw5-ingest-tasks-conn-state"), "文本节点").textContent).toContain("探测于 2026-11-30 15:10");
+    expect(must(node("knw5-ingest-tasks-conn-failure"), "文本节点").textContent).toContain("凭据已过期，源站拒绝连接");
+    expect(must(node("knw5-ingest-tasks-conn-note"), "文本节点").textContent).toContain("按探测为准，不写「已连接」");
     // 反例判据：状态标签不是「已连接」——按标签判，不扫正文（note 里的否定句会误伤词表扫描）
     expect(node("knw5-ingest-tasks-conn-label")?.textContent?.trim()).not.toBe("已连接");
   });
@@ -164,7 +165,7 @@ describe("三态分层 1.3：真零 / 缺读口 / 故障", () => {
     );
     const card = node("knw5-ingest-tasks");
     expect(card?.getAttribute("data-state")).toBe("unwired");
-    expect(node("knw5-ingest-tasks-unwired")?.textContent ?? "").toContain("数据源接入读口未接入");
+    expect(must(node("knw5-ingest-tasks-unwired"), "文本节点").textContent).toContain("数据源接入读口未接入");
     expect(node("knw5-ingest-tasks-retry")).not.toBeNull();
     expect(node("knw5-ingest-tasks-empty")).toBeNull();
     expect(node("knw5-ingest-tasks-error")).toBeNull();
@@ -180,7 +181,7 @@ describe("三态分层 1.3：真零 / 缺读口 / 故障", () => {
     );
     const card = node("knw5-ingest-tasks");
     expect(card?.getAttribute("data-state")).toBe("error");
-    expect(node("knw5-ingest-tasks-error")?.textContent ?? "").toContain("数据源服务暂时没有响应");
+    expect(must(node("knw5-ingest-tasks-error"), "文本节点").textContent).toContain("数据源服务暂时没有响应");
     expect(node("knw5-ingest-tasks-retry")).not.toBeNull();
     expect(node("knw5-ingest-tasks-unwired")).toBeNull();
   });
@@ -190,7 +191,7 @@ describe("三态分层 1.3：真零 / 缺读口 / 故障", () => {
     const card = node("knw5-ingest-tasks");
     expect(card?.getAttribute("data-state")).toBe("ready");
     expect(card?.getAttribute("data-len")).toBe("0");
-    const emptyNote = node("knw5-ingest-tasks-empty")?.textContent ?? "";
+    const emptyNote = must(node("knw5-ingest-tasks-empty"), "文本节点").textContent;
     expect(emptyNote).toContain("不等于一个源都没有");
     expect(node("knw5-ingest-tasks-unwired")).toBeNull();
     expect(node("knw5-ingest-tasks-error")).toBeNull();
@@ -227,7 +228,7 @@ describe("写操作 2.4：未接通就禁用并说明原因", () => {
       expect(btn?.getAttribute("aria-disabled"), label).toBe("true");
       expect(btn?.getAttribute("title") ?? "", label).toContain("写操作未接通");
     }
-    expect(node("knv-connector-actions-note")?.textContent ?? "").toContain("写操作未接通");
+    expect(must(node("knv-connector-actions-note"), "文本节点").textContent).toContain("写操作未接通");
 
     const before = fetchMock.mock.calls.length;
     await act(async () => {

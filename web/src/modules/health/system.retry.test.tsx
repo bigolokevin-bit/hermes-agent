@@ -50,6 +50,7 @@ vi.mock("@nous-research/ui", () => ({
 
 import { HealthPage } from "./HealthPage";
 import { resetSourceMatrix } from "./sourceReads";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -126,7 +127,7 @@ function q<T extends HTMLElement = HTMLElement>(testid: string): T | null {
 }
 
 function textOf(testid: string): string {
-  return q(testid)?.textContent ?? "";
+  return must(q(testid), "文本节点").textContent;
 }
 
 function readsByKey(): Record<Key, number> {

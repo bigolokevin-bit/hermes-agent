@@ -16,6 +16,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
 import { UPDATED_MISSING_TITLE, updatedText } from "./updated";
+import { must } from "@/test/must";
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 
@@ -114,7 +115,7 @@ describe("knowledge updated-at caliber guards (R76, tests only)", () => {
     const spaceTimes = [...container.querySelectorAll('[data-testid="knw5-space-time"]')];
     const isoCell = spaceTimes.find((n) => (n.getAttribute("title") ?? "").includes(ISO));
     expect(isoCell).toBeTruthy();
-    const parts = (isoCell?.textContent ?? "").split("：");
+    const parts = (must(isoCell, "文本节点").textContent).split("：");
     expect(["最近同步", "最近更新", "登记时间"].includes((parts[0] ?? "").trim())).toBe(true);
     expect(parts.slice(1).join("：").trim()).toBe(EXPECT.value);
     // 全页不得出现「—」之外的第三种写法（同一 ISO 的分钟口径只有一个）
@@ -168,7 +169,7 @@ describe("knowledge updated-at caliber guards (R76, tests only)", () => {
     await render("/knowledge?tab=spaces");
     const spIso = [...container.querySelectorAll('[data-testid="knw5-space-time"]')].find((n) => (n.getAttribute("title") ?? "").includes(ISO));
     expect(spIso?.getAttribute("title")).toBe(`时间 ${ISO}（UTC）`);
-    expect((spIso?.textContent ?? "").endsWith("06:33")).toBe(true);
+    expect((must(spIso, "文本节点").textContent).endsWith("06:33")).toBe(true);
   });
 
   it("④ read-only interactions never add requests: sorted snapshot stays byte-identical across sorts, buckets, preview toggles, ledger, keyword", async () => {

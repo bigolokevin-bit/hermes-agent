@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { DutyRedirect, dutyRedirectTarget } from "./dutyRedirect";
+import { must } from "@/test/must";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -29,7 +30,7 @@ function land(entry: string): string {
       </MemoryRouter>,
     );
   });
-  const landed = host.querySelector("[data-testid='landed']")?.textContent ?? "";
+  const landed = must(host.querySelector("[data-testid='landed']"), "文本节点").textContent;
   act(() => root.unmount());
   return landed;
 }

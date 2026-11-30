@@ -167,7 +167,7 @@ const rowCell = (id: string, label: "部门" | "最近活跃") =>
   document.querySelector(`[data-testid="emp-l-name-link-${id}"] [data-label="${label}"]`)
     ?.textContent ?? "";
 const rowName = (id: string) =>
-  document.querySelector(`[data-testid="emp-l-name-link-${id}"] span span`)?.textContent ?? "";
+  must(document.querySelector(`[data-testid="emp-l-name-link-${id}"] span span`), "文本节点").textContent;
 const rowCode = (id: string) => must(q(`employees-code-${id}`), `employees-code-${id}`).textContent ?? "";
 /** 状态格=独立「可上岗」格子（骨架八列里的第三列）。 */
 const rowState = (id: string) => must(q(`emp-life-${id}`), `emp-life-${id}`).textContent ?? "";

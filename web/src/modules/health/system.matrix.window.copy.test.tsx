@@ -122,7 +122,7 @@ const copyIndexes = (): number[] => [...container.querySelectorAll<HTMLButtonEle
 // 屏上格子的文本要按行取：sys3-name/sys3-checked/sys3-state 在每行重复。
 function rowCellText(key: string, cellTestid: string): string {
   const cell = q(`sys3-row-${key}`)?.querySelector<HTMLElement>(`[data-testid='${cellTestid}']`);
-  return cell?.textContent?.trim() ?? "";
+  return must(cell, "文本节点").textContent?.trim();
 }
 async function waitFor(cond: () => boolean, label: string): Promise<void> {
   // 迭代封顶而非墙钟截止：本文件不冻结 Date，写法与既有 harness 保持一致。

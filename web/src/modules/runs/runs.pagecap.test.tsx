@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router";
 import { RunsModulePage } from "./RunsModulePage";
 import { PAGE_LIMIT, pageCapMoreText, pageCapText, pageCapTitle } from "./runs";
 import { ApiError } from "@/lib/api-error";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 const clip = vi.hoisted(() => ({ copyTextToClipboard: vi.fn(() => Promise.resolve(true)) }));
@@ -66,7 +67,7 @@ function node(testid: string): HTMLElement | null {
 }
 
 function textOf(testid: string): string {
-  return node(testid)?.textContent ?? "";
+  return must(node(testid), "文本节点").textContent;
 }
 
 function bodyRows(): number {

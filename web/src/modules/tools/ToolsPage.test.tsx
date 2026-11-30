@@ -19,6 +19,7 @@ import { ToolsPage } from "./ToolsPage";
 import { resetToolsTabState } from "./useToolsData";
 import { publishCapabilityCount, resetCapabilityCounts } from "../capabilities/counts";
 import { resetTabView } from "../capabilities/tabView";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -359,7 +360,7 @@ describe("failures and gaps", () => {
       return url.includes("/api/tools/toolsets") ? Promise.resolve(TOOLSETS) : Promise.resolve({ servers: [] });
     });
     await render("/capabilities?tab=tools&q=%E7%BD%91%E9%A1%B5&sort=name&dir=asc");
-    const loc = document.querySelector('[data-testid="cap8-location"]')?.textContent ?? "";
+    const loc = must(document.querySelector('[data-testid="cap8-location"]'), "文本节点").textContent;
     expect(loc).toContain("tab=tools");
     expect(decodeURIComponent(loc)).toContain("q=网页");
     expect(loc).toContain("sort=name");
@@ -370,7 +371,7 @@ describe("failures and gaps", () => {
     fail = false;
     await act(async () => retry.click());
     await waitFor(() => rows().length > 0, "retry recovered");
-    const after = document.querySelector('[data-testid="cap8-location"]')?.textContent ?? "";
+    const after = must(document.querySelector('[data-testid="cap8-location"]'), "文本节点").textContent;
     expect(after).toContain("tab=tools");
     expect(decodeURIComponent(after)).toContain("q=网页");
     expect(after).toContain("sort=name");
@@ -692,7 +693,7 @@ describe("local name search", () => {
 describe("tab state memory", () => {
   it("keeps the current tab, query and sort in the URL when the tab is the default", async () => {
     await mount(answer, "/capabilities?q=%E7%BD%91%E9%A1%B5&sort=name&dir=asc");
-    const params = new URLSearchParams(document.querySelector("[data-testid='cap8-location']")?.textContent ?? "");
+    const params = new URLSearchParams(must(document.querySelector("[data-testid='cap8-location']"), "文本节点").textContent);
     expect(params.get("tab")).toBe("tools");
     expect(params.get("q")).toBe("网页");
     expect(params.get("sort")).toBe("name");
@@ -771,7 +772,7 @@ describe("row deep link", () => {
     const calls = urls().length;
 
     await act(async () => document.querySelector<HTMLButtonElement>("[data-testid='cap7-detail-toggle']")!.click());
-    const afterOpen = new URLSearchParams(document.querySelector("[data-testid='cap8-location']")?.textContent ?? "");
+    const afterOpen = new URLSearchParams(must(document.querySelector("[data-testid='cap8-location']"), "文本节点").textContent);
     expect(afterOpen.get("row")).toBe("tools:网页内容提取");
     expect(afterOpen.get("q")).toBe("网页");
     expect(afterOpen.get("sort")).toBe("name");
@@ -781,7 +782,7 @@ describe("row deep link", () => {
     expect(rows()[0].getAttribute("aria-current")).toBe("true");
 
     await act(async () => document.querySelector<HTMLButtonElement>("[data-testid='cap-row-close']")!.click());
-    const afterClose = new URLSearchParams(document.querySelector("[data-testid='cap8-location']")?.textContent ?? "");
+    const afterClose = new URLSearchParams(must(document.querySelector("[data-testid='cap8-location']"), "文本节点").textContent);
     expect(afterClose.get("row")).toBeNull();
     expect(afterClose.get("q")).toBe("网页");
     expect(afterClose.get("sort")).toBe("name");

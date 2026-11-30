@@ -28,6 +28,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { CSV_HEADER } from "@/modules/audit/csv";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -141,7 +142,7 @@ const paintedRows = (): string[] =>
   );
 
 function shownCount(): number {
-  const digits = /(\d+)/.exec(node("aud01-status")?.textContent ?? "");
+  const digits = /(\d+)/.exec(must(node("aud01-status"), "文本节点").textContent);
   return digits ? Number(digits[1]) : -1;
 }
 

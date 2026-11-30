@@ -186,7 +186,7 @@ describe("knowledge preview request-contract remainder (R206, gap-only)", () => 
     await render("/knowledge?tab=spaces&panel=spaces&space=sp_x&doc=d_full1");
     expect(q("kn7-preview-unwired")).toBeTruthy();
     expect(q("kn3-docs-detail")?.getAttribute("title")).toBe("d_full1"); // 全 id 仅在 title
-    const panelText = (q("kn7-preview-panel")?.textContent ?? "").replace(/\s+/g, " ");
+    const panelText = (must(q("kn7-preview-panel"), "文本节点").textContent).replace(/\s+/g, " ");
     expect(panelText).not.toContain("d_full1"); // 抽屉正文无裸 id（主测 :295 同口径的 404 变体）
   });
 
@@ -213,7 +213,7 @@ describe("knowledge preview request-contract remainder (R206, gap-only)", () => 
     expect(det0).toBe(1); // 挂载开抽屉恰一次详情读（R49/R149④ 语义在场）
     const u0 = urls().join("|");
     // 点「表格」桶（丙表入场、D_FULL(PDF) 出局）
-    const norm = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+    const norm = (el: Element | null | undefined) => (must(el, "文本节点").textContent).replace(/\s+/g, " ").trim();
     const btn = [...document.querySelectorAll('button[data-testid^="kn-type-"]')].find((b) => norm(b).startsWith("表格"));
     await clickNode(btn, "bucket 表格 with drawer open");
     // 量一：双参同址（doc 保留 + ktype 新写）
@@ -243,7 +243,7 @@ describe("knowledge preview request-contract remainder (R206, gap-only)", () => 
     wire(okDetail);
     await render(`/knowledge${BEFORE}`);
     expect(q("kn7-preview-panel")).toBeTruthy();
-    const norm = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+    const norm = (el: Element | null | undefined) => (must(el, "文本节点").textContent).replace(/\s+/g, " ").trim();
     const names0 = [...document.querySelectorAll('[data-testid="kn3-docs-row"]')].map((r) => norm(r.querySelector('[data-testid="kn3-docs-name"]')));
     const ids0 = [...document.querySelectorAll('button[data-testid^="kn-row-copy-space-"]')].map((b) => b.getAttribute("data-testid"));
     const u0 = urls().join("|");
@@ -270,7 +270,7 @@ describe("knowledge preview request-contract remainder (R206, gap-only)", () => 
     });
     await render("/knowledge?tab=spaces&panel=spaces&space=sp_x");
     expect(q("kn3-docs-error")).toBeTruthy(); // 列表错误锚
-    expect((q("kn3-docs-error")?.textContent ?? "")).toContain(`请求编号：${RID}`);
+    expect((must(q("kn3-docs-error"), "文本节点").textContent)).toContain(`请求编号：${RID}`);
     // 现状断言：预览/复制族 0 节点（**非 disabled**——与派工措辞差异按实记录）
     expect(document.querySelectorAll('button[data-testid^="kn-row-copy-space-"]').length).toBe(0);
     expect(document.querySelectorAll('[data-testid="kn-doc-preview-toggle"]').length).toBe(0);

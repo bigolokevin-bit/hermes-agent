@@ -24,6 +24,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { CSV_HEADER } from "@/modules/audit/csv";
 import { pickByValue, selectText, selectValue } from "@/shell/selectHarness";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -74,7 +75,7 @@ async function render(entry: string): Promise<void> {
 
 /** The address as sorted decoded pairs, repeated keys and all. */
 function pairs(): string[] {
-  const text = document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+  const text = must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
   const query = text.includes("?") ? text.slice(text.indexOf("?") + 1) : "";
   return [...new URLSearchParams(query)].map(([key, value]) => `${key}=${value}`).sort();
 }

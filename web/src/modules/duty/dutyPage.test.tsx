@@ -16,6 +16,7 @@ import DutyPage from "./DutyPage";
 import { dutyGates } from "./dutyGates";
 import { runsCaliber } from "./runsCaliber";
 import MatrixView from "./MatrixView";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -155,11 +156,11 @@ describe("DutyPage", () => {
     }
     expect(container.querySelectorAll('[data-card="duty"]')).toHaveLength(8);
     // 三分态取代单一权威数字：证据没回答的行归「待核实」，绝不冒充百分比。
-    const readyValue = container.querySelector('[data-duty-testid="duty-ready-value"]')?.textContent ?? "";
+    const readyValue = must(container.querySelector('[data-duty-testid="duty-ready-value"]'), "文本节点").textContent;
     expect(readyValue).toContain("已确认 0 · 待核实 1 · 未达 0");
     expect(readyValue).not.toMatch(/\d+(\.\d+)?%/);
     expect(text).toContain("待核实");
-    expect(container.querySelector('[data-testid="duty-ready-denominator"]')?.textContent ?? "").toContain(
+    expect(must(container.querySelector('[data-testid="duty-ready-denominator"]'), "文本节点").textContent).toContain(
       // DU-08①·D1：标签词「分母口径」收进 glossary duty.denominator（折叠区 InfoHint 承载），
       // 卡内仍留同一条动态真数句——披露内容一字未减，只去掉禁词词面（卡内零按钮，
       // 见 duty.slotCounts「正常态不许摆按钮」）。
@@ -173,7 +174,7 @@ describe("DutyPage", () => {
     await render(<DutyPage />);
     const asof = container.querySelector('[data-testid="ov6-asof"]');
     expect(asof).toBeTruthy();
-    expect((asof?.textContent ?? "").replace(/\s+/g, " ")).toMatch(
+    expect((must(asof, "文本节点").textContent).replace(/\s+/g, " ")).toMatch(
       /采集时刻 北京时间 \d{4}-\d{2}-\d{2} \d{2}:\d{2}|采集时刻 —/,
     );
     for (const id of [
@@ -560,7 +561,7 @@ describe("DutyPage trend accessibility", () => {
     const figure = q('[data-testid="duty-trend-figure"]');
     expect(figure?.getAttribute("role")).toBe("img");
     expect(figure?.getAttribute("aria-describedby")).toBe("duty-trend-summary");
-    const summary = q('[data-testid="duty-trend-summary"]')?.textContent ?? "";
+    const summary = must(q('[data-testid="duty-trend-summary"]'), "文本节点").textContent;
     expect(summary).toContain("首日 11/17 1 次");
     // metAG-style caliber: the third day came back without a value, so it keeps
     // its slot on the axis and its reading is «—», not 0 or the previous day.
@@ -755,7 +756,7 @@ describe("DutyPage runs caliber", () => {
     expect(q('[data-testid="duty-runs-value"]')?.textContent).toBe("2");
     expect(q('[data-testid="ov6-kpi-runs"]')?.textContent).toContain("2");
     expect(q('[data-testid="duty-runs-asof"]')?.textContent).toBe("2026-11-18 14:00");
-    const text = line?.textContent ?? "";
+    const text = must(line, "文本节点").textContent;
     expect(text).toContain("workbench/summary?range=1d");
     expect(text).toContain("/api/run-stats");
     expect(q('[data-testid="duty-runs-verdict"]')?.textContent).toContain("不在本页取");
@@ -824,7 +825,7 @@ describe("DutyPage caliber notes", () => {
     for (const key of keys) {
       const row = q(`[data-testid="duty-note-${key}"]`);
       expect(row).not.toBeNull();
-      const text = row?.textContent ?? "";
+      const text = must(row, "文本节点").textContent;
       expect(text).toContain("·");
       expect(text).toMatch(/「—」|「待核实」|「该区间没有运行记录」/);
     }
@@ -1100,7 +1101,7 @@ describe("DutyPage trend window caliber note", () => {
       return Promise.resolve(ok(url));
     });
   }
-  const text = (sel: string) => q(sel)?.textContent ?? "";
+  const text = (sel: string) => must(q(sel), "文本节点").textContent;
 
   it("explains the trimmed window and keeps the four labels on the same 14 days", async () => {
     wire30();
@@ -1314,7 +1315,7 @@ describe("DutyPage 三卡固定槽位返工", () => {
     const moved = details?.querySelector('[data-testid="duty-today-runs-kpis"]');
     expect(moved, "今日运行的三格 KPI 挪到卡外（信息不删）").not.toBeNull();
     for (const label of ["成功率", "在跑", "失败"]) {
-      expect(moved?.textContent ?? "", "卡外三格标签：" + label).toContain(label);
+      expect(must(moved, "文本节点").textContent, "卡外三格标签：" + label).toContain(label);
     }
     expect(details?.querySelector(".duty-gates"), "检查项挪到卡外").not.toBeNull();
     expect(details?.querySelector('[data-testid="duty-runs-caliber"]'), "口径挪到卡外").not.toBeNull();

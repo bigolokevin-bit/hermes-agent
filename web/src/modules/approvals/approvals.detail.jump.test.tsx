@@ -140,7 +140,7 @@ describe("5.2 审计编号 → 审计详情（真点真跳）", () => {
       `a[href="/audit?detail=${EVENT_ID}"]`,
     ) as HTMLAnchorElement | null;
     expect(link, "历史行的编号链接触发点").not.toBeNull();
-    expect((link?.textContent ?? "").trim()).toBe(EVENT_ID);
+    expect((must(link, "文本节点").textContent).trim()).toBe(EVENT_ID);
 
     await act(async () => {
       link?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));

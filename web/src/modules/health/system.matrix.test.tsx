@@ -47,6 +47,7 @@ vi.mock("@nous-research/ui", () => ({
 
 import { HealthPage } from "./HealthPage";
 import { resetSourceMatrix } from "./sourceReads";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -96,7 +97,7 @@ function q<T extends HTMLElement = HTMLElement>(testid: string): T | null {
 }
 
 function textOf(testid: string): string {
-  return q(testid)?.textContent ?? "";
+  return must(q(testid), "文本节点").textContent;
 }
 
 /** Whole-row snapshot with the measured 耗时 folded: that column jitters by
@@ -221,8 +222,8 @@ describe("R148 — 读源矩阵与页面锚", () => {
     // No sibling row swallowed the rid or the upstream text.
     for (const id of ["health", "console", "domain"]) {
       const row = q(`sys6-row-${id}`);
-      expect(row?.textContent ?? "").not.toContain("req-isolate-500");
-      expect(row?.textContent ?? "").not.toContain("upstream exploded");
+      expect(must(row, "文本节点").textContent).not.toContain("req-isolate-500");
+      expect(must(row, "文本节点").textContent).not.toContain("upstream exploded");
     }
     expect(q("sys6-rid-health")).toBeNull();
     expect(q("sys6-rid-console")).toBeNull();
@@ -305,7 +306,8 @@ describe("R148 — 读源矩阵与页面锚", () => {
     expect(textOf("sys6-asof-runtime")).toBe(textOf("hlt5-asof-runtime"));
     expect(textOf("sys6-asof-runtime")).not.toBe("—");
     expect(q("sys6-rid-runtime")).toBeNull();
-    expect(textOf("sys15-trunc-reason-runtime")).toBe("");
+    // 5.5：没有截断说明时这个节点根本不存在。原写法读空串恒真，改为断言缺席。
+    expect(q("sys15-trunc-reason-runtime")).toBeNull();
     expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 4 · 失败 0 · 读口未接入 0");
 
     // Siblings: stamps byte-identical and every other row verbatim unchanged.

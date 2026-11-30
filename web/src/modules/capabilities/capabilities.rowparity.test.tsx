@@ -23,6 +23,7 @@ vi.mock("@nous-research/ui", () => ({
 import { SkillsPage, resetSkillsTabState } from "../skills/SkillsPage";
 import { resetCapabilityCounts } from "./counts";
 import { resetTabView } from "./tabView";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -198,7 +199,7 @@ describe("count and scope parity: cap-page-scope vs table body vs export", () =>
   it("the scope N, the rendered rows and the exported data rows are the same number, note excluded", async () => {
     fetchJsonStrict.mockResolvedValue(fixture);
     await render();
-    const scopeText = q("cap-page-scope")?.textContent ?? "";
+    const scopeText = must(q("cap-page-scope"), "文本节点").textContent;
     const n = Number(scopeText.match(/共 (\d+) 项/)?.[1]);
     const rowCount = container.querySelectorAll("[data-testid^='skl4-row-']").length;
     const csv = await exportedCsv();
@@ -215,7 +216,7 @@ describe("count and scope parity: cap-page-scope vs table body vs export", () =>
   it("a paginated read口 says 已加载 in the note, keeps the export at the loaded N and never claims 全量", async () => {
     fetchJsonStrict.mockResolvedValue({ ...fixture, total: 57, nextCursor: "cur_2" });
     await render();
-    const scopeText = q("cap-page-scope")?.textContent ?? "";
+    const scopeText = must(q("cap-page-scope"), "文本节点").textContent;
     expect(scopeText).toContain("本页按读口单页上限显示 2 项");
     const note = q("cap-export-scope-note")?.textContent?.trim();
     expect(note).toBe("本次导出为当前已加载 2 项，读口回传总数 57 项，不是全量");
@@ -237,8 +238,8 @@ describe("collection timestamp: aliases only, browser clock never", () => {
     await expandRow("s1");
     expect(q("cap7-detail-asof")?.textContent).toBe("2026-11-19 14:00");
     expect(q("cap7-detail-asof")?.getAttribute("title") ?? "").not.toContain("2031");
-    expect(q("skl4-source")?.textContent ?? "").not.toContain("2031");
-    expect(q("cap-page-scope")?.textContent ?? "").not.toContain("2031");
+    expect(must(q("skl4-source"), "文本节点").textContent).not.toContain("2031");
+    expect(must(q("cap-page-scope"), "文本节点").textContent).not.toContain("2031");
     let rowCopy = "";
     clipboard.copyTextToClipboard.mockImplementation(async (text: string) => {
       rowCopy = text;
@@ -265,7 +266,7 @@ describe("collection timestamp: aliases only, browser clock never", () => {
     expect(asof.textContent).toBe("—");
     expect(asof.getAttribute("title")).toContain("不用本机时间顶替");
     expect(asof.getAttribute("title") ?? "").not.toContain("2031");
-    expect(q("skl4-source")?.textContent ?? "").toContain("—（未提供读取时刻）");
+    expect(must(q("skl4-source"), "文本节点").textContent).toContain("—（未提供读取时刻）");
     let rowCopy = "";
     clipboard.copyTextToClipboard.mockImplementation(async (text: string) => {
       rowCopy = text;

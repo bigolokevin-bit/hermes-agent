@@ -19,6 +19,7 @@ import { epochOf, relativeBeijing, timeTitle } from "@/modules/approvals/Relativ
 import { STATUS_FILTERS } from "@/modules/approvals/model";
 import { approvalsCsvName, buildApprovalsCsv, csvEscape, csvNamePart } from "@/modules/approvals/QueueCsvExport";
 import { riskView, statusView, type ApprovalRow } from "@/modules/approvals/model";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -284,7 +285,7 @@ describe("the eight states", () => {
     await pick("approved");
     expect(text()).toContain("处理于");
     // R76: 屏上是相对读数，绝对时间恒在 title（到秒）里。
-    expect(document.querySelector("[data-testid='apv-time-row-ap_a']")?.getAttribute("title") ?? "").toContain("2026-11-17 10:00:00");
+    expect(must(document.querySelector("[data-testid='apv-time-row-ap_a']"), "节点").getAttribute("title") ?? "").toContain("2026-11-17 10:00:00");
     expect(text()).not.toContain("处理期限");
   });
 });
@@ -454,7 +455,7 @@ describe("history whole-panel states", () => {
     ]) {
       expect(document.querySelector(`[data-testid='${key}']`), key).toBeTruthy();
     }
-    const detailText = document.querySelector("[data-testid='apr5-detail']")?.textContent ?? "";
+    const detailText = must(document.querySelector("[data-testid='apr5-detail']"), "文本节点").textContent;
     expect(detailText).not.toContain("human:");
     expect(document.querySelector("[data-testid='apd5-replay']")).toBeTruthy();
     expect(detailText).toContain("无决策记录");
@@ -489,11 +490,11 @@ describe("history whole-panel states", () => {
     await waitFor(() => document.querySelector("[data-testid='apd6-trail']") !== null, "trail mounted");
     const trail = document.querySelector("[data-testid='apd6-trail']");
     expect(trail?.textContent).toContain("提交 · 张三 ·");
-    expect(document.querySelector("[data-testid='apv-time-detail-submitted']")?.getAttribute("title") ?? "").toContain("2026-11-18 10:30:00");
+    expect(must(document.querySelector("[data-testid='apv-time-detail-submitted']"), "节点").getAttribute("title") ?? "").toContain("2026-11-18 10:30:00");
     expect(document.querySelector("[data-testid='apd6-step-node-0']")?.textContent).toContain(
       "节点 1 · 张三 · 通过 ·",
     );
-    expect(document.querySelector("[data-testid='apv-time-detail-node-0']")?.getAttribute("title") ?? "").toContain("2026-11-18 11:00:00");
+    expect(must(document.querySelector("[data-testid='apv-time-detail-node-0']"), "节点").getAttribute("title") ?? "").toContain("2026-11-18 11:00:00");
     expect(document.querySelector("[data-testid='apd6-step-node-1']")).toBeNull();
     const pending = document.querySelector("[data-testid='apd6-step-pending-0']");
     expect(pending?.textContent).toContain("小鲤");
@@ -569,7 +570,7 @@ describe("history whole-panel states", () => {
     });
     await waitFor(() => document.querySelector("[data-testid='apr5-detail']") !== null, "detail opened");
     // The live defect was 「审批人：审批人」 — label plus echoing value.
-    const detailText = document.querySelector("[data-testid='apr5-detail']")?.textContent ?? "";
+    const detailText = must(document.querySelector("[data-testid='apr5-detail']"), "文本节点").textContent;
     expect(detailText).not.toContain("审批人：审批人");
     expect(document.querySelectorAll("[data-testid='apd5-field-approver']")).toHaveLength(1);
     expect(document.querySelectorAll("[data-testid='apd5-approver']")).toHaveLength(1);
@@ -844,7 +845,7 @@ describe("R59 approvals queue search (apv8-*)", () => {
       expect(preview?.textContent).toContain("郑涛");
       expect(preview?.textContent).toContain("req-v1-9");
       // R76: 相对读数；绝对到秒与 ISO 原文在 title。
-      expect(document.querySelector("[data-testid='apv-time-preview-ap_v1']")?.getAttribute("title") ?? "").toContain("2026-11-19 10:00:00");
+      expect(must(document.querySelector("[data-testid='apv-time-preview-ap_v1']"), "节点").getAttribute("title") ?? "").toContain("2026-11-19 10:00:00");
       expect(preview?.textContent).toContain("高");
       expect((document.querySelector as (sel: string) => HTMLButtonElement | null)('[data-testid^="apv9-toggle-"][data-record="ap_v1"]')?.getAttribute("aria-expanded")).toBe("true");
       // 展开不是打开详情：详情抽屉没被唤起。
@@ -944,7 +945,7 @@ describe("R61 trail copy (apd8-*)", () => {
     await act(async () => {
       btn!.click();
     });
-    await waitFor(() => (document.querySelector("[data-testid='apd8-copy-status']")?.textContent ?? "").includes("已复制"), "copied feedback");
+    await waitFor(() => (must(document.querySelector("[data-testid='apd8-copy-status']"), "文本节点").textContent).includes("已复制"), "copied feedback");
     expect(api.fetchJSON.mock.calls.length, "copying never fetches").toBe(callsBefore);
     const text = written[0] ?? "";
     expect(text).toContain("提交 · 成员 · 9 · 2026-11-19 09:00");
@@ -973,7 +974,7 @@ describe("R61 trail copy (apd8-*)", () => {
     const box = document.querySelector("[data-testid='apd8-fallback']") as HTMLTextAreaElement;
     expect(box.readOnly).toBe(true);
     expect(box.value).toContain("节点 1 · 郑涛");
-    expect((document.querySelector("[data-testid='apd8-copy-status']")?.textContent ?? "")).toContain("手动复制");
+    expect((must(document.querySelector("[data-testid='apd8-copy-status']"), "文本节点").textContent)).toContain("手动复制");
   });
 
   it("disables the copy for an empty trail, with the reason in the title", async () => {
@@ -1040,8 +1041,8 @@ describe("R65 preview-detail parity (apv9 vs apd5/apd6)", () => {
       toggleOf("ap_p65")!.click();
     });
     expect(api.fetchJSON.mock.calls.length, "re-expanding still fetches nothing").toBe(mid);
-    const pvText = previewOf("ap_p65")?.textContent ?? "";
-    const dtText = detailOf()?.textContent ?? "";
+    const pvText = must(previewOf("ap_p65"), "文本节点").textContent;
+    const dtText = must(detailOf(), "文本节点").textContent;
     expect(pvText).toContain("rotate.secret");
     expect(dtText).toContain("rotate.secret");
     expect(pvText).toContain("高风险");
@@ -1071,7 +1072,7 @@ describe("R65 preview-detail parity (apv9 vs apd5/apd6)", () => {
       toggle!.click();
     });
     previewOf("ap_s65");
-    const pvTitle = document.querySelector("[data-testid='apv-time-preview-ap_s65']")?.getAttribute("title") ?? "";
+    const pvTitle = must(document.querySelector("[data-testid='apv-time-preview-ap_s65']"), "节点").getAttribute("title") ?? "";
     expect(pvTitle).toContain("2026-11-19 10:00:00");
     const card = document.querySelector("[data-testid='apr5-row-ap_s65']") as HTMLElement | null;
     await act(async () => {
@@ -1107,8 +1108,8 @@ describe("R65 preview-detail parity (apv9 vs apd5/apd6)", () => {
     await act(async () => {
       toggleOf("ap_m65")!.click();
     });
-    const pvText = previewOf("ap_m65")?.textContent ?? "";
-    const dtText = detailOf()?.textContent ?? "";
+    const pvText = must(previewOf("ap_m65"), "文本节点").textContent;
+    const dtText = must(detailOf(), "文本节点").textContent;
     expect(pvText).toContain("未标注风险");
     expect(dtText).toContain("未标注风险");
     expect(pvText).toContain("该字段未返回");
@@ -1209,7 +1210,7 @@ describe("R70 queue state consistency (apv-state-*)", () => {
       );
       await waitFor(() => !!qa("apv-state-denied"), `denied ${status}`);
       // 同句=面板首行人话（请求编号每请求不同，不属于「同体」比对面）。
-      return qa("apv-state-denied")?.querySelector("p")?.textContent ?? "";
+      return must(qa("apv-state-denied")?.querySelector("p"), "文本节点").textContent;
     };
     const a = await deniedText(403);
     expect(a).toContain("暂时无法查看审批申请");
@@ -1705,14 +1706,14 @@ describe("R76 relative time presentation (apv-time-*)", () => {
     });
     expect(api.fetchJSON.mock.calls.length, "time rendering fetches nothing").toBe(before);
     // 打开详情会收起预览（R60 互斥），先把预览侧读数存下来。
-    const pvTitle = document.querySelector("[data-testid='apv-time-preview-ap_t76']")?.getAttribute("title") ?? "";
+    const pvTitle = must(document.querySelector("[data-testid='apv-time-preview-ap_t76']"), "节点").getAttribute("title") ?? "";
     expect(pvTitle).toContain("2026-11-18 10:00:00");
     const card = document.querySelector("[data-testid='apr5-row-ap_t76']") as HTMLElement | null;
     await act(async () => {
       card!.click();
     });
     await waitFor(() => !!document.querySelector("[data-testid='apd6-trail']"), "trail");
-    const title = (sel: string) => document.querySelector(sel)?.getAttribute("title") ?? "";
+    const title = (sel: string) => must(document.querySelector(sel), "节点").getAttribute("title") ?? "";
     const rowClock = title("[data-testid='apv-time-row-ap_t76']");
     const pv = pvTitle;
     const final = title("[data-testid='apv-time-detail-final']");
@@ -1971,7 +1972,7 @@ describe("R80 long value truncation (apv-trunc-*)", () => {
     await act(async () => {
       (qa("apd8-copy") as HTMLButtonElement).click();
     });
-    await waitFor(() => (qa("apd8-copy-status")?.textContent ?? "").includes("已复制"), "copied");
+    await waitFor(() => (must(qa("apd8-copy-status"), "文本节点").textContent).includes("已复制"), "copied");
     // 链路文本=提交/节点/终态行（不含标题行），节点意见与 title 逐字同全文
     expect(written[0]).toContain(LONG_NOTE);
     expect(written[0]).not.toContain("…");
@@ -2030,7 +2031,7 @@ describe("R82 approval audit correlation (apd9-*)", () => {
     expect(link, "audit link present").toBeTruthy();
     expect(link!.getAttribute("href")).toBe("/audit?resource=ap_c82");
     expect(link!.getAttribute("title")).toContain("resourceId 真过滤");
-    const detailText = qa("apr5-detail")?.textContent ?? "";
+    const detailText = must(qa("apr5-detail"), "文本节点").textContent;
     expect(detailText).toContain("req-c82-1");
     expect(qa("apr5-copy-request-id"), "rid copyable").toBeTruthy();
     // R48b 口径的 run 真链 + /tasks 重定向不再是目标
@@ -2629,7 +2630,7 @@ describe("R100 row detail copy (apd11-*)", () => {
       btn.click();
     });
     expect(writeText.mock.calls[0]?.[0]).toBe(R100_TEXT);
-    await waitFor(() => (q100("apd11-copy-status")?.textContent ?? "") === "已复制");
+    await waitFor(() => (must(q100("apd11-copy-status"), "文本节点").textContent) === "已复制");
     expect(api.fetchJSON.mock.calls.length).toBe(base);
     expect(document.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
   });
@@ -2752,7 +2753,7 @@ describe("R127 row copy (apr-row-copy-*)", () => {
     });
     await waitFor(() => !!document.querySelector('[data-testid="apr-row-copy-fallback"]'), "fallback textarea");
     const status = btn.parentElement?.querySelector('[data-testid="apr-row-copy-status"]');
-    expect(status?.textContent ?? "").toContain("手动复制");
+    expect(must(status, "文本节点").textContent).toContain("手动复制");
     const area = document.querySelector('[data-testid="apr-row-copy-fallback"]') as HTMLTextAreaElement;
     expect(area.readOnly, "fallback is read-only").toBe(true);
     expect(area.value, "fallback text is byte-identical to the copy target").toBe(RC1_TEXT);

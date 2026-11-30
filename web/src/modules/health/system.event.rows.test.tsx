@@ -52,6 +52,7 @@ const clipboard = vi.hoisted(() => ({ copyTextToClipboard: vi.fn() }));
 vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: clipboard.copyTextToClipboard }));
 
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -111,7 +112,7 @@ function windowHours(url: string): number {
 }
 
 const textOf = (testId: string): string =>
-  document.querySelector(`[data-testid='${testId}']`)?.textContent?.trim() ?? "";
+  must(document.querySelector(`[data-testid='${testId}']`), "文本节点").textContent?.trim();
 
 /** 屏上真实行，DOM 序，取事件 id。 */
 function paintedRows(): string[] {
@@ -267,7 +268,7 @@ describe("R225 ④ — 逐行复制 affordance 随翻页/切窗重排后仍与�
 
     // 文本同源：屏上那一串、title 里的全形与复制出去的串是同一个值。
     const freshCell = document.querySelector(`[data-testid='aud01-cell-${FRESH}-request-value']`)!;
-    const freshShown = freshCell.querySelector("span")?.textContent?.trim() ?? "";
+    const freshShown = must(freshCell.querySelector("span"), "文本节点").textContent?.trim();
     expect(freshCell.querySelector("span")?.getAttribute("title"), "全形只在 title（R31）").toBe(RID_FRESH);
     expect(freshShown).toBe(RID_FRESH);
     expect(await copyRow(FRESH)).toBe(freshShown);

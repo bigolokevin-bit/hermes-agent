@@ -62,6 +62,7 @@ import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { ConsoleModulePage } from "@/shell/console";
 import { HealthPage } from "./HealthPage";
 import { resetSourceMatrix, useSourceMatrix } from "./sourceReads";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -176,7 +177,7 @@ function all(selector: string): HTMLElement[] {
   return container ? [...container.querySelectorAll<HTMLElement>(selector)] : [];
 }
 function textOf(testid: string): string {
-  return q(testid)?.textContent?.trim() ?? "";
+  return must(q(testid), "文本节点").textContent?.trim();
 }
 /** 读数条里的数字；句子（无数字）如实返回 -1，不去凑一个 0。 */
 function shownOf(testid: string): number {
@@ -363,7 +364,7 @@ describe("R236 — 事件表空态的门与清空出口的三值同源（矩阵�
     expect(textOf("audB-empty-exit"), "区间空态给出口句").toContain("这一段里没有记录。");
     expect(textOf("aud01-status").length > 0, "状态行不是空的").toBe(true);
     expect(textOf("aud01-status"), "状态行是句子，不冒充「0 条」").not.toContain("0 条");
-    expect(container?.textContent ?? "", "整页不出现「共 0 条」").not.toContain("共 0 条");
+    expect(must(container, "文本节点").textContent, "整页不出现「共 0 条」").not.toContain("共 0 条");
     expect(shownOf("aud01-status"), "状态句里根本没有数字").toBe(-1);
     expect(
       textOf("aud5-export-count"),
@@ -460,7 +461,7 @@ describe("R236 — 事件表空态的门与清空出口的三值同源（矩阵�
     expect(textOf("aud01-status").length > 0, "状态行有字").toBe(true);
     expect(textOf("aud01-status"), "空答复是一句可读句子，不显裸 0").not.toContain("0 条");
     expect(shownOf("aud01-status"), "句子无数字").toBe(-1);
-    expect(container?.textContent ?? "", "整页不出现「共 0 条」").not.toContain("共 0 条");
+    expect(must(container, "文本节点").textContent, "整页不出现「共 0 条」").not.toContain("共 0 条");
     expect(textOf("aud5-export-count"), "唯一的 0 仍在导出读数上").toContain("将导出 0 条");
     expect(q("agent-v2-page-audit"), "页级锚在").not.toBeNull();
     expect(all("[data-testid^='sys-evt']"), "sys-evt 族不存在，只断言缺失").toHaveLength(0);

@@ -31,6 +31,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { CSV_HEADER } from "@/modules/audit/csv";
 import { pickByValue } from "@/shell/selectHarness";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -101,11 +102,11 @@ const paintedRows = (): string[] =>
   );
 
 function markValue(testId: string): string {
-  return document.querySelector(`[data-testid='${testId}']`)?.getAttribute("data-audj-value") ?? "";
+  return must(document.querySelector(`[data-testid='${testId}']`), "节点").getAttribute("data-audj-value") ?? "";
 }
 
 function shownCount(): number {
-  const digits = /(\d+)/.exec(node("aud01-status")?.textContent ?? "");
+  const digits = /(\d+)/.exec(must(node("aud01-status"), "文本节点").textContent);
   return digits ? Number(digits[1]) : -1;
 }
 
@@ -358,7 +359,7 @@ describe("R235 - switching the operator swaps rows and copies together", () => {
     // 行集换代：整页替换（R161/R212 持有账本），旧人不残留
     expect(paintedRows()).toEqual([ROW_B1]);
     expect(shownCount()).toBe(paintedRows().length);
-    expect(node("aud01-status")?.textContent ?? "").toContain("已显示 1 条");
+    expect(must(node("aud01-status"), "文本节点").textContent).toContain("已显示 1 条");
     // 复制行跟着换人：新句里没有旧 actor
     await openRecord(ROW_B1);
     const line = await copiedLine();

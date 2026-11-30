@@ -96,10 +96,10 @@ const okList = (items: unknown[], nextCursor: string | null = null) => async (ur
 const cell = (index: number, field: string): string => must(node(`run5-row-${index}-${field}`), `run5-row-${index}-${field}`).textContent ?? "";
 /** The expand region's `<dd>` for the same row. */
 const preview = (index: number, field: string): string =>
-  node(`run-row-preview-${index}-${field}`)?.querySelector("dd")?.textContent ?? "";
+  must(node(`run-row-preview-${index}-${field}`)?.querySelector("dd"), "文本节点").textContent;
 
 /** The short code the run cell prints, without the copy button's icon. */
-const codeOf = (testid: string): string => node(testid)?.querySelector(":scope > span")?.textContent ?? "";
+const codeOf = (testid: string): string => must(node(testid)?.querySelector(":scope > span"), "文本节点").textContent;
 
 /**
  * The USD figure inside a cost cell. The cell is the figure plus a badge, and
@@ -109,7 +109,7 @@ const codeOf = (testid: string): string => node(testid)?.querySelector(":scope >
  */
 const costFigureOf = (testid: string): string => {
   const line = node(testid)?.querySelector(":scope > span");
-  return line?.querySelector(":scope > span")?.textContent ?? "";
+  return must(line?.querySelector(":scope > span"), "文本节点").textContent;
 };
 
 async function openPreview(index: number): Promise<void> {
@@ -321,11 +321,11 @@ describe("runs parity — the row's cells against its own expand region", () => 
     await render("/runs");
     await waitFor(() => rows() === PAGE_LIMIT, `${PAGE_LIMIT} rows`);
 
-    const before = node("run-page-cap")?.textContent ?? "";
+    const before = must(node("run-page-cap"), "文本节点").textContent;
     expect(before).toContain(`已加载 ${PAGE_LIMIT} 行`);
     expect(before).toContain(pageCapText());
     // The warning span rides inside the same node, so it is covered too.
-    expect(node("run-page-cap-more")?.textContent ?? "").not.toBe("");
+    expect(must(node("run-page-cap-more"), "文本节点").textContent).not.toBe("");
     const reads = urls();
     const runsBefore = runsReads();
     expect(runsBefore).toBeGreaterThan(0);
@@ -334,8 +334,8 @@ describe("runs parity — the row's cells against its own expand region", () => 
     expect(node("run-row-preview-0")).not.toBeNull();
     expect(node("run-row-toggle-0")?.getAttribute("aria-expanded")).toBe("true");
 
-    expect(node("run-page-cap")?.textContent ?? "").toBe(before);
-    expect(node("run-page-cap")?.textContent ?? "").toContain(`已加载 ${PAGE_LIMIT} 行`);
+    expect(must(node("run-page-cap"), "文本节点").textContent).toBe(before);
+    expect(must(node("run-page-cap"), "文本节点").textContent).toContain(`已加载 ${PAGE_LIMIT} 行`);
     expect(node("run-page-cap")?.getAttribute("title")).toBeDefined();
     // Opening a row is not a page event either: no new read of any kind.
     expect(runsReads()).toBe(runsBefore);
@@ -369,9 +369,9 @@ describe("runs parity — the row's cells against its own expand region", () => 
     expect(cell(0, "start")).not.toBe(oldStart);
     expect(preview(0, "started")).not.toBe(oldPreviewStart);
     expect(cell(0, "start")).not.toBe(oldPreviewStart);
-    expect(node("run-row-preview-0")?.textContent ?? "").not.toContain(oldStart);
+    expect(must(node("run-row-preview-0"), "文本节点").textContent).not.toContain(oldStart);
     expect(cell(0, "elapsed")).not.toBe(oldElapsed);
-    expect(node("run5-row-0-start")?.parentElement?.textContent ?? "").not.toContain(oldStart);
+    expect(must(node("run5-row-0-start")?.parentElement, "文本节点").textContent).not.toContain(oldStart);
     // Unchanged fields keep matching, so the control did not just blank the row.
     expect(cell(0, "status")).toBe(preview(0, "status"));
     expect(costFigureOf("run5-row-0-cost")).toBe(preview(0, "cost"));
@@ -398,7 +398,7 @@ describe("runs parity — the row's cells against its own expand region", () => 
     expect(costFigureOf("run5-detail-cost")).toBe(costFigureOf("run5-row-0-cost"));
     // 开始 and 耗时 reach the detail page inside one composed summary line, so
     // the pair is read out of that element rather than searched in the page body.
-    const summary = node("run5-detail-summary")?.textContent ?? "";
+    const summary = must(node("run5-detail-summary"), "文本节点").textContent;
     const matched = /·\s*开始\s*(.+?)\s*·\s*耗时\s*(.+)$/.exec(summary);
     expect(matched).not.toBeNull();
     expect(matched?.[1]).toBe(cell(0, "start"));

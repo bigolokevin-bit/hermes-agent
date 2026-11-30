@@ -51,6 +51,7 @@ vi.mock("@nous-research/ui", () => ({
 }));
 
 import ApprovalsHistoryModulePage from "./ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -116,7 +117,7 @@ const railIds = (): string[] =>
     .filter((t) => /^apr-row-copy-\d+$/.test(t))
     .sort((a, b) => Number(a.replace(/\D+/g, "")) - Number(b.replace(/\D+/g, "")));
 const countNumber = (): number =>
-  Number((q("apv5-count")?.textContent ?? "").replace(/[^0-9]/g, ""));
+  Number((must(q("apv5-count"), "文本节点").textContent).replace(/[^0-9]/g, ""));
 const phaseOf = (): string | null => q("apv-state")?.getAttribute("data-phase") ?? null;
 
 async function clickTestId(id: string): Promise<void> {

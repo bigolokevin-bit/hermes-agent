@@ -30,6 +30,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { CSV_HEADER } from "@/modules/audit/csv";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -108,17 +109,17 @@ function cell(testId: string): string {
 
 /** 复制件里读得出的一半：CopyValue 的值是内层 span，按钮文本是「复制」。 */
 function face(testId: string): string {
-  return document.querySelector(`[data-testid='${testId}'] > span`)?.textContent?.trim() ?? "";
+  return must(document.querySelector(`[data-testid='${testId}'] > span`), "文本节点").textContent?.trim();
 }
 
 function badge(testId: string): string {
   const holder = node(testId);
-  return holder?.querySelector("[data-slot]")?.textContent?.trim() ?? holder?.textContent ?? "";
+  return holder?.querySelector("[data-slot]")?.textContent?.trim() ?? must(holder, "文本节点").textContent;
 }
 
 /** 屏上那条读数行 —— 「已显示 N 条审计事件」；空态时它没有数字。 */
 function shownCount(): number {
-  const digits = /(\d+)/.exec(node("aud01-status")?.textContent ?? "");
+  const digits = /(\d+)/.exec(must(node("aud01-status"), "文本节点").textContent);
   return digits ? Number(digits[1]) : -1;
 }
 
@@ -271,7 +272,7 @@ describe("R205 - one number, in three places", () => {
     await render(`/audit?window=custom&from=${FROM}&to=${TO}&limit=25`);
     expect(listReads()).toBe(1);
     // 读数行说的是同一个数，不是「将导出」那一枚的复读
-    expect(node("aud01-status")?.textContent ?? "").toContain("已显示");
+    expect(must(node("aud01-status"), "文本节点").textContent).toContain("已显示");
     const status = shownCount();
     expect(status).toBe(paintedRows().length);
     const file = await exportFile();
@@ -295,7 +296,7 @@ describe("R205 - one event, column by column", () => {
     expect(cell(`aud01-cell-${ID_ONE}-time`).startsWith(columns[0])).toBe(true);
     expect(columns[0]).toBe("2026-11-19 09:20");
     // 动作：表体按钮与文件都是那句人话，不是原始事件码
-    expect(node(`aud01-cell-${ID_ONE}-type`)?.textContent ?? "").toContain(ACTION_WORDS);
+    expect(must(node(`aud01-cell-${ID_ONE}-type`), "文本节点").textContent).toContain(ACTION_WORDS);
     expect(columns[1]).toBe(ACTION_WORDS);
     // 结果：徽章与文件同词
     expect(badge(`aud01-cell-${ID_ONE}-result`)).toBe(OUTCOME_WORDS);

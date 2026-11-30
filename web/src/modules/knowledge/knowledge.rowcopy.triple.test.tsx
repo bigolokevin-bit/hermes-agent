@@ -37,6 +37,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 }));
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
+import { must } from "@/test/must";
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 const DOCUMENTS_PLAIN = "/agent-api/api/documents?limit=50";
@@ -82,7 +83,7 @@ async function clickNode(node: Element | null | undefined, label: string) {
 }
 
 const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
-const txt = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+const txt = (el: Element | null | undefined) => (must(el, "文本节点").textContent).replace(/\s+/g, " ").trim();
 const urls = () => fetchMock.mock.calls.map((c: unknown[]) => String(c[0]));
 const rowNodes = () => [...document.querySelectorAll('[data-testid="kn3-docs-row"]')];
 const btnIds = () =>
@@ -142,7 +143,7 @@ describe("knowledge rowcopy paging & filter triple chains (R237)", () => {
     await render(DETAIL);
     await clickNode(q("knE-page-more"), "append");
     expect(urls().filter((u) => u === P2URL)).toHaveLength(1); // cursor 从请求 URL 断言（不入 URL）
-    expect(q("loc")?.textContent ?? "").not.toContain("cursor");
+    expect(must(q("loc"), "文本节点").textContent).not.toContain("cursor");
     expect(btnIds()).toEqual(Array.from({ length: 51 }, (_, i) => i)); // 连续（引 R229①复跑）
     // 全量逐钮：宿主行四值格逐字互等（屏上格层首次整链；行钮↔knF 链引 R223 不复写）
     for (const i of Array.from({ length: 51 }, (_, k) => k)) {
@@ -204,7 +205,7 @@ describe("knowledge rowcopy paging & filter triple chains (R237)", () => {
     expect(cap0).toContain("当前已加载 50 篇");
     await clickNode(q("knE-page-more"), "append (will fail)");
     expect(q("knE-page-error")).toBeTruthy(); // 错误行在场（引 R131③）
-    expect((q("knE-page-error")?.textContent ?? "")).toContain("请求编号：rid-r237-p2"); // rid 上屏（R216④）
+    expect((must(q("knE-page-error"), "文本节点").textContent)).toContain("请求编号：rid-r237-p2"); // rid 上屏（R216④）
     expect(rowNodes()).toHaveLength(50); // 保旧行
     expect(btnIds()).toEqual(Array.from({ length: 50 }, (_, i) => i)); // 窗内钮序连续（新位）
     expect(txt(q("kn3-page-cap"))).toBe(cap0); // 窗内 cap 逐字冻结（四读在窗引 R197④，逐字位新锁）

@@ -24,6 +24,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 }));
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
+import { must } from "@/test/must";
 
 const createObjectUrl = vi.fn();
 beforeEach(() => {
@@ -104,8 +105,8 @@ describe("knowledge empty-state export counters & search-face rid guards (R215, 
     });
     await render(DETAIL);
     // 计数位（本轮新锁）：ready-0 行时两面 lines 计数位的真值按产品现状钉死
-    const fLines = (q("knF-lines")?.textContent ?? "").trim();
-    const gLines = (q("knG-lines")?.textContent ?? "").trim();
+    const fLines = (must(q("knF-lines"), "文本节点").textContent).trim();
+    const gLines = (must(q("knG-lines"), "文本节点").textContent).trim();
     expect(fLines).toBe("—"); // 产品真值：零行不显 0，计数位落「—」（R138 只在 error 态锁过，真 0 未锁）
     expect(gLines).toBe(""); // knG 与 knF 分开锁：knG 副行不再落「—」（2026-11-25 治理）
     // 禁裸 0 冒充空集（全文）；空态句在场
@@ -136,7 +137,7 @@ describe("knowledge empty-state export counters & search-face rid guards (R215, 
     await render("/knowledge?tab=spaces");
     // 错误锚与 rid 逐字；行/钮零渲染（引用 R138 口径的当面复跑）
     expect(q("kn6-search-error")).toBeTruthy();
-    expect((q("kn6-search-error")?.textContent ?? "")).toContain("请求编号：rid-r215-search");
+    expect((must(q("kn6-search-error"), "文本节点").textContent)).toContain("请求编号：rid-r215-search");
     expect(document.querySelectorAll('[data-testid="kn6-search-row"]').length).toBe(0);
     // rid 复制钮：点击后投递逐字 rid，零额外网络
     const copyBtn = q("kn6-search-error")?.querySelector('button[aria-label="复制请求编号"]');
@@ -265,7 +266,7 @@ describe("knowledge empty-state export counters & search-face rid guards (R215, 
     await click("knF-copy");
     const lines = String(writeText.mock.calls[0][0]).split("\n").slice(1, -1);
     expect([rows, btns, lines.length]).toEqual([2, 2, 2]); // 三值同帧（第三值首次入链）
-    const firstOnScreen = (container.querySelector('[data-testid="kn3-docs-row"] [data-testid="kn3-docs-name"]')?.textContent ?? "").trim();
+    const firstOnScreen = (must(container.querySelector('[data-testid="kn3-docs-row"] [data-testid="kn3-docs-name"]'), "文本节点").textContent).trim();
     expect(lines[0].split(" | ")[0]).toBe(firstOnScreen); // 恢复后首行==屏上首行（序无关，链全量而非筛中残留）
     expect(createObjectUrl).not.toHaveBeenCalled(); // 换算位：全程 0（无导出机制，R190① 不变量同源）
     expect(urls().slice().sort().join("|")).toBe(u0); // 清筛选零请求（红线⑤；禁「恰 1 次」话术）

@@ -49,6 +49,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 import AuditEventsModulePage from "./AuditEventsModulePage";
 import { CSV_HEADER } from "./csv";
 import { AUDJ_TIME_ZONE } from "./timeActor";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -152,7 +153,7 @@ function node(testId: string): Element | null {
 }
 
 function textOf(testId: string): string {
-  return node(testId)?.textContent ?? "";
+  return must(node(testId), "文本节点").textContent;
 }
 
 function shownCount(): number {
@@ -182,7 +183,7 @@ const paintedRows = (): string[] =>
     .map((testId) => testId.replace("aud01-row-", ""));
 
 function cell(testId: string): string {
-  return node(testId)?.querySelector("dd")?.textContent ?? "";
+  return must(node(testId)?.querySelector("dd"), "文本节点").textContent;
 }
 
 function markValue(testId: string): string {

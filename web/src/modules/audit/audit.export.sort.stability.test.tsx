@@ -29,6 +29,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { CSV_HEADER } from "@/modules/audit/csv";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -121,7 +122,7 @@ const paintedRows = (): string[] =>
   );
 
 function cell(testId: string): string {
-  return node(testId)?.querySelector("dd")?.textContent ?? "";
+  return must(node(testId)?.querySelector("dd"), "文本节点").textContent;
 }
 
 async function clickNodeSync(testId: string, label: string): Promise<void> {

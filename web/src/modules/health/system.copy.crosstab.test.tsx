@@ -106,6 +106,7 @@ import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { ConsoleModulePage } from "@/shell/console";
 import { HealthPage } from "./HealthPage";
 import { resetSourceMatrix, useSourceMatrix } from "./sourceReads";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -229,7 +230,7 @@ function q<T extends HTMLElement = HTMLElement>(testid: string): T | null {
   return container.querySelector<T>(`[data-testid='${testid}']`);
 }
 function textOf(testid: string): string {
-  return q(testid)?.textContent?.trim() ?? "";
+  return must(q(testid), "文本节点").textContent?.trim();
 }
 /** 耗时逐读抖动，折叠后再比整行文本。 */
 function fold(text: string): string {
@@ -266,7 +267,7 @@ function paintedRows(): string[] {
 /** 事件面那格的屏上形态：CopyValue 外层带 testid，首枚子 span 是显示值，完整 id 在它的 title 里。 */
 function screenRid(key: string): string {
   const cell = q(`aud01-cell-${key}-request-value`);
-  return cell?.firstElementChild?.textContent?.trim() ?? "";
+  return must(cell?.firstElementChild, "文本节点").textContent?.trim();
 }
 
 async function waitFor(cond: () => boolean, label: string): Promise<void> {

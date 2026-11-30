@@ -42,6 +42,7 @@ vi.mock("@/lib/api", () => ({
 
 import { ApiError } from "@/lib/api-error";
 import { EmployeesModulePage } from "./EmployeesModulePage";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root | null = null;
@@ -377,7 +378,7 @@ describe("PE-08① create modal (EMP-02 write contract)", () => {
     fillForm();
     click(q("emp-create-submit"), "submit accepted locally, rejected upstream");
     await flush();
-    const fb = q("emp-create-feedback")?.textContent ?? "";
+    const fb = must(q("emp-create-feedback"), "文本节点").textContent;
     expect(fb, "上游 code 逐字").toContain("employee.invalid_initial_version");
     expect(fb, "上游 message 逐字").toContain("title is required");
     expect(document.querySelector('[role="status"]'), "a rejected write never celebrates").toBeNull();

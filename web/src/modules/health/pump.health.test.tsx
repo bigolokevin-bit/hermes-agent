@@ -37,6 +37,7 @@ import { HealthPage } from "./HealthPage";
 import { resetSourceMatrix } from "./sourceReads";
 import { beijingMinute } from "./systemHealth";
 import { PUMP_PATH, PUMP_STALE_MS, pumpVerdict, readPumpStatus } from "./pumpStatus";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -79,7 +80,7 @@ function q<T extends HTMLElement = HTMLElement>(testid: string): T | null {
 }
 
 function text(testid: string): string {
-  return q(testid)?.textContent ?? "";
+  return must(q(testid), "文本节点").textContent;
 }
 
 async function waitFor(cond: () => boolean, label: string): Promise<void> {

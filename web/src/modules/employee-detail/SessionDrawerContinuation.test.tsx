@@ -61,6 +61,7 @@ import {
   sendSessionMessage,
   sessionMessagesUrl,
 } from "@/modules/employee-detail/sessionContinuation";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -307,7 +308,7 @@ describe("SE-05 续跑 — 乐观上屏 → 以服务端 seq 收敛（工单②�
     await renderDrawer();
     await send("续跑内容");
     await flush();
-    const note = qid("se05-send-note")?.textContent ?? "";
+    const note = must(qid("se05-send-note"), "文本节点").textContent;
     expect(note).toContain("没带可解析的 seq");
     expect(note).toContain("以重取的详情为准");
     expect(note).not.toMatch(/#\d/);
@@ -368,7 +369,7 @@ describe("SE-05 续跑 — 幂等凭据复用（防重复落库的唯一凭据�
     await renderDrawer();
     await send("续跑内容");
     await flush();
-    const err = qid("se05-send-error")?.textContent ?? "";
+    const err = must(qid("se05-send-error"), "文本节点").textContent;
     expect(err).toContain("结果未知");
     expect(err).toContain("重试会复用同一请求号");
     expect(container.textContent).not.toContain("发送成功");
@@ -388,7 +389,7 @@ describe("SE-05 续跑 — 负例专句（403/405/409 各有专句）", () => {
     await renderDrawer();
     await send("续跑内容");
     await flush();
-    const err = qid("se05-send-error")?.textContent ?? "";
+    const err = must(qid("se05-send-error"), "文本节点").textContent;
     expect(err).toContain("first console is read-only; only GET/HEAD allowed");
     expect(err).toContain("消息没有发出去");
     expect(err).toContain("req-405-r");
@@ -433,7 +434,7 @@ describe("SE-05 续跑 — 负例专句（403/405/409 各有专句）", () => {
     await renderDrawer();
     await send("续跑内容");
     await flush();
-    const err = qid("se05-send-error")?.textContent ?? "";
+    const err = must(qid("se05-send-error"), "文本节点").textContent;
     expect(err).toContain("同一请求号已落库");
     expect(err).toContain("没有新增消息");
     expect(qid("se05-pending")).toBeNull();
@@ -444,7 +445,7 @@ describe("SE-05 续跑 — 负例专句（403/405/409 各有专句）", () => {
     await renderDrawer();
     await send("续跑内容");
     await flush();
-    const err = qid("se05-send-error")?.textContent ?? "";
+    const err = must(qid("se05-send-error"), "文本节点").textContent;
     expect(err).toContain("两种情况的答复完全相同");
     expect(err).not.toMatch(/只不存在|只跨租户/); // 单态断言=枚举面
     expect(SESSION_NOT_FOUND_SENTENCE).toContain("两种情况的答复完全相同");

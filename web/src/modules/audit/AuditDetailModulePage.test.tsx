@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import AuditDetailModulePage from "@/modules/audit/AuditDetailModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -213,7 +214,7 @@ describe("the four states", () => {
       await render("/audit/detail?id=evt_D6FC9A2B4E6F8012");
       await waitFor(() => document.querySelector("[data-testid='aud02-detail-denied']") !== null, `denied ${status}`);
       return {
-        panel: document.querySelector("[data-testid='aud02-detail-denied']")?.outerHTML ?? "",
+        panel: must(document.querySelector("[data-testid='aud02-detail-denied']"), "节点").outerHTML ?? "",
         // the WHOLE page too: same sentence, same code+request-id envelope,
         // no path echo, and nothing (no rows, no field names) drawn first
         page: document.body.innerHTML,
@@ -284,7 +285,7 @@ describe("R41 — seconds and the raw payload", () => {
     }));
     await render("/audit/detail?id=evt_D6FC9A2B4E6F8012");
     await waitFor(() => document.querySelector("[data-testid='aud3-payload-json']") !== null, "payload block");
-    const shown = document.querySelector("[data-testid='aud3-payload-json']")?.textContent ?? "";
+    const shown = must(document.querySelector("[data-testid='aud3-payload-json']"), "文本节点").textContent;
     expect(shown).toContain('"token": "***"');
     expect(shown).toContain('"password": "***"');
     expect(shown).not.toContain("abc123");

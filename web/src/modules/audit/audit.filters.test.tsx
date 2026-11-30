@@ -31,6 +31,7 @@ import { PAGE_LIMIT } from "@/modules/audit/api";
 // The sanctioned way to read a ConsoleSelect: `selectValue` is the control's own
 // machine value (`data-value`), `selectText` the label a person sees.
 import { selectText, selectValue } from "@/shell/selectHarness";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -90,7 +91,7 @@ const lastListRead = (): string =>
 
 /** The address as a sorted, decoded pair set — repeats included, because cursor repeats. */
 function pairs(): string[] {
-  const text = document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+  const text = must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
   const query = text.includes("?") ? text.slice(text.indexOf("?") + 1) : "";
   return [...new URLSearchParams(query)]
     .map(([key, value]) => `${key}=${value}`)

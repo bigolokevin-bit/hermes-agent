@@ -27,6 +27,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 }));
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
+import { must } from "@/test/must";
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 const DOCUMENTS_PLAIN = "/agent-api/api/documents?limit=50";
@@ -159,7 +160,7 @@ describe("knowledge copy controls keyboard & focus guards (R167, tests only)", (
     // 点检索面按钮：只有被点面的 status 变文本，另一面保持空（不重复播报）
     await fireClick(btn("kn-row-copy-0"), "search copy");
     await act(async () => {});
-    expect((anyEl("kn-row-copy-status")?.textContent ?? "").trim()).toBe("已复制");
+    expect((must(anyEl("kn-row-copy-status"), "文本节点").textContent).trim()).toBe("已复制");
     expect((spaceStatus.textContent ?? "").trim()).toBe("");
     // 再点详情面（可用行）：本面播报「已复制」（同串一次），检索面文本不叠加变化
     await fireClick(btn("kn-row-copy-space-0"), "space copy");
@@ -188,7 +189,7 @@ describe("knowledge copy controls keyboard & focus guards (R167, tests only)", (
     expect(ta?.tabIndex).toBeGreaterThanOrEqual(0); // 可聚焦：用户能选文手动复制
     expect(ta?.value.split("\n")[1]).toContain("A 手册.pdf");
     expect(ta?.value).toBe(String(writeText.mock.calls[0][0])); // 值==投递文本逐字
-    expect((anyEl("kn-row-copy-status")?.textContent ?? "")).toContain("剪贴板没接受");
+    expect((must(anyEl("kn-row-copy-status"), "文本节点").textContent)).toContain("剪贴板没接受");
     // 详情面同族同断言（一次点击只在自己的面上出兜底）
     await fireClick(btn("kn-row-copy-space-0"), "space copy (reject)");
     await act(async () => {});

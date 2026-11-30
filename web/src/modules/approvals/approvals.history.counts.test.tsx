@@ -28,6 +28,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 const mock = api.fetchJSON;
 
 import ApprovalsHistoryModulePage from "./ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -79,7 +80,7 @@ function q(testId: string): HTMLElement | null {
 }
 
 const countNode = () => q("apr5-history-count");
-const countText = () => (countNode()?.textContent ?? "").trim();
+const countText = () => (must(countNode(), "文本节点").textContent).trim();
 const countTitle = () => countNode()?.getAttribute("title") ?? "";
 
 function rowIds(): string[] {

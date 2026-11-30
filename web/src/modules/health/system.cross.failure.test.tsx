@@ -53,6 +53,7 @@ import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { ConsoleModulePage } from "@/shell/console";
 import { HealthPage } from "./HealthPage";
 import { resetSourceMatrix, useSourceMatrix } from "./sourceReads";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -184,7 +185,7 @@ function q<T extends HTMLElement = HTMLElement>(testid: string): T | null {
 }
 
 function textOf(testid: string): string {
-  return q(testid)?.textContent?.trim() ?? "";
+  return must(q(testid), "文本节点").textContent?.trim();
 }
 
 /** 屏上的矩阵行整行文本；耗时列逐读抖动，折叠成占位。 */
@@ -411,7 +412,7 @@ describe("R229 — 两表失败各自独立：锚、rid 复制、屏上矩阵面
     expect(textOf("aud01-error-sentence")).toContain("审计服务在处理时出了错");
     expect(textOf("aud01-error-request-id")).toContain(RID_AUDIT_BOTH);
     // 负向只圈审计锚：容器里 health 的 rid 是矩阵存储探针（probe- 面）的合法证词，不在排除范围。
-    expect(q("aud01-error")?.textContent ?? "", "审计锚里不出现 health 的 rid").not.toContain(RID_HEALTH_BOTH);
+    expect(must(q("aud01-error"), "文本节点").textContent, "审计锚里不出现 health 的 rid").not.toContain(RID_HEALTH_BOTH);
     // 各自可复制：审计这枚的复制钮写完整 rid 且零额外请求。
     const readsBeforeCopy = totalReads();
     expect(await copyAuditRid()).toBe(RID_AUDIT_BOTH);

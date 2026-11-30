@@ -22,6 +22,7 @@ import { ApiError } from "@/lib/api-error";
 import IdentityPeoplePage from "./IdentityPeoplePage";
 import IdentityDepartmentsPage from "./IdentityDepartmentsPage";
 import IdentityRolesPage from "./IdentityRolesPage";
+import { must } from "@/test/must";
 
 const mocked = vi.mocked(fetchJSON);
 
@@ -134,12 +135,12 @@ async function mount(node: React.ReactElement) {
 }
 
 function text(selector: string): string {
-  return (host.querySelector(selector)?.textContent ?? "").replace(/\s+/g, " ").trim();
+  return (must(host.querySelector(selector), "文本节点").textContent).replace(/\s+/g, " ").trim();
 }
 
 /** 去掉全部空白再比对：JSX 换行不该影响副行口径。 */
 function flat(selector: string): string {
-  return (host.querySelector(selector)?.textContent ?? "").replace(/\s+/g, "");
+  return (must(host.querySelector(selector), "文本节点").textContent).replace(/\s+/g, "");
 }
 
 function headers(selector: string): string[] {

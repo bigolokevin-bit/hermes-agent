@@ -22,6 +22,7 @@ const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -70,7 +71,7 @@ const paintedRows = (): string[] =>
     (node) => node.getAttribute("data-testid")?.replace("aud01-row-", "") ?? "",
   );
 const address = (): string =>
-  document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+  must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
 function pairs(): string[] {
   const query = address().split("?")[1] ?? "";
   return [...new URLSearchParams(query)].map(([key, value]) => `${key}=${value}`).sort();

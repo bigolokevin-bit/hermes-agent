@@ -52,6 +52,7 @@ import {
   FIELD_MISSING_SENTENCE,
 } from "@/modules/approvals/stateCopy";
 import { riskView, statusView } from "@/modules/approvals/model";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 
@@ -175,7 +176,7 @@ describe("R99 shared copy constants: rid/missing sentences from ONE source", () 
     });
     await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
     await waitFor(() => !!q("apv-state-denied"), "403 denied");
-    const a = q("apv-state-denied")?.textContent ?? "";
+    const a = must(q("apv-state-denied"), "文本节点").textContent;
     expect(a).toContain(APPROVAL_DENIED_TITLE);
     expect(a).toContain(APPROVAL_DENIED_BODY);
 
@@ -186,7 +187,7 @@ describe("R99 shared copy constants: rid/missing sentences from ONE source", () 
     });
     await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
     await waitFor(() => !!q("apv-state-denied"), "404 denied");
-    const b = q("apv-state-denied")?.textContent ?? "";
+    const b = must(q("apv-state-denied"), "文本节点").textContent;
     expect(b).toBe(a);
   });
 

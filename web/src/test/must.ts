@@ -14,11 +14,11 @@
  */
 
 /** 断言节点存在并原样返回；缺失时抛错并带上选择器/描述。 */
-export function must<T>(value: T | null | undefined, what: string): T {
+export function must<T>(value: T | null | undefined, what: string): NonNullable<T> {
   if (value === null || value === undefined) {
     throw new Error(`缺失的节点：${what}（测试辅助器不再把取不到当成空串）`);
   }
-  return value;
+  return value as NonNullable<T>;
 }
 
 /** 取节点文本（归一化空白并 trim）；节点缺失直接抛错。 */

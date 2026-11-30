@@ -83,7 +83,7 @@ function LocationProbe() {
   return <span data-testid="probe-location">{`${loc.pathname}${loc.search}`}</span>;
 }
 const address = (): string =>
-  document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+  must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
 const paramOf = (url: string, key: string): string | null =>
   new URL(url, "http://console.test").searchParams.get(key);
 const cursorsOf = (url: string): string[] =>

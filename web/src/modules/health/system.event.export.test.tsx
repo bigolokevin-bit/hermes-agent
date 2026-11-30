@@ -325,7 +325,7 @@ describe("R221 ③ — 同一行的 CSV 单元格与屏上单元格按 DOM 取�
     rows.forEach((rowTestid, index) => {
       const cells = `aud01-cell-${rowTestid.replace("aud01-row-", "")}`;
       const line = records[index]!;
-      const screenType = q(`${cells}-type`)?.textContent?.trim() ?? "";
+      const screenType = must(q(`${cells}-type`), "文本节点").textContent?.trim();
       const screenResult = cellValue(`${cells}-result`);
       const screenActor = cellValue(`${cells}-actor`);
       const screenObject = cellValue(`${cells}-object`);

@@ -201,7 +201,7 @@ describe("PE-09 ② cursor paging clears the selection", () => {
 
     expect(listLegs(), "翻页恰一次续取请求").toBe(before + 1);
     expect(selectedRead(), "翻页即清空选择").toBe("已选 0 / 3");
-    const scope = q("emp-batch-scope")?.textContent ?? "";
+    const scope = must(q("emp-batch-scope"), "文本节点").textContent;
     expect(scope).toContain("翻页即清空");
     expect(scope).toContain("不跨页记忆");
     expect(scope).toContain("已加载");
@@ -251,7 +251,7 @@ describe("PE-09 ③ batch transition is locked while the write route is unregist
 
   it("the reason sits on screen too, not only in the hover title (触屏无 hover)", async () => {
     await render();
-    const note = q("emp-batch-write-note")?.textContent ?? "";
+    const note = must(q("emp-batch-write-note"), "文本节点").textContent;
     expect(note).toContain(TRANSITION_WRITE_NOTE);
     expect(note).toContain("不发请求也不报成功");
   });
@@ -295,7 +295,7 @@ describe("PE-09 ④ six frozen target states, no invented verbs", () => {
     await render();
     click(q("emp-batch-target"), "open target picker");
     await flush();
-    const bar = q("emp-batch-bar")?.textContent ?? "";
+    const bar = must(q("emp-batch-bar"), "文本节点").textContent;
     expect(bar).not.toContain("启用");
     expect(bar).not.toContain("停用");
   });
@@ -304,7 +304,7 @@ describe("PE-09 ④ six frozen target states, no invented verbs", () => {
 describe("PE-09 ⑤ readiness denominator disclosure", () => {
   it("states that draft/onboarding/archived stay out of the denominator", async () => {
     await render();
-    const note = q("emp-batch-denominator")?.textContent ?? "";
+    const note = must(q("emp-batch-denominator"), "文本节点").textContent;
     expect(note).toContain("可上岗率分母");
     expect(note).toContain("不入分母");
     expect(note).toContain("草稿");

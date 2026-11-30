@@ -31,6 +31,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { STATE_LABEL } from "@/modules/audit/stateCopy";
 import { DETAIL_COPY_DISABLED_TITLE } from "@/modules/audit/detailCopy";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -137,7 +138,7 @@ const paintedRows = (): string[] =>
   Array.from(document.querySelectorAll("[data-testid^='aud01-row-']")).map((node) =>
     String(node.getAttribute("data-testid")).replace("aud01-row-", ""),
   );
-const address = (): string => document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+const address = (): string => must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
 const pairs = (): string[] => {
   const query = address().slice(address().indexOf("?") + 1);
   if (!address().includes("?")) return [];

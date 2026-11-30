@@ -58,6 +58,7 @@ const clipboard = vi.hoisted(() => ({ copyTextToClipboard: vi.fn() }));
 vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: clipboard.copyTextToClipboard }));
 
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -83,7 +84,7 @@ function LocationProbe() {
   const loc = useLocation();
   return <span data-testid="probe-location">{`${loc.pathname}${loc.search}`}</span>;
 }
-const address = (): string => document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+const address = (): string => must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
 const paramOf = (url: string, key: string): string | null =>
   new URL(url, "http://console.test").searchParams.get(key);
 const cursorsOf = (url: string): string[] =>
@@ -125,11 +126,11 @@ function absentKeys(): string[] {
   );
 }
 const textOf = (testId: string): string =>
-  document.querySelector(`[data-testid='${testId}']`)?.textContent?.trim() ?? "";
+  must(document.querySelector(`[data-testid='${testId}']`), "文本节点").textContent?.trim();
 /** 值列屏上的那一句文字：`CopyValue` 的外层是 testid 节点，内层 mono span 才是屏上形，title 是全形。 */
 function screenRid(key: string): string {
   const cell = document.querySelector(`[data-testid='aud01-cell-${key}-request-value']`);
-  return cell?.firstElementChild?.textContent?.trim() ?? "";
+  return must(cell?.firstElementChild, "文本节点").textContent?.trim();
 }
 
 async function clickTestId(testId: string, label: string): Promise<void> {

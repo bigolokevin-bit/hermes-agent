@@ -75,6 +75,7 @@ import { ToolsPage } from "../tools/ToolsPage";
 import { resetToolsTabState } from "../tools/useToolsData";
 import { resetCapabilityCounts } from "./counts";
 import { resetTabView } from "./tabView";
+import { must } from "@/test/must";
 
 const AS_OF = "2026-11-19T06:00:00Z";
 const SKILL_ITEMS = [
@@ -119,7 +120,7 @@ function tabButton(tabId: string): HTMLButtonElement | HTMLAnchorElement | null 
   return document.querySelector<HTMLButtonElement | HTMLAnchorElement>(`[role="tab"][data-tab="${tabId}"]`);
 }
 function textOf(testid: string): string {
-  return q(testid)?.textContent?.trim() ?? "";
+  return must(q(testid), "文本节点").textContent?.trim();
 }
 function searchOf(): string {
   return textOf("cap8-location");
@@ -137,10 +138,10 @@ function toolRows(): Element[] {
   return all("[data-testid='tol5-row']");
 }
 function skillNames(): string[] {
-  return skillRows().map((row) => row.querySelectorAll(".skl4-cell")[0]?.firstElementChild?.textContent?.trim() ?? "");
+  return skillRows().map((row) => must(row.querySelectorAll(".skl4-cell")[0]?.firstElementChild, "文本节点").textContent?.trim());
 }
 function countValue(key: "skills" | "tools"): string {
-  return q(`cap4-count-${key}`)?.querySelector(".cap4-count-value")?.textContent?.trim() ?? "";
+  return must(q(`cap4-count-${key}`)?.querySelector(".cap4-count-value"), "文本节点").textContent?.trim();
 }
 function entryWith(fields: Record<string, string>): string {
   return `/capabilities?${new URLSearchParams(fields).toString()}`;

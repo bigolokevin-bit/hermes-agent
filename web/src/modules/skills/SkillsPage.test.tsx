@@ -20,6 +20,7 @@ import { SkillsPage } from "./SkillsPage";
 import { resetSkillsTabState } from "./SkillsPage";
 import { resetCapabilityCounts } from "../capabilities/counts";
 import { resetTabView } from "../capabilities/tabView";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -183,7 +184,7 @@ describe("SkillsPage", () => {
       .mockRejectedValueOnce(new ApiError("boom", { status: 500, body: "", url: "/agent-api/api/skills", requestId: "req-skills-keep" }))
       .mockResolvedValueOnce({ items: [{ skillId: "s1", name: "资料整理" }] });
     await render();
-    const loc = container.querySelector('[data-testid="cap8-location"]')?.textContent ?? "";
+    const loc = must(container.querySelector('[data-testid="cap8-location"]'), "文本节点").textContent;
     expect(loc).toContain("tab=skills");
     expect(loc).toContain("sort=name");
     expect(loc).toContain("dir=asc");
@@ -194,7 +195,7 @@ describe("SkillsPage", () => {
     await act(async () => { retry.click(); });
     await act(async () => {});
     expect(container.querySelector('[data-testid="skl4-row-s1"]')).toBeTruthy();
-    const after = container.querySelector('[data-testid="cap8-location"]')?.textContent ?? "";
+    const after = must(container.querySelector('[data-testid="cap8-location"]'), "文本节点").textContent;
     expect(decodeURIComponent(after)).toContain("q=资料");
     expect(after).toContain("sort=name");
     expect(after).toContain("dir=asc");
@@ -634,7 +635,7 @@ describe("SkillsPage", () => {
     await render();
     await act(async () => {});
 
-    const params = new URLSearchParams(container.querySelector("[data-testid='cap8-location']")?.textContent ?? "");
+    const params = new URLSearchParams(must(container.querySelector("[data-testid='cap8-location']"), "文本节点").textContent);
     expect(params.get("tab")).toBe("skills");
     expect(params.get("q")).toBe("资料");
     expect(params.get("sort")).toBe("name");
@@ -742,7 +743,7 @@ describe("row deep link", () => {
     const calls = fetchJsonStrict.mock.calls.length;
 
     await act(async () => container.querySelector<HTMLButtonElement>("[data-testid='cap7-detail-toggle']")!.click());
-    const afterOpen = new URLSearchParams(container.querySelector("[data-testid='cap8-location']")?.textContent ?? "");
+    const afterOpen = new URLSearchParams(must(container.querySelector("[data-testid='cap8-location']"), "文本节点").textContent);
     expect(afterOpen.get("row")).toBe("skills:资料整理");
     expect(afterOpen.get("q")).toBe("资料");
     expect(afterOpen.get("sort")).toBe("name");
@@ -752,7 +753,7 @@ describe("row deep link", () => {
     expect(container.querySelector("tr[data-testid^='skl4-row-']")?.getAttribute("aria-current")).toBe("true");
 
     await act(async () => container.querySelector<HTMLButtonElement>("[data-testid='cap-row-close']")!.click());
-    const afterClose = new URLSearchParams(container.querySelector("[data-testid='cap8-location']")?.textContent ?? "");
+    const afterClose = new URLSearchParams(must(container.querySelector("[data-testid='cap8-location']"), "文本节点").textContent);
     expect(afterClose.get("row")).toBeNull();
     expect(afterClose.get("q")).toBe("资料");
     expect(afterClose.get("sort")).toBe("name");

@@ -57,6 +57,7 @@ vi.mock("@nous-research/ui", () => ({
 }));
 
 import ApprovalsHistoryModulePage from "./ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -313,7 +314,7 @@ describe("R308b approvals empty refresh guards", () => {
     expect(q("apr5-empty-history"), "empty panel exits on recovery").toBeNull();
     expect(q("apv-state-empty"), "empty card exits on recovery").toBeNull();
     expect(
-      Number((q("apv5-count")?.textContent ?? "").replace(/[^0-9]/g, "")),
+      Number((must(q("apv5-count"), "文本节点").textContent).replace(/[^0-9]/g, "")),
       "apv5-count recomputed for the new body",
     ).toBe(3);
     expect(q("apv7-export-count")?.textContent, "export counter leaves 「—」 for the real count").toBe(

@@ -327,7 +327,7 @@ describe("R249 - the second page hands over its own file while the drawer is ope
     expect(paintedRows()).toEqual([P1_A, P1_B]);
     await loadMore(1);
     expect(paintedRows()).toEqual([P2_A, P2_B]);
-    expect(node("aud2-page")?.textContent ?? "").toContain("第 2 页");
+    expect(must(node("aud2-page"), "文本节点").textContent).toContain("第 2 页");
 
     await openRecord(P2_A);
     const line = await copiedLine();

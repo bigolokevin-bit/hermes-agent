@@ -42,6 +42,7 @@ vi.mock("@nous-research/ui", () => ({
 }));
 
 import ApprovalsHistoryModulePage from "@/modules/approvals/ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -115,7 +116,7 @@ function q(id: string): Element | null {
 }
 
 function text(id: string): string {
-  return q(id)?.textContent ?? "";
+  return must(q(id), "文本节点").textContent;
 }
 
 function rowIds(): string[] {

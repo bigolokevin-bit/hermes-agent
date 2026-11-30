@@ -17,6 +17,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 }));
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
+import { must } from "@/test/must";
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 const DOCUMENTS_PLAIN = "/agent-api/api/documents?limit=50";
@@ -75,7 +76,7 @@ async function click(testid: string) {
 /** 桶按钮按标签找（testid 的 index 随桶序，不作断言依赖）。 */
 async function clickBucket(label: string) {
   const buttons = [...container.querySelectorAll('[data-testid="kn-type-row"] button')] as HTMLButtonElement[];
-  const hit = buttons.find((b) => (b.childNodes[0]?.textContent ?? "").trim() === label);
+  const hit = buttons.find((b) => (must(b.childNodes[0], "文本节点").textContent ?? "").trim() === label);
   expect(hit, `bucket ${label}`).toBeTruthy();
   await act(async () => {
     hit?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -84,7 +85,7 @@ async function clickBucket(label: string) {
 }
 const bucketPressed = (label: string) => {
   const buttons = [...container.querySelectorAll('[data-testid="kn-type-row"] button')] as HTMLButtonElement[];
-  const hit = buttons.find((b) => (b.childNodes[0]?.textContent ?? "").trim() === label);
+  const hit = buttons.find((b) => (must(b.childNodes[0], "文本节点").textContent ?? "").trim() === label);
   return hit?.getAttribute("aria-pressed") ?? null;
 };
 
@@ -99,7 +100,7 @@ async function type(testid: string, value: string) {
   await act(async () => {});
 }
 
-const loc = () => (container.querySelector('[data-testid="loc"]')?.textContent ?? "") as string;
+const loc = () => (must(container.querySelector('[data-testid="loc"]'), "文本节点").textContent) as string;
 const params = () => new URLSearchParams(loc());
 const urls = () => fetchMock.mock.calls.map((c: unknown[]) => String(c[0])).sort().join("|");
 const attr = (testid: string, name: string) => container.querySelector(`[data-testid="${testid}"]`)?.getAttribute(name) ?? null;
@@ -179,7 +180,7 @@ describe("knowledge filter URL guards (R118, tests only)", () => {
     // 末页标记消失、「显示更多」回可点（pageMeta 退回第一页的游标）。
     expect(after.has("cursor")).toBe(false);
     expect(container.querySelector('[data-testid="knE-page-end"]')).toBeNull();
-    expect((container.querySelector('[data-testid="knE-page-more"]')?.textContent ?? "")).toContain("显示更多");
+    expect((must(container.querySelector('[data-testid="knE-page-more"]'), "文本节点").textContent)).toContain("显示更多");
     // 行集回第一页口径：游标复位时第二页累加行一并弃（combined 退回 baseRows），
     // PDF 桶只剩第一页的 d1——len=1 本身就是「页码归 1」的行级证据。
     expect(attr("kn3-docs", "data-len")).toBe("1");
@@ -206,8 +207,8 @@ describe("knowledge filter URL guards (R118, tests only)", () => {
       expect(loc()).toBe(`?tab=spaces&panel=spaces&space=sp_x&q=%E4%BA%BA%E4%BA%8B&ksort=updated&kdir=asc&${key}=__nope__`);
       const empty = container.querySelector('[data-testid="kn-type-empty"]');
       expect(empty, key).toBeTruthy();
-      expect((empty?.textContent ?? "").replace(/\s+/g, " ")).toContain("该类型下没有文档");
-      expect((empty?.textContent ?? "")).toContain("__nope__"); // 点名的就是地址里那个值，不吞不猜
+      expect((must(empty, "文本节点").textContent).replace(/\s+/g, " ")).toContain("该类型下没有文档");
+      expect((must(empty, "文本节点").textContent)).toContain("__nope__"); // 点名的就是地址里那个值，不吞不猜
       // 页级锚仍在：桶排、空间详情表骨架、清除入口都查得到
       expect(container.querySelector('[data-testid="kn-type-all"]')).toBeTruthy();
       expect(container.querySelector('[data-testid="kn-type-clear"]')).toBeTruthy();

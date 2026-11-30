@@ -90,7 +90,7 @@ function LocationProbe() {
   const loc = useLocation();
   return <span data-testid="probe-location">{`${loc.pathname}${loc.search}`}</span>;
 }
-const address = (): string => container?.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+const address = (): string => must(container?.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
 const q = <T extends Element>(testId: string): T | null =>
   (container?.querySelector(`[data-testid='${testId}']`) ?? null) as T | null;
 const all = (selector: string): Element[] => Array.from(container?.querySelectorAll(selector) ?? []);

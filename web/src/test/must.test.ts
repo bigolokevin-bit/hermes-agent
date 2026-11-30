@@ -25,3 +25,14 @@ describe("测试辅助器 must / mustText 不许假真空", () => {
     expect(() => mustText("absent-5-5")).toThrow(/absent-5-5/);
   });
 });
+
+describe("mustText 自检（5.5 补齐）", () => {
+  it("不存在的 testid 必须抛错，且错误里带上 testid", () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<span data-testid="present-x">  hi  there </span>`;
+    document.body.append(host);
+    expect(mustText("present-x", host)).toBe("hi there");
+    expect(() => mustText("absent-x", host)).toThrowError(/absent-x/);
+    host.remove();
+  });
+});

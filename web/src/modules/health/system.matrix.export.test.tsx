@@ -84,14 +84,14 @@ function q<T extends HTMLElement = HTMLElement>(testid: string): T | null {
   return container.querySelector<T>(`[data-testid='${testid}']`);
 }
 
-function must<T extends HTMLElement = HTMLElement>(testid: string): T {
+function mustEl<T extends HTMLElement = HTMLElement>(testid: string): T {
   const node = q<T>(testid);
   if (!node) throw new Error(`missing node [data-testid='${testid}']`);
   return node;
 }
 
 function textOf(testid: string): string {
-  return q(testid)?.textContent?.trim() ?? "";
+  return mustEl(testid).textContent?.trim() ?? "";
 }
 
 function rowIds(): string[] {
@@ -180,7 +180,7 @@ function csvRecords(text: string): string[][] {
 }
 
 async function clickNode(testid: string): Promise<void> {
-  const node = must<HTMLButtonElement>(testid);
+  const node = mustEl<HTMLButtonElement>(testid);
   await act(async () => {
     node.click();
   });
@@ -238,7 +238,7 @@ describe("R204 — /system 导出的三值同源、筛选服从、缺值用词�
     const names = screenNames();
     expect(ids).toHaveLength(4);
     expect(textOf("sys7-export-count")).toBe("4 行");
-    expect(must<HTMLButtonElement>("sys7-export").disabled).toBe(false);
+    expect(mustEl<HTMLButtonElement>("sys7-export").disabled).toBe(false);
 
     await clickNode("sys7-export");
     const records = csvRecords(dl.content());
@@ -287,7 +287,7 @@ describe("R204 — /system 导出的三值同源、筛选服从、缺值用词�
     );
     const sorted = screenNames();
     expect([...sorted].sort()).toEqual([...filtered].sort());
-    expect(must<HTMLButtonElement>("sys7-export").disabled).toBe(false);
+    expect(mustEl<HTMLButtonElement>("sys7-export").disabled).toBe(false);
 
     await clickNode("sys7-export");
     const records = csvRecords(dl.content());
@@ -356,7 +356,7 @@ describe("R204 — /system 导出的三值同源、筛选服从、缺值用词�
     await render();
     await waitFor(() => !!q("sys-search-source-empty"), "the empty-search block");
     const before = reads();
-    const node = must<HTMLButtonElement>("sys7-export");
+    const node = mustEl<HTMLButtonElement>("sys7-export");
     expect(node.disabled).toBe(true);
     expect(node.getAttribute("title") ?? "").toContain("没有可导出");
     expect(textOf("sys7-export-count")).toBe("—");

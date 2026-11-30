@@ -50,6 +50,7 @@ vi.mock("@nous-research/ui", () => ({
 
 import { fetchJSON } from "@/lib/api";
 import ApprovalsHistoryModulePage from "@/modules/approvals/ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 const api = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -120,7 +121,7 @@ const rowIds = (): string[] =>
     String(el.getAttribute("data-testid")).replace("apr5-row-", ""),
   );
 const rowTitle = (id: string): string =>
-  document.querySelector(`[data-testid="apv-trunc-row-title-${id}"]`)?.textContent ?? "";
+  must(document.querySelector(`[data-testid="apv-trunc-row-title-${id}"]`), "文本节点").textContent;
 const urlsAll = (): string[] => api.mock.calls.map((c) => String(c[0]));
 const listUrls = (): string[] => urlsAll().filter((u) => u.includes("/api/approvals"));
 
@@ -216,7 +217,7 @@ describe("R186 sort × filter combinations", () => {
     await page(DEEP_SORT);
     await waitFor(() => rowIds().length === 3, "three rows");
     const callsBefore = api.mock.calls.length;
-    const countBefore = q("apv5-count")?.textContent ?? "";
+    const countBefore = must(q("apv5-count"), "文本节点").textContent;
     const idsBefore = [...rowIds()].sort();
     const btn = q("apv-sort-risk") as HTMLButtonElement | null;
     expect(btn, "risk sort button").toBeTruthy();

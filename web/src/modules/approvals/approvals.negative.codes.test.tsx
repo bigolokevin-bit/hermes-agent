@@ -55,6 +55,7 @@ const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import ApprovalsPendingModulePage from "@/modules/approvals/ApprovalsPendingModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -411,7 +412,7 @@ const deniedPanelText = async (err: ApiError): Promise<string> => {
   api.fetchJSON.mockImplementation(deniedHandler(err));
   await renderTree("/approvals", <ApprovalsPendingModulePage />);
   await waitFor(() => !!qa("apr5-denied"), "denied panel painted");
-  return (qa("apr5-denied")?.textContent ?? "").replace(/\s+/g, " ").trim();
+  return (must(qa("apr5-denied"), "文本节点").textContent).replace(/\s+/g, " ").trim();
 };
 
 describe("AP-06 D 存在性折叠：403 与 404 渲染同一 body", () => {
@@ -451,7 +452,7 @@ describe("AP-06 D 存在性折叠：403 与 404 渲染同一 body", () => {
     api.fetchJSON.mockImplementation(async () => ({ items: [], nextCursor: null }));
     await renderTree("/approvals?state=denied", <ApprovalsPendingModulePage />);
     await waitFor(() => !!qa("apr5-denied"), "forced denied painted");
-    const forced = (qa("apr5-denied")?.textContent ?? "").replace(/\s+/g, " ").trim();
+    const forced = (must(qa("apr5-denied"), "文本节点").textContent).replace(/\s+/g, " ").trim();
     expect(forced).toBe(real);
     expect(forced).toContain(APPROVAL_DENIED_TITLE);
     expect(forced).toContain(APPROVAL_DENIED_BODY);

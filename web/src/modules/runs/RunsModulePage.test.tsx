@@ -22,6 +22,7 @@ import { RunsModulePage } from "./RunsModulePage";
 import { runCsvFileName, runListCsv } from "./runs";
 import { COST_CALIBER_TEXT } from "../metrics/costCaliberNote";
 import { pickOption, selectValue } from "@/shell/selectHarness";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -566,7 +567,7 @@ describe("real-data depth: people, status words and the deep link", () => {
     await render("/runs");
     await waitFor(() => rowNodes() === 1, "one row");
     await waitFor(
-      () => (document.querySelector("[data-testid='run5-row-0-employee']")?.textContent ?? "").includes("小鲤"),
+      () => (must(document.querySelector("[data-testid='run5-row-0-employee']"), "文本节点").textContent).includes("小鲤"),
       "name decorates the list",
     );
     const cell = document.querySelector("[data-testid='run5-row-0-employee']");
@@ -745,7 +746,7 @@ describe("R36 — the timeline says what it read", () => {
 
     const absent = document.querySelector("[data-testid='run5-result-ref-4']");
     expect(absent?.getAttribute("data-result-ref")).toBe("absent");
-    expect(absent?.textContent ?? "").not.toBe("");
+    expect(must(absent, "文本节点").textContent).not.toBe("");
     expect(absent?.textContent).toContain("未记录");
   });
 });
@@ -772,7 +773,7 @@ describe("R39 — the ?state= repro legs paint panels and ask for nothing", () =
   };
 
   const panelOf = (state: string): Element | null => document.querySelector(`[data-testid='run5-${state}']`);
-  const panelText = (state: string): string => panelOf(state)?.textContent ?? "";
+  const panelText = (state: string): string => must(panelOf(state), "文本节点").textContent;
   const bodyLen = (): number => (document.body.textContent ?? "").length;
   /** A panel reduced to its body: the mark and the request-id line come and go. */
   const bare = (markup: string): string =>
@@ -793,14 +794,14 @@ describe("R39 — the ?state= repro legs paint panels and ask for nothing", () =
     // 真实租户页不带 data-fixture：标记只有一个属性名，探针按它计
     expect(document.querySelectorAll("[data-fixture]").length).toBe(0);
     // The repro owns up to it on the surface.
-    const note = document.querySelector("[data-testid='run5-forced-note']")?.textContent ?? "";
+    const note = must(document.querySelector("[data-testid='run5-forced-note']"), "文本节点").textContent;
     expect(note).toContain(`?state=${state}`);
     expect(note).toContain("没有向服务要过任何东西");
     // It is a panel, not a painted list. An empty answer counts zero; a leg
     // that was never answered prints a dash.
     expect(rowNodes()).toBe(0);
     expect(document.querySelector("[data-testid='run5-table']")).toBeNull();
-    const counts = document.querySelector("[data-testid='run5-counts']")?.textContent ?? "";
+    const counts = must(document.querySelector("[data-testid='run5-counts']"), "文本节点").textContent;
     expect(counts).toContain(state === "empty" ? "本页 0 次" : "本页 — 次");
     // The controls that would ask are disabled, with the reason on them.
     const refresh = document.querySelector("[data-testid='run5-refresh']") as HTMLButtonElement | null;
@@ -845,7 +846,7 @@ describe("R39 — the ?state= repro legs paint panels and ask for nothing", () =
     api.fetchJSON.mockImplementation(okList([RUN_A]));
     await render("/runs");
     await waitFor(() => rowNodes() === 1, "ready rows");
-    const readyPanel = document.querySelector("[data-testid='run5-table']")?.textContent ?? "";
+    const readyPanel = must(document.querySelector("[data-testid='run5-table']"), "文本节点").textContent;
     const readyBody = bodyLen();
     expect(errorPanel).not.toBe(readyPanel);
     expect(errorBody).not.toBe(readyBody);
@@ -1071,7 +1072,7 @@ describe("runs list copy", () => {
   const copyButton = (): HTMLButtonElement =>
     document.querySelector("[data-testid='run-list-copy']") as HTMLButtonElement;
   const statusText = (): string =>
-    document.querySelector("[data-testid='run-list-copy-status']")?.textContent ?? "";
+    must(document.querySelector("[data-testid='run-list-copy-status']"), "文本节点").textContent;
 
   afterEach(() => {
     clip.copyTextToClipboard.mockReset();
@@ -1269,7 +1270,7 @@ describe("run-state — one answer per phase", () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
-    expect(document.querySelector("[data-testid='probe-location']")?.textContent ?? "").not.toContain("status=");
+    expect(must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent).not.toContain("status=");
     const after = urls().slice(before);
     expect(after.every((url) => !url.includes("status="))).toBe(true);
     expect(after.every((url) => url.includes("since="))).toBe(true);
@@ -1312,14 +1313,14 @@ describe("run-state — one answer per phase", () => {
         <><RunsModulePage /><HistoryProbe /></>,
       );
       await waitFor(() => q("run5-denied") !== null, `denied ${status}`);
-      return q("run5-denied")?.textContent ?? "";
+      return must(q("run5-denied"), "文本节点").textContent;
     };
     const first = await bodyFor(403);
     const second = await bodyFor(404);
     expect(first).toBe(second);
     expect(q("run-state")?.getAttribute("data-phase")).toBe("denied");
     expect(q("run-state-denied")).not.toBeNull();
-    const loc = document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+    const loc = must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
     expect(loc).toContain("status=failed");
     expect(loc).toContain("window=7d");
     expect(loc).toContain("employee=emp_aaaabbbbcccc");
@@ -1340,7 +1341,7 @@ describe("runs filter source", () => {
   const runsCalls = (): number =>
     api.fetchJSON.mock.calls.filter(([url]) => String(url).includes("/api/runs")).length;
   const pressedWindow = (): string =>
-    document.querySelector("[data-testid^='run-window-'][aria-pressed='true']")?.getAttribute("data-testid") ?? "";
+    must(document.querySelector("[data-testid^='run-window-'][aria-pressed='true']"), "节点").getAttribute("data-testid") ?? "";
   const statusSelect = (): string => selectValue("run5-filter-status");
 
   afterEach(() => {
@@ -1458,7 +1459,7 @@ describe("runs list column sorting", () => {
     sortBtn(key).parentElement as HTMLElement;
   const codesInBody = (): string[] =>
     Array.from(document.querySelectorAll("[data-testid^='run5-row-'][data-status]"))
-      .map((el) => el.querySelector("[data-testid$='-code']")?.textContent ?? "");
+      .map((el) => must(el.querySelector("[data-testid$='-code']"), "文本节点").textContent);
 
   it("sorts inside the loaded page and writes rsort/rdir without dropping the filters", async () => {
     api.fetchJSON.mockImplementation(okList(ALL));
@@ -1474,7 +1475,7 @@ describe("runs list column sorting", () => {
     });
     expect(header("started").getAttribute("aria-sort")).toBe("descending");
     expect(header("status").getAttribute("aria-sort")).toBe("none");
-    const loc = document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+    const loc = must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
     expect(loc).toContain("rsort=started");
     expect(loc).toContain("rdir=desc");
     expect(loc).toContain("window=30d");
@@ -1570,9 +1571,9 @@ describe("runs preview and detail parity", () => {
   };
 
   const previewText = (index: number, key: string): string =>
-    document.querySelector(`[data-testid='run-row-preview-${index}-${key}'] dd`)?.textContent ?? "";
+    must(document.querySelector(`[data-testid='run-row-preview-${index}-${key}'] dd`), "文本节点").textContent;
   const detailText = (): string =>
-    document.querySelector("[data-testid='run5-detail']")?.textContent ?? "";
+    must(document.querySelector("[data-testid='run5-detail']"), "文本节点").textContent;
 
   async function openBoth(): Promise<void> {
     await waitFor(() => rowNodes() === 1, "row ready");
@@ -1667,13 +1668,13 @@ describe("run-notes — footer caliber block", () => {
     });
     expect(toggle?.getAttribute("aria-expanded")).toBe("true");
     expect(document.querySelectorAll("[data-testid^='run-note-']").length).toBe(7);
-    const cost = document.querySelector("[data-testid='run-note-cost']")?.textContent ?? "";
+    const cost = must(document.querySelector("[data-testid='run-note-cost']"), "文本节点").textContent;
     // 成本行与屏上的成本口径说明共用同一常量，不存在第二套措辞。
     expect(cost).toContain(COST_CALIBER_TEXT);
-    expect(document.querySelector("[data-testid='run-note-elapsed']")?.textContent ?? "").toContain("不拿本机时间补");
-    expect(document.querySelector("[data-testid='run-note-asOf']")?.textContent ?? "").toContain("不用本机时间顶替");
-    expect(document.querySelector("[data-testid='run-note-window']")?.textContent ?? "").toContain("/api/runs");
-    expect(document.querySelector("[data-testid='run-note-state']")?.textContent ?? "").toContain("不读写口");
+    expect(must(document.querySelector("[data-testid='run-note-elapsed']"), "文本节点").textContent).toContain("不拿本机时间补");
+    expect(must(document.querySelector("[data-testid='run-note-asOf']"), "文本节点").textContent).toContain("不用本机时间顶替");
+    expect(must(document.querySelector("[data-testid='run-note-window']"), "文本节点").textContent).toContain("/api/runs");
+    expect(must(document.querySelector("[data-testid='run-note-state']"), "文本节点").textContent).toContain("不读写口");
 
     await act(async () => {
       toggle?.click();
@@ -1785,11 +1786,11 @@ describe("run permalink", () => {
 describe("run filter reset", () => {
   const codes = (): string[] =>
     Array.from(document.querySelectorAll("[data-testid^='run5-row-'][data-status]")).map(
-      (row) => row.querySelector("[data-testid$='-code']")?.textContent ?? "",
+      (row) => must(row.querySelector("[data-testid$='-code']"), "文本节点").textContent,
     );
   const sourcePath = (): string =>
-    document.querySelector("[data-testid='run-source-path']")?.textContent ?? "";
-  const probe = (): string => document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+    must(document.querySelector("[data-testid='run-source-path']"), "文本节点").textContent;
+  const probe = (): string => must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
   const runsReads = (): number =>
     api.fetchJSON.mock.calls.filter((call) => String(call[0]).includes("/api/runs")).length;
 
@@ -1802,7 +1803,7 @@ describe("run filter reset", () => {
     await waitFor(() => rowNodes() === 2, "two rows");
     const beforeCodes = codes();
     const beforeSource = sourcePath();
-    const beforeCounts = document.querySelector("[data-testid='run5-counts']")?.textContent ?? "";
+    const beforeCounts = must(document.querySelector("[data-testid='run5-counts']"), "文本节点").textContent;
     expect(beforeCodes).toEqual(["运行 · 9XYZ", "运行 · X1XZ"]); // 按开始时间降序，本地排序
     expect(beforeSource).toContain("window=30d");
     expect(beforeSource).toContain("status=failed");
@@ -1823,7 +1824,7 @@ describe("run filter reset", () => {
     expect(sourcePath()).toBe("/runs"); // 源条只回显它自己那四个可分享参数，keep=1 留在地址里但不冒充筛选
     expect(codes()).toEqual(["运行 · X1XZ", "运行 · 9XYZ"]); // 回到服务顺序
     expect(document.querySelector("[data-testid='run-list-export-count']")?.getAttribute("data-rows")).toBe("2");
-    expect(document.querySelector("[data-testid='run5-counts']")?.textContent ?? "").toContain("本页 2 次");
+    expect(must(document.querySelector("[data-testid='run5-counts']"), "文本节点").textContent).toContain("本页 2 次");
     await act(async () => {
       (document.querySelector("[data-testid='run-list-copy']") as HTMLButtonElement).click();
     });
@@ -1892,9 +1893,9 @@ describe("run row copy", () => {
       (document.querySelector("[data-testid='run-row-copy']") as HTMLButtonElement).click();
     });
   const rowFields = (index: number): string[] => [
-    document.querySelector(`[data-testid='run5-row-${index}-code']`)?.textContent ?? "",
+    must(document.querySelector(`[data-testid='run5-row-${index}-code']`), "文本节点").textContent,
     ...["status", "started", "ended", "elapsed", "cost", "employee"].map(
-      (key) => document.querySelector(`[data-testid='run-row-preview-${index}-${key}'] dd`)?.textContent ?? "",
+      (key) => must(document.querySelector(`[data-testid='run-row-preview-${index}-${key}'] dd`), "文本节点").textContent,
     ),
   ];
 
@@ -2053,12 +2054,12 @@ describe("run filter chips", () => {
     Array.from(document.querySelectorAll("[data-testid^='run-chip-']"))
       .filter((node) => !node.getAttribute("data-testid")?.endsWith("-remove"))
       .map((node) => node.getAttribute("data-testid") ?? "");
-  const probe = (): string => document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+  const probe = (): string => must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
   const runsReads = (): number =>
     api.fetchJSON.mock.calls.filter((call) => String(call[0]).includes("/api/runs")).length;
   const rowCodes = (): string[] =>
     Array.from(document.querySelectorAll("[data-testid^='run5-row-'][data-status]")).map(
-      (row) => row.querySelector("[data-testid$='-code']")?.textContent ?? "",
+      (row) => must(row.querySelector("[data-testid$='-code']"), "文本节点").textContent,
     );
 
   it("names every filter once, merges the two sort keys, and removes one at a time", async () => {
@@ -2069,7 +2070,7 @@ describe("run filter chips", () => {
     );
     await waitFor(() => rowNodes() === 2, "two rows");
     expect(chips()).toEqual(["run-chip-window", "run-chip-status", "run-chip-employee", "run-chip-sort"]);
-    const text = (id: string) => document.querySelector(`[data-testid='${id}']`)?.textContent ?? "";
+    const text = (id: string) => must(document.querySelector(`[data-testid='${id}']`), "文本节点").textContent;
     expect(text("run-chip-window")).toContain("近 30 天");
     expect(text("run-chip-status")).toContain("失败");
     expect(text("run-chip-employee")).toContain("员工 · AAAABBBB");
@@ -2091,7 +2092,7 @@ describe("run filter chips", () => {
     expect(probe()).toContain("rsort=started");
     expect(probe()).toContain("keep=1");
     // Table, count and copy text all move with the same batch.
-    expect(document.querySelector("[data-testid='run5-counts']")?.textContent ?? "").toContain(`本页 ${rowNodes()} 次`);
+    expect(must(document.querySelector("[data-testid='run5-counts']"), "文本节点").textContent).toContain(`本页 ${rowNodes()} 次`);
     await act(async () => {
       (document.querySelector("[data-testid='run-list-copy']") as HTMLButtonElement).click();
     });
@@ -2290,7 +2291,7 @@ describe("runs export aria parity", () => {
 
 /* ── one window control, four real choices ───────────────────────── */
 describe("runs time window selector", () => {
-  const probe = (): string => document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+  const probe = (): string => must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
   const btn = (key: string): HTMLButtonElement =>
     document.querySelector(`[data-testid='run-window-${key}']`) as HTMLButtonElement;
   const pressed = (): string[] =>
@@ -2345,7 +2346,7 @@ describe("runs time window selector", () => {
     await waitFor(() => rowNodes() === 1, "one row");
     expect(pressed()).toEqual(["run-window-7d"]);
     expect(probe()).toContain("window=xxx");
-    const note = document.querySelector("[data-testid='run-source-note']")?.textContent ?? "";
+    const note = must(document.querySelector("[data-testid='run-source-note']"), "文本节点").textContent;
     expect(note).toContain("未识别");
     expect(reads("/api/runs").at(-1)).toContain("since=");
   });
@@ -2386,7 +2387,7 @@ describe("runs manual refresh", () => {
     expect(runsCalls()).toBe(before + 1);
     expect(rowNodes()).toBe(2);
     expect(node("run-busy-note")).toBeNull();
-    const stamp = node("run-updated-at")?.textContent ?? "";
+    const stamp = must(node("run-updated-at"), "文本节点").textContent;
     expect(stamp).toContain("刷新完成于");
     expect(stamp).toContain("不是数据时刻");
     // The collected instant is a separate line and was not rewritten.
@@ -2413,7 +2414,7 @@ describe("runs manual refresh", () => {
       (node("run-refresh") as HTMLButtonElement).click();
     });
     expect(runsCalls()).toBe(before + 1);
-    expect(node("run-busy-note")?.textContent ?? "").toContain("更新中");
+    expect(must(node("run-busy-note"), "文本节点").textContent).toContain("更新中");
     expect(rowNodes()).toBe(2);
     await act(async () => {
       pending.splice(0).forEach((resolve) => resolve(okList([RUN_A, RUN_B])("/api/runs")));
@@ -2436,7 +2437,7 @@ describe("runs manual refresh", () => {
       (node("run-refresh") as HTMLButtonElement).click();
     });
     await waitFor(() => node("run-refresh-error") !== null, "refresh error");
-    expect(node("run-refresh-error")?.textContent ?? "").toContain("req-run-refresh");
+    expect(must(node("run-refresh-error"), "文本节点").textContent).toContain("req-run-refresh");
     expect(node("run-refresh-rid")).not.toBeNull();
     expect(node("run-updated-at")).toBeNull();
     expect(rowNodes()).toBe(1);

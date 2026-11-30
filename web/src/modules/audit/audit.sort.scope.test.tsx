@@ -20,6 +20,7 @@ const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import { AuditEventsModulePage } from "./AuditEventsModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -67,7 +68,7 @@ const scopeOfRows = (): Array<{ key: string; scope: string | null; position: str
   }));
 
 const noteText = (): string =>
-  document.querySelector('[data-testid="aud-sort-scope-note"]')?.textContent ?? "";
+  must(document.querySelector('[data-testid="aud-sort-scope-note"]'), "文本节点").textContent;
 
 async function clickTestId(testid: string): Promise<void> {
   const node = document.querySelector(`[data-testid="${testid}"]`) as HTMLElement | null;

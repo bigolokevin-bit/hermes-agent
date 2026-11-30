@@ -60,6 +60,7 @@ import {
   APPROVAL_EMPTY_SENTENCE,
   APPROVAL_FAILED_TITLE,
 } from "@/modules/approvals/stateCopy";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 const EMP = "emp_A3F1B2C4D5E6";
@@ -218,11 +219,11 @@ describe("R93 approvals zone ↔ queue state sentences (same failure, same words
   it("failure first sentence is byte-equal on both surfaces", async () => {
     down();
     await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
-    const queueSentence = q("apv-state-error")?.querySelector("span")?.textContent ?? "";
+    const queueSentence = must(q("apv-state-error")?.querySelector("span"), "文本节点").textContent;
     expect(queueSentence).toBe(APPROVAL_FAILED_TITLE);
     down();
     await renderInto(`/employees/${encodeURIComponent(EMP)}?zone=approvals`, <EmployeeDetailModulePage employeeId={EMP} />);
-    const edSentence = q("ed5-approvals-error")?.querySelector("p")?.textContent ?? "";
+    const edSentence = must(q("ed5-approvals-error")?.querySelector("p"), "文本节点").textContent;
     expect(edSentence).toBe(queueSentence);
   });
 

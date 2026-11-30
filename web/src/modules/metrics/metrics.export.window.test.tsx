@@ -40,6 +40,7 @@ vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: clip.copyTextToClipboar
 
 import { MetricsModulePage } from "./MetricsModulePage";
 import { beijingDayKey, formatUsd, usdDigits } from "./metrics";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -176,7 +177,7 @@ function q(id: string): Element | null {
 }
 
 function text(id: string): string {
-  return (q(id)?.textContent ?? "").trim();
+  return (must(q(id), "文本节点").textContent).trim();
 }
 
 function urls(): string[] {
@@ -305,7 +306,7 @@ function bodyRows(): Element[] {
 }
 
 function rowName(row: Element): string {
-  return (row.querySelector(".met6-rowname")?.textContent ?? "").trim();
+  return (must(row.querySelector(".met6-rowname"), "文本节点").textContent).trim();
 }
 
 /** Only the cell's own text nodes: `.met6-rowsub` is a note line, not the amount. */
@@ -430,6 +431,10 @@ describe("R264 ② an empty window never reaches the download helper", () => {
     // The window still has runs; it is the ledger that is empty, so the page must
     // say «no rows» rather than inventing a zero-amount row.
     expect(text("met6-runs-value")).not.toBe("");
-    expect(text("met6-table")).not.toContain("$0.00");
+    // 5.5：空账本时这张表整张不在屏上。原写法 `text(...)` 取不到就返回空串，
+    // 让「不含 $0.00」恒真；现在取不到就抛，所以改成先判缺席。
+    // 表整张不在屏上，就没有「这一格写没写 $0.00」这回事；
+    // 整页正文含「真 0 记 $0.00」这类缺值策略说明，扫正文会误伤。
+    expect(q("met6-table")).toBeNull();
   });
 });

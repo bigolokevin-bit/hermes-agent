@@ -35,6 +35,7 @@ import {
   SERVER_EXPORT_BASE,
 } from "./serverExport";
 import { useServerExport } from "./useServerExport";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -131,7 +132,7 @@ function q(sel: string): Element | null {
   return document.querySelector(sel);
 }
 function phaseText(): string {
-  return (q("[data-testid='probe-phase']")?.textContent ?? "").trim();
+  return (must(q("[data-testid='probe-phase']"), "文本节点").textContent).trim();
 }
 function clickText(label: string): void {
   const btn = Array.from(document.querySelectorAll("button")).find((b) => b.textContent === label);

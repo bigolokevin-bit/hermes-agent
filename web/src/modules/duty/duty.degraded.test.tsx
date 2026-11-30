@@ -23,6 +23,7 @@ vi.mock("@/lib/clipboard", () => ({
 }));
 
 import DutyPage from "./DutyPage";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -107,7 +108,7 @@ async function render(ui = <DutyPage />, entry = "/duty") {
 
 const q = (sel: string) => container.querySelector(sel);
 const chip = () => q('[data-testid="duty-health-chip"]');
-const chipText = () => chip()?.textContent ?? "";
+const chipText = () => must(chip(), "文本节点").textContent;
 const chipTitle = () => chip()?.getAttribute("title") ?? "";
 
 describe("① health chip 三态（ok / degraded / 未接入），词表不混用", () => {

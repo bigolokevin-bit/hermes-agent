@@ -14,6 +14,7 @@ vi.mock("@/lib/api", () => ({
 
 import TasksBoardModulePage from "./TasksBoardModulePage";
 import { money, statusLabel } from "./tasksBoard";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -124,7 +125,7 @@ describe("TasksBoardModulePage", () => {
       (el) => el.textContent === "任务成本",
     );
     expect(costNote, "卡底点名任务成本缺失").toBeTruthy();
-    expect(costNote?.parentElement?.textContent ?? "").toContain("3 条没有回传成本");
+    expect(must(costNote?.parentElement, "文本节点").textContent).toContain("3 条没有回传成本");
   });
 
   it("今日完成只收今天关闭的，已取消落成脚注不占列", async () => {
@@ -435,7 +436,7 @@ describe("TasksBoardModulePage", () => {
     const detailCalls = fetchJSON.mock.calls.filter((c) => String(c[0]).includes("/task-detail"));
     expect(detailCalls).toHaveLength(0);
     await render("/tasks/tsk_open_1?state=denied");
-    const deniedText = (container.querySelector('[data-testid="tsk4-detail-error"]')?.textContent ?? "").replace(/\s+/g, " ");
+    const deniedText = (must(container.querySelector('[data-testid="tsk4-detail-error"]'), "文本节点").textContent).replace(/\s+/g, " ");
     expect(deniedText).toContain("没有查看这条任务的权限");
     expect(deniedText).toContain("重试");
     expect(document.body.textContent).not.toContain("agent-api");

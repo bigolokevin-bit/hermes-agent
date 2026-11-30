@@ -37,6 +37,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 }));
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
+import { must } from "@/test/must";
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 const DOCUMENTS_PLAIN = "/agent-api/api/documents?limit=50";
@@ -80,7 +81,7 @@ async function clickNode(node: Element | null | undefined, label: string) {
 }
 
 const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
-const txt = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+const txt = (el: Element | null | undefined) => (must(el, "文本节点").textContent).replace(/\s+/g, " ").trim();
 const loc = () => txt(q("loc"));
 const urls = () => fetchMock.mock.calls.map((c: unknown[]) => String(c[0]));
 const detailNames = () =>
@@ -150,7 +151,7 @@ describe("knowledge export cross-face filter isolation loop (R255)", () => {
     // 全局面自身的既有读取：空间登记 + 文档登记 + 可引用读数（三读，链接/导出不增）
     expect(readsA).toBe(3);
     // 阶段 B：点空间行开详情（**合法触发该空间既有 documents 读**——禁全零话术）
-    const opener = [...document.querySelectorAll('[data-testid="kn-space-open"]')].find((a) => (a.closest("tr")?.textContent ?? "").includes("空间甲"));
+    const opener = [...document.querySelectorAll('[data-testid="kn-space-open"]')].find((a) => (must(a.closest("tr"), "文本节点").textContent).includes("空间甲"));
     await clickNode(opener, "open space 甲");
     expect(loc()).toContain("space=sp_x");
     expect(urls().slice(readsA)).toEqual([SPACES, docsUrlFor("sp_x")]); // 实测 +2：空间列表重读 + 该空间 documents 读（皆既存合法读，非全零）

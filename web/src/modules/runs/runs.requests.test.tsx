@@ -331,7 +331,7 @@ describe("R150 ② the detail screen costs one detail read and one events read, 
     await waitFor(() => node("run5-timeline") !== null, "the timeline rendered");
     expect(probe()).toBe(`/runs?run=${encodeURIComponent(ROWS[0].runId)}`);
     expect(textOf("run5-detail-summary")).toContain(statusLabel(ROWS[0].status));
-    expect(document.querySelector("h2")?.textContent ?? "").toContain(
+    expect(must(document.querySelector("h2"), "文本节点").textContent).toContain(
       runCode(ROWS[0].runId),
     );
     // The full id is on screen where the product puts it: the heading's title.

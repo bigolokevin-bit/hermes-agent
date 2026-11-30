@@ -53,6 +53,7 @@ vi.mock("@/modules/approvals/writeGate", () => writeGateStub);
 
 import ApprovalsPendingModulePage from "@/modules/approvals/ApprovalsPendingModulePage";
 import { approvalsPageFrom } from "@/modules/approvals/model";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -336,7 +337,7 @@ describe("批量提交：逐单顺序、失败即停", () => {
     expect(document.querySelector("[role='dialog'] textarea"), "批量确认框没有评论输入").toBeNull();
     expect(document.querySelector("[role='dialog'] #apr5-comment")).toBeNull();
     await click(confirmDialog(), "确认按钮");
-    await waitFor(() => (qa("apv-batch-result")?.textContent ?? "").length > 0, "结果读数出现");
+    await waitFor(() => (must(qa("apv-batch-result"), "文本节点").textContent).length > 0, "结果读数出现");
     expect(decisionCalls()).toEqual(["ap_b1", "ap_b2"]);
     const writeCalls = api.fetchJSON.mock.calls.filter((c) =>
       String(c[0]).startsWith("/agent-api/api/approval/decision"),
@@ -351,7 +352,7 @@ describe("批量提交：逐单顺序、失败即停", () => {
     await click(qa("apv-select-all"), "select-all");
     await click(qa("apv-batch-approve"), "批量批准");
     await click(confirmDialog(), "确认按钮");
-    await waitFor(() => (qa("apv-batch-result")?.textContent ?? "").includes("第 1 单失败"), "失败读数");
+    await waitFor(() => (must(qa("apv-batch-result"), "文本节点").textContent).includes("第 1 单失败"), "失败读数");
     expect(decisionCalls(), "失败即停：后续零调用").toEqual(["ap_b1"]);
     const result = qa("apv-batch-result")!.textContent ?? "";
     expect(result).toContain("已成功 0 单");
@@ -367,7 +368,7 @@ describe("批量提交：逐单顺序、失败即停", () => {
     await click(qa("apv-select-all"), "select-all");
     await click(qa("apv-batch-approve"), "批量批准");
     await click(confirmDialog(), "确认按钮");
-    await waitFor(() => (qa("apv-batch-result")?.textContent ?? "").includes("第 2 单失败"), "失败读数");
+    await waitFor(() => (must(qa("apv-batch-result"), "文本节点").textContent).includes("第 2 单失败"), "失败读数");
     expect(decisionCalls()).toEqual(["ap_b1", "ap_b2"]);
     expect(qa("apv-batch-result")?.textContent).toContain("已成功 1 单");
     expect(box("ap_b1")!.checked, "已成功单退出选择集").toBe(false);
@@ -381,7 +382,7 @@ describe("批量提交：逐单顺序、失败即停", () => {
     const listsBefore = listCallCount();
     await click(qa("apv-batch-approve"), "批量批准");
     await click(confirmDialog(), "确认按钮");
-    await waitFor(() => (qa("apv-batch-result")?.textContent ?? "").includes("已提交 2 单"), "成功读数");
+    await waitFor(() => (must(qa("apv-batch-result"), "文本节点").textContent).includes("已提交 2 单"), "成功读数");
     expect(box("ap_b1")!.checked, "选择清空").toBe(false);
     expect(box("ap_b2")!.checked).toBe(false);
     expect(qa("apv-batch-count")?.textContent).toContain("已选 0 单");

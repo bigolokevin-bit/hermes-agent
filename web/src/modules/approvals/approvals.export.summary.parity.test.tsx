@@ -41,6 +41,7 @@ vi.mock("@nous-research/ui", () => ({
 
 import ApprovalsHistoryModulePage from "./ApprovalsHistoryModulePage";
 import { statusView } from "./model";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -104,11 +105,11 @@ const clickTestId = async (id: string): Promise<void> => {
 };
 const rowBadge = (id: string): string => {
   const titleBtn = q(`apv-trunc-row-title-${id}`)?.closest("button");
-  return titleBtn?.parentElement?.lastElementChild?.textContent ?? "";
+  return must(titleBtn?.parentElement?.lastElementChild, "文本节点").textContent;
 };
 /** 汇总桶尾数；「—」桶返回 null（计数不可得态）。 */
 const bucketCount = (id: string): number | null => {
-  const text = q(id)?.textContent ?? "";
+  const text = must(q(id), "文本节点").textContent;
   const m = /(\d+)\s*$/.exec(text);
   return m ? Number(m[1]) : null;
 };

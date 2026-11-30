@@ -32,6 +32,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { CSV_HEADER } from "@/modules/audit/csv";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -115,7 +116,7 @@ function node(testId: string): Element | null {
 }
 
 function textOf(testId: string): string {
-  return node(testId)?.textContent ?? "";
+  return must(node(testId), "文本节点").textContent;
 }
 
 // aud01-status 的读数是句子；正常态「已显示 N 条」里的 N 是三值之一的口径。
@@ -139,7 +140,7 @@ const paintedRows = (): string[] =>
 
 // 屏上格为准源：dd 里写什么，文件那一格就该是什么。
 function cell(testId: string): string {
-  return node(testId)?.querySelector("dd")?.textContent ?? "";
+  return must(node(testId)?.querySelector("dd"), "文本节点").textContent;
 }
 
 async function clickNodeSync(testId: string, label: string): Promise<void> {

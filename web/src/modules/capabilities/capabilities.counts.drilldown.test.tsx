@@ -58,6 +58,7 @@ import { ToolsPage } from "../tools/ToolsPage";
 import { resetToolsTabState } from "../tools/useToolsData";
 import { resetCapabilityCounts } from "./counts";
 import { resetTabView } from "./tabView";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -90,24 +91,24 @@ const sectionButtons = (testid: string) => allIn(q(testid), "button[data-testid^
 const toolRowsAll = () => [...document.querySelectorAll("[data-testid='tol5-row']")];
 const copyButtons = () => [...document.querySelectorAll<HTMLButtonElement>("button[data-testid^='cap-row-copy-']")];
 function rowName(row: Element): string {
-  return row.querySelector("[data-testid='tl3-name']")?.textContent?.trim() ?? "";
+  return must(row.querySelector("[data-testid='tl3-name']"), "文本节点").textContent?.trim();
 }
 function countValue(): string {
-  return q("cap4-count-tools")?.querySelector(".cap4-count-value")?.textContent ?? "";
+  return must(q("cap4-count-tools")?.querySelector(".cap4-count-value"), "文本节点").textContent;
 }
 function sectionCount(testid: string): number {
-  const match = /(\d+)/.exec(q(testid)?.textContent ?? "");
+  const match = /(\d+)/.exec(must(q(testid), "文本节点").textContent);
   return match ? Number(match[1]) : -1;
 }
 function scopeN(): number {
-  const match = /(\d+)\s*项/.exec(q("cap-page-scope")?.textContent ?? "");
+  const match = /(\d+)\s*项/.exec(must(q("cap-page-scope"), "文本节点").textContent);
   return match ? Number(match[1]) : -1;
 }
 function reads(): string[] {
   return api.fetchJsonStrict.mock.calls.map((call) => String(call[0])).filter((url) => url !== "undefined");
 }
 function searchOf(): string {
-  return q("cap8-location")?.textContent ?? "";
+  return must(q("cap8-location"), "文本节点").textContent;
 }
 function paramsOf(): Record<string, string> {
   return Object.fromEntries(new URLSearchParams(searchOf()));
@@ -115,7 +116,7 @@ function paramsOf(): Record<string, string> {
 /** 每张分区卡的三值：段头计数（MCP 段无 testid，取卡内句子）、段内行数、段内按钮数。 */
 function faces() {
   const mcpCard = q("tol5-mcp-section");
-  const mcpSentence = /MCP 连接：(\d+) 个/.exec(mcpCard?.textContent ?? "");
+  const mcpSentence = /MCP 连接：(\d+) 个/.exec(must(mcpCard, "文本节点").textContent);
   return {
     toolsetHead: sectionCount("tol5-tools-head"),
     toolsetRows: sectionRows("tol5-list").length,

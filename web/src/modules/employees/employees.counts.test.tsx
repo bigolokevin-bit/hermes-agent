@@ -34,6 +34,7 @@ vi.mock("@nous-research/ui", () => ({
 
 import { fetchJSON } from "@/lib/api";
 import EmployeesModulePage from "@/modules/employees/EmployeesModulePage";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -118,7 +119,7 @@ describe("员工列表 · 计数一致（3.2）", () => {
     const notes = q("emp-list-notes");
     expect(notes?.getAttribute("data-loaded-count")).toBe("3");
     expect(notes?.getAttribute("data-visible-count")).toBe("2");
-    const note = q("emp-list-scope-note")?.textContent?.trim() ?? "";
+    const note = must(q("emp-list-scope-note"), "文本节点").textContent?.trim();
     expect(note).toContain("已加载 3 人");
     expect(note).toContain("可见 2 人统计");
     expect(rows().length).toBe(2);
@@ -135,6 +136,6 @@ describe("员工列表 · 计数一致（3.2）", () => {
     expect(notes?.getAttribute("data-loaded-count")).toBe("3");
     expect(notes?.getAttribute("data-visible-count")).toBe("0");
     expect(rows().length).toBe(0);
-    expect(q("emp-list-scope-note")?.textContent ?? "").toContain("可见 0 人统计");
+    expect(must(q("emp-list-scope-note"), "文本节点").textContent).toContain("可见 0 人统计");
   });
 });

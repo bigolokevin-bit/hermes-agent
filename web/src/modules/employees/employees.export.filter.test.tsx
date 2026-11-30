@@ -49,6 +49,7 @@ vi.mock("@nous-research/ui", () => ({
 
 import { fetchJSON } from "@/lib/api";
 import EmployeesModulePage, { FIELD_MISSING } from "@/modules/employees/EmployeesModulePage";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -129,7 +130,7 @@ const rowIds = () =>
 const deptCell = (id: string) => {
   const row = q(`employees-row-${id}`);
   const cell = row ? Array.from(row.querySelectorAll('span[data-label="部门"]')).at(-1) : null;
-  return (cell?.textContent ?? "").trim();
+  return (must(cell, "文本节点").textContent).trim();
 };
 const urls = (): string[] => mock.mock.calls.map((c) => String(c[0]));
 const listUrls = () => urls().filter((u) => u.includes("/api/employees?"));

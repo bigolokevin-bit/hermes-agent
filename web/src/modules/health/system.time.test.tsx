@@ -152,14 +152,14 @@ function q<T extends HTMLElement = HTMLElement>(testid: string): T | null {
   return container.querySelector<T>(`[data-testid='${testid}']`);
 }
 
-function must<T extends HTMLElement = HTMLElement>(testid: string): T {
+function mustEl<T extends HTMLElement = HTMLElement>(testid: string): T {
   const el = q<T>(testid);
   if (!el) throw new Error(`missing node [data-testid='${testid}']`);
   return el;
 }
 
 function text(testid: string): string {
-  return must(testid).textContent ?? "";
+  return mustEl(testid).textContent ?? "";
 }
 
 function all(testidPrefix: string): Element[] {
@@ -402,11 +402,11 @@ describe("R171 — /system 采集时刻三处同源", () => {
     }
 
     // ISO 原文是工程上下文，只进 title；屏上是北京时间。
-    const cellTitle = must(`sys6-asof-health`).getAttribute("title") ?? "";
+    const cellTitle = mustEl(`sys6-asof-health`).getAttribute("title") ?? "";
     expect(cellTitle).toContain("UTC 原文：2026-11-19T15:17:09Z");
     expect(cellTitle).toContain("北京时间：2026-11-19 23:17");
     expect(cellTitle).toContain("不使用本机时钟");
-    expect(must(`sys8-asof-health`).getAttribute("title") ?? "").toContain("UTC 原文：2026-11-19T15:17:09Z");
+    expect(mustEl(`sys8-asof-health`).getAttribute("title") ?? "").toContain("UTC 原文：2026-11-19T15:17:09Z");
     expect(tableSurfaces()).not.toContain("2026-11-19T15:17:09Z");
 
     // 刷新戳与数据时刻同一显示口径，靠后缀区分，不靠格式区分。

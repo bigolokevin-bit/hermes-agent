@@ -36,6 +36,7 @@ vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: clip.copyTextToClipboar
 
 import { MetricsModulePage } from "./MetricsModulePage";
 import { beijingDayKey, formatCount, formatSharePct, formatUsd, sumOrNull } from "./metrics";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -171,7 +172,7 @@ function q(id: string): Element | null {
 }
 
 function text(id: string): string {
-  return q(id)?.textContent?.trim() ?? "";
+  return must(q(id), "文本节点").textContent?.trim();
 }
 
 function face(id: string): string | null {
@@ -251,7 +252,7 @@ function shareRowIds(): string[] {
 }
 
 function rowName(row: Element): string {
-  return row.querySelector(".met6-rowname")?.textContent?.trim() ?? "";
+  return must(row.querySelector(".met6-rowname"), "文本节点").textContent?.trim();
 }
 
 /** The value line of each cell only; `.met6-rowsub` carries a note, not a value. */
@@ -457,7 +458,10 @@ describe("R203 ② an empty window says so without inventing zeros, and the agre
       const value = face(id);
       if (value !== null) expect(value).not.toContain("$0.00");
     }
-    expect(text("met6-table")).not.toContain("$0.00");
+    // 5.5：空窗口没有行，这张表可能整张不在屏上。原写法 `text(...)` 取不到就返回空串，
+    // 让「不含 $0.00」恒真；改为先取节点，在屏才判内容。
+    const tableNode = q("met6-table");
+    if (tableNode !== null) expect(tableNode.textContent ?? "").not.toContain("$0.00");
     // 两个导出都不可用，并给出可读理由。
     const detailExport = q("met6-export") as HTMLButtonElement | null;
     const shareExport = q("metA-export") as HTMLButtonElement | null;

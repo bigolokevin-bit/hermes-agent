@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api-error";
 import { MetricsModulePage } from "../metrics/MetricsModulePage";
 import { RunsModulePage } from "./RunsModulePage";
+import { must } from "@/test/must";
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -128,7 +129,7 @@ function node(testid: string): HTMLElement | null {
 }
 
 function textOf(testid: string): string {
-  return node(testid)?.textContent ?? "";
+  return must(node(testid), "文本节点").textContent;
 }
 
 function click(testid: string): void {
@@ -255,7 +256,7 @@ describe("refresh parity across runs and metrics", () => {
     });
     click("metAK-refresh");
     await waitFor(() => node("metAK-error") !== null, "metrics refresh failed");
-    expect(node("metAK-error")?.textContent ?? "").toContain("req-metrics-refresh");
+    expect(must(node("metAK-error"), "文本节点").textContent).toContain("req-metrics-refresh");
     expect(textOf("metAK-error")).toContain("这次刷新没成功");
     expect(textOf("met6-runs-value")).not.toBe("");
     expect(node("metAK-refresh-retry")).not.toBeNull();

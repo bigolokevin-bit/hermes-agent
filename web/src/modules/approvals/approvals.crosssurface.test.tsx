@@ -48,6 +48,7 @@ import { fetchJSON } from "@/lib/api";
 import ApprovalsHistoryModulePage from "@/modules/approvals/ApprovalsHistoryModulePage";
 import { announcement, gateReason } from "@/modules/approvals/gates";
 import { statusView } from "@/modules/approvals/model";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 
@@ -249,21 +250,23 @@ describe("wave-29 ④ rid and status wording agree across surfaces", () => {
     serve([X1, X2, X3]);
     await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
     await openPreview("ap_x1");
-    const previewText = q("apv9-preview-ap_x1")?.textContent ?? "";
+    const previewText = must(q("apv9-preview-ap_x1"), "文本节点").textContent;
     expect(previewText, "preview carries the rid").toContain("req-xs-1");
     expect(previewText, "preview status is the plain label").toContain(statusView("pending").label);
     await openRow("ap_x1");
     expect(q("apd5-request-id")?.textContent).toBe("req-xs-1");
+    // 5.5：详情打开后预览整块撤掉。原写法读空串再断言「不含 rid」是恒真的，
+    // 现在改为直接断言节点缺席，这才是 R60 契约本身。
     expect(
-      (document.querySelector('[data-testid="apv9-preview-ap_x1"]')?.textContent ?? "").includes("req-xs-1"),
+      q("apv9-preview-ap_x1"),
       "opening the detail collapses the preview (R60 contract kept)",
-    ).toBe(false);
+    ).toBeNull();
     expect(
       Array.from(document.querySelectorAll('[data-testid="apr5-row-ap_x1"] *'))
         .some((el) => (el.textContent ?? "").includes(statusView("pending").label)),
       "row badge shows the same label",
     ).toBe(true);
-    const final = q("apd6-step-final")?.textContent ?? "";
+    const final = must(q("apd6-step-final"), "文本节点").textContent;
     expect(final, "trail final states the same label").toContain(`终态 · ${statusView("pending").label}`);
   });
 

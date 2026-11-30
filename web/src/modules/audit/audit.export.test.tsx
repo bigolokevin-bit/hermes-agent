@@ -28,6 +28,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { CSV_HEADER } from "@/modules/audit/csv";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -289,7 +290,7 @@ describe("R141 - what the service did not send", () => {
     // The Field's own text starts with its label (时间（北京时间）), so the value
     // is read from the dd — the same node every other guard in this module reads.
     const screenTime =
-      document.querySelector("[data-testid='aud01-cell-evt_export_1-time'] dd")?.textContent ?? "";
+      must(document.querySelector("[data-testid='aud01-cell-evt_export_1-time'] dd"), "文本节点").textContent;
     // csv.ts says 到分钟; the screen says 到秒. One reading of one instant, two
     // precisions — registered here rather than silently unified.
     expect(exported).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);

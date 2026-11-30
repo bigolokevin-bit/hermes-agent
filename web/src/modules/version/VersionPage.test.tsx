@@ -10,6 +10,7 @@ vi.mock("@nous-research/ui", () => ({
   CardContent: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
 }));
 import { VersionPage } from "./VersionPage";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -140,7 +141,7 @@ describe("VersionPage", () => {
       headers: { "content-type": "text/html" },
     }));
     await render();
-    const block = container.querySelector('[data-testid="ver4-prices-error"]')?.textContent ?? "";
+    const block = must(container.querySelector('[data-testid="ver4-prices-error"]'), "文本节点").textContent;
     expect(block).toContain("页面，不是数据");
     expect(block).toContain("请求编号：未提供");
     expect(block).not.toContain("Unexpected token");
@@ -158,7 +159,7 @@ describe("VersionPage", () => {
       stubFetch(() => json({ code: "console.forbidden" }, status, { "x-console-request-id": "req-ver-1" }));
       await render();
       const block = container.querySelector('[data-testid="ver4-prices-error"]');
-      bodies.push(block?.textContent ?? "");
+      bodies.push(must(block, "文本节点").textContent);
       expect(block?.textContent).toContain("单价表未接入");
       expect(block?.textContent).toContain("req-ver-1");
       expect(block?.getAttribute("title")).toBe("GAP-07");

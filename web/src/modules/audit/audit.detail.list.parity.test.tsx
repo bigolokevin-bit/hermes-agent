@@ -36,6 +36,7 @@ import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { CSV_HEADER } from "@/modules/audit/csv";
 import { DETAIL_COPY_DISABLED_TITLE } from "@/modules/audit/detailCopy";
 import { ApiError } from "@/lib/api-error";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -141,31 +142,31 @@ function node(testId: string): Element | null {
 }
 
 function textOf(testId: string): string {
-  return node(testId)?.textContent?.trim() ?? "";
+  return must(node(testId), "文本节点").textContent?.trim();
 }
 
 function fieldValue(testId: string): string {
-  return document.querySelector(`[data-testid='${testId}'] dd`)?.textContent?.trim() ?? "";
+  return must(document.querySelector(`[data-testid='${testId}'] dd`), "文本节点").textContent?.trim();
 }
 
 function markValue(testId: string): string {
-  return document.querySelector(`[data-testid='${testId}']`)?.getAttribute("data-audj-value") ?? "";
+  return must(document.querySelector(`[data-testid='${testId}']`), "节点").getAttribute("data-audj-value") ?? "";
 }
 
 /** Field 在表体里的那一格：值在 dd。 */
 function cell(testId: string): string {
-  return document.querySelector(`[data-testid='${testId}'] dd`)?.textContent?.trim() ?? "";
+  return must(document.querySelector(`[data-testid='${testId}'] dd`), "文本节点").textContent?.trim();
 }
 
 /** 结果徽章的人话：holder 里第一个 data-slot。 */
 function badge(testId: string): string {
   const holder = node(testId);
-  return holder?.querySelector("[data-slot]")?.textContent?.trim() ?? holder?.textContent?.trim() ?? "";
+  return holder?.querySelector("[data-slot]")?.textContent?.trim() ?? must(holder, "文本节点").textContent?.trim();
 }
 
 /** 复制件的可读一半：CopyValue 的值在内层 span。 */
 function face(testId: string): string {
-  return document.querySelector(`[data-testid='${testId}'] > span`)?.textContent?.trim() ?? "";
+  return must(document.querySelector(`[data-testid='${testId}'] > span`), "文本节点").textContent?.trim();
 }
 
 const urls = (): string[] => api.fetchJSON.mock.calls.map((call) => String(call[0]));

@@ -40,6 +40,7 @@ import { auditCopyText, copyFieldValue } from "@/modules/audit/detailCopy";
 import { NO_REQUEST_ID } from "@/modules/audit/states";
 import { AUDJ_TIME_MISSING } from "@/modules/audit/timeActor";
 import { auditDetailFrom, shortCode } from "@/modules/audit/model";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -116,7 +117,7 @@ const textOf = (testId: string): string | null =>
 
 /** The address as the page left it, decoded, one string per `key=value` pair. */
 function pairs(): string[] {
-  const probe = document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+  const probe = must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
   const query = probe.slice(probe.indexOf("?") + 1);
   return [...new URLSearchParams(query)].map(([key, value]) => `${key}=${value}`).sort();
 }

@@ -13,6 +13,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
 import { DOC_LINE_HEADER, docSingleCopy, readSpaceDocuments, shortId } from "./knowledge";
+import { must } from "@/test/must";
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 const DOCUMENTS = "/agent-api/api/documents?limit=50";
@@ -61,7 +62,7 @@ function byDocTestid(testid: string): Element | null {
 }
 
 function docText(testid: string): string {
-  return (byDocTestid(testid)?.textContent ?? "").replace(/\s+/g, " ");
+  return (must(byDocTestid(testid), "文本节点").textContent).replace(/\s+/g, " ");
 }
 
 function byTestid(testid: string): Element | null {
@@ -210,15 +211,15 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(panel?.getAttribute("role")).toBe("dialog");
     expect(panel?.getAttribute("aria-modal")).toBe("true");
     expect(panel?.getAttribute("aria-labelledby")).toBe("kn7-preview-title");
-    expect((byDocTestid("loc")?.textContent ?? "")).toContain("doc=d_manual");
+    expect((must(byDocTestid("loc"), "文本节点").textContent)).toContain("doc=d_manual");
     // 抽屉不跳页：还在同一个地址族里，列表仍在下面
     expect(container.querySelectorAll('[data-testid="kn3-docs-row"]')).toHaveLength(2);
     // 列表给过的字段照常显示；详情口的两个字段老实说读不到
     expect(byDocTestid("kn7-preview-field-type")?.textContent).toBe("PDF");
     expect(byDocTestid("kn7-preview-field-size")?.textContent).toBe("2.4 MB");
     expect(byDocTestid("kn7-preview-field-updated")?.textContent).toContain("2026-11-19 15:10");
-    expect(byDocTestid("kn7-preview-field-source")?.textContent ?? "").toContain("—");
-    expect(byDocTestid("kn7-preview-field-pending")?.textContent ?? "").toContain("详情读口没接上");
+    expect(must(byDocTestid("kn7-preview-field-source"), "文本节点").textContent).toContain("—");
+    expect(must(byDocTestid("kn7-preview-field-pending"), "文本节点").textContent).toContain("详情读口没接上");
     expect(byDocTestid("kn7-preview-field-status")?.textContent).toBe("—");
     // 不编正文/摘要
     expect(byDocTestid("kn7-preview-excerpt")).toBeNull();
@@ -238,7 +239,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     });
     await act(async () => {});
     expect(byDocTestid("kn7-preview-panel")).toBeNull();
-    expect((byDocTestid("loc")?.textContent ?? "")).not.toContain("doc=");
+    expect((must(byDocTestid("loc"), "文本节点").textContent)).not.toContain("doc=");
     expect(container.contains(document.activeElement)).toBe(true);
     expect((document.activeElement as Element)?.getAttribute("data-testid")).toBe("kn3-docs-name");
 
@@ -253,7 +254,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     });
     await act(async () => {});
     expect(byDocTestid("kn7-preview-panel")).toBeNull();
-    expect((byTestid("loc")?.textContent ?? "")).not.toContain("doc=");
+    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("doc=");
 
     // 刷新复现：?doc= 直接把抽屉开回来
     fetchMock.mockImplementation((url: string) => {
@@ -294,7 +295,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(document.body.textContent ?? "").toContain("请求编号：rid-detail-denied");
 
     // 抽屉里没有任何写入控件，原始标识不上屏；它是覆盖层，不在面板节点里
-    const drawerText = (byDocTestid("kn7-preview-panel")?.textContent ?? "").replace(/\s+/g, " ");
+    const drawerText = (must(byDocTestid("kn7-preview-panel"), "文本节点").textContent).replace(/\s+/g, " ");
     expect(container.contains(byDocTestid("kn7-preview-panel") as Node)).toBe(false);
     expect(byDocTestid("kn7-preview-panel")?.querySelectorAll('form, textarea, select, input').length).toBe(0);
     expect(drawerText).not.toContain("d_manual");
@@ -321,7 +322,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(attr("knw5-spaces", "data-state")).toBe("ready");
     expect(attr("knw5-spaces", "data-len")).toBe("3");
     const callsAfterLoad = fetchMock.mock.calls.length;
-    const note = byTestid("kn8-scope-note")?.textContent ?? "";
+    const note = must(byTestid("kn8-scope-note"), "文本节点").textContent;
     expect(note).toContain("仅在当前已加载 3 个空间内搜索");
     expect(note).toContain("不叫全库搜索");
     expect(note).toContain("键入也不会再请求一次");
@@ -332,7 +333,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(attr("knw5-spaces", "data-len")).toBe("1");
     const rows = container.querySelectorAll('[data-testid="knw5-spaces-row"]');
     expect(rows).toHaveLength(1);
-    expect((byTestid("kn8-scope-note")?.textContent ?? "")).toContain("命中 1 个");
+    expect((must(byTestid("kn8-scope-note"), "文本节点").textContent)).toContain("命中 1 个");
     // 命中数与展示同源：同一个 shown 数组
     expect(rows[0]?.textContent ?? "").toContain("财务口径空间");
 
@@ -343,7 +344,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // 提交才进 URL；刷新可复现
     await submitForm("kn8-global-form");
-    expect((byTestid("loc")?.textContent ?? "")).toContain("q=%E8%B4%A2%E5%8A%A1");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("q=%E8%B4%A2%E5%8A%A1");
     expect(fetchMock.mock.calls.filter((c: unknown[]) => String(c[0]) === SPACES)).toHaveLength(1);
     await render("/knowledge?tab=spaces&q=%E8%B4%A2%E5%8A%A1");
     expect((byTestid("kn8-global-input") as HTMLInputElement | null)?.value).toBe("财务");
@@ -355,12 +356,12 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // 无匹配：说清是本地筛完的结果，并给清空出口
     await type("kn8-global-input", "查无此空间");
-    const empty = byTestid("knw5-spaces-empty")?.textContent ?? "";
+    const empty = must(byTestid("knw5-spaces-empty"), "文本节点").textContent;
     expect(empty).toContain("没有匹配的空间");
     expect(empty).toContain("已加载的 3 个空间");
     expect(empty).toContain("不代表库里没有这样的空间");
     await click("kn8-global-empty-clear");
-    expect((byTestid("loc")?.textContent ?? "")).not.toContain("q=");
+    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("q=");
     expect((byTestid("kn8-global-input") as HTMLInputElement | null)?.value).toBe("");
     expect(attr("knw5-spaces", "data-len")).toBe("3");
 
@@ -382,11 +383,11 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     // 空回答：注脚不写「已加载 0 个」
     fetchMock.mockImplementation((url: string) => (url === SPACES ? Promise.resolve({ items: [] }) : Promise.resolve({ items: [] })));
     await render("/knowledge?tab=spaces");
-    const note = byTestid("kn8-scope-note")?.textContent ?? "";
+    const note = must(byTestid("kn8-scope-note"), "文本节点").textContent;
     expect(note).toContain("这一份空间回答里没有可筛的空间");
     expect(note).not.toContain("0 个空间");
     expect(attr("knw5-spaces", "data-len")).toBe("0");
-    expect(byTestid("knw5-spaces-empty")?.textContent ?? "").toContain("这不等于「没有空间」");
+    expect(must(byTestid("knw5-spaces-empty"), "文本节点").textContent).toContain("这不等于「没有空间」");
 
     // 未接入
     fetchMock.mockImplementation((url: string) => (url === SPACES ? fail(404, "这个数据接口还没有接入。", "rid-sp-gone") : fail(404, "没接上", "rid-x")));
@@ -489,13 +490,13 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(text).toContain("租户空间");
     // 上游没给状态的行不占位：整卡只在卡底「数据可用性」声明一次，不逐行写「待核实」。
     const spaceDetailCard = container.querySelector('[data-testid="knv-spaces-detail"]');
-    expect(spaceDetailCard?.textContent ?? "").toContain("空间状态");
+    expect(must(spaceDetailCard, "文本节点").textContent).toContain("空间状态");
     expect(text).toContain("上游没有给出状态的行不占位");
     const statusCells = [...container.querySelectorAll('[data-testid="knw5-space-status"]')];
     expect(statusCells.map((n) => n.getAttribute("title"))).not.toContain("上游没有给出空间状态");
     // 缺名字的那一行也不放样例：名称位写 11px「未命名空间」，不拿标识或样例充名字。
     const namelessRow = [...container.querySelectorAll('[data-testid="knw5-spaces-row"]')][4];
-    expect((namelessRow?.textContent ?? "").replace(/\s+/g, " ")).toContain("未命名空间");
+    expect((must(namelessRow, "文本节点").textContent).replace(/\s+/g, " ")).toContain("未命名空间");
     // 原始值与英文状态词不上屏。
     for (const raw of ["space_123456789", "space_zero", "space_thin", "indexed", "indexing", "tenant"]) {
       expect(text, raw).not.toContain(raw);
@@ -527,7 +528,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     // 完全没给状态：状态位不占位，缺口在卡底「数据可用性」声明一次
     expect(pills[1]).toBeNull();
     const card = container.querySelector('[data-testid="knv-spaces-detail"]');
-    expect(card?.textContent ?? "").toContain("空间状态");
+    expect(must(card, "文本节点").textContent).toContain("空间状态");
     // 空格子与列头：向量/命中率/索引三列保留列头，格内无「—」
     const text = container.textContent ?? "";
     for (const head of ["文档", "向量", "命中率", "索引", "最近更新"]) expect(text).toContain(head);
@@ -647,7 +648,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces");
     expect(attr("knw5-spaces", "data-state")).toBe("ready");
     expect(attr("knw5-spaces", "data-len")).toBe("0");
-    expect(byTestid("knw5-spaces-empty")?.textContent ?? "").toContain("这不等于「没有空间」");
+    expect(must(byTestid("knw5-spaces-empty"), "文本节点").textContent).toContain("这不等于「没有空间」");
     expect(container.querySelectorAll('[data-testid="knw5-spaces-row"]')).toHaveLength(0);
   });
 
@@ -671,7 +672,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(urlsCalled().filter((u: string) => u === DOCUMENTS_PLAIN)).toHaveLength(1);
     expect(attr("kn6-search", "data-state")).toBe("ready");
     expect(attr("kn6-search", "data-len")).toBe("3");
-    const note = byTestid("kn6-search-note")?.textContent ?? "";
+    const note = must(byTestid("kn6-search-note"), "文本节点").textContent;
     expect(note).toContain("仅在当前已加载 3 条内搜索");
     expect(note).toContain("不接受关键词参数");
     expect(note).toContain("不叫全库搜索");   // 明确否认全库口径
@@ -692,11 +693,11 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(r2.querySelector('[data-testid="kn6-search-size"]')?.getAttribute("title")).toBe("上游没有给出文件大小");
     expect(r2.querySelector('[data-testid="kn6-search-type"]')?.getAttribute("title")).toBe("上游没有给出文档类型");
     expect(r2.querySelector('[data-testid="kn6-search-space"]')?.getAttribute("title")).toBeNull();
-    expect((r2.querySelector('[data-testid="kn6-search-space"]')?.textContent ?? "")).toBe("—");
+    expect((must(r2.querySelector('[data-testid="kn6-search-space"]'), "文本节点").textContent)).toBe("—");
     // 认不出的类型值不上屏，只在 title；给了时间就正常显示，不写缺失原因
     const r1 = rows[1] as Element;
-    expect((r1.querySelector('[data-testid="kn6-search-type"]')?.textContent ?? "")).toBe("表格");
-    expect((r1.querySelector('[data-testid="kn6-search-updated"]')?.textContent ?? "")).toContain("2026-11-19 13:30");
+    expect((must(r1.querySelector('[data-testid="kn6-search-type"]'), "文本节点").textContent)).toBe("表格");
+    expect((must(r1.querySelector('[data-testid="kn6-search-updated"]'), "文本节点").textContent)).toContain("2026-11-19 13:30");
     expect(r1.querySelector('[data-testid="kn6-search-updated"]')?.getAttribute("title")).toBe("时间 2026-11-19T05:30:00Z（UTC）"); // R75 统一在场句
     expect(r2.querySelector('[data-testid="kn6-search-updated"]')?.getAttribute("title")).toBe("上游未返回时间；不用本机时间顶替。"); // R75 统一缺失句
 
@@ -709,7 +710,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // 提交才进 URL，可分享/刷新复现
     await submitForm("kn6-search-form");
-    expect((byTestid("loc")?.textContent ?? "")).toContain("q=%E8%96%AA%E9%85%AC");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("q=%E8%96%AA%E9%85%AC");
     expect(fetchMock.mock.calls.filter((c: unknown[]) => String(c[0]) === DOCUMENTS_PLAIN)).toHaveLength(1);
     await render("/knowledge?tab=spaces&q=%E8%96%AA%E9%85%AC");
     expect((byTestid("kn6-search-input") as HTMLInputElement | null)?.value).toBe("薪酬");
@@ -718,26 +719,26 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     // 行展开：这一条没有站内位置，就写原因
     await click("kn6-search-name");
     expect(byTestid("kn6-search-detail")).toBeTruthy();
-    expect(byTestid("kn6-search-detail-unreachable")?.textContent ?? "").toContain("原文不可达");
+    expect(must(byTestid("kn6-search-detail-unreachable"), "文本节点").textContent).toContain("原文不可达");
     expect(byTestid("kn6-search-detail-open")).toBeNull();
-    expect((byTestid("loc")?.textContent ?? "")).toContain("sdoc=d_pay");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("sdoc=d_pay");
 
     // 回到未筛选的列表，站内那条才能点回原文
     await render("/knowledge?tab=spaces");
     await click("kn6-search-name");
     expect(attr("kn6-search-detail-open", "href")).toBe("/documents/d_manual");
-    expect((byTestid("loc")?.textContent ?? "")).toContain("sdoc=d_manual");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("sdoc=d_manual");
     await click("kn6-search-name");
     expect(byTestid("kn6-search-detail")).toBeNull();
 
     // 没有匹配：说清是本地筛选，并给清除入口
     await type("kn6-search-input", "查无此名");
-    const emptyText = byTestid("kn6-search-empty")?.textContent ?? "";
+    const emptyText = must(byTestid("kn6-search-empty"), "文本节点").textContent;
     expect(emptyText).toContain("没有匹配的文档");
     expect(emptyText).toContain("3 条");
     expect(emptyText).toContain("不代表全库没有");
     await click("kn6-search-empty-clear");
-    expect((byTestid("loc")?.textContent ?? "")).not.toContain("q=");
+    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("q=");
     expect(attr("kn6-search", "data-len")).toBe("3");
 
     // 裸 id 与字段名不上屏
@@ -784,7 +785,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await act(async () => { release({ documents: [] }); });
     await act(async () => {});
     expect(attr("kn6-search", "data-state")).toBe("ready");
-    expect(byTestid("kn6-search-empty")?.textContent ?? "").toContain("这份回答是空的");
+    expect(must(byTestid("kn6-search-empty"), "文本节点").textContent).toContain("这份回答是空的");
 
     // 强制预览态仍然一个请求都不发（他车道闸门的口径）
     fetchMock.mockClear();
@@ -808,7 +809,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(hint, "载入中必须有一句在屏上的状态话").toBeTruthy();
     expect(hint?.getAttribute("role")).toBe("status");
     expect(hint?.textContent).toContain("正在取这份文档列表");
-    expect(hint?.textContent ?? "").not.toMatch(/(^|[^0-9.])0\s*(条|篇|个)/); // 裸 0 不上屏
+    expect(must(hint, "文本节点").textContent).not.toMatch(/(^|[^0-9.])0\s*(条|篇|个)/); // 裸 0 不上屏
     await act(async () => { q22Docs({ documents: [] }); });
     await act(async () => {});
     expect(attr("kn6-search", "data-state")).toBe("ready");
@@ -864,7 +865,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     // 缺值：屏面是「—」，原因在 title
     expect(texts[2]).toContain("—");
     const bare = rows[2] as Element;
-    const sizeHint = bare.querySelector('[data-testid="kn3-docs-size"]')?.getAttribute("title") ?? "";
+    const sizeHint = must(bare.querySelector('[data-testid="kn3-docs-size"]'), "节点").getAttribute("title") ?? "";
     expect(sizeHint).toBe("上游没有给出文件大小");
     expect(bare.querySelector('[data-testid="kn3-docs-type"]')?.getAttribute("title")).toBe("上游没有给出文档类型");
     expect(bare.querySelector('[data-testid="kn3-docs-updated"]')?.getAttribute("title")).toBe("上游未返回时间；不用本机时间顶替。"); // R75 统一缺失句
@@ -880,11 +881,11 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await click("kn3-docs-name");
     expect(byDocTestid("kn3-docs-detail")).toBeTruthy();
     expect(byDocTestid("kn7-preview-panel")).toBeTruthy();
-    expect(byDocTestid("kn7-preview-field-name")?.textContent ?? "").toContain("员工手册.pdf");
+    expect(must(byDocTestid("kn7-preview-field-name"), "文本节点").textContent).toContain("员工手册.pdf");
     expect(document.querySelector('[data-testid="kn3-docs-detail-open"]')?.getAttribute("href")).toBe("/documents/doc_manual");
     await click("kn7-preview-close");
     expect(byDocTestid("kn3-docs-detail")).toBeNull();
-    expect((byTestid("loc")?.textContent ?? "")).not.toContain("doc=doc_manual");
+    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("doc=doc_manual");
 
     await clickNth("kn3-docs-name", 1);
     expect(byDocTestid("kn3-docs-detail-unreachable")).toBeTruthy();
@@ -892,7 +893,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await click("kn7-preview-close");
 
     // 本地筛选必须自己说明是本地筛选
-    const note = byTestid("kn3-docs-filter-note")?.textContent ?? "";
+    const note = must(byTestid("kn3-docs-filter-note"), "文本节点").textContent;
     expect(note).toContain("本地筛选");
     expect(note).toContain("不再问一次服务");
     const callsBefore = fetchMock.mock.calls.length;
@@ -904,7 +905,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(only[0].textContent ?? "").toContain("薪酬口径表.xlsx");
 
     await type("kn3-docs-filter-input", "不存在的关键词");
-    const emptyFiltered = byTestid("kn3-docs-empty")?.textContent ?? "";
+    const emptyFiltered = must(byTestid("kn3-docs-empty"), "文本节点").textContent;
     expect(emptyFiltered).toContain("本地筛选没有匹配");
     expect(emptyFiltered).toContain("3 份文档");
     expect(emptyFiltered).not.toContain("该空间暂无文档");
@@ -914,7 +915,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // 返回链接把详情位关掉，回到空间列表
     await click("kn3-docs-back");
-    expect((byTestid("loc")?.textContent ?? "")).not.toContain("space=sp_hr");
+    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("space=sp_hr");
     expect(byTestid("knw5-spaces")).toBeTruthy();
 
     // 原始 id 与字段名不上屏
@@ -957,7 +958,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces&space=sp_empty");
     expect(attr("kn3-docs", "data-state")).toBe("ready");
     expect(attr("kn3-docs", "data-len")).toBe("0");
-    const emptyText = byTestid("kn3-docs-empty")?.textContent ?? "";
+    const emptyText = must(byTestid("kn3-docs-empty"), "文本节点").textContent;
     expect(emptyText).toContain("该空间暂无文档");
     expect(emptyText).not.toContain("未接入");
 
@@ -995,14 +996,14 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // 切面板把详情位一起清掉，四 tab 仍 4/4
     await click("knw5-tab-retrieval");
-    const loc = (byTestid("loc")?.textContent ?? "").replace(/^\?/, "");
+    const loc = (must(byTestid("loc"), "文本节点").textContent).replace(/^\?/, "");
     expect(loc).not.toContain("space=");
     expect(loc).not.toContain("doc=");
     for (const key of ["spaces", "ingest", "retrieval", "evidence"]) {
       expect(byTestid(`knw5-tab-${key}`)).toBeTruthy();
     }
     await render(`/knowledge?${loc}&space=sp_hr&doc=doc_manual`);
-    expect((byTestid("loc")?.textContent ?? "")).toContain("panel=retrieval");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("panel=retrieval");
     expect(byTestid("kn3-docs")).toBeNull();
   });
 
@@ -1019,7 +1020,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(text).not.toContain("ECONNREFUSED");
     const hidden = container.querySelector('[data-testid="knw5-space-failure"][title*="ECONNREFUSED"]');
     expect(hidden).toBeTruthy();
-    expect(hidden?.textContent ?? "").toContain("悬停可看原文");
+    expect(must(hidden, "文本节点").textContent).toContain("悬停可看原文");
     expect(text).toContain("12 篇");
   });
 
@@ -1035,7 +1036,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(text).not.toContain("0 个空间");
     expect(text).not.toContain("共 0");
     // 这一份回答没带采集时间：时间那行要如实说未知并给原因。
-    const source = byTestid("knw5-spaces-source")?.textContent ?? "";
+    const source = must(byTestid("knw5-spaces-source"), "文本节点").textContent;
     expect(source).toContain("数据截至 未知");
     expect(source).toContain("上游响应没有带采集时间");
   });
@@ -1072,7 +1073,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     await type("knw5-search-input", "员工");
     await submitForm("knw5-search-form");
-    expect((byTestid("loc")?.textContent ?? "").concat("&")).toContain("q=%E5%91%98%E5%B7%A5");
+    expect((must(byTestid("loc"), "文本节点").textContent).concat("&")).toContain("q=%E5%91%98%E5%B7%A5");
     expect(urlsCalled()).toContain(SEARCH_STAFF);
     expect(attr("knw5-search", "data-len")).toBe("2");
     const text = container.textContent ?? "";
@@ -1125,7 +1126,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(attr("knw5-search", "data-state")).toBe("ready");
     expect(attr("knw5-search", "data-len")).toBe("3");
     expect(container.querySelectorAll('[data-testid="knw5-search-results-row"]')).toHaveLength(3);
-    const first = container.querySelectorAll('[data-testid="knw5-search-results-row"]')[0]?.textContent ?? "";
+    const first = must(container.querySelectorAll('[data-testid="knw5-search-results-row"]')[0], "文本节点").textContent;
     // 标题 / 摘要 / 来源人话 / BJT 到分 / 原文可点
     expect(first).toContain("员工手册 · 考勤与加班");
     expect(first).toContain("弹性工时的边界：三十分钟以内不计迟到");
@@ -1134,11 +1135,11 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(first).toContain("第 12 页");
     expect(first).toContain("打开原文");
     // 第二条：站外位置 → 原文不可达并给这一条自己的原因
-    const second = container.querySelectorAll('[data-testid="knw5-search-results-row"]')[1]?.textContent ?? "";
+    const second = must(container.querySelectorAll('[data-testid="knw5-search-results-row"]')[1], "文本节点").textContent;
     expect(second).toContain("原文不可达");
     expect(second).toContain("不是站内地址");
     // 第三条：只有标题，其余逐项说缺，不借上面两条的值
-    const third = container.querySelectorAll('[data-testid="knw5-search-results-row"]')[2]?.textContent ?? "";
+    const third = must(container.querySelectorAll('[data-testid="knw5-search-results-row"]')[2], "文本节点").textContent;
     expect(third).toContain("上游没有给出这段内容的摘要");
     expect(third).toContain("上游没有给出来源文档或空间");
     expect(third).toContain("上游记录没有给出时间");
@@ -1184,7 +1185,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces&panel=retrieval&q=%E5%91%98%E5%B7%A5");
     expect(attr("knw5-search", "data-state")).toBe("ready");
     expect(attr("knw5-search", "data-len")).toBe("0");
-    const emptyText = byTestid("knw5-search-empty")?.textContent ?? "";
+    const emptyText = must(byTestid("knw5-search-empty"), "文本节点").textContent;
     expect(emptyText).toContain("没有匹配结果");
     expect(emptyText).toContain("员工");
     expect(emptyText).not.toContain("0 条");
@@ -1282,7 +1283,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces");
     // 没关键词：不高亮，计数说“全部列出”
     expect(container.querySelectorAll('[data-testid="kn9-mark-space"]')).toHaveLength(0);
-    expect(byTestid("kn9-count")?.textContent ?? "").toContain("当前已加载 3 项，全部列出");
+    expect(must(byTestid("kn9-count"), "文本节点").textContent).toContain("当前已加载 3 项，全部列出");
 
     // 键入只筛不取数，并只包住宿命的那一段
     await type("kn8-global-input", "空间");
@@ -1293,8 +1294,8 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(rows).toHaveLength(3);
     // 文本语义没被改：单元格文字仍是原值
     const link0 = rows[0]?.querySelector('[data-testid="kn-space-open"]');
-    expect((link0?.textContent ?? "").replace(/\s+/g, "")).toBe("人事制度空间");
-    const count = byTestid("kn9-count")?.textContent ?? "";
+    expect((must(link0, "文本节点").textContent).replace(/\s+/g, "")).toBe("人事制度空间");
+    const count = must(byTestid("kn9-count"), "文本节点").textContent;
     expect(count).toContain("当前已加载 3 项内命中 3 项");
     expect(count).toContain("同一份筛选结果");
     // 命中数与列表同源
@@ -1302,7 +1303,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     await type("kn8-global-input", "财务");
     expect(container.querySelectorAll('[data-testid="kn9-mark-space"]')).toHaveLength(1);
-    expect(byTestid("kn9-count")?.textContent ?? "").toContain("当前已加载 3 项内命中 1 项");
+    expect(must(byTestid("kn9-count"), "文本节点").textContent).toContain("当前已加载 3 项内命中 1 项");
 
     // 键盘：↓ 从输入框进入第一行，再 ↓ 移动，↑ 回来，Esc 交还焦点
     const input = byTestid("kn8-global-input") as HTMLInputElement;
@@ -1381,7 +1382,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const docMarks = container.querySelectorAll('[data-testid="kn9-mark-doc"]');
     expect(docMarks).toHaveLength(2);
     expect(docMarks[0]?.textContent).toBe("员工");
-    expect(byTestid("kn9-count-docs")?.textContent ?? "").toContain("当前已加载 2 项内命中 2 项");
+    expect(must(byTestid("kn9-count-docs"), "文本节点").textContent).toContain("当前已加载 2 项内命中 2 项");
     const docList = byTestid("kn9-doc-list") as HTMLElement;
     const docLinks = [...container.querySelectorAll('a[data-testid="kn6-search-name"]')] as HTMLAnchorElement[];
     expect(docLinks).toHaveLength(2);
@@ -1400,7 +1401,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // 空结果文案与出口没有退化
     await type("kn6-search-input", "查无此名");
-    expect(byTestid("kn6-search-empty")?.textContent ?? "").toContain("没有匹配的文档");
+    expect(must(byTestid("kn6-search-empty"), "文本节点").textContent).toContain("没有匹配的文档");
     expect(byTestid("kn6-search-empty-clear")).toBeTruthy();
   });
 
@@ -1465,7 +1466,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // 第一行：来源人话 + 目标对象 + 北京时间到分 + 可点回原文
     await click("knw5-citations-list-drill");
-    const detail = byTestid("knw5-citations-list-detail")?.textContent ?? "";
+    const detail = must(byTestid("knw5-citations-list-detail"), "文本节点").textContent;
     const row1 = container.textContent ?? "";
     expect(row1).toContain("指向：文档 · 20261119");
     expect(detail).toContain("员工手册.pdf");
@@ -1475,7 +1476,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // 第二行：片段对象；真人账号不带 id 片段；站外原文不可达要说明原因
     await clickNth("knw5-citations-list-drill", 1);
-    const second = byTestid("knw5-citations-list-detail")?.textContent ?? "";
+    const second = must(byTestid("knw5-citations-list-detail"), "文本节点").textContent;
     const screen = container.textContent ?? "";
     expect(screen).toContain("知识片段");
     expect(screen).toContain("真人账号");
@@ -1485,7 +1486,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // 第三行：全缺就逐项说缺什么，不编一个对象出来
     await clickNth("knw5-citations-list-drill", 2);
-    const third = byTestid("knw5-citations-list-detail")?.textContent ?? "";
+    const third = must(byTestid("knw5-citations-list-detail"), "文本节点").textContent;
     expect(third).toContain("上游没有说明这段引用指向哪个对象");
     expect(third).toContain("上游没有给出原文位置");
     expect(third).toContain("上游记录没有给出标题或文档名");
@@ -1506,7 +1507,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     }
 
     // 空集：诚实「暂无引用」，不写 0 条也不放样例
-    expect(byTestid("knw5-session-cites-empty")?.textContent ?? "").toContain("暂无引用");
+    expect(must(byTestid("knw5-session-cites-empty"), "文本节点").textContent).toContain("暂无引用");
     expect(screen).not.toContain("0 条引用");
     expect(container.querySelectorAll('[data-testid="knw5-session-cites-list-row"]')).toHaveLength(0);
   });
@@ -1630,7 +1631,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(text).not.toContain("ECONNREFUSED");
     const technical = container.querySelector('[data-testid="knw5-ingest-tasks-failure"][title*="ECONNREFUSED"]');
     expect(technical).toBeTruthy();
-    expect(technical?.textContent ?? "").toContain("悬停可看原文");
+    expect(must(technical, "文本节点").textContent).toContain("悬停可看原文");
     expect(text).toContain("214 条");
 
     // 近乎空壳的一条：每一缺项各自说明缺什么，不借别行的数字。
@@ -1654,7 +1655,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(text).toContain("请求编号：rid-docs");
     expect(byTestid("knw5-ingest-unwired")?.querySelector("b")?.textContent).toBe("文档登记读口未接入");
     expect(byTestid("knw5-ingest-unwired")?.getAttribute("title")).toBe("GAP-03");
-    const taskSource = byTestid("knw5-ingest-tasks-source")?.textContent ?? "";
+    const taskSource = must(byTestid("knw5-ingest-tasks-source"), "文本节点").textContent;
     expect(taskSource).toContain("数据截至 2026-11-19 15:00");
     expect(taskSource).not.toContain("时间未知");
   });
@@ -1762,7 +1763,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await click("knw5-tab-retrieval");
     await type("knw5-search-input", "员工");
     await submitForm("knw5-search-form");
-    const search = (byTestid("loc")?.textContent ?? "").replace(/^\?/, "");
+    const search = (must(byTestid("loc"), "文本节点").textContent).replace(/^\?/, "");
     expect(search).toContain("panel=retrieval");
     expect(search).toContain("tab=spaces");
     expect(search).toContain("q=%E5%91%98%E5%B7%A5");
@@ -1855,12 +1856,12 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await click("knw5-citations-list-drill");
     const detail = byTestid("knw5-citations-list-detail");
     expect(detail).toBeTruthy();
-    expect(detail?.textContent ?? "").toContain(LONG_SUMMARY);
-    expect(detail?.textContent ?? "").toContain("原文位置");
+    expect(must(detail, "文本节点").textContent).toContain(LONG_SUMMARY);
+    expect(must(detail, "文本节点").textContent).toContain("原文位置");
     expect(attr("knw5-citations-list-detail-open", "href")).toBe("/runs/run_9");
     expect(attr("knw5-citations-list-detail", "title")).toBe("cit_long");
     expect(attr("knw5-citations-list-row", "data-open")).toBe("1");
-    expect((byTestid("loc")?.textContent ?? "")).toContain("ref=cit_long");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("ref=cit_long");
 
     // 刷新：还开在同一行。
     await render("/knowledge?tab=spaces&panel=evidence&ref=cit_long");
@@ -1870,19 +1871,19 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     // 第二行：原文不可达要把原因写清楚。
     await clickNth("knw5-citations-list-drill", 1);
     const second = byTestid("knw5-citations-list-detail");
-    expect(second?.textContent ?? "").toContain("原文不可达");
-    expect(second?.textContent ?? "").toContain("不是站内地址");
+    expect(must(second, "文本节点").textContent).toContain("原文不可达");
+    expect(must(second, "文本节点").textContent).toContain("不是站内地址");
     expect(byTestid("knw5-citations-list-detail-open")).toBeNull();
 
     // 收回；换面板不带着上一面板的展开行跑。
     await clickNth("knw5-citations-list-drill", 1);
     expect(byTestid("knw5-citations-list-detail")).toBeNull();
-    expect((byTestid("loc")?.textContent ?? "")).not.toContain("ref=");
+    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("ref=");
 
     await click("knw5-citations-list-drill");
     expect(byTestid("knw5-citations-list-detail")).toBeTruthy();
     await click("knw5-tab-spaces");
-    expect((byTestid("loc")?.textContent ?? "")).not.toContain("ref=");
+    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("ref=");
     expect(byTestid("knw5-citations-list-detail")).toBeNull();
 
     // 会话引用同一套下钻。
@@ -1926,7 +1927,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     await click("knw5-citations-list-drill");
     const detail = byTestid("knw5-citations-list-detail");
-    const detailText = detail?.textContent ?? "";
+    const detailText = must(detail, "文本节点").textContent;
     expect(detailText).toContain("第 12 页");
     expect(detailText).toContain("迟到三十分钟以内记为弹性工时，超过三十分钟需事前报备。");
     expect(detailText).toContain("当时的提问：员工迟到怎么算？");
@@ -1940,14 +1941,14 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // 只有行区间的一条：页码缺着就写缺，不借别条的数字。
     await clickNth("knw5-citations-list-drill", 1);
-    const second = byTestid("knw5-citations-list-detail")?.textContent ?? "";
+    const second = must(byTestid("knw5-citations-list-detail"), "文本节点").textContent;
     expect(second).toContain("行 40–52");
     expect(second).toContain("上游没有说明这段内容是谁留下的");
     expect(second).not.toContain("第 12 页");
 
     // 契约里 citations 只有 {"doc":"…"}：其余全部如实缺省，不编造。
     await clickNth("knw5-citations-list-drill", 2);
-    const third = byTestid("knw5-citations-list-detail")?.textContent ?? "";
+    const third = must(byTestid("knw5-citations-list-detail"), "文本节点").textContent;
     expect(third).toContain("原文不可达");
     expect(third).toContain("上游没有给出原文位置");
     expect(third).toContain("上游没有给出这段内容在原文里的位置");
@@ -2005,7 +2006,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(attr("knw5-session-cites", "data-len")).toBe("2");
 
     await click("knw5-session-cites-list-drill");
-    const detail = byTestid("knw5-session-cites-list-detail")?.textContent ?? "";
+    const detail = must(byTestid("knw5-session-cites-list-detail"), "文本节点").textContent;
     expect(detail).toContain("会话 · 6789ABCD 的第 2 条回答");
     expect(detail).toContain("当时的提问：远程办公要谁批？");
     expect(detail).toContain("远程办公约定.pdf");
@@ -2014,7 +2015,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(detail).toContain("2026-11-19 13:56");
 
     await clickNth("knw5-session-cites-list-drill", 1);
-    const secondDetail = byTestid("knw5-session-cites-list-detail")?.textContent ?? "";
+    const secondDetail = must(byTestid("knw5-session-cites-list-detail"), "文本节点").textContent;
     expect(secondDetail).toContain("会话 · 6789ABCD 的第 4 条回答");
     expect(secondDetail).toContain("当时的提问：那加班呢？");
 
@@ -2043,26 +2044,26 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge");
     await click("knw5-tab-evidence");
     await click("knw5-citations-list-drill");
-    expect((byTestid("loc")?.textContent ?? "")).toContain("ref=cit_a");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("ref=cit_a");
     expect(byTestid("knw5-citations-list-detail")).toBeTruthy();
 
     await click("knw5-tab-spaces");
-    expect((byTestid("loc")?.textContent ?? "")).not.toContain("ref=");
+    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("ref=");
     expect(byTestid("knw5-citations-list-detail")).toBeNull();
 
     // 后退 = 回到刚才那一面板与那一条展开行。
     await click("go-back");
     expect(attr("knw5-panel", "data-tab")).toBe("evidence");
-    expect((byTestid("loc")?.textContent ?? "")).toContain("ref=cit_a");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("ref=cit_a");
     expect(byTestid("knw5-citations-list-detail")).toBeTruthy();
 
-    const loc = byTestid("loc")?.textContent ?? "";
+    const loc = must(byTestid("loc"), "文本节点").textContent;
     await render(`/knowledge${loc}`);
     expect(attr("knw5-panel", "data-tab")).toBe("evidence");
     expect(byTestid("knw5-citations-list-detail")).toBeTruthy();
 
     await clickNth("knw5-citations-list-drill", 1);
-    expect((byTestid("loc")?.textContent ?? "")).toContain("ref=cit_b");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("ref=cit_b");
     expect(byTestid("knw5-citations-list-detail-unreachable")).toBeTruthy();
     expect(byTestid("knw5-citations-list-detail-open")).toBeNull();
   });
@@ -2184,7 +2185,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(byTestid("knD-state-unavailable")).toBeNull();
     expect(byTestid("knw5-spaces-unwired")).toBeNull();
     expect(byTestid("knw5-spaces-empty")).toBeTruthy();
-    expect((byTestid("knw5-spaces-empty")?.textContent ?? "")).not.toContain("0 个空间");
+    expect((must(byTestid("knw5-spaces-empty"), "文本节点").textContent)).not.toContain("0 个空间");
 
     // 有数据：不挂任何 knD 标记
     fetchMock.mockImplementation((url: string) =>
@@ -2223,7 +2224,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces&space=sp_hr");
     expect(byTestid("knD-state-empty")).toBeTruthy();
     expect(byTestid("kn3-docs-unwired")).toBeNull();
-    expect((byTestid("kn3-docs-empty")?.textContent ?? "")).not.toContain("0 篇");
+    expect((must(byTestid("kn3-docs-empty"), "文本节点").textContent)).not.toContain("0 篇");
 
     // ---------- 切空间不残留：sp_hr 有文档 → sp_fin 读不到，筛选也清空 ----------
     fetchMock.mockImplementation((url: string) => {
@@ -2278,7 +2279,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     });
     await render("/knowledge?tab=spaces&space=sp_hr");
 
-    const nameOf = (tr: Element) => (tr.querySelector('[data-testid="kn3-docs-name"]')?.textContent ?? "").trim();
+    const nameOf = (tr: Element) => (must(tr.querySelector('[data-testid="kn3-docs-name"]'), "文本节点").textContent).trim();
     const order = () => [...container.querySelectorAll('[data-testid="kn3-docs-row"]')].map(nameOf);
     const ariaSort = (col: string) =>
       container.querySelector(`[data-testid="kn-sort-${col}"]`)?.closest("th")?.getAttribute("aria-sort") ?? null;
@@ -2300,21 +2301,21 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // 点名称 → 升序并落 URL
     await click("kn-sort-name");
-    expect(byTestid("loc")?.textContent ?? "").toContain("sort=name");
-    expect(byTestid("loc")?.textContent ?? "").toContain("dir=asc");
+    expect(must(byTestid("loc"), "文本节点").textContent).toContain("sort=name");
+    expect(must(byTestid("loc"), "文本节点").textContent).toContain("dir=asc");
     expect(ariaSort("name")).toBe("ascending");
     expect(order()).toEqual(["A 手册.pdf", "B 表.xlsx", "C 说明.txt", "D 无元数据"]);
 
     // 再点名称 → 翻转降序
     await click("kn-sort-name");
-    expect(byTestid("loc")?.textContent ?? "").toContain("dir=desc");
+    expect(must(byTestid("loc"), "文本节点").textContent).toContain("dir=desc");
     expect(ariaSort("name")).toBe("descending");
     expect(order()).toEqual(["D 无元数据", "C 说明.txt", "B 表.xlsx", "A 手册.pdf"]);
 
     // 点大小 → 该列首点落降序（大在前），无大小的 D 仍末位
     await click("kn-sort-size");
-    expect(byTestid("loc")?.textContent ?? "").toContain("sort=size");
-    expect(byTestid("loc")?.textContent ?? "").toContain("dir=desc");
+    expect(must(byTestid("loc"), "文本节点").textContent).toContain("sort=size");
+    expect(must(byTestid("loc"), "文本节点").textContent).toContain("dir=desc");
     expect(ariaSort("size")).toBe("descending");
     expect(ariaSort("name")).toBe("none");
     expect(ariaSort("updated")).toBe("none");
@@ -2322,14 +2323,14 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // 大小升序 → 小在前，缺大小仍末位（不当 0、不占首位）
     await click("kn-sort-size");
-    expect(byTestid("loc")?.textContent ?? "").toContain("dir=asc");
+    expect(must(byTestid("loc"), "文本节点").textContent).toContain("dir=asc");
     expect(order()).toEqual(["A 手册.pdf", "C 说明.txt", "B 表.xlsx", "D 无元数据"]);
 
     // 更新时间首点落降序、再点升序：旧在前，缺时间仍末位
     await click("kn-sort-updated");
     await click("kn-sort-updated");
-    expect(byTestid("loc")?.textContent ?? "").toContain("sort=updated");
-    expect(byTestid("loc")?.textContent ?? "").toContain("dir=asc");
+    expect(must(byTestid("loc"), "文本节点").textContent).toContain("sort=updated");
+    expect(must(byTestid("loc"), "文本节点").textContent).toContain("dir=asc");
     expect(ariaSort("updated")).toBe("ascending");
     expect(order()).toEqual(["A 手册.pdf", "C 说明.txt", "B 表.xlsx", "D 无元数据"]);
 
@@ -2353,7 +2354,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     // 空集保持既有诚实句（本地筛到没有，不算排序问题）
     await type("kn3-docs-filter-input", "查无此词");
     expect(byTestid("kn3-docs-empty")).toBeTruthy();
-    expect((byTestid("kn3-docs-empty")?.textContent ?? "")).toContain("本地筛选没有匹配");
+    expect((must(byTestid("kn3-docs-empty"), "文本节点").textContent)).toContain("本地筛选没有匹配");
 
     // 粘 URL / 刷新可复现：带 sort=size&dir=asc 直接进来就是同一顺序，不多发请求
     fetchMock.mockClear();
@@ -2391,13 +2392,13 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     // 关键词进 URL 后跟着走进空间与文档，返回时有得复原。
     await type("kn8-global-input", "人事");
     await submitForm("kn8-global-form");
-    expect(byTestid("loc")?.textContent ?? "").toContain("q=%E4%BA%BA%E4%BA%8B");
+    expect(must(byTestid("loc"), "文本节点").textContent).toContain("q=%E4%BA%BA%E4%BA%8B");
     await click("kn-space-open");
-    const afterEnter = byTestid("loc")?.textContent ?? "";
+    const afterEnter = must(byTestid("loc"), "文本节点").textContent;
     expect(afterEnter).toContain("space=sp_hr");
     expect(afterEnter).toContain("q=%E4%BA%BA%E4%BA%8B");
     await click("kn3-docs-name");
-    expect(byTestid("loc")?.textContent ?? "").toContain("doc=d_manual");
+    expect(must(byTestid("loc"), "文本节点").textContent).toContain("doc=d_manual");
     // 空间名不逐行追问：列表一次 + 详情面点名一次，共两次，没有按文档行扩散。
     expect(fetchMock.mock.calls.filter((c: unknown[]) => String(c[0]) === SPACES)).toHaveLength(2);
   });
@@ -2449,7 +2450,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
       const selected = container.querySelector('.knw5-seg [aria-current="page"]');
       expect(selected?.getAttribute("data-testid")).toBe(`knw5-tab-${key}`);
     }
-    const lastSearch = byTestid("loc")?.textContent ?? "";
+    const lastSearch = must(byTestid("loc"), "文本节点").textContent;
 
     await click("knw5-tab-spaces");
     await click("knw5-tab-ingest");
@@ -2460,7 +2461,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await click("knw5-tab-evidence");
     await click("go-back");
     expect(attr("knw5-panel", "data-tab")).toBe("retrieval");
-    const restored = byTestid("loc")?.textContent ?? "";
+    const restored = must(byTestid("loc"), "文本节点").textContent;
     await render(`/knowledge${restored}`);
     expect(attr("knw5-panel", "data-tab")).toBe("retrieval");
 
@@ -2519,7 +2520,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const P1URL = docsUrlFor("sp_hr"); // 第一页与 documentsUrl 完全同串（无 cursor）
     const P2URL = `${P1URL}&cursor=c2`;
     const rowCount = () => container.querySelectorAll('[data-testid="kn3-docs-row"]').length;
-    const countText = () => (byTestid("knE-page-count")?.textContent ?? "").replace(/\s+/g, " ");
+    const countText = () => (must(byTestid("knE-page-count"), "文本节点").textContent).replace(/\s+/g, " ");
     const moreBtn = () => byTestid("knE-page-more") as HTMLButtonElement | null;
     const cursorCalls = () => urlsCalled().filter((u: string) => u.includes("cursor=")).length;
 
@@ -2535,7 +2536,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(rowCount()).toBe(2);
     expect(countText()).toBe("共 3 篇 / 已显示 2 篇");
     expect(moreBtn()?.disabled).toBe(false);
-    expect((moreBtn()?.textContent ?? "")).toContain("显示更多");
+    expect((must(moreBtn(), "文本节点").textContent)).toContain("显示更多");
     expect(moreBtn()?.tagName).toBe("BUTTON");
     expect(byTestid("knE-page-end")).toBeNull();
     expect(cursorCalls()).toBe(0); // 第一页绝不带 cursor：还是那一次 documentsUrl 读取
@@ -2548,7 +2549,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const ids = [...container.querySelectorAll('[data-testid="kn3-docs-row"]')].map((tr) => tr.getAttribute("title"));
     expect(new Set(ids).size).toBe(3);
     expect(moreBtn()?.disabled).toBe(true);
-    expect((moreBtn()?.textContent ?? "")).toContain("已到末页");
+    expect((must(moreBtn(), "文本节点").textContent)).toContain("已到末页");
     expect(byTestid("knE-page-end")).toBeTruthy();
     expect(attr("kn3-docs", "data-state")).toBe("ready");
 
@@ -2559,8 +2560,8 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(rowCount()).toBe(2);
     expect(countText()).toBe("共 3 篇 / 已显示 2 篇");
     expect(byTestid("knE-page-end")).toBeNull();
-    expect((byTestid("loc")?.textContent ?? "")).toContain("sort=name");
-    expect((byTestid("loc")?.textContent ?? "")).toContain("dir=asc");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("sort=name");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("dir=asc");
     await click("knE-page-more");
     expect(cursorCalls()).toBe(2); // A 段一次 + 重置后再翻页一次
     expect(rowCount()).toBe(3);
@@ -2596,7 +2597,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
       return fail(404, "这个数据接口还没有接入。", "rid-e-x");
     });
     await render("/knowledge?tab=spaces&space=sp_hr");
-    expect((moreBtn()?.textContent ?? "")).toContain("无分页游标");
+    expect((must(moreBtn(), "文本节点").textContent)).toContain("无分页游标");
     expect(moreBtn()?.disabled).toBe(true);
     expect(byTestid("knE-page-end")).toBeNull();
     expect(cursorCalls()).toBe(0);
@@ -2616,7 +2617,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(rowCount()).toBe(2); // 一行都没并进来
     expect(byTestid("knE-page-stale")).toBeTruthy();
     expect(moreBtn()?.disabled).toBe(true);
-    expect((moreBtn()?.textContent ?? "")).toContain("游标已过期");
+    expect((must(moreBtn(), "文本节点").textContent)).toContain("游标已过期");
     expect(byTestid("knE-page-end")).toBeNull(); // 过期 ≠ 末页，不谎称到底
 
     // ---------- F. 下一页失败：403≡404 同体、可复制 rid、只重试这一页 ----
@@ -2695,7 +2696,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
       "B 表.xlsx | 表格 | 40.0 KB | 2026-11-19 13:30 | DB\n" +
       "— | — | — | — | DC\n";
     const copyBtn = () => byTestid("knF-copy") as HTMLButtonElement | null;
-    const statusText = () => (byTestid("knF-copy-status")?.textContent ?? "").trim();
+    const statusText = () => (must(byTestid("knF-copy-status"), "文本节点").textContent).trim();
     const stubClipboard = (writeText: ReturnType<typeof vi.fn>) =>
       Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
 
@@ -2711,7 +2712,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces&space=sp_hr");
     const urlsBefore = fetchMock.mock.calls.length;
     expect(copyBtn()?.disabled).toBe(false);
-    expect((copyBtn()?.textContent ?? "")).toContain("复制清单");
+    expect((must(copyBtn(), "文本节点").textContent)).toContain("复制清单");
     expect(copyBtn()?.tagName).toBe("BUTTON");
     expect(statusText()).toBe("");
     await click("knF-copy");
@@ -2741,7 +2742,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await type("kn3-docs-filter-input", "查无此词");
     expect(copyBtn()?.disabled).toBe(true);
     expect((copyBtn()?.getAttribute("title") ?? "")).toContain("本地筛选没有留下行");
-    expect((byTestid("knF-lines")?.textContent ?? "")).toBe("—"); // R62：不写 0 冒充空集
+    expect((must(byTestid("knF-lines"), "文本节点").textContent)).toBe("—"); // R62：不写 0 冒充空集
     await click("knF-copy"); // 守卫兜底：即便被触发也不写剪贴板
     expect(writeText2).toHaveBeenCalledTimes(1);
 
@@ -2779,7 +2780,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(byTestid("knF-row")).toBeTruthy();
     expect(copyBtn()?.disabled).toBe(true);
     expect((copyBtn()?.getAttribute("title") ?? "")).toContain("这份列表是空的");
-    expect((byTestid("knF-lines")?.textContent ?? "")).toBe("—"); // R62：真空集也不写 0
+    expect((must(byTestid("knF-lines"), "文本节点").textContent)).toBe("—"); // R62：真空集也不写 0
   });
 
   it("copies the global document-name search hits as on-screen text (knG-*): hit order, zero refetch, empty guard, fallback", async () => {
@@ -2801,7 +2802,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
       "文档名 | 所属空间 | 类型 | 大小 | 更新 | 短码\n" +
       "员工手册.pdf | 人事制度空间 | PDF | 2.4 MB | 2026-11-19 15:10 | DMANUAL\n";
     const gBtn = () => byTestid("knG-copy") as HTMLButtonElement | null;
-    const gStatus = () => (byTestid("knG-copy-status")?.textContent ?? "").trim();
+    const gStatus = () => (must(byTestid("knG-copy-status"), "文本节点").textContent).trim();
     const stubClipboard = (writeText: ReturnType<typeof vi.fn>) =>
       Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
 
@@ -2838,14 +2839,14 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // ---------- 3. 提交关键词只进 URL，不重发文档读取 ----------
     await submitForm("kn6-search-form");
-    expect((byTestid("loc")?.textContent ?? "")).toContain("q=%E5%91%98%E5%B7%A5");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("q=%E5%91%98%E5%B7%A5");
     expect(fetchMock.mock.calls.length).toBe(urlsBefore);
 
     // ---------- 4. 0 命中：disabled + 指定 title，不伪造行、不写剪贴板 ----------
     await type("kn6-search-input", "查无此词");
     expect(gBtn()?.disabled).toBe(true);
     expect(gBtn()?.getAttribute("title")).toBe("当前没有可复制的结果");
-    expect((byTestid("knG-lines")?.textContent ?? "")).toBe(""); // R62：不写 0 冒充空集；2026-11-25 起副行不铺「—」
+    expect((must(byTestid("knG-lines"), "文本节点").textContent)).toBe(""); // R62：不写 0 冒充空集；2026-11-25 起副行不铺「—」
     await click("knG-copy");
     expect(writeText2).toHaveBeenCalledTimes(1); // 守卫兜底
     expect(fetchMock.mock.calls.length).toBe(urlsBefore);
@@ -2904,7 +2905,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
       "空间名 | 文档数 | 最近更新 | 短码\n" +
       "财务口径空间 | — | 最近更新：2026-11-19 04:30 | SPFIN\n";
     const iBtn = () => byTestid("knI-copy") as HTMLButtonElement | null;
-    const iStatus = () => (byTestid("knI-copy-status")?.textContent ?? "").trim();
+    const iStatus = () => (must(byTestid("knI-copy-status"), "文本节点").textContent).trim();
     const stubClipboard = (writeText: ReturnType<typeof vi.fn>) =>
       Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
 
@@ -2944,14 +2945,14 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // ---------- 3. 提交关键词只进 URL，不重发空间读口 ----------
     await submitForm("kn8-global-form");
-    expect((byTestid("loc")?.textContent ?? "")).toContain("q=%E8%B4%A2%E5%8A%A1");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("q=%E8%B4%A2%E5%8A%A1");
     expect(fetchMock.mock.calls.length).toBe(urlsBefore);
 
     // ---------- 4. 筛到 0 行：disabled + 逐字 title，不伪造行、不写剪贴板 ----------
     await type("kn8-global-input", "查无此空间");
     expect(iBtn()?.disabled).toBe(true);
     expect(iBtn()?.getAttribute("title")).toBe("当前没有可复制的空间");
-    expect((byTestid("knI-lines")?.textContent ?? "")).toBe(""); // R62：不写 0 冒充空集；2026-11-25 起副行不铺「—」
+    expect((must(byTestid("knI-lines"), "文本节点").textContent)).toBe(""); // R62：不写 0 冒充空集；2026-11-25 起副行不铺「—」
     await click("knI-copy");
     expect(writeText2).toHaveBeenCalledTimes(1);
 
@@ -3188,7 +3189,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await act(async () => {});
     expect(byDocTestid("kn7-preview-panel")).toBeNull();
     expect(document.activeElement).toBe(rowLink());
-    expect((byTestid("loc")?.textContent ?? "")).not.toContain("doc=");
+    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("doc=");
     expect(fetchMock.mock.calls.length).toBe(urlsOpen);
 
     // ---------- 遮罩点关：同一出口——焦点同样回到触发行、URL 清、0 新请求 ----------
@@ -3207,7 +3208,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(byDocTestid("kn7-preview-panel")).toBeNull();
     expect(fetchMock.mock.calls.length).toBe(urlsSecond); // 关闭流程 0 增量
     expect(document.activeElement).toBe(rowLink()); // 遮罩不丢焦点
-    expect((byTestid("loc")?.textContent ?? "")).not.toContain("doc=");
+    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("doc=");
   });
 
   it("copies the drawer's on-screen metadata (knL-*): exact lines, zero reads, unmount, focus back both close paths, fallback", async () => {
@@ -3245,7 +3246,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await click("knL-copy-meta");
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(writeText.mock.calls[0][0]).toBe(EXPECTED_D1);
-    expect((byDocTestid("knL-copy-meta-status")?.textContent ?? "").trim()).toBe("已复制");
+    expect((must(byDocTestid("knL-copy-meta-status"), "文本节点").textContent).trim()).toBe("已复制");
     expect(fetchMock.mock.calls.length).toBe(urlsSettled); // 复制流程 0 新请求
 
     // Esc 关闭：按钮随抽屉卸载；焦点回触发行（读数取 activeElement 的 testid）
@@ -3276,7 +3277,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const writeFail = vi.fn().mockRejectedValue(new Error("denied"));
     Object.defineProperty(navigator, "clipboard", { value: { writeText: writeFail }, configurable: true });
     await click("knL-copy-meta");
-    expect((byDocTestid("knL-copy-meta-status")?.textContent ?? "")).toContain("复制失败");
+    expect((must(byDocTestid("knL-copy-meta-status"), "文本节点").textContent)).toContain("复制失败");
     const fallback = byDocTestid("knL-copy-meta-fallback") as HTMLTextAreaElement | null;
     expect(fallback).toBeTruthy();
     expect(fallback?.readOnly).toBe(true);
@@ -3323,8 +3324,8 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(byTestid("knG-row")).toBeTruthy();
     expect((byTestid("knI-copy") as HTMLButtonElement).disabled).toBe(true);
     expect((byTestid("knI-copy")?.getAttribute("title") ?? "")).toContain("还在读取");
-    expect((byTestid("knI-lines")?.textContent ?? "")).toBe("");
-    expect((byTestid("knG-lines")?.textContent ?? "")).toBe("");
+    expect((must(byTestid("knI-lines"), "文本节点").textContent)).toBe("");
+    expect((must(byTestid("knG-lines"), "文本节点").textContent)).toBe("");
     const rowNode = byTestid("knI-row");
     releaseSpaces({
       asOf: "2026-11-19T08:00:00Z",
@@ -3338,7 +3339,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(byTestid("knI-row")).toBe(rowNode); // 同一个节点跨 loading→ready：条不消失不重挂
     expect(state("spaces")).toBe("ready");
     expect(state("doc-search")).toBe("ready");
-    expect((byTestid("knI-lines")?.textContent ?? "")).toBe("2 行");
+    expect((must(byTestid("knI-lines"), "文本节点").textContent)).toBe("2 行");
 
     // ---------- B. spaces：真 0 与筛空两种 empty，文案与出口都分开 ----------
     const realEmpty = { asOf: "2026-11-19T08:00:00Z", items: [] };
@@ -3357,7 +3358,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces");
     expect(state("spaces")).toBe("empty");
     expect(attr("knN-empty-text-spaces", "data-knn-empty")).toBe("empty");
-    expect((byTestid("knN-empty-text-spaces")?.textContent ?? "")).toContain("这不等于");
+    expect((must(byTestid("knN-empty-text-spaces"), "文本节点").textContent)).toContain("这不等于");
     expect(byTestid("kn8-global-empty-clear")).toBeNull(); // 真 0 没有「清空」出口（没东西可清）
     expect((byTestid("knI-copy") as HTMLButtonElement).disabled).toBe(true);
     expect((byTestid("knI-copy")?.getAttribute("title") ?? "")).toBe("当前没有可复制的空间");
@@ -3388,7 +3389,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
       expect(byTestid("knN-retry-doc-search")).toBeTruthy();
       expect((byTestid("knG-copy") as HTMLButtonElement).disabled).toBe(true);
       expect((byTestid("knG-copy")?.getAttribute("title") ?? "")).toContain("读口未接入或没有权限");
-      expect((byTestid("knG-lines")?.textContent ?? "")).toBe("");
+      expect((must(byTestid("knG-lines"), "文本节点").textContent)).toBe("");
       return byTestid("kn6-search-unwired");
     };
     const goneNode = await probe404();
@@ -3424,7 +3425,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     });
     await render("/knowledge?tab=spaces&q=%E7%A9%BA%E9%97%B4"); // 关键词=「空间」，筛后两个空间都命中
     await act(async () => {});
-    expect((byTestid("loc")?.textContent ?? "")).toContain("q=%E7%A9%BA%E9%97%B4"); // URL 保留
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("q=%E7%A9%BA%E9%97%B4"); // URL 保留
     expect((byTestid("kn8-global-input") as HTMLInputElement | null)?.value).toBe("空间"); // 输入保留
     expect(attr("knw5-spaces", "data-state")).toBe("ready"); // 别的面已加载状态不丢
     expect(container.querySelectorAll('[data-testid="knw5-spaces-row"]')).toHaveLength(2);
@@ -3436,14 +3437,14 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     });
     await render("/knowledge?tab=spaces&space=sp_hr&sort=name&dir=asc&q=%E5%91%98%E5%B7%A5");
     await act(async () => {});
-    const locText = byTestid("loc")?.textContent ?? "";
+    const locText = must(byTestid("loc"), "文本节点").textContent;
     expect(locText).toContain("sort=name");
     expect(locText).toContain("dir=asc");
     expect(locText).toContain("q=%E5%91%98%E5%B7%A5");
     expect(state("space-docs")).toBe("unavailable");
     expect(attr("knN-rid-space-docs", "data-knn-rid")).toBe("rid-n-gone");
     expect((byTestid("knF-copy") as HTMLButtonElement).disabled).toBe(true);
-    expect((byTestid("knF-lines")?.textContent ?? "")).toBe("—");
+    expect((must(byTestid("knF-lines"), "文本节点").textContent)).toBe("—");
     expect(byTestid("kn3-docs-back")).toBeTruthy(); // 返回出口还在：上下文没被错误态拆掉
 
     // ---------- E. space-docs 筛空带清空出口 ----------
@@ -3493,42 +3494,42 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(byTestid("knM-source-table")).toBeTruthy();
     expect(attr("knM-source-toggle", "aria-expanded")).toBe("true");
     expect(fetchMock.mock.calls.length).toBe(urlsSettled);
-    expect((byTestid("loc")?.textContent ?? "")).not.toContain("expand");
+    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("expand");
 
     // spaces 行：正常 + 顶层 ISO 换算北京时间（08:00Z → 16:00，只由 payload 推出，非本机时钟）；原文与别名只进 title
     expect(attr("knM-source-row-spaces", "data-knm-status")).toBe("ok");
-    expect((byTestid("knM-source-asof-spaces")?.textContent ?? "")).toBe("2026-11-19 16:00");
+    expect((must(byTestid("knM-source-asof-spaces"), "文本节点").textContent)).toBe("2026-11-19 16:00");
     const spacesTitle = byTestid("knM-source-asof-spaces")?.getAttribute("title") ?? "";
     expect(spacesTitle).toContain("asOf 原文：2026-11-19T08:00:00Z");
     expect(spacesTitle).toContain("字段：asOf");
-    expect((byTestid("knM-source-status-spaces")?.textContent ?? "").trim()).toBe("正常");
-    expect((byTestid("knM-source-path-spaces")?.textContent ?? "")).toBe(SPACES);
+    expect((must(byTestid("knM-source-status-spaces"), "文本节点").textContent).trim()).toBe("正常");
+    expect((must(byTestid("knM-source-path-spaces"), "文本节点").textContent)).toBe(SPACES);
 
     // doc-search 行：读到数据但没有顶层 ISO → 降级，「—」+六别名原因在 title（行内时间不算顶层事实）
     expect(attr("knM-source-row-doc-search", "data-knm-status")).toBe("degraded");
-    expect((byTestid("knM-source-asof-doc-search")?.textContent ?? "")).toBe("—");
+    expect((must(byTestid("knM-source-asof-doc-search"), "文本节点").textContent)).toBe("—");
     expect((byTestid("knM-source-asof-doc-search")?.getAttribute("title") ?? "")).toContain("六个别名");
-    expect((byTestid("knM-source-status-doc-search")?.textContent ?? "").trim()).toBe("降级");
-    expect((byTestid("knM-source-reason-doc-search")?.textContent ?? "")).toContain("新鲜度只能降级标注");
+    expect((must(byTestid("knM-source-status-doc-search"), "文本节点").textContent).trim()).toBe("降级");
+    expect((must(byTestid("knM-source-reason-doc-search"), "文本节点").textContent)).toContain("新鲜度只能降级标注");
 
     // space-docs 行：还没下钻 → 未读取
     expect(attr("knM-source-row-space-docs", "data-knm-status")).toBe("idle");
-    expect((byTestid("knM-source-status-space-docs")?.textContent ?? "").trim()).toBe("未读取");
+    expect((must(byTestid("knM-source-status-space-docs"), "文本节点").textContent).trim()).toBe("未读取");
 
     // 下钻：台账仍展开（切面不丢）、路径换成实际读口、404 → 读口未接入 + 去处
     await click("kn-space-open");
     await act(async () => {});
     expect(byTestid("knM-source-table")).toBeTruthy();
-    expect((byTestid("loc")?.textContent ?? "")).toContain("space=sp_hr");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("space=sp_hr");
     expect(attr("knM-source-row-space-docs", "data-knm-status")).toBe("unwired");
-    expect((byTestid("knM-source-path-space-docs")?.textContent ?? "")).toBe(docsPath);
+    expect((must(byTestid("knM-source-path-space-docs"), "文本节点").textContent)).toBe(docsPath);
     const unwiredVisible =
-      (byTestid("knM-source-status-space-docs")?.textContent ?? "").trim() +
-      (byTestid("knM-source-reason-space-docs")?.textContent ?? "").trim();
+      (must(byTestid("knM-source-status-space-docs"), "文本节点").textContent).trim() +
+      (must(byTestid("knM-source-reason-space-docs"), "文本节点").textContent).trim();
     expect(unwiredVisible).toContain("读口未接入");
     expect(byTestid("knM-source-apply-space-docs")).toBeTruthy();
     // GAP 与 rid 只在 title，屏面不见
-    const ledgerText = (byTestid("knM-source-panel")?.textContent ?? "").replace(/\s+/g, " ");
+    const ledgerText = (must(byTestid("knM-source-panel"), "文本节点").textContent).replace(/\s+/g, " ");
     expect(ledgerText).not.toContain("GAP");
     expect(ledgerText).not.toContain("rid-knm-gone");
     const unwiredTitle = byTestid("knM-source-status-space-docs")?.getAttribute("title") ?? "";
@@ -3554,12 +3555,12 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces&space=sp_hr"); // 新渲染默认回到收起（store 仍记着上次的展开态——展开态在模块不在 URL）
     await act(async () => {});
     if (byTestid("knM-source-table") === null) await click("knM-source-toggle");
-    expect((byTestid("knM-source-status-space-docs")?.textContent ?? "").trim()).toBe("读口未接入");
+    expect((must(byTestid("knM-source-status-space-docs"), "文本节点").textContent).trim()).toBe("读口未接入");
     expect(
-      (byTestid("knM-source-status-space-docs")?.textContent ?? "").trim() +
-        (byTestid("knM-source-reason-space-docs")?.textContent ?? "").trim(),
+      (must(byTestid("knM-source-status-space-docs"), "文本节点").textContent).trim() +
+        (must(byTestid("knM-source-reason-space-docs"), "文本节点").textContent).trim(),
     ).toBe(unwiredVisible);
-    expect((byTestid("knM-source-asof-doc-search")?.textContent ?? "")).toBe("2026-11-19 14:30");
+    expect((must(byTestid("knM-source-asof-doc-search"), "文本节点").textContent)).toBe("2026-11-19 14:30");
     expect((byTestid("knM-source-asof-doc-search")?.getAttribute("title") ?? "")).toContain("字段：generated_at");
     expect(attr("knM-source-row-doc-search", "data-knm-status")).toBe("ok");
     const urlsLast = fetchMock.mock.calls.length;
@@ -3603,7 +3604,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(params.get("doc")).toBe("d1");
     expect(pasted).toContain("tab=spaces");
     expect(pasted).toContain("panel=spaces");
-    expect((byDocTestid("knO-permalink-status")?.textContent ?? "").trim()).toBe("链接已复制");
+    expect((must(byDocTestid("knO-permalink-status"), "文本节点").textContent).trim()).toBe("链接已复制");
     const urlSpan = byDocTestid("knO-permalink-url") as HTMLElement;
     expect(urlSpan.getAttribute("title")).toContain("doc=d1"); // 全文在 title
     expect(fetchMock.mock.calls.length).toBe(urlsOpen); // 复制零新请求
@@ -3612,9 +3613,9 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render(pasted.slice(window.location.origin.length));
     await act(async () => {});
     expect(byDocTestid("kn7-preview-panel")).toBeTruthy(); // 深链直接开抽屉（缺口不存在：设计本就支持）
-    expect((byTestid("loc")?.textContent ?? "")).toContain("doc=d1");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("doc=d1");
     expect(byDocTestid("kn3-docs-detail")?.getAttribute("title")).toBe("d1"); // 抽屉里的文档标识 = 参数值
-    expect((byDocTestid("kn7-preview-title")?.textContent ?? "")).toContain("员工手册.pdf");
+    expect((must(byDocTestid("kn7-preview-title"), "文本节点").textContent)).toContain("员工手册.pdf");
 
     // ---------- C. 无标识行：disabled + 逐字 title，不拿位置键冒充链接 ----------
     await render("/knowledge?tab=spaces&space=sp_hr");
@@ -3627,7 +3628,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     stub(writeGhost);
     await click("knO-permalink");
     expect(writeGhost).toHaveBeenCalledTimes(0); // 守卫：也不写任何东西
-    expect((byDocTestid("knO-permalink-status")?.textContent ?? "").trim()).toBe("");
+    expect((must(byDocTestid("knO-permalink-status"), "文本节点").textContent).trim()).toBe("");
 
     // ---------- D. 拒绝/不可用：只读 textarea，内容逐字同绝对地址 ----------
     await render("/knowledge?tab=spaces&space=sp_hr&doc=d1");
@@ -3635,7 +3636,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const writeFail = vi.fn().mockRejectedValue(new Error("denied"));
     stub(writeFail);
     await click("knO-permalink");
-    expect((byDocTestid("knO-permalink-status")?.textContent ?? "")).toContain("复制失败");
+    expect((must(byDocTestid("knO-permalink-status"), "文本节点").textContent)).toContain("复制失败");
     const fallback = byDocTestid("knO-permalink-fallback") as HTMLTextAreaElement | null;
     expect(fallback).toBeTruthy();
     expect(fallback?.readOnly).toBe(true);
@@ -3646,7 +3647,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const writeOk = vi.fn().mockResolvedValue(undefined);
     stub(writeOk);
     await click("knO-permalink");
-    expect((byDocTestid("knO-permalink-status")?.textContent ?? "").trim()).toBe("链接已复制");
+    expect((must(byDocTestid("knO-permalink-status"), "文本节点").textContent).trim()).toBe("链接已复制");
     expect(byDocTestid("knO-permalink-fallback")).toBeNull();
 
     // 全程无额外请求：列表读=四次渲染 × 两个列表面（space 列表 + 全库搜索面）；d1 详情读=打开抽屉的 A/B/D 各一次。
@@ -3662,8 +3663,8 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
         { spaceId: "sp_ops", name: "运维手册空间", docCount: 1, status: "synced" },
       ],
     };
-    const iStatus = () => (byTestid("knI-copy-status")?.textContent ?? "").trim();
-    const gStatus = () => (byTestid("knG-copy-status")?.textContent ?? "").trim();
+    const iStatus = () => (must(byTestid("knI-copy-status"), "文本节点").textContent).trim();
+    const gStatus = () => (must(byTestid("knG-copy-status"), "文本节点").textContent).trim();
 
     // ---------- A. loading：改前状态句为逐字空串；改后一律「当前不可复制：<原因>」，兜底不渲染 ----------
     fetchMock.mockImplementation((url: string) => {
@@ -3724,7 +3725,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
       return fail(404, "这个数据接口还没有接入。", "rid-p-x");
     });
     await render("/knowledge?tab=spaces&space=sp_hr");
-    expect((byTestid("knF-copy-status")?.textContent ?? "").trim()).toBe("当前不可复制：列表还在读取");
+    expect((must(byTestid("knF-copy-status"), "文本节点").textContent).trim()).toBe("当前不可复制：列表还在读取");
     expect(byTestid("knF-fallback")).toBeNull();
     fetchMock.mockImplementation((url: string) => {
       if (url === SPACES) return Promise.resolve({ asOf: "2026-11-19T08:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] });
@@ -3732,7 +3733,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
       return fail(404, "这个数据接口还没有接入。", "rid-p-x");
     });
     await render("/knowledge?tab=spaces&space=sp_hr");
-    expect((byTestid("knF-copy-status")?.textContent ?? "").trim()).toBe("当前不可复制：这次读取没有成功");
+    expect((must(byTestid("knF-copy-status"), "文本节点").textContent).trim()).toBe("当前不可复制：这次读取没有成功");
     fetchMock.mockImplementation((url: string) => {
       if (url === SPACES) return Promise.resolve({ asOf: "2026-11-19T08:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] });
       if (url.includes("spaceId=sp_hr"))
@@ -3741,12 +3742,12 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     });
     await render("/knowledge?tab=spaces&space=sp_hr");
     await type("kn3-docs-filter-input", "查无此词");
-    expect((byTestid("knF-copy-status")?.textContent ?? "").trim()).toBe("当前不可复制：筛选后没有留下的文档");
+    expect((must(byTestid("knF-copy-status"), "文本节点").textContent).trim()).toBe("当前不可复制：筛选后没有留下的文档");
 
     // ---------- F. knL：ghost（行不在列表）状态句直说，兜底不渲染 ----------
     await render("/knowledge?tab=spaces&space=sp_hr&doc=zz9");
     await act(async () => {});
-    expect((byDocTestid("knL-copy-meta-status")?.textContent ?? "").trim()).toBe("当前不可复制：这条文档不在已加载的列表里");
+    expect((must(byDocTestid("knL-copy-meta-status"), "文本节点").textContent).trim()).toBe("当前不可复制：这条文档不在已加载的列表里");
     expect(byDocTestid("knL-copy-meta-fallback")).toBeNull();
 
     // ---------- G. 空间行：title 声明抽屉范围；点空间行不打开抽屉（设计口径，非故障） ----------
@@ -3760,7 +3761,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await click("kn-space-open");
     await act(async () => {});
     expect(byDocTestid("kn7-preview-panel")).toBeNull(); // 空间行下钻的是空间详情，不是文档抽屉
-    expect((byTestid("loc")?.textContent ?? "")).toContain("space=sp_hr");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("space=sp_hr");
   });
 
   it("derives every copy/export/retry entry from one gate table (copyGates): six cells per face, markers honest, zero extra reads", async () => {
@@ -3772,7 +3773,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const TITLE = (id: string) =>
       find(id === "knL" ? "knL-copy-meta" : `${id}-copy`)?.getAttribute("title") ?? "";
     const STATUS = (id: string) =>
-      (find(id === "knL" ? "knL-copy-meta-status" : `${id}-copy-status`)?.textContent ?? "").trim();
+      (must(find(id === "knL" ? "knL-copy-meta-status" : `${id}-copy-status`), "文本节点").textContent).trim();
     const SP = { asOf: "2026-11-19T08:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间", docCount: 2, status: "synced" }] };
     const SD = {
       asOf: "2026-11-19T08:00:00Z",
@@ -3796,8 +3797,8 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
       expect(RETRY_ON(id)).toBe("false"); // 还没结束，不摆重试
       expect(find(`kn-gates-${id}`)?.getAttribute("data-export")).toBe("absent");
     }
-    expect((byTestid("knI-lines")?.textContent ?? "").trim()).toBe("");
-    expect((byTestid("knG-lines")?.textContent ?? "").trim()).toBe("");
+    expect((must(byTestid("knI-lines"), "文本节点").textContent).trim()).toBe("");
+    expect((must(byTestid("knG-lines"), "文本节点").textContent).trim()).toBe("");
 
     // ---------- 2. ready 六格对照（spaces 面）：能复制才写可复制句，计数恢复 N 行 ----------
     fetchMock.mockImplementation((url: string) => {
@@ -3810,8 +3811,8 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(REASON("knI")).toBe("");
     expect(STATUS("knI")).toBe("");
     expect(TITLE("knI")).toContain("复制当前屏上的可见行");
-    expect((byTestid("knI-lines")?.textContent ?? "")).toBe("1 行");
-    expect((byTestid("knG-lines")?.textContent ?? "")).toBe("2 条");
+    expect((must(byTestid("knI-lines"), "文本节点").textContent)).toBe("1 行");
+    expect((must(byTestid("knG-lines"), "文本节点").textContent)).toBe("2 条");
     expect(MARK("knG")).toBe("true");
 
     // ---------- 3. empty-真空集（200+0）：disabled + 面句式 title + 状态句同源 ----------
@@ -3863,7 +3864,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(REASON("knI")).toBe("这次读取没有成功");
     expect(STATUS("knI")).toBe("当前不可复制：这次读取没有成功");
     expect(STATUS("knG")).toBe("当前不可复制：这次读取没有成功");
-    expect((byTestid("knI-lines")?.textContent ?? "")).toBe("");
+    expect((must(byTestid("knI-lines"), "文本节点").textContent)).toBe("");
     expect((byTestid("knw5-spaces-retry")?.getAttribute("title") ?? "")).toBe("重试这一次读取：这次读取没有成功");
 
     // ---------- 7. knF/knL 的六格抽样（详情 ready + 抽屉 ready/ghost）+ 复制成功路径仍同源 ----------
@@ -3879,7 +3880,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces&space=sp_hr&doc=d1");
     await act(async () => {});
     expect(MARK("knF")).toBe("true");
-    expect((byTestid("knF-lines")?.textContent ?? "")).toBe("2 行");
+    expect((must(byTestid("knF-lines"), "文本节点").textContent)).toBe("2 行");
     expect(MARK("knL")).toBe("true");
     const urlsGates = fetchMock.mock.calls.length;
     await click("knF-copy");
@@ -3933,9 +3934,9 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(counts()).toEqual(["2 项", "1 项", "1 项"]);
     const sum = counts().reduce((acc, text) => acc + Number(text.replace(/[^\d]/g, "")), 0);
     expect(sum).toBe(4);
-    expect((byTestid("kn9-count-docs")?.textContent ?? "")).toContain("4");
+    expect((must(byTestid("kn9-count-docs"), "文本节点").textContent)).toContain("4");
     // 裸 sp_ 不上屏；全 id 只进 toggle 的 title
-    const panelText = (byTestid("kn6-search-panel")?.textContent ?? "").replace(/\s+/g, " ");
+    const panelText = (must(byTestid("kn6-search-panel"), "文本节点").textContent).replace(/\s+/g, " ");
     expect(panelText).not.toContain("sp_hr");
     expect(panelText).not.toContain("sp_fin");
     const toggles = () => [...container.querySelectorAll('[data-testid="kn-group-toggle"]')] as HTMLButtonElement[];
@@ -3952,7 +3953,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // ---------- 折叠只动视图：行数落、URL 不动、零新请求、aria 成对 ----------
     await clickNth("kn-group-toggle", 0);
-    const locAfterCollapse = byTestid("loc")?.textContent ?? "";
+    const locAfterCollapse = must(byTestid("loc"), "文本节点").textContent;
     expect(locAfterCollapse).toContain("q=%E5%91%98%E5%B7%A5"); // 折叠不改 ?q=
     expect(toggles()[0]?.getAttribute("aria-expanded")).toBe("false");
     const controlsId = toggles()[0]?.getAttribute("aria-controls") ?? "";
@@ -3991,7 +3992,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     // ---------- 空结果：走既有空态，组不出现 ----------
     await type("kn6-search-input", "查无此名");
-    expect(byTestid("kn6-search-empty")?.textContent ?? "").toContain("没有匹配的文档");
+    expect(must(byTestid("kn6-search-empty"), "文本节点").textContent).toContain("没有匹配的文档");
     expect(container.querySelectorAll('[data-testid="kn-group-toggle"]')).toHaveLength(0);
     expect(fetchMock.mock.calls.length).toBe(urlsSettled);
 
@@ -4028,11 +4029,11 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const strip = () => container.querySelector('[data-testid="kn3-docs-head-strip"]');
     const order = () =>
       [...container.querySelectorAll('[data-testid="kn3-docs-row"]')].map(
-        (tr) => (tr.querySelector('[data-testid="kn3-docs-name"]')?.textContent ?? "").trim(),
+        (tr) => (must(tr.querySelector('[data-testid="kn3-docs-name"]'), "文本节点").textContent).trim(),
       );
     const ariaSort = (col: string) =>
       container.querySelector(`[data-testid="kn-sort-${col}"]`)?.closest("th")?.getAttribute("aria-sort") ?? null;
-    const loc = () => byTestid("loc")?.textContent ?? "";
+    const loc = () => must(byTestid("loc"), "文本节点").textContent;
     const urls = () => fetchMock.mock.calls.length;
 
     // 四列都是真 BUTTON[type=button]；默认口径 updated/desc；表头只有一套、口径注在表下
@@ -4043,7 +4044,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     }
     expect(strip()).toBeNull();
     expect(ariaSort("updated")).toBe("descending");
-    expect((byTestid("kn-sort-scope-note")?.textContent ?? "")).toContain("仅在当前已加载 4 篇内排序");
+    expect((must(byTestid("kn-sort-scope-note"), "文本节点").textContent)).toContain("仅在当前已加载 4 篇内排序");
 
     // ---------- 三态周期落 ksort/kdir：落向→翻转→清除；整周期零新请求 ----------
     const urlsBefore = urls();
@@ -4160,7 +4161,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces&space=sp_hr");
     const toggles = () => [...container.querySelectorAll('[data-testid="kn-doc-preview-toggle"]')] as HTMLButtonElement[];
     const previews = () => container.querySelectorAll('[data-testid="kn-doc-preview"]');
-    const loc = () => byTestid("loc")?.textContent ?? "";
+    const loc = () => must(byTestid("loc"), "文本节点").textContent;
     const urls = () => fetchMock.mock.calls.length;
     const kd = (node: Element, key: string) => {
       const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
@@ -4187,7 +4188,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(field("updated")?.textContent).toBe("该字段未返回");
     expect(field("code")?.textContent).toBe("DB2"); // shortId("d_b2")=尾段大写；不是裸 id
     expect(field("code")?.getAttribute("title")).toBe("d_b2"); // 全 id 只在 title
-    const previewText = (byTestid("kn-doc-preview")?.textContent ?? "").replace(/\s+/g, " ");
+    const previewText = (must(byTestid("kn-doc-preview"), "文本节点").textContent).replace(/\s+/g, " ");
     expect(previewText).not.toContain("doc_"); // 屏上无裸 doc_/裸标识
     expect(previewText).not.toContain("d_b2");
     expect(loc()).not.toContain("doc="); // 展开不改 URL
@@ -4301,7 +4302,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const toggle = (i: number) => byTestid(`kn-space-toggle-${i}`) as HTMLButtonElement | null;
     const body = (i: number) => byTestid(`kn-space-preview-${i}`) as HTMLElement | null;
     const dd = (name: string, i: number) => byTestid(`kn-space-${name}-${i}`);
-    const loc = () => byTestid("loc")?.textContent ?? "";
+    const loc = () => must(byTestid("loc"), "文本节点").textContent;
     const urls = () => fetchMock.mock.calls.length;
 
     // 初始：toggle 齐、aria-expanded=false、容器常挂载但 hidden
@@ -4327,7 +4328,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await click("kn-space-toggle-2");
     expect(dd("name", 2)?.textContent).toBe("空间 · SPFIN");
     expect(dd("name", 2)?.getAttribute("title")).toBe("sp_fin");
-    expect((body(2)?.textContent ?? "")).not.toContain("sp_fin");
+    expect((must(body(2), "文本节点").textContent)).not.toContain("sp_fin");
 
     // ---------- 全缺行：逐格「该字段未返回」/「—」+title 点名；不编值 ----------
     await click("kn-space-toggle-3");
@@ -4430,7 +4431,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(params.get("q")).toBe("同值"); // 现有检索参数原样带上
     expect(params.get("ksort")).toBe("size"); // 排序参数原样带上
     expect(params.get("kdir")).toBe("asc");
-    expect((byTestid("kn-doc-permalink-status")?.textContent ?? "").trim()).toBe("链接已复制");
+    expect((must(byTestid("kn-doc-permalink-status"), "文本节点").textContent).trim()).toBe("链接已复制");
     expect(byTestid("kn-doc-permalink-fallback")).toBeNull(); // 成功无兜底
     await clickNth("kn-doc-permalink", 1);
     expect(writeText).toHaveBeenCalledTimes(1); // 守卫：无标识不写
@@ -4440,9 +4441,9 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render(rowUrl.slice(window.location.origin.length));
     await act(async () => {});
     expect(byDocTestid("kn7-preview-panel")).toBeTruthy();
-    expect((byTestid("loc")?.textContent ?? "")).toContain("doc=d_p");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("doc=d_p");
     expect(byDocTestid("kn3-docs-detail")?.getAttribute("title")).toBe("d_p");
-    expect((byTestid("loc")?.textContent ?? "")).toContain("ksort=size");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("ksort=size");
 
     // ---------- 抽屉侧：新族入口与 knO 老入口同串（一个字符串、两处入口，knO 保留） ----------
     const drawerBtn = () => rowBtns().find((b) => b.closest(".kn7-preview") !== null) as HTMLButtonElement;
@@ -4450,11 +4451,11 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const urlsRepro = fetchMock.mock.calls.length;
     await clickByEl(drawerBtn());
     expect(String(writeText.mock.calls[writeText.mock.calls.length - 1][0])).toBe(rowUrl); // 抽屉=行，逐字节
-    expect((inDrawer("kn-doc-permalink-status")?.textContent ?? "").trim()).toBe("链接已复制");
+    expect((must(inDrawer("kn-doc-permalink-status"), "文本节点").textContent).trim()).toBe("链接已复制");
     await clickByEl(byDocTestid("knO-permalink") as HTMLElement);
     expect(String(writeText.mock.calls[writeText.mock.calls.length - 1][0])).toBe(rowUrl); // knO 同串
     // 掩码不变量：屏上可见 URL 只给 doc=…，全串在 title/剪贴板
-    const visibleUrl = byDocTestid("knO-permalink-url")?.textContent ?? "";
+    const visibleUrl = must(byDocTestid("knO-permalink-url"), "文本节点").textContent;
     expect(visibleUrl).not.toContain("doc=d_p");
     expect(visibleUrl).toContain("doc=…");
     expect(fetchMock.mock.calls.length).toBe(urlsRepro);
@@ -4467,13 +4468,13 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(drawerFallback).toBeTruthy();
     expect(drawerFallback?.readOnly).toBe(true);
     expect(drawerFallback?.value).toBe(rowUrl);
-    expect((inDrawer("kn-doc-permalink-status")?.textContent ?? "")).toContain("复制失败");
+    expect((must(inDrawer("kn-doc-permalink-status"), "文本节点").textContent)).toContain("复制失败");
     const rowBtn = () => rowBtns().find((b) => b.closest(".kn7-preview") === null) as HTMLButtonElement;
     await clickByEl(rowBtn());
     const rowFallback = byTestid("kn-doc-permalink-fallback") as HTMLTextAreaElement | null;
     expect(rowFallback).toBeTruthy();
     expect(rowFallback?.value).toBe(rowUrl);
-    expect((container.querySelector('[data-testid="kn-doc-permalink-status"]')?.textContent ?? "")).toContain("复制失败");
+    expect((must(container.querySelector('[data-testid="kn-doc-permalink-status"]'), "文本节点").textContent)).toContain("复制失败");
     expect(fetchMock.mock.calls.length).toBe(urlsRepro);
   });
 
@@ -4506,17 +4507,17 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await act(async () => {});
     const btns = () => [...container.querySelectorAll("button")].filter((b) => (b.getAttribute("data-testid") ?? "").startsWith("kn-type-"));
     const cell = (i: number, t: string) => [...container.querySelectorAll('[data-testid="kn3-docs-row"]')][i]?.querySelector(`[data-testid="${t}"]`);
-    const loc = () => byTestid("loc")?.textContent ?? "";
+    const loc = () => must(byTestid("loc"), "文本节点").textContent;
     const params = () => new URLSearchParams(loc().slice(loc().indexOf("?") + 1));
 
     // 数字 type=0：人话映射查不到 → 「其他类型」，原始值只进 title；禁猜 0=txt
-    expect((cell(0, "kn3-docs-type")?.textContent ?? "")).toBe("其他类型");
+    expect((must(cell(0, "kn3-docs-type"), "文本节点").textContent)).toBe("其他类型");
     expect(cell(0, "kn3-docs-type")?.getAttribute("title")).toBe("0");
     // 无 size/无时间字段：缺就是缺，不编 0、不编时刻
-    expect((cell(1, "kn3-docs-size")?.textContent ?? "")).toBe("—");
-    expect((cell(1, "kn3-docs-updated")?.textContent ?? "")).toBe("—");
+    expect((must(cell(1, "kn3-docs-size"), "文本节点").textContent)).toBe("—");
+    expect((must(cell(1, "kn3-docs-updated"), "文本节点").textContent)).toBe("—");
     // updated_at +08:00 → BJT 到分（同一时刻原样）
-    expect((cell(0, "kn3-docs-updated")?.textContent ?? "")).toContain("2026-11-14 06:33");
+    expect((must(cell(0, "kn3-docs-updated"), "文本节点").textContent)).toContain("2026-11-14 06:33");
     // 桶：全部(2)、其他类型(1)、未标注类型(1)；Σ=行数=data-len
     console.log("BTNS", btns().map((b) => b.getAttribute("data-testid")+"|"+b.textContent).join(" ;; "));
     expect((btns()[1]?.textContent ?? "")).toContain("其他类型");
@@ -4531,7 +4532,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(params().has("type")).toBe(false);
     expect(attr("kn3-docs", "data-len")).toBe("1");
     // 信封键名与前端不同（count/hasMore/cursor 而非 nextCursor/total）→ 分页诚实显示无游标，不猜页数
-    expect((byTestid("knE-page-more")?.textContent ?? "")).toContain("无分页游标");
+    expect((must(byTestid("knE-page-more"), "文本节点").textContent)).toContain("无分页游标");
     expect(fetchMock.mock.calls.length).toBe(urlsBase); // 切桶 0 新请求
 
     // 组合不清除：带 q+ksort 的粘链 → 换桶/清桶全程 q/ksort/kdir 不动
@@ -4559,7 +4560,6 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces&space=1&type=%E6%9C%AA%E6%A0%87%E6%B3%A8%E7%B1%BB%E5%9E%8B");
     await act(async () => {});
     expect(btns()[2]?.getAttribute("aria-pressed")).toBe("true");
-    console.log("PROBE2", "btns=", btns().map((b) => b.textContent).join("/"), "loc=", loc(), "gap=", (byTestid("kn-type-empty")?.textContent ?? "").slice(0, 40), "rows=", container.querySelectorAll('[data-testid="kn3-docs-row"]').length);
     expect(attr("kn3-docs", "data-len")).toBe("1");
     const uOld = fetchMock.mock.calls.length;
     await clickNth("kn-type-2", 0); // 同桶再点 = 清除（兜底读的旧 type 一并删，不复活）
@@ -4569,7 +4569,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     // 该类型无文档：文案含「该类型下没有文档」+已加载 N，非真空句
     await render("/knowledge?tab=spaces&space=1&ktype=%E5%8E%8B%E7%BC%A9%E5%8C%85");
     await act(async () => {});
-    const gap = byTestid("kn-type-empty")?.textContent ?? "";
+    const gap = must(byTestid("kn-type-empty"), "文本节点").textContent;
     expect(gap).toContain("该类型下没有文档");
     expect(gap).toContain("已加载的 2 份文档里没有「压缩包」类型"); // 队列#2：量词与裸 0 口径（原「当前已加载 2 条里没有」）
     expect(gap).not.toContain("该空间暂无文档");
@@ -4607,16 +4607,16 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await act(async () => {});
     const bucketOf = (i: number) => byTestid(`kn-type-${i}`) as HTMLButtonElement | null;
     const allBtn = () => byTestid("kn-type-all") as HTMLButtonElement | null;
-    const loc = () => (byTestid("loc")?.textContent ?? "");
+    const loc = () => (must(byTestid("loc"), "文本节点").textContent);
     const urls = () => fetchMock.mock.calls.length;
 
     // ---------- 桶读数：名+计数、Σ=行数、all 选中 ----------
     expect(allBtn()?.getAttribute("aria-pressed")).toBe("true");
-    expect((allBtn()?.textContent ?? "")).toContain("全部");
-    expect((byTestid("kn-type-all-count")?.textContent ?? "")).toBe("2");
-    expect(bucketOf(1)?.textContent ?? "").toContain("PDF");
-    expect((byTestid("kn-type-count-1")?.textContent ?? "")).toBe("1");
-    expect((byTestid("kn-type-count-2")?.textContent ?? "")).toBe("1"); // 表格
+    expect((must(allBtn(), "文本节点").textContent)).toContain("全部");
+    expect((must(byTestid("kn-type-all-count"), "文本节点").textContent)).toBe("2");
+    expect(must(bucketOf(1), "文本节点").textContent).toContain("PDF");
+    expect((must(byTestid("kn-type-count-1"), "文本节点").textContent)).toBe("1");
+    expect((must(byTestid("kn-type-count-2"), "文本节点").textContent)).toBe("1"); // 表格
     expect(allBtn()?.disabled).toBe(false);
     expect([...[bucketOf(1)!, bucketOf(2)!].map((b) => b.getAttribute("tabindex"))].every((t) => t === null || t === "0" || t === "-1")).toBe(true); // 无正数 tabindex
 
@@ -4645,7 +4645,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(rowsAfterMore).toBe(4);
     await click("kn-type-2"); // 表格桶
     expect(container.querySelectorAll('[data-testid="kn3-docs-row"]')).toHaveLength(1);
-    expect(byTestid("knE-page-count")?.textContent ?? "").toContain("已显示 2 篇"); // 累加页已清、回第一页，baseRows
+    expect(must(byTestid("knE-page-count"), "文本节点").textContent).toContain("已显示 2 篇"); // 累加页已清、回第一页，baseRows
     expect(urls()).toBe(urlsBefore + 1); // 点页本身读一次 P2（R54 既有设计）；切桶重置游标不再追加
 
     // ---------- 粘链 + 刷新复现选中态与行数 ----------
@@ -4660,13 +4660,13 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await act(async () => {});
     await click("knE-page-more");
     const bucket4 = bucketOf(4);
-    expect(bucket4?.textContent ?? "").toContain("未标注类型");
+    expect(must(bucket4, "文本节点").textContent).toContain("未标注类型");
 
     // ---------- 筛无匹配：kn-type-empty 文案 + 清类型出口，与「该空间暂无文档」可分 ----------
     await render("/knowledge?tab=spaces&space=sp_hr&type=%E5%8E%8B%E7%BC%A9%E5%8C%85"); // 压缩包
     await act(async () => {});
     expect(byTestid("kn-type-empty")).toBeTruthy();
-    expect(byTestid("kn-type-empty")?.textContent ?? "").not.toContain("该空间暂无文档");
+    expect(must(byTestid("kn-type-empty"), "文本节点").textContent).not.toContain("该空间暂无文档");
     expect(byTestid("kn-type-clear")).toBeTruthy();
     await click("kn-type-clear");
     expect(loc()).not.toContain("type=");
@@ -4677,7 +4677,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await act(async () => {});
     await type("kn3-docs-filter-input", "周报");
     await act(async () => {});
-    const stacked = byTestid("kn-type-empty")?.textContent ?? "";
+    const stacked = must(byTestid("kn-type-empty"), "文本节点").textContent;
     expect(stacked).toContain("这两个筛选叠起来没有留下文档");
     expect(stacked).not.toMatch(/(^|[^0-9.])0\s*(条|篇|个)/); // 裸 0 不上屏
     expect(byTestid("kn-type-clear")).toBeFalsy(); // 单清类型会留名字筛选，故此处不给半截出口
@@ -4703,7 +4703,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(allOnly?.disabled).toBe(true);
     expect((allOnly.getAttribute("title") ?? "")).toContain("当前不可筛选：");
     expect((allOnly.getAttribute("title") ?? "")).toContain("没有权限");
-    expect((byTestid("kn-type-all-count")?.textContent ?? "")).toBe("—");
+    expect((must(byTestid("kn-type-all-count"), "文本节点").textContent)).toBe("—");
     const urls404 = urls();
     await click("kn-type-all");
     expect(loc()).not.toContain("type=");
@@ -4757,9 +4757,9 @@ describe("R102 — space row deep link (kn-space-open / kn-space-nolink)", () =>
     expect(tabs.every((t) => t === "0" || t === "-1")).toBe(true);
     // Enter 走的就是这个真 a[href]（jsdom 不模拟原生回车激活；href 在场即原生可开，
     // 与下方 click 断言同源——click 命中的正是 Enter 要走的落点）
-    const locBefore = byTestid("loc")?.textContent ?? "";
+    const locBefore = must(byTestid("loc"), "文本节点").textContent;
     await click("kn-space-open");
-    const after = byTestid("loc")?.textContent ?? "";
+    const after = must(byTestid("loc"), "文本节点").textContent;
     expect(locBefore).not.toContain("space=sp_hr"); // 改前不在详情
     expect(after).toContain("space=sp_hr"); // 点链进详情
     expect(after).toContain("panel=spaces");
@@ -4772,7 +4772,7 @@ describe("R102 — space row deep link (kn-space-open / kn-space-nolink)", () =>
     await click("kn-space-toggle-0");
     expect(byTestid("kn-space-preview-0")).toBeTruthy(); // 预览确实开着
     await click("kn-space-open");
-    expect((byTestid("loc")?.textContent ?? "")).toContain("space=sp_hr");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("space=sp_hr");
     expect(container.querySelectorAll('[data-testid^="kn-space-preview"]').length).toBe(0);
     expect(document.querySelectorAll('[data-testid^="kn-space-preview"]').length).toBe(0); // 含 portal
     // 方向二：直接点链接 → 列表面与预览从未挂载，详情文档表在场
@@ -4794,14 +4794,14 @@ describe("R102 — space row deep link (kn-space-open / kn-space-nolink)", () =>
     expect(nolink).toBeTruthy();
     expect(nolink?.getAttribute("title")).toBe("该空间没有可用标识");
     expect(nolink?.tagName).toBe("SPAN");
-    expect((nolink?.textContent ?? "")).toContain("点不进");
+    expect((must(nolink, "文本节点").textContent)).toContain("点不进");
     // 点了也不写剪贴板、不造 id（页面上不出现伪造的 space= 链接）
     await act(async () => {
       nolink?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     expect(writeText).not.toHaveBeenCalled();
     expect(nameless?.querySelector("a[href*='space=']")).toBeNull();
-    expect((byTestid("loc")?.textContent ?? "")).not.toContain("space=");
+    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("space=");
   });
 
   it("zero extra requests around the deep link: list reads stable through roving, preview toggles, and tab round-trips", async () => {
@@ -4847,7 +4847,7 @@ describe("R108 — space docs page cap (kn3-page-cap / -more)", () => {
       if (url === DOCUMENTS_PLAIN) return Promise.resolve({ documents: [] });
       return fail(404, "这个数据接口还没有接入。", "rid-r108");
     });
-  const capText = () => (byTestid("kn3-page-cap")?.textContent ?? "").replace(/\s+/g, " ");
+  const capText = () => (must(byTestid("kn3-page-cap"), "文本节点").textContent).replace(/\s+/g, " ");
 
   it("renders the standing cap sentence with N from the limit constant and M from the visible rows; title states limit and the honest cursor verdict", async () => {
     wireDocs({ asOf: "2026-11-19T08:00:00Z", documents: mkDocs(2) });
@@ -4870,7 +4870,7 @@ describe("R108 — space docs page cap (kn3-page-cap / -more)", () => {
     wireDocs({ asOf: "2026-11-19T08:00:00Z", documents: mkDocs(N) });
     await render("/knowledge?tab=spaces&space=sp_hr");
     expect(byTestid("kn3-page-cap-more")).toBeTruthy();
-    expect((byTestid("kn3-page-cap-more")?.textContent ?? "")).toContain("可能还有更多，改用全库检索或收窄类型筛选");
+    expect((must(byTestid("kn3-page-cap-more"), "文本节点").textContent)).toContain("可能还有更多，改用全库检索或收窄类型筛选");
     expect(capText()).toContain(`当前已加载 ${N} 篇`);
     wireDocs({ asOf: "2026-11-19T08:00:00Z", documents: mkDocs(N - 1) });
     await render("/knowledge?tab=spaces&space=sp_hr");
@@ -4960,7 +4960,7 @@ describe("R114 — per-document row copy in preview surfaces (kn-doc-copy)", () 
     await click("kn6-search-name");
     expect(byTestid("kn6-search-detail")).toBeTruthy();
     const fromSearch = await expectCopyFlow(async () => {});
-    expect((byTestid("kn-doc-copy-status")?.textContent ?? "")).toBe("已复制");
+    expect((must(byTestid("kn-doc-copy-status"), "文本节点").textContent)).toBe("已复制");
     // 落点②：文档行内预览（kn-doc-preview）
     await render("/knowledge?tab=spaces&space=sp_hr");
     await click("kn-doc-preview-toggle");
@@ -5009,7 +5009,7 @@ describe("R114 — per-document row copy in preview surfaces (kn-doc-copy)", () 
     expect(ta1).toBeTruthy();
     expect(ta1?.readOnly).toBe(true);
     texts.push(ta1?.value ?? "");
-    expect((byTestid("kn-doc-copy-status")?.textContent ?? "")).toContain("剪贴板没接受");
+    expect((must(byTestid("kn-doc-copy-status"), "文本节点").textContent)).toContain("剪贴板没接受");
     await render("/knowledge?tab=spaces&space=sp_hr");
     await click("kn-doc-preview-toggle");
     await click("kn-doc-copy");
@@ -5099,7 +5099,7 @@ describe("R132 — list row copy (kn-row-copy / kn-row-copy-space)", () => {
     expect(container.querySelector('[data-testid^="kn-row-copy-space-"]')).toBeTruthy();
     // 排序切换（updated 三态两击换向）：首行换了人，0 号按钮的文本跟着新首行走
     const tr0 = () =>
-      (container.querySelector('button[data-testid="kn-row-copy-space-0"]')?.closest("tr")?.textContent ?? "").slice(0, 12);
+      (must(container.querySelector('button[data-testid="kn-row-copy-space-0"]')?.closest("tr"), "文本节点").textContent).slice(0, 12);
     const firstBefore = tr0();
     expect(firstBefore).toContain("A 手册"); // 默认 updated/desc：07:00 在前
     // 一击换 asc：06:00 在前、缺时仍垫底（missing-last）；0 号按钮的文本跟着新首行走
@@ -5128,7 +5128,7 @@ describe("R132 — list row copy (kn-row-copy / kn-row-copy-space)", () => {
     const status = container.querySelector('[data-testid="kn-row-copy-status"]');
     expect(status?.getAttribute("role")).toBe("status");
     expect(status?.getAttribute("aria-live")).toBe("polite");
-    expect((status?.textContent ?? "")).toContain("剪贴板没接受");
+    expect((must(status, "文本节点").textContent)).toContain("剪贴板没接受");
     const ta = container.querySelector('[data-testid="kn-row-copy-fallback"]') as HTMLTextAreaElement | null;
     expect(ta).toBeTruthy();
     expect(ta?.readOnly).toBe(true);

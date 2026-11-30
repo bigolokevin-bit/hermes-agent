@@ -68,6 +68,7 @@ import { ToolsPage } from "../tools/ToolsPage";
 import { resetToolsTabState } from "../tools/useToolsData";
 import { resetCapabilityCounts } from "./counts";
 import { resetTabView } from "./tabView";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -98,7 +99,7 @@ function all(selector: string): Element[] {
   return [...document.querySelectorAll(selector)];
 }
 function textOf(testid: string): string {
-  return (q(testid)?.textContent ?? "").trim();
+  return (must(q(testid), "文本节点").textContent).trim();
 }
 function searchOf(): string {
   return textOf("cap8-location");
@@ -119,7 +120,7 @@ function toolRowCount(): number {
   return all("[data-testid='tol5-row']").length;
 }
 function countValue(key: "skills" | "tools"): string {
-  return (q(`cap4-count-${key}`)?.querySelector(".cap4-count-value")?.textContent ?? "").trim();
+  return (must(q(`cap4-count-${key}`)?.querySelector(".cap4-count-value"), "文本节点").textContent).trim();
 }
 /** Every page-like key a 「页码归 1」 claim would need. None of them exists on this surface. */
 const PAGE_LIKE = ["page", "pageNum", "pageNumber", "page_size", "cursor", "nextCursor", "offset", "limit"];

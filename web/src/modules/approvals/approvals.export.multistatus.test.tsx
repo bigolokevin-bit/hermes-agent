@@ -35,6 +35,7 @@ vi.mock("@nous-research/ui", () => ({
 }));
 
 import ApprovalsHistoryModulePage from "./ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -104,7 +105,7 @@ function rowIds(): string[] {
 function rowBadge(id: string): string {
   const title = q(`apv-trunc-row-title-${id}`);
   const btn = title?.closest("button");
-  return btn?.parentElement?.lastElementChild?.textContent ?? "";
+  return must(btn?.parentElement?.lastElementChild, "文本节点").textContent;
 }
 
 function listCalls(): string[] {

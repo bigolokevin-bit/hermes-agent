@@ -19,6 +19,7 @@ vi.mock("@/lib/api", () => ({
 
 import { ApiError } from "@/lib/api-error";
 import DutyPage from "./DutyPage";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -186,7 +187,7 @@ function cardBy(testid: string): HTMLElement {
 }
 
 function linkText(card: HTMLElement): string {
-  return (card.querySelector(".duty-card-foot")?.textContent ?? "").replace(/\s+/g, " ").trim();
+  return (must(card.querySelector(".duty-card-foot"), "文本节点").textContent).replace(/\s+/g, " ").trim();
 }
 
 function linkCount(card: HTMLElement): string | null {
@@ -195,7 +196,7 @@ function linkCount(card: HTMLElement): string | null {
 }
 
 function noteText(testid: string): string {
-  return (container.querySelector(`[data-testid="${testid}"]`)?.textContent ?? "").replace(/\s+/g, " ").trim();
+  return (must(container.querySelector(`[data-testid="${testid}"]`), "文本节点").textContent).replace(/\s+/g, " ").trim();
 }
 
 function listedRunRows(): number {
@@ -264,7 +265,7 @@ describe("DU-02② 固定槽位：每卡一个主数字／一句状态／一个�
     const moved = container.querySelector('[data-testid="duty-today-runs-kpis"]');
     expect(moved, "三格挪进了卡外折叠区").not.toBeNull();
     expect(container.querySelector('[data-testid="duty-details-runs"]')?.contains(moved as Node), "承接位=今日运行明细").toBe(true);
-    const text = moved?.textContent ?? "";
+    const text = must(moved, "文本节点").textContent;
     for (const label of ["成功率", "在跑", "失败"]) expect(text).toContain(label);
     expect(text, "totals 没带 succeeded 就不编成功率").toContain("—");
   });

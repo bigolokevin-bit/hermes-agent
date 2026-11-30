@@ -32,6 +32,7 @@ vi.mock("@/lib/api", () => ({
 import { ApiError } from "@/lib/api-error";
 import DutyPage from "./DutyPage";
 import { beijingHour } from "./format";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -187,7 +188,7 @@ describe("DU-07③ 无 hover-only 出口缺失", () => {
     const link = q('[data-testid="duty-route-blockers"]');
     const title = link?.getAttribute("title") ?? "";
     expect(title.length, "深链仍有 title 补充").toBeGreaterThan(0);
-    const visible = q('[data-testid="duty-blockers-link-note"]')?.textContent ?? "";
+    const visible = must(q('[data-testid="duty-blockers-link-note"]'), "文本节点").textContent;
     expect(visible, "title 原文有屏上等价句").toBe(title);
   });
 
@@ -310,12 +311,12 @@ describe("DU-07⑤ 缺数显示「—」＋原因，绝不裸 0", () => {
     for (const key of ["first", "last", "peak", "low", "total"]) {
       expect(q(`[data-testid="duty-trend-${key}"]`)?.textContent, `duty-trend-${key}`).toBe("—");
     }
-    const summary = q('[data-testid="duty-trend-summary"]')?.textContent ?? "";
+    const summary = must(q('[data-testid="duty-trend-summary"]'), "文本节点").textContent;
     expect(summary).not.toMatch(/\d+ 次/);
     expect(summary, "五读数句式仍在（缺数画 — 而不是撤掉替代腿）").toContain("摘要：首日");
     // 读败的原因句不许只活在 title：StateLine 的卡内错误态给同层出口（标题＋详情折叠＋请求编号）。
     const card = q('[data-duty-testid="duty-trend"]');
-    expect(card?.textContent ?? "", "错误态卡内必须有可读标题").toContain("这一块没有读取成功");
+    expect(must(card, "文本节点").textContent, "错误态卡内必须有可读标题").toContain("这一块没有读取成功");
     expect(q('[data-testid="ov6-trend-stamp"]')?.textContent, "采集时刻诚实画 —").toContain("数据截至 —");
   });
 });

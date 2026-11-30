@@ -32,6 +32,7 @@ vi.mock("@nous-research/ui", () => ({
 import { fetchJSON } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import PeopleModulePage from "@/modules/people/PeopleModulePage";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -215,9 +216,9 @@ async function click(testid: string) {
 }
 
 const openDetail = () => click(`ppl5d-open-${EMP}`);
-const text = (testid: string) => container.querySelector(`[data-testid="${testid}"]`)?.textContent ?? "";
+const text = (testid: string) => must(container.querySelector(`[data-testid="${testid}"]`), "文本节点").textContent;
 /** 键值行的「值」：dt 是标签，dd 才是载荷里的真值。 */
-const value = (key: string) => container.querySelector(`[data-testid="ppl5d-row-${key}"] dd`)?.textContent ?? "";
+const value = (key: string) => must(container.querySelector(`[data-testid="ppl5d-row-${key}"] dd`), "文本节点").textContent;
 const had = (prefix: string) => calls.some((u) => u.startsWith(prefix) || u.includes(prefix));
 
 describe("people roster in-page employee detail (ppl5d)", () => {

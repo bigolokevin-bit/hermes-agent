@@ -36,6 +36,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import ApprovalsPendingModulePage from "./ApprovalsPendingModulePage";
 import { announcement } from "./gates";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -134,7 +135,7 @@ describe("DU-08② 术语单源（待处理＝glossary 一份定义）", () => {
     expect(terms.filter((t) => t === "approvals.pending"), "「待处理」定义全站一份").toHaveLength(1);
     const pop = el("hint-approvals.pending-pop");
     expect(hints.some((n) => n.contains(pop)), "正文只活在弹层里").toBe(true);
-    expect(pop?.textContent ?? "").toContain("待处理＝已提交且尚未盖章或驳回");
+    expect(must(pop, "文本节点").textContent).toContain("待处理＝已提交且尚未盖章或驳回");
     expect(screenText(), "屏上文本不得自带第二套定义").not.toContain("已提交且尚未盖章或驳回");
   });
 
@@ -146,7 +147,7 @@ describe("DU-08② 术语单源（待处理＝glossary 一份定义）", () => {
     for (const testid of ["apv-gates-note", "apv-nav-note", "apv-sort-scope-note"]) {
       const node = el(testid);
       expect(node, `${testid} 面板展开即在屏上`).not.toBeNull();
-      expect((node?.textContent ?? "").length, `${testid} 文本自足`).toBeGreaterThan(10);
+      expect((must(node, "文本节点").textContent).length, `${testid} 文本自足`).toBeGreaterThan(10);
       expect(node?.getAttribute("title") ?? "").not.toContain("见 title");
     }
     expect(screenText()).toContain("Esc 收起并回到该行");

@@ -8,14 +8,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node ../scripts/build/web.mjs",
+    "build": "node scripts/check-test-helpers.mjs && node ../scripts/build/web.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "fix": "pnpm run lint:fix",
     "preview": "vite preview",
     "typecheck": "tsc -b . --noEmit",
     "test": "vitest run",
-    "check": "pnpm run typecheck && pnpm run test && pnpm run lint"
+    "check": "pnpm run typecheck && pnpm run test && pnpm run lint",
+    "check:test-helpers": "node scripts/check-test-helpers.mjs"
   },
   "dependencies": {
     "@hermes/shared": "workspace:*",

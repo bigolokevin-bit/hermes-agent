@@ -37,6 +37,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 const mock = api.fetchJSON;
 
 import ApprovalsHistoryModulePage from "./ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -137,11 +138,11 @@ describe("approvals.history.paging (R245)", () => {
     expect(fresh[0], "新请求带 status=rejected").toContain("status=rejected");
     expect(fresh[0], "新请求不残留旧游标").not.toContain("cursor=");
     expect(rowIds(), "行替换非累加：第 2 页行零残留").toEqual(["ap_rj1"]);
-    const shown = q("apv5-count")?.textContent ?? "";
+    const shown = must(q("apv5-count"), "文本节点").textContent;
     expect(shown, "apv5-count 随新集合重算").toBe("1");
     expect(shown, "计数位不是裸 0 或缺位").not.toBe("0");
     // 导出读数与行集同源（现场载体：「共 N 行」文案，无 data-rows 属性——文件头裁决）。
-    const exportCount = q("apv7-export-count")?.textContent ?? "";
+    const exportCount = must(q("apv7-export-count"), "文本节点").textContent;
     expect(exportCount, "导出读数=新集合行数").toContain("1");
     expect(exportCount, "导出读数不是「—」假空").not.toContain("—");
     // 导出不新增 fetch（R235/R182 已在他站锁计数；此站复锁一次，用现场 stub 形制）。

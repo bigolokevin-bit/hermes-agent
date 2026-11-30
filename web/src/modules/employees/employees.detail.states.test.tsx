@@ -59,6 +59,7 @@ import { ApiError } from "@/lib/api-error";
 import { fetchJSON } from "@/lib/api";
 import EmployeesModulePage from "@/modules/employees/EmployeesModulePage";
 import EmployeeDetailModulePage from "@/modules/employee-detail/EmployeeDetailModulePage";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -110,7 +111,7 @@ async function renderInto(entry: string, node: ReactElement): Promise<HTMLDivEle
 const q = (id: string, scope: ParentNode = document): Element | null =>
   scope.querySelector(`[data-testid="${id}"]`);
 const text = (id: string, scope: ParentNode = document): string =>
-  q(id, scope)?.textContent ?? "";
+  must(q(id, scope), "文本节点").textContent;
 const urls = (): string[] => mock.mock.calls.map((call) => String(call[0]));
 const listLegs = (): number => urls().filter((u) => u.includes("/api/employees?")).length;
 const detailLegs = (): number =>

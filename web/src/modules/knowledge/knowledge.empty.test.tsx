@@ -23,6 +23,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 }));
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
+import { must } from "@/test/must";
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 const DOCUMENTS_PLAIN = "/agent-api/api/documents?limit=50";
@@ -77,7 +78,7 @@ async function type(testid: string, value: string) {
 }
 
 const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
-const txt = (el: Element | null) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+const txt = (el: Element | null) => (must(el, "文本节点").textContent).replace(/\s+/g, " ").trim();
 const loc = () => txt(q("loc"));
 const urls = () => fetchMock.mock.calls.map((c: unknown[]) => String(c[0]));
 

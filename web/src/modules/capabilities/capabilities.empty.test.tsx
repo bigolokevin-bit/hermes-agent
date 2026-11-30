@@ -34,6 +34,7 @@ import { resetCapabilityCounts } from "./counts";
 import { ROW_GAP } from "./rowLink";
 import { stateAnchor } from "./stateAnchor";
 import { resetTabView } from "./tabView";
+import { must } from "@/test/must";
 
 const AS_OF = "2026-11-19T06:00:00Z";
 const SKILL_ITEMS = [
@@ -61,7 +62,7 @@ function reads(): string[] {
   return api.fetchJsonStrict.mock.calls.map((c) => String(c[0])).filter((u) => u !== "undefined");
 }
 function searchOf(): string {
-  return q("cap8-location")?.textContent ?? "";
+  return must(q("cap8-location"), "文本节点").textContent;
 }
 function paramsOf(): Record<string, string> {
   return Object.fromEntries(new URLSearchParams(searchOf()));

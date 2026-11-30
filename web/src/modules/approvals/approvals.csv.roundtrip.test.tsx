@@ -59,6 +59,7 @@ import { fetchJSON } from "@/lib/api";
 import { buildApprovalsCsv, csvEscape } from "@/modules/approvals/QueueCsvExport";
 import type { ApprovalRow } from "@/modules/approvals/model";
 import ApprovalsHistoryModulePage from "@/modules/approvals/ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 const api = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -259,7 +260,7 @@ describe("R217 csv roundtrip (page level)", () => {
     expect(grid[0][1]).toBe("title");
     const s1 = grid.find((r) => r[0] === "ap_s1");
     expect(s1, "csv row ap_s1").toBeTruthy();
-    const screenTitle = (q("apv-trunc-row-title-ap_s1")?.textContent ?? "").trim();
+    const screenTitle = (must(q("apv-trunc-row-title-ap_s1"), "文本节点").textContent).trim();
     // 短标题（<60 字符）不截断：屏上文本=原值=CSV 解析值，三态同串。
     expect(screenTitle).toBe('预算追加, "特别" 通道');
     expect(s1![1], "CSV 解析回的 title==屏上文本逐字").toBe(screenTitle);

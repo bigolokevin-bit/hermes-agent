@@ -94,7 +94,7 @@ async function typeInput(testid: string, value: string) {
 }
 
 const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
-const txt = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+const txt = (el: Element | null | undefined) => (must(el, "文本节点").textContent).replace(/\s+/g, " ").trim();
 const loc = () => (must(q("loc"), "loc").textContent ?? "") as string;
 const params = () => new URLSearchParams(loc());
 const urls = () => fetchMock.mock.calls.map((c: unknown[]) => String(c[0]));

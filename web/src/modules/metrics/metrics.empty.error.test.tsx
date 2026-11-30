@@ -36,6 +36,7 @@ vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: clip.copyTextToClipboar
 
 import { MetricsModulePage } from "./MetricsModulePage";
 import { beijingDayKey, formatCount } from "./metrics";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -212,7 +213,7 @@ function q(id: string): Element | null {
 }
 
 function text(id: string): string {
-  return q(id)?.textContent?.trim() ?? "";
+  return must(q(id), "文本节点").textContent?.trim();
 }
 
 function urls(): string[] {

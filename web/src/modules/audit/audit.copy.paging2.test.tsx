@@ -35,6 +35,7 @@ import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import { DETAIL_COPY_DISABLED_TITLE } from "@/modules/audit/detailCopy";
 import { ApiError } from "@/lib/api-error";
 import { pickByValue } from "@/shell/selectHarness";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -98,7 +99,7 @@ function node(testId: string): Element | null {
 }
 
 function textOf(testId: string): string {
-  return node(testId)?.textContent?.trim() ?? "";
+  return must(node(testId), "文本节点").textContent?.trim();
 }
 
 function markValue(testId: string): string {

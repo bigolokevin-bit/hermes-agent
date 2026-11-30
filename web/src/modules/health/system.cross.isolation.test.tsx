@@ -53,6 +53,7 @@ vi.mock("@nous-research/ui", () => ({
 import { HealthPage } from "./HealthPage";
 import { ApiError } from "@/lib/api-error";
 import { resetSourceMatrix } from "./sourceReads";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -220,7 +221,7 @@ describe("R210 — 两个读口同批失败 / 同批恢复互不污染", () => {
     expect(textOf("sys6-asof-health")).toBe("—");
     expect(textOf("sys6-asof-runtime")).toBe("—");
     // 探针面只坏自己那一行：状态人话 + 8 位短码，且短码是它自己那枚 rid 的。
-    const probeRow = node("hlt5-row-runtime")?.textContent ?? "";
+    const probeRow = must(node("hlt5-row-runtime"), "文本节点").textContent;
     expect(probeRow).toContain("异常");
     expect(probeRow).toContain(PROBE_RID.slice(0, 8));
     expect(textOf("hlt5-asof-runtime")).toBe("—");
@@ -286,7 +287,7 @@ describe("R210 — 两个读口同批失败 / 同批恢复互不污染", () => {
     expect(node("sys6-row-health")?.getAttribute("data-status")).toBe("ok");
     expect(node("sys6-row-runtime")?.getAttribute("data-status")).toBe("ok");
     expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 4 · 失败 0 · 读口未接入 0");
-    expect(node("hlt5-row-runtime")?.textContent ?? "").not.toContain("异常");
+    expect(must(node("hlt5-row-runtime"), "文本节点").textContent).not.toContain("异常");
 
     // 表体跟随新一代而不是回到旧一代：清单多出一项，行键唯一无重复。
     const serviceIds = idsOf("sys3-row-").sort();

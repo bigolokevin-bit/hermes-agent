@@ -50,6 +50,7 @@ import {
   type DetailSort,
   type SortDir,
 } from "./metrics";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -268,7 +269,7 @@ function q(id: string): Element | null {
 }
 
 function text(id: string): string {
-  return q(id)?.textContent ?? "";
+  return must(q(id), "文本节点").textContent;
 }
 
 function face(id: string): string | null {
@@ -360,7 +361,7 @@ function rowCells(row: Element): string[] {
 }
 
 function rowName(row: Element): string {
-  return row.querySelector(".met6-rowname")?.textContent ?? "";
+  return must(row.querySelector(".met6-rowname"), "文本节点").textContent;
 }
 
 /** Only the real buttons: `met-row-copy-status`, `-fallback` and
@@ -603,7 +604,7 @@ describe("R160 ① one window switch moves body, summaries and export counts tog
       // another window's grand total, and that is not a stale face.
       const detailTable = q("met6-table");
       if (detailTable !== null && staleTotal !== null && staleTotal !== step.money) {
-        const totalLine = q("met6-cat-source")?.textContent ?? "";
+        const totalLine = must(q("met6-cat-source"), "文本节点").textContent;
         expect(totalLine.includes(staleTotal)).toBe(false);
       }
       staleTotal = step.money;
@@ -641,7 +642,7 @@ describe("R160 ① one window switch moves body, summaries and export counts tog
       await press("met6-export");
       const lines = await csvLines(first.captured.blob);
       expect(csvData(lines).length).toBe(bodyRows().length + 1);
-      expect(splitCsv(csvData(lines)[0] ?? "")[0]).toBe(q("met6-table")?.querySelector("th")?.textContent?.trim() ?? "");
+      expect(splitCsv(csvData(lines)[0] ?? "")[0]).toBe(must(q("met6-table")?.querySelector("th"), "文本节点").textContent?.trim());
       expect(csvComments(lines).some((line) => line.includes(face("metT-detail-total-cost") ?? ""))).toBe(true);
       expect(first.captured.name ?? "").toContain("metrics-detail-");
     } finally {
@@ -656,7 +657,7 @@ describe("R160 ① one window switch moves body, summaries and export counts tog
       await press("met6-export");
       const lines = await csvLines(second.captured.blob);
       expect(csvData(lines).length).toBe(bodyRows().length + 1);
-      expect(splitCsv(csvData(lines)[0] ?? "")[0]).toBe(q("met6-table")?.querySelector("th")?.textContent?.trim() ?? "");
+      expect(splitCsv(csvData(lines)[0] ?? "")[0]).toBe(must(q("met6-table")?.querySelector("th"), "文本节点").textContent?.trim());
       expect(csvComments(lines).some((line) => line.includes(face("metT-detail-total-cost") ?? ""))).toBe(true);
     } finally {
       second.restore();
@@ -908,7 +909,7 @@ describe("MT-05 ⑥ the 24h window says it reads whole days", () => {
     expect(q("met6-window-24h")?.getAttribute("aria-pressed")).toBe("true");
     const note = q("metU-24h-daycaliber-note");
     expect(note).not.toBeNull();
-    expect(note?.textContent ?? "").toContain("该读口按整天记账，24 小时档取的是今日整日账。");
+    expect(must(note, "文本节点").textContent).toContain("该读口按整天记账，24 小时档取的是今日整日账。");
   });
 
   it("says nothing extra for a window that is whole days anyway", async () => {

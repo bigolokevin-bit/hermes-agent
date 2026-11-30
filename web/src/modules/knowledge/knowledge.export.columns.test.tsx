@@ -31,6 +31,7 @@ vi.mock("@/modules/models/fetchJson", () => ({
 
 import KnowledgeModulePage from "./KnowledgeModulePage";
 import { DOC_LINE_HEADER, shortId } from "./knowledge";
+import { must } from "@/test/must";
 
 const createObjectUrl = vi.fn();
 beforeEach(() => {
@@ -79,7 +80,7 @@ async function click(testid: string) {
   await act(async () => {});
 }
 
-const txt = (el: Element | null) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+const txt = (el: Element | null) => (must(el, "文本节点").textContent).replace(/\s+/g, " ").trim();
 const bareHeads = (tableTestid: string) =>
   [...document.querySelectorAll(`[data-testid="${tableTestid}"] thead th`)]
     .map((th) => txt(th).replace(/[↕▲▼]/g, "").trim());

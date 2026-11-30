@@ -62,6 +62,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 import AuditEventsModulePage from "./AuditEventsModulePage";
 import { AUDIT_RESOURCE_LINK_LABEL, AUDIT_RESOURCE_NO_LINK_TEXT, RESOURCE_LINK_TYPES, resourceLinkOf } from "./resourceLinks";
 import { AUDJ_TIME_MISSING } from "./timeActor";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -337,7 +338,7 @@ describe("R271 - the resource way out, reachable on every face", () => {
       "aud02-detail",
     ]) {
       const box = node(scope);
-      const text = `${box?.textContent ?? ""}`;
+      const text = `${must(box, "文本节点").textContent}`;
       expect(text, `the ${scope} face never says undefined`).not.toContain("undefined");
       expect(text, `the ${scope} face never says null`).not.toContain("null");
     }

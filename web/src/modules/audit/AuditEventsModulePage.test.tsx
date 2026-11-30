@@ -26,6 +26,7 @@ import {
   selectTitle,
   selectValue,
 } from "@/shell/selectHarness";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -64,7 +65,7 @@ function LocationProbe(): ReactNode {
   const loc = useLocation();
   return <span data-testid="probe-location">{`${loc.pathname}${loc.search}`}</span>;
 }
-const locationText = (): string => document.querySelector("[data-testid='probe-location']")?.textContent ?? "";
+const locationText = (): string => must(document.querySelector("[data-testid='probe-location']"), "文本节点").textContent;
 
 /** R39: a Back button, so a test can walk the history the way a person does. */
 function BackProbe(): ReactNode {
@@ -401,7 +402,7 @@ describe("the event detail", () => {
       });
       await render("/system?tab=events&id=evt_D6FC9A2B4E6F8012", <AuditEventsModulePage />);
       await waitFor(() => document.querySelector("[data-testid='aud02-detail-denied']") !== null, `denied ${status}`);
-      return document.querySelector("[data-testid='aud02-detail-denied']")?.outerHTML ?? "";
+      return must(document.querySelector("[data-testid='aud02-detail-denied']"), "节点").outerHTML ?? "";
     };
     const forbidden = await once(403);
     expect(forbidden).toContain("暂时无法查看审计事件");
@@ -1542,7 +1543,7 @@ describe("audA - preview/detail field parity and the keyboard loop", () => {
   /** The value part of a preview line (the label sits in its own span). */
   function previewValue(field: string): string {
     const node = document.querySelector(`[data-testid='audA-preview-${field}']`)!;
-    const label = node.querySelector("span")?.textContent ?? "";
+    const label = must(node.querySelector("span"), "文本节点").textContent;
     return (node.textContent ?? "").replace(label, "").trim();
   }
 
@@ -2461,7 +2462,7 @@ describe("audF - the four states say the same thing everywhere", () => {
   const detailReads = (): number => urls().filter((u) => u.startsWith("/agent-api/api/audit-detail")).length;
   const verifyReads = (): number => urls().filter((u) => u.startsWith("/agent-api/api/audit-verify")).length;
   const sentence = (testId: string): string =>
-    document.querySelector(`[data-testid='${testId}-sentence']`)?.textContent?.trim() ?? "";
+    must(document.querySelector(`[data-testid='${testId}-sentence']`), "文本节点").textContent?.trim();
   const mark = (slot: string, phase: string): string | null =>
     document.querySelector(`[data-testid='audF-state-${slot}-${phase}']`)?.getAttribute("data-audf-label") ?? null;
 
@@ -4147,7 +4148,7 @@ describe("audN - the columns sort locally, and say so", () => {
     // sides actually show: 操作者 · 动作 · 资源
     const cellOf = (key: string, column: string): string => {
       const node = document.querySelector(`[data-testid='aud01-cell-${key}-${column}']`);
-      return (node?.textContent ?? "").replace("操作者", "").replace("对象", "").replace("时间（北京时间）", "").trim();
+      return (must(node, "文本节点").textContent).replace("操作者", "").replace("对象", "").replace("时间（北京时间）", "").trim();
     };
     const tableSignature = (): string[] => rowOrder().map((key) => `${cellOf(key, "actor")}|${cellOf(key, "object")}`);
     const csvSignature = (lines: string[]): string[] => lines.map((line) => {
@@ -5312,20 +5313,20 @@ describe("audT - the chips for the filters that are on", () => {
   const chipOf = (key: string): HTMLElement | null =>
     document.querySelector(`[data-testid='aud-chip-${key}']`);
   /** The chip's face: its own words, without the x the remove button adds. */
-  const words = (key: string): string => (chipOf(key)?.textContent ?? "").replace("×", "").trim();
+  const words = (key: string): string => (must(chipOf(key), "文本节点").textContent).replace("×", "").trim();
   const chipKeys = (): (string | null)[] =>
     Array.from(document.querySelectorAll("[data-testid^='aud-chip-']:not([data-testid*='-clear'])")).map(
       (node) => node.getAttribute("data-testid"),
     );
   const titleOf = (key: string): string => chipOf(key)?.getAttribute("title") ?? "";
   const exportCount = (): string =>
-    document.querySelector("[data-testid='aud5-export-count']")?.textContent ?? "";
+    must(document.querySelector("[data-testid='aud5-export-count']"), "文本节点").textContent;
   const rowIds = (): string[] =>
     Array.from(document.querySelectorAll("[data-testid^='aud01-row-']")).map((node) =>
       String(node.getAttribute("data-testid")),
     );
   const seatLine = (): string =>
-    document.querySelector("[data-testid='aud-source-seats']")?.textContent ?? "";
+    must(document.querySelector("[data-testid='aud-source-seats']"), "文本节点").textContent;
 
   /** Press a chip's x and report how many list reads it caused. */
   async function removeChip(key: string): Promise<number> {

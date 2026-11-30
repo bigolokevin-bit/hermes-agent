@@ -319,7 +319,7 @@ describe("R207 ① decision maker / verdict / note read the same across drawer c
     const trail = written[written.length - 1];
     expect(trail).toContain("审批节点 · 该段无记录");
     const pendingLine = q("apd6-step-pending-0");
-    expect(pendingLine?.textContent ?? "").toContain("意见：未填");
+    expect(must(pendingLine, "文本节点").textContent).toContain("意见：未填");
     expect(trail).toContain("郑涛 · 待办 · 该段无记录 · 意见：未填");
     expect(mock.mock.calls.length).toBe(callsBefore);
   });

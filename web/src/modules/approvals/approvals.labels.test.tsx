@@ -43,6 +43,7 @@ vi.mock("@nous-research/ui", () => ({
 
 import { fetchJSON } from "@/lib/api";
 import ApprovalsHistoryModulePage from "@/modules/approvals/ApprovalsHistoryModulePage";
+import { must } from "@/test/must";
 
 const mock = vi.mocked(fetchJSON);
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -140,7 +141,7 @@ const openDetail = async (id: string) => {
 const rowBadge = (id: string) => {
   const title = q(`apv-trunc-row-title-${id}`);
   const header = title?.closest("button")?.parentElement;
-  return (header?.lastElementChild?.textContent ?? "").trim();
+  return (must(header?.lastElementChild, "文本节点").textContent).trim();
 };
 
 const detailBadges = () => {
@@ -158,7 +159,7 @@ describe("R123 unknown enums keep raw codes off row / detail / CSV", () => {
     await render("/approvals?tab=history");
     // 行面：状态徽标=兜底词；原始码不上屏（risk 行卡无位，按现状）。
     expect(rowBadge(L1.approvalId)).toBe("状态未识别");
-    const cardText = q(`apr5-row-${L1.approvalId}`)?.textContent ?? "";
+    const cardText = must(q(`apr5-row-${L1.approvalId}`), "文本节点").textContent;
     expect(cardText).not.toContain("teleported");
     expect(cardText).not.toContain("purple");
 
@@ -172,7 +173,7 @@ describe("R123 unknown enums keep raw codes off row / detail / CSV", () => {
     await openDetail(L1.approvalId);
     expect(detailBadges()[0], "detail status == row/preview").toBe("状态未识别");
     expect(detailBadges()[1], "detail risk == preview risk").toBe("未标注风险");
-    const detailText = q("apr5-detail")?.textContent ?? "";
+    const detailText = must(q("apr5-detail"), "文本节点").textContent;
     expect(detailText).not.toContain("teleported");
     expect(detailText).not.toContain("purple");
   });

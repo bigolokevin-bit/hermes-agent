@@ -100,7 +100,7 @@ const visibleRows = () => document.querySelectorAll('[data-testid="kn3-docs-row"
 const capText = () => (must(q("kn3-page-cap"), "kn3-page-cap").textContent ?? "").replace(/\s+/g, " ").trim();
 const bucketPressed = (label: string) => {
   const buttons = [...document.querySelectorAll('[data-testid="kn-type-row"] button')] as HTMLButtonElement[];
-  const hit = buttons.find((b) => (b.childNodes[0]?.textContent ?? "").trim() === label);
+  const hit = buttons.find((b) => (must(b.childNodes[0], "文本节点").textContent ?? "").trim() === label);
   return hit?.getAttribute("aria-pressed") ?? null;
 };
 

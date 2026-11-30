@@ -40,6 +40,7 @@ import { ToolsPage } from "../tools/ToolsPage";
 import { resetToolsTabState } from "../tools/useToolsData";
 import { resetCapabilityCounts } from "./counts";
 import { resetTabView } from "./tabView";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -129,17 +130,17 @@ const toolRowsAll = () => [...document.querySelectorAll("[data-testid='tol5-row'
 const copyButtons = () => [...document.querySelectorAll<HTMLButtonElement>("button[data-testid^='cap-row-copy-']")];
 /** The number the count strip actually prints for one tab. */
 function countValue(key: "skills" | "tools"): string {
-  return q(key === "skills" ? "cap4-count-skills" : "cap4-count-tools")?.querySelector(".cap4-count-value")?.textContent ?? "";
+  return must(q(key === "skills" ? "cap4-count-skills" : "cap4-count-tools")?.querySelector(".cap4-count-value"), "文本节点").textContent;
 }
 function countState(key: "skills" | "tools"): string {
-  return q(key === "skills" ? "cap4-count-skills-state" : "cap4-count-tools-state")?.textContent ?? "";
+  return must(q(key === "skills" ? "cap4-count-skills-state" : "cap4-count-tools-state"), "文本节点").textContent;
 }
 function sectionCount(testid: string): number {
-  const match = /(\d+)/.exec(q(testid)?.textContent ?? "");
+  const match = /(\d+)/.exec(must(q(testid), "文本节点").textContent);
   return match ? Number(match[1]) : -1;
 }
 function scopeN(): number {
-  const match = /(\d+)\s*项/.exec(q("cap-page-scope")?.textContent ?? "");
+  const match = /(\d+)\s*项/.exec(must(q("cap-page-scope"), "文本节点").textContent);
   return match ? Number(match[1]) : -1;
 }
 
@@ -199,7 +200,7 @@ describe("R140 — /capabilities 计数与行数的三值同源", () => {
     expect(all).toBe(3 + 2);
     expect(countValue("tools")).toBe(String(all));
     expect(copyButtons().length).toBe(all);
-    const needle = (q("tl3-name")?.textContent ?? "").slice(0, 2);
+    const needle = (must(q("tl3-name"), "文本节点").textContent).slice(0, 2);
     await settleTools(toolsEntry({ q: needle }));
     const filtered = toolRowsAll().length;
     expect(filtered).toBeGreaterThan(0);

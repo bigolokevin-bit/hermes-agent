@@ -200,7 +200,7 @@ describe("R267 approvals detail link reachability guards", () => {
     expect(q("apd6-link-task"), "no task anchor when the field is absent").toBeNull();
     expect(q("apd6-link-run-none"), "gap carrier present").toBeTruthy();
     expect(text("apd6-link-run-none")).toContain("该段无记录");
-    const drawer = q("apr5-detail")?.textContent ?? "";
+    const drawer = must(q("apr5-detail"), "文本节点").textContent;
     expect(drawer).not.toMatch(/undefined|null/);
     expect(drawer).not.toContain(RUN_A);
     expect(drawer).not.toContain(TASK_A);
@@ -227,7 +227,7 @@ describe("R267 approvals detail link reachability guards", () => {
     const href = (q("apd6-link-run") as HTMLAnchorElement).getAttribute("href") ?? "";
     expect(href).toContain("rn_beta9");
     expect(href).not.toContain("rn_alpha9");
-    expect(q("apr5-detail")?.textContent ?? "").not.toContain("rn_alpha9");
+    expect(must(q("apr5-detail"), "文本节点").textContent).not.toContain("rn_alpha9");
     await clickTestId("apd7-back");
     await waitFor(() => !q("apr5-detail"), "drawer closed");
     expect(q("apd6-link-run"), "no focusable association link after closing").toBeNull();
@@ -338,7 +338,7 @@ describe("AP-08 audit-trail display guards", () => {
     const r0 = q("apd12-row-0")!;
     expect(r0.textContent ?? "", "known code reads in words").toContain("给出审批结论");
     const actor0 = r0.querySelector("[title]") as HTMLElement | null;
-    expect(actor0?.textContent ?? "", "bare human id reads as the plain role")
+    expect(must(actor0, "文本节点").textContent, "bare human id reads as the plain role")
       .toMatch(/^(成员|人员)/);
     expect(actor0?.getAttribute("title") ?? "", "raw stays in the title only").toBe("1");
     const r1 = q("apd12-row-1")!;
@@ -354,7 +354,7 @@ describe("AP-08 audit-trail display guards", () => {
       .toContain("/audit?event=ev_DENIED02");
     expect(q("apd12-row-event-2"), "no anchor for the id-less row").toBeNull();
     expect(text("apd12-row-event-none-2")).toContain("没带回事件标识");
-    const drawer = q("apr5-detail")?.textContent ?? "";
+    const drawer = must(q("apr5-detail"), "文本节点").textContent;
     expect(drawer, "no machine handle on screen").not.toContain("human:");
     expect(drawer, "denied_code is technical, never on the Chinese screen").not.toContain("approval.not_approver");
     expect(drawer, "the engineering redacted line stays out of this section").not.toContain("denied by domain validation");
