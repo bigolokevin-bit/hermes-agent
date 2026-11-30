@@ -472,9 +472,11 @@ export async function revokeGrant(empId: string, grantId: string): Promise<Revok
  *    缺字段不等于 open —— 存量员工按 owner 执行，界面必须如实写「未设置」。
  *  - 改模式走既有 PATCH /api/employee?id=（If-Match + 幂等键 + CSRF），
  *    体里只带 accessMode；审计另记 employee.access_mode_changed。
- *  - 白名单写口只有增/删：POST /api/employee-access-members {employeeId,subjectId}、
+ *  - 白名单写口：POST /api/employee-access-members {employeeId,subjectId}、
  *    DELETE /api/employee-access-members/<subjectId>?employeeId=。
- *    没有名单读口 —— 回包只给 memberCount；界面不得假装自己知道完整名单。
+ *  - 名单读口（2026-11-30 实测）：GET /api/employee-access-members?employeeId=<id>
+ *    回 {items:[{subjectId,addedAt,addedBy}],memberCount,limit}；名单以 items 为准，
+ *    写口成功后要重读这一口再渲染，不在前端拼接「本次会话新增」。
  *  - 上限 50 由域侧判（第 51 人 409 employee.access_allowlist_full）；重复添加幂等 200；
  *    空名单保存 allowlist 会被拒（域侧 400/409），前端不自己编门槛。
  * ------------------------------------------------------------------ */
@@ -539,6 +541,38 @@ export async function removeAccessMember(empId: string, subjectId: string): Prom
     { method: "DELETE", headers: writeHeaders({}) },
   );
   return { subjectId, memberCount: memberCountOf(res) };
+}
+
+/** 名单里的一行；addedAt/addedBy 缺失就 null，界面如实留「—」而不是编造。 */
+export type AccessMember = { subjectId: string; addedAt: string | null; addedBy: string | null };
+
+/** 名单读口回包投影：列表以 items 为准，limit 缺省由调用方按 ACCESS_MEMBER_MAX 兜。 */
+export type AccessMemberPage = { items: AccessMember[]; memberCount: number | null; limit: number | null };
+
+export function readAccessMemberPage(body: unknown): AccessMemberPage {
+  const rec = body && typeof body === "object" && !Array.isArray(body) ? (body as Rec) : {};
+  const items: AccessMember[] = [];
+  if (Array.isArray(rec.items)) {
+    for (const row of rec.items) {
+      if (!row || typeof row !== "object" || Array.isArray(row)) continue;
+      const r = row as Rec;
+      const subjectId = typeof r.subjectId === "string" ? r.subjectId.trim() : "";
+      if (!subjectId) continue;
+      items.push({
+        subjectId,
+        addedAt: typeof r.addedAt === "string" && r.addedAt.trim() ? r.addedAt : null,
+        addedBy: typeof r.addedBy === "string" && r.addedBy.trim() ? r.addedBy : null,
+      });
+    }
+  }
+  const limit = typeof rec.limit === "number" && Number.isFinite(rec.limit) ? rec.limit : null;
+  return { items, memberCount: memberCountOf(body), limit };
+}
+
+/** 读白名单真名单；失败原样抛给界面（含上游 code），不在这里兜底成空集。 */
+export async function fetchAccessMembers(empId: string): Promise<AccessMemberPage> {
+  const body = await fetchJSON<unknown>(`${ACCESS_MEMBERS_URL}?employeeId=${encodeURIComponent(empId)}`);
+  return readAccessMemberPage(body);
 }
 
 /* ------------------------------------------------------------------ *

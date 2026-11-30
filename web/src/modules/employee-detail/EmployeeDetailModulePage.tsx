@@ -95,6 +95,7 @@ import {
   defaultExpiryLocal,
   diffVersionFields,
   failureLine,
+  fetchAccessMembers,
   newGrantIds,
   newIdempotencyKey,
   parseListText,
@@ -119,6 +120,7 @@ import {
   validateGrantDraft,
   validateIdentityDraft,
   writeFailure,
+  type AccessMember,
   type AccessMode,
   type GrantDraft,
   type GrantIssue,
@@ -1523,8 +1525,9 @@ function PermissionSection({ empId }: { empId: string }) {
  * 访问范围（accessMode 三态 + 白名单）
  *
  * 三态各自一句人话；缺失一律「未设置（按仅负责人执行）」，绝不默认成「不限制」。
- * 白名单只有增/删写口，没有名单读口：界面只列本次会话新增的成员，人数以
- * 服务端回包的 memberCount 为准（满 50 是服务端判的，这里只如实解释禁用原因）。
+ * 白名单名单来自读口（GET /api/employee-access-members?employeeId=）：进卡片读一次，
+ * 增/删成功后再读一次，前端不拼接本地名单。人数与满员按读口回包算；
+ * 50 是域侧上限，这里只如实解释禁用原因。
  * ------------------------------------------------------------------ */
 
 const ACCESS_MODE_LABEL: Record<AccessMode, string> = {
@@ -1544,6 +1547,18 @@ type MemberState =
   | { k: "saving" }
   | { k: "ok"; text: string }
   | { k: "failed"; text: string; requestId: string | null };
+
+/** 名单读口的四态：读取中 / 失败（带上游 code，可重试）/ 空 / 有数据。 */
+type MembersState =
+  | { k: "loading" }
+  | { k: "ready"; items: AccessMember[]; limit: number | null }
+  | { k: "failed"; text: string; requestId: string | null };
+
+function membersFailure(err: unknown): Extract<MembersState, { k: "failed" }> {
+  const r = toResourceError(err);
+  const text = r.code ? `${r.message}（${r.code}）` : r.message;
+  return { k: "failed", text, requestId: r.requestId };
+}
 
 function AccessCard({ empId }: { empId: string }) {
   const enc = encodeURIComponent(empId);
@@ -1589,17 +1604,47 @@ function AccessEditor({
   const [state, setState] = useState<SaveState>({ k: "idle" });
   const [readOnly, setReadOnly] = useState(false);
   const [subject, setSubject] = useState("");
-  // 本次会话新增的成员（没有名单读口，只能列得出自己加进去的）。
-  const [added, setAdded] = useState<string[]>([]);
-  const [memberCount, setMemberCount] = useState<number | null>(null);
+  // 名单来自读口：进卡片读一次，增/删成功后再读一次；不在前端拼本地名单。
+  const [members, setMembers] = useState<MembersState>({ k: "loading" });
+  const [membersNonce, setMembersNonce] = useState(0);
+  const membersRetry = useCallback(() => setMembersNonce((n) => n + 1), []);
   const [memberState, setMemberState] = useState<MemberState>({ k: "idle" });
   const [busySubject, setBusySubject] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
+  useEffect(() => {
+    let cancelled = false;
+    setMembers({ k: "loading" });
+    fetchAccessMembers(empId)
+      .then((page) => {
+        if (!cancelled) setMembers({ k: "ready", items: page.items, limit: page.limit });
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setMembers(membersFailure(err));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [empId, membersNonce]);
+
   const saving = state.k === "saving";
   const dirty = mode !== null && mode !== current;
-  const full = memberCount !== null && memberCount >= ACCESS_MEMBER_MAX;
-  const emptyAllowlist = mode === "allowlist" && memberCount === 0;
+  const memberLimit = members.k === "ready" ? members.limit ?? ACCESS_MEMBER_MAX : ACCESS_MEMBER_MAX;
+  const full = members.k === "ready" && members.items.length >= memberLimit;
+  const emptyAllowlist = mode === "allowlist" && members.k === "ready" && members.items.length === 0;
+  const membersInactive = current !== "allowlist";
+
+  /** 写口成功后的重读：读失败就把读口的原文留在名单区，不让旧名单冒充最新。 */
+  async function reloadMembers(): Promise<boolean> {
+    try {
+      const page = await fetchAccessMembers(empId);
+      setMembers({ k: "ready", items: page.items, limit: page.limit });
+      return true;
+    } catch (err: unknown) {
+      setMembers(membersFailure(err));
+      return false;
+    }
+  }
 
   function choose(next: AccessMode) {
     setMode(next);
@@ -1647,13 +1692,11 @@ function AccessEditor({
     setMemberState({ k: "saving" });
     try {
       const r = await addAccessMember(empId, s);
-      setMemberCount(r.memberCount);
-      if (r.added) setAdded((prev) => (prev.includes(s) ? prev : [...prev, s]));
+      const ok = r.added ? `已加入白名单（${s}）。` : `该成员本来就在白名单里（重复添加按成功处理）。`;
       setSubject("");
-      setMemberState({
-        k: "ok",
-        text: r.added ? `已加入白名单（${s}）。` : `该成员本来就在白名单里（重复添加按成功处理）。`,
-      });
+      setMemberState({ k: "ok", text: ok });
+      const fresh = await reloadMembers();
+      if (!fresh) setMemberState({ k: "ok", text: `${ok}重新读取名单失败，下方名单可能不是最新的。` });
     } catch (err: unknown) {
       const e = writeErrorText(err, "添加白名单成员没有成功：");
       if (e.readOnly) setReadOnly(true);
@@ -1668,10 +1711,12 @@ function AccessEditor({
     setBusySubject(s);
     setMemberState({ k: "saving" });
     try {
-      const r = await removeAccessMember(empId, s);
-      setMemberCount(r.memberCount);
-      setAdded((prev) => prev.filter((x) => x !== s));
+      await removeAccessMember(empId, s);
       setMemberState({ k: "ok", text: `已移除（${s}）。` });
+      const fresh = await reloadMembers();
+      if (!fresh) {
+        setMemberState({ k: "ok", text: `已移除（${s}）。重新读取名单失败，下方名单可能不是最新的。` });
+      }
     } catch (err: unknown) {
       const e = writeErrorText(err, "移除白名单成员没有成功：");
       if (e.readOnly) setReadOnly(true);
@@ -1717,74 +1762,107 @@ function AccessEditor({
           : `当前：${ACCESS_MODE_LABEL[current]}`}
       </p>
 
-      {mode === "allowlist" ? (
-        <div className="edw-access-members" data-testid="edcfg-access-members">
-          <p className="edw-write-note" data-testid="edcfg-access-count">
-            {memberCount === null
-              ? "白名单人数：未知（服务端未回人数）"
-              : `白名单人数：${memberCount} / ${ACCESS_MEMBER_MAX}`}
+      <div className="edw-access-members" data-testid="edcfg-access-members">
+        {membersInactive ? (
+          <p className="edw-write-note" data-testid="edcfg-access-inactive">
+            当前不是白名单模式：切换为白名单后名单才会生效。
           </p>
-          {added.length > 0 ? (
-            <ul className="edw-access-member-list">
-              {added.map((s, i) => (
-                <li key={s} className="edw-access-member" data-testid={`edcfg-access-member-${i}`}>
-                  <span className="edw-access-member-id" title={s}>{s}</span>
-                  <button
-                    type="button"
-                    className="edw-inline-btn"
-                    onClick={() => void remove(s)}
-                    disabled={busySubject !== null || readOnly}
-                    data-testid={`edcfg-access-remove-${i}`}
-                  >
-                    {busySubject === s ? "移除中…" : "移除"}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="edw-write-note" data-testid="edcfg-access-empty">本次会话还没有新增成员。</p>
-          )}
-          <div className="edw-access-add">
-            <input
-              className="edw-input"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              placeholder="成员标识，如 human:7"
-              aria-label="成员标识"
-              disabled={full || adding || readOnly}
-              data-testid="edcfg-access-add"
-            />
-            <Button
-              size="sm"
-              onClick={() => void add()}
-              disabled={full || adding || readOnly || !subject.trim()}
-              data-testid="edcfg-access-submit"
-            >
-              {adding ? "添加中…" : "添加"}
-            </Button>
+        ) : null}
+        {members.k === "loading" ? (
+          <p className="edw-write-note" role="status" data-testid="edcfg-access-members-loading">
+            正在读取白名单成员…
+          </p>
+        ) : null}
+        {members.k === "failed" ? (
+          <div className="edw-access-members-error">
+            <p className="edw-write-error" role="alert" data-testid="edcfg-access-members-error">
+              {members.text}
+              {members.requestId ? <span className="edw-write-rid">请求编号 {members.requestId}</span> : null}
+            </p>
+            <div className="edw-form-actions">
+              <Button size="sm" outlined onClick={membersRetry} data-testid="edcfg-access-members-retry">
+                重试
+              </Button>
+            </div>
           </div>
-          {full ? (
-            <p className="edw-write-note" data-testid="edcfg-access-full">
-              白名单已满 {ACCESS_MEMBER_MAX} 人（服务端上限），先移除成员才能再加。
+        ) : null}
+        {members.k === "ready" ? (
+          <>
+            <p className="edw-write-note" data-testid="edcfg-access-count">
+              白名单人数：{members.items.length} / {memberLimit}
             </p>
-          ) : null}
-          {memberState.k === "saving" ? (
-            <p className="edw-write-note" role="status" data-testid="edcfg-access-member-status">正在提交白名单改动…</p>
-          ) : null}
-          {memberState.k === "ok" ? (
-            <p className="edw-write-ok" role="status" data-testid="edcfg-access-member-status">{memberState.text}</p>
-          ) : null}
-          {memberState.k === "failed" ? (
-            <p className="edw-write-error" role="alert" data-testid="edcfg-access-member-error">
-              {memberState.text}
-              {memberState.requestId ? <span className="edw-write-rid">请求编号 {memberState.requestId}</span> : null}
-            </p>
-          ) : null}
-          <p className="edw-write-note" data-testid="edcfg-access-members-note">
-            服务端目前只回成员人数、没有名单读口：这里只列本次会话新增的成员，人数以服务端回包为准。
-          </p>
+            {members.items.length > 0 ? (
+              <ul className="edw-access-member-list">
+                {members.items.map((m, i) => (
+                  <li key={m.subjectId} className="edw-access-member" data-testid={`edcfg-access-member-${i}`}>
+                    <span className="edw-access-member-main">
+                      <span className="edw-access-member-id" title={m.subjectId}>{m.subjectId}</span>
+                      <span className="edw-access-member-meta" data-testid={`edcfg-access-member-meta-${i}`}>
+                        加入于 {m.addedAt ? beijing(m.addedAt) : "—"}
+                        {m.addedBy ? ` · 操作人 ${m.addedBy}` : ""}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      className="edw-inline-btn"
+                      onClick={() => void remove(m.subjectId)}
+                      disabled={busySubject !== null || readOnly}
+                      data-testid={`edcfg-access-remove-${i}`}
+                    >
+                      {busySubject === m.subjectId ? "移除中…" : "移除"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="edw-write-note" data-testid="edcfg-access-empty">
+                名单为空，当前只有负责人可访问。
+              </p>
+            )}
+          </>
+        ) : null}
+        <div className="edw-access-add">
+          <input
+            className="edw-input"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            placeholder="成员标识，如 human:7"
+            aria-label="成员标识"
+            disabled={full || adding || readOnly}
+            data-testid="edcfg-access-add"
+          />
+          <Button
+            size="sm"
+            onClick={() => void add()}
+            disabled={full || adding || readOnly || !subject.trim()}
+            data-testid="edcfg-access-submit"
+          >
+            {adding ? "添加中…" : "添加"}
+          </Button>
         </div>
-      ) : null}
+        {full ? (
+          <p className="edw-write-note" data-testid="edcfg-access-full">
+            白名单已满 {memberLimit} 人（服务端上限），先移除成员才能再加。
+          </p>
+        ) : null}
+        {memberState.k === "saving" ? (
+          <p className="edw-write-note" role="status" data-testid="edcfg-access-member-status">
+            正在提交白名单改动…
+          </p>
+        ) : null}
+        {memberState.k === "ok" ? (
+          <p className="edw-write-ok" role="status" data-testid="edcfg-access-member-status">{memberState.text}</p>
+        ) : null}
+        {memberState.k === "failed" ? (
+          <p className="edw-write-error" role="alert" data-testid="edcfg-access-member-error">
+            {memberState.text}
+            {memberState.requestId ? <span className="edw-write-rid">请求编号 {memberState.requestId}</span> : null}
+          </p>
+        ) : null}
+        <p className="edw-write-note" data-testid="edcfg-access-members-note">
+          名单来自服务端读口：人数与成员以最近一次读取为准，增删后会自动重读。
+        </p>
+      </div>
 
       <div className="edw-form-actions">
         <Button

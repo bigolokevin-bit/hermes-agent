@@ -1735,11 +1735,19 @@ describe("EmployeeDetailModulePage — 访问范围（accessMode 三态 + 白名
 
   type Call = { url: string; init?: RequestInit };
 
-  function serveScene(handler: (url: string, init?: RequestInit) => Promise<unknown>) {
+  const MEMBERS_EMPTY = { items: [], memberCount: 0, limit: 50 };
+  const isMemberRead = (url: string, init?: RequestInit) =>
+    url.includes("/api/employee-access-members") && (init?.method === undefined || init.method === "GET");
+
+  function serveScene(
+    handler: (url: string, init?: RequestInit) => Promise<unknown>,
+    members: () => Promise<unknown> = () => Promise.resolve(MEMBERS_EMPTY),
+  ) {
     vi.mocked(fetchJSON).mockImplementation(((url: string, init?: RequestInit) => {
       if (url.includes("/api/effective-config")) return Promise.resolve(EFFECTIVE);
       if (url.includes("/api/workstations")) return Promise.resolve({ items: [] });
       if (url.includes("/api/approvals")) return Promise.resolve({ items: [] });
+      if (isMemberRead(url, init)) return members();
       return handler(url, init);
     }) as never);
   }
@@ -1811,21 +1819,130 @@ describe("EmployeeDetailModulePage — 访问范围（accessMode 三态 + 白名
     expect(qid("edcfg-access-status")?.textContent).toContain("已保存访问范围（revision 6）");
   });
 
-  it("白名单满 50 人时添加按钮与输入框禁用，并写明原因", async () => {
-    document.cookie = "console_csrf=csrf-test; path=/";
-    serveScene((_url, init) => {
-      if (init?.method === "POST") {
-        return Promise.resolve({ employeeId: EMP, subjectId: "human:50", added: true, memberCount: 50 });
-      }
-      return Promise.resolve({ ...EMPLOYEE, accessMode: "allowlist" });
-    });
+  it("读口有数据：每行显示成员标识、加入时间（北京时间）与操作人", async () => {
+    serveScene(
+      () => Promise.resolve({ ...EMPLOYEE, accessMode: "allowlist" }),
+      () =>
+        Promise.resolve({
+          items: [
+            { subjectId: "human:7", addedAt: "2026-11-30T11:02:00.000Z", addedBy: "emp_A3F1B2C4D5E6" },
+            { subjectId: "human:9", addedAt: "2026-11-30T02:05:00.000Z" },
+          ],
+          memberCount: 2,
+          limit: 50,
+        }),
+    );
     await renderPermission();
-    expect(qid("edcfg-access-count")?.textContent).toContain("未知");
-    await typeInto("edcfg-access-add", "human:50");
+
+    const first = qid("edcfg-access-member-0");
+    expect(first?.textContent).toContain("human:7");
+    expect(qid("edcfg-access-member-meta-0")?.textContent).toContain("加入于 2026-11-30 19:02");
+    expect(qid("edcfg-access-member-meta-0")?.textContent).toContain("操作人 emp_A3F1B2C4D5E6");
+    expect(qid("edcfg-access-member-1")?.textContent).toContain("human:9");
+    expect(qid("edcfg-access-member-meta-1")?.textContent).toContain("加入于 2026-11-30 10:05");
+    expect(qid("edcfg-access-member-meta-1")?.textContent).not.toContain("操作人");
+    expect(qid("edcfg-access-count")?.textContent).toBe("白名单人数：2 / 50");
+    expect(qid("edcfg-access-empty")).toBeNull();
+    expect(qid("edcfg-access-inactive")).toBeNull();
+  });
+
+  it("空名单：写明只有负责人可访问，不是加载失败", async () => {
+    serveScene(() => Promise.resolve({ ...EMPLOYEE, accessMode: "allowlist" }));
+    await renderPermission();
+
+    expect(qid("edcfg-access-empty")?.textContent).toBe("名单为空，当前只有负责人可访问。");
+    expect(qid("edcfg-access-count")?.textContent).toBe("白名单人数：0 / 50");
+    expect(qid("edcfg-access-members-error")).toBeNull();
+    expect((qid("edcfg-access-save") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("非白名单模式仍可看名单，但提示切换后才生效", async () => {
+    serveScene(
+      () => Promise.resolve({ ...EMPLOYEE, accessMode: "owner" }),
+      () => Promise.resolve({ items: [{ subjectId: "human:7", addedAt: null, addedBy: null }], memberCount: 1, limit: 50 }),
+    );
+    await renderPermission();
+
+    expect(qid("edcfg-access-member-0")?.textContent).toContain("human:7");
+    expect(qid("edcfg-access-inactive")?.textContent).toContain("切换为白名单后名单才会生效");
+  });
+
+  it("添加成功后重读读口再渲染，不在本地拼接", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    let reads = 0;
+    serveScene(
+      (_url, init) => {
+        if (init?.method === "POST") {
+          return Promise.resolve({ employeeId: EMP, subjectId: "human:8", added: true, memberCount: 1 });
+        }
+        return Promise.resolve({ ...EMPLOYEE, accessMode: "allowlist" });
+      },
+      () => {
+        reads += 1;
+        return Promise.resolve(
+          reads === 1
+            ? MEMBERS_EMPTY
+            : { items: [{ subjectId: "human:8", addedAt: "2026-11-30T11:30:00.000Z", addedBy: null }], memberCount: 1, limit: 50 },
+        );
+      },
+    );
+    await renderPermission();
+    expect(qid("edcfg-access-empty")).toBeTruthy();
+
+    await typeInto("edcfg-access-add", "human:8");
     await press("edcfg-access-submit");
 
-    expect(qid("edcfg-access-member-0")?.textContent).toContain("human:50");
-    expect(qid("edcfg-access-count")?.textContent).toContain("50 / 50");
+    expect(reads).toBe(2);
+    expect(qid("edcfg-access-member-0")?.textContent).toContain("human:8");
+    expect(qid("edcfg-access-count")?.textContent).toBe("白名单人数：1 / 50");
+    expect(qid("edcfg-access-empty")).toBeNull();
+  });
+
+  it("读口失败时把上游 code 上屏并可重试", async () => {
+    let reads = 0;
+    serveScene(
+      () => Promise.resolve({ ...EMPLOYEE, accessMode: "allowlist" }),
+      () => {
+        reads += 1;
+        if (reads === 1) {
+          return Promise.reject(
+            new ApiError("名单暂时取不到", {
+              status: 502,
+              body: JSON.stringify({ code: "employee.access_members_unavailable" }),
+              url: "/agent-api/api/employee-access-members",
+              requestId: "rid-members",
+            }),
+          );
+        }
+        return Promise.resolve({ items: [{ subjectId: "human:7", addedAt: null, addedBy: null }], memberCount: 1, limit: 50 });
+      },
+    );
+    await renderPermission();
+
+    const err = qid("edcfg-access-members-error");
+    expect(err?.textContent).toContain("employee.access_members_unavailable");
+    expect(err?.textContent).toContain("rid-members");
+    expect(qid("edcfg-access-count")).toBeNull();
+
+    await press("edcfg-access-members-retry");
+    expect(reads).toBe(2);
+    expect(qid("edcfg-access-member-0")?.textContent).toContain("human:7");
+    expect(qid("edcfg-access-members-error")).toBeNull();
+  });
+
+  it("白名单满 50 人时添加按钮与输入框禁用，并写明原因", async () => {
+    serveScene(
+      () => Promise.resolve({ ...EMPLOYEE, accessMode: "allowlist" }),
+      () =>
+        Promise.resolve({
+          items: Array.from({ length: 50 }, (_, i) => ({ subjectId: `human:${i + 1}`, addedAt: null, addedBy: null })),
+          memberCount: 50,
+          limit: 50,
+        }),
+    );
+    await renderPermission();
+
+    expect(qid("edcfg-access-count")?.textContent).toBe("白名单人数：50 / 50");
     expect((qid("edcfg-access-submit") as HTMLButtonElement).disabled).toBe(true);
     expect((qid("edcfg-access-add") as HTMLInputElement).disabled).toBe(true);
     expect(qid("edcfg-access-full")?.textContent).toContain("白名单已满 50 人");

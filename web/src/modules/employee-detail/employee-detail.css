@@ -762,12 +762,33 @@
   background: var(--panel-2);
 }
 
+.edw-access-member-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .edw-access-member-id {
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--fg);
   font-family: var(--mono, ui-monospace, SFMono-Regular, monospace);
   font-size: 12px;
+}
+
+.edw-access-member-meta {
+  color: var(--fg-3);
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.edw-access-members-error {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .edw-access-add {
