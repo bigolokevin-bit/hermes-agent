@@ -12,6 +12,7 @@ import {
   type RuntimeFacts,
   type SourcesFacts,
 } from "./settings";
+import { ProviderKeyTable } from "./ProviderKeyTable";
 import "./settings.css";
 
 /** 只读控件统一 tooltip：写入口未开放，控件一律骨架化。 */
@@ -104,6 +105,9 @@ function BlockCard({ block }: { block: BlockSpec }) {
           <FieldRow key={field.key} field={field} />
         ))}
       </div>
+      {/* console-capabilities-gates 2.1：Provider 密钥改表形制（读 /api/config 的 providers）。
+          原来的 kv 只读行随 2.3 一起撤掉，此拍先把表立起来。 */}
+      {block.id === "keys" ? <ProviderKeyTable /> : null}
     </ConsoleCard>
   );
 }

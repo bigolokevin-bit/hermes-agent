@@ -79,3 +79,7 @@
 - `node_modules/.bin/vitest run src/modules/audit` → **98 files / 768 passed**（含新增 5 例；折行修复后重跑同值）。
 - `npm run build` → entry **`assets/index-rTyG_cpP.js`**；9122 `/` 200 且引同一 entry，entry 200。
 - 探针 `readout-1-1-anomaly.json` → `ok:true / fails:[]`。
+
+## 六、补记（2026-12-01，视觉复核提出的小时位出入）
+
+375 复核图第 5 行时间被读成 `01:11:58`，1440 图读成 `02:11:58`。已与上游原始事件核对：`occurredAt = 2026-11-30T18:11:58.508Z`，北京时间 +8h = **2026-12-01 02:11:58** ⇒ 屏上 `02:11:58` 正确，`01` 是抄录误读，非版面或数据缺陷。

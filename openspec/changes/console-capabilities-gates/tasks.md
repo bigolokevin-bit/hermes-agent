@@ -35,8 +35,15 @@
 
 ## 2. 默认设置三表恢复表形制
 
-- [ ] 2.1 Provider 密钥表：列头（末四位 / 轮换 / 操作）与行形制落地，读口未接时
+- [x] 2.1 Provider 密钥表：列头（末四位 / 轮换 / 操作）与行形制落地，读口未接时
   表内写未接入（M，依赖：无）
+  - 落地：`web/src/modules/settings/ProviderKeyTable.tsx` 挂进设置页「密钥库」卡（`set5-provkeys`）。六列固定 **供应商 / 已配置 / 当前默认 / 末四位 / 轮换 / 操作**；行 `set5-provkeys-row-<provider>`，单元格 `-name/-configured/-default/-last4/-rotated-<provider>`，写按钮 `set5-provkey-{rotate|remove}-<provider>`。整块只读 `/api/config` 的 `providers`，不新增读口。
+  - 五条口径：①`providers {}` → `set5-provkeys-zero`「本环境没有配置任何 provider —— 这是读取成功的真零，不是读取失败」；只有请求失败才 `set5-provkeys-failed`（含 `/api/config` 与原因，并写「不是「没有配置任何 provider」」）。②末四位只认 `last4/last4Key/key_last4/maskedKey/masked_key/mask`，有值只上屏尾部四位 `…XXXX`，原串只进 title，密钥值永不上屏；缺则「上游不返回密钥尾号」。③轮换/删除 `disabled + aria-disabled + data-available=0`，title「上游无密钥写口」，按钮可见但点不动。④缺字段写「上游无此字段」。⑤回归：带 `maskedKey` 必显尾号并撤掉「不返回尾号」句。
+  - 变异验红：`hasTail` 条件改 `false && …`（模拟旧代码）→ **3 failed / 2 passed**；还原 → **5 passed**。
+  - 单测：`ProviderKeyTable.test.tsx` 5 例（真零 / 读失败 / 掩码与缺掩码两态 / 缺字段与禁用四属性+点击零请求 / 解析层边界）；`vitest run src/modules/settings` **2 files / 10 passed**。
+  - 实机：`readout-2-1-provkeys.json` `ok:true / fails:[]`——1440 表容器 1146/1146、页面 1440=1440；375 容器 **323/520 `overflow-x:auto`**、页面 375=375；两档列头逐字、零声明逐字。图 `cg-provkeys-1440x900.png` / `cg-provkeys-375x812.png`。
+  - 证据：`openspec/changes/console-capabilities-gates/evidence-2-1.md`（五条对位 / 表形制 / 两档读数 / 诚实登记 / 自验）。
+  - 自验：`tsc -p tsconfig.app.json` **0**；`npm run build` → entry **`assets/index-FV_4yzZe.js`**，9122 root/entry 均 200。
 - [ ] 2.2 最近轮换表与检查点表按同一形制落地（M，依赖 2.1 的表格组件口径）
 - [ ] 2.3 删除三块现有的 kv 占位呈现，补「未接入 + 原因」文案（S，依赖 2.1、2.2）
 - [ ] 2.4 配置读口开放后接真数据并核对行数（M，依赖：配置读写接口排期）
