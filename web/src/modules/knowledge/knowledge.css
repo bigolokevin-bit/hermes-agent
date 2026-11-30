@@ -2297,3 +2297,26 @@
   font-weight: 600;
 }
 
+
+/* knowledge-connectors 2.4：写操作按钮常在但禁用，原因可见；不做点了没反应的假按钮。 */
+.knv-conn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.knv-conn-btn {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-faint-ls);
+  padding: 2px 10px;
+  font-size: 12px;
+  cursor: not-allowed;
+}
+
+.knv-conn-btn[disabled] {
+  opacity: 0.7;
+}

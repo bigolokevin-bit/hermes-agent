@@ -3830,7 +3830,9 @@ function TaskTable({
               {connector ? (
                 <td data-label="操作">
                   {/* 写操作没有后端接口：照骨架留位，但只读——不放可点的假按钮。 */}
-                  <span className="knv-meta">—</span>
+                  <span className="knv-meta" data-testid={`${testid}-ops-${row.id}`}>
+                    未接通
+                  </span>
                 </td>
               ) : null}
             </tr>
@@ -3914,6 +3916,25 @@ function SourcesPane({ nonce }: { nonce: string }): ReactNode {
             : "缺读口：连接器、类型、目标库、同步、最近同步、本次条数、状态、操作"
         }
       >
+        {/* 2.4 写操作未接通：按钮常在但禁用，并写明原因；不做成点了没反应的假按钮。 */}
+        <div className="knv-conn-actions" data-testid="knv-connector-actions">
+          {["新建连接器", "测试连接", "同步"].map((label) => (
+            <button
+              key={label}
+              type="button"
+              className="knv-conn-btn"
+              data-testid={`knv-connector-action-${label}`}
+              disabled
+              aria-disabled="true"
+              title="写操作未接通：上游没有连接器接口，这个按钮不会发出任何请求。"
+            >
+              {label}
+            </button>
+          ))}
+          <p className="knv-meta" data-testid="knv-connector-actions-note">
+            写操作未接通：新建、探测、同步都需要上游连接器接口，当前环境没有该能力，按钮保持禁用。
+          </p>
+        </div>
         <Surface
           testid="knw5-ingest-tasks"
           source="tasks"

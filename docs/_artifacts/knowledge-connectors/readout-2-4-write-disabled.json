@@ -1,0 +1,99 @@
+{
+  "at": "2026-11-30T17:27:23.476Z",
+  "base": "http://127.0.0.1:9122",
+  "ok": true,
+  "fails": [],
+  "reads": {
+    "live": {
+      "buttons": [
+        {
+          "label": "新建连接器",
+          "present": true,
+          "disabled": true,
+          "ariaDisabled": "true",
+          "title": "写操作未接通：上游没有连接器接口，这个按钮不会发出任何请求。",
+          "right": 327
+        },
+        {
+          "label": "测试连接",
+          "present": true,
+          "disabled": true,
+          "ariaDisabled": "true",
+          "title": "写操作未接通：上游没有连接器接口，这个按钮不会发出任何请求。",
+          "right": 405
+        },
+        {
+          "label": "同步",
+          "present": true,
+          "disabled": true,
+          "ariaDisabled": "true",
+          "title": "写操作未接通：上游没有连接器接口，这个按钮不会发出任何请求。",
+          "right": 459
+        }
+      ],
+      "note": {
+        "present": true,
+        "text": "写操作未接通：新建、探测、同步都需要上游连接器接口，当前环境没有该能力，按钮保持禁用。"
+      },
+      "opsCells": [],
+      "card": {
+        "state": "unwired",
+        "len": "0"
+      },
+      "page": {
+        "scrollW": 1440,
+        "innerW": 1440
+      },
+      "writeRequests": 0,
+      "writeRequestsBeforeClicks": 0
+    },
+    "ready": {
+      "buttons": [
+        {
+          "label": "新建连接器",
+          "present": true,
+          "disabled": true,
+          "ariaDisabled": "true",
+          "title": "写操作未接通：上游没有连接器接口，这个按钮不会发出任何请求。",
+          "right": 327
+        },
+        {
+          "label": "测试连接",
+          "present": true,
+          "disabled": true,
+          "ariaDisabled": "true",
+          "title": "写操作未接通：上游没有连接器接口，这个按钮不会发出任何请求。",
+          "right": 405
+        },
+        {
+          "label": "同步",
+          "present": true,
+          "disabled": true,
+          "ariaDisabled": "true",
+          "title": "写操作未接通：上游没有连接器接口，这个按钮不会发出任何请求。",
+          "right": 459
+        }
+      ],
+      "note": {
+        "present": true,
+        "text": "写操作未接通：新建、探测、同步都需要上游连接器接口，当前环境没有该能力，按钮保持禁用。"
+      },
+      "opsCells": [
+        {
+          "text": "未接通",
+          "buttons": 0
+        }
+      ],
+      "card": {
+        "state": "ready",
+        "len": "1"
+      },
+      "page": {
+        "scrollW": 1440,
+        "innerW": 1440
+      },
+      "writeRequests": 0,
+      "writeRequestsBeforeClicks": 0
+    }
+  }
+}

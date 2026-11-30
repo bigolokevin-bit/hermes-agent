@@ -39,7 +39,13 @@
   新行为「未探测」（M，依赖 0.1、1.1）
 - [ ] 2.3 行操作：停用 / 重新授权 / 同步，写口成功后按服务端状态刷新；失败保持原状态并示因；
   重新授权后旧探测结果作废（M，依赖 0.1、1.2）
-- [ ] 2.4 写口未接通的按钮禁用并说明原因，不允许静默无反应（S，依赖 2.2、2.3）
+- [x] 2.4 写口未接通的按钮禁用并说明原因，不允许静默无反应（S，依赖 2.2、2.3）
+  - 前提：2.1/2.2/2.3 全 BLOCKED（写口族无路由，且 `console-connector-ports` 0.1 查明上游无连接器能力族），本拍交付其诚实降级形态。
+  - 落地：连接器卡内操作条 `knv-connector-actions` 三个 `type=button` 按钮（新建连接器 / 测试连接 / 同步）全 `disabled` + `aria-disabled="true"` + title「写操作未接通：上游没有连接器接口，这个按钮不会发出任何请求。」；同条 `knv-connector-actions-note` 明写原因；表格「操作」列由 `—` 改为「未接通」，行内无按钮。CSS `.knv-conn-actions` / `.knv-conn-btn`。
+  - 单测 +2（describe「写操作 2.4」）：三按钮禁用且 title 含原因、点击后 fetch 次数不变；有行时操作列为「未接通」且单元格内无 button。
+  - 实机 `docs/_artifacts/knowledge-connectors/_probe-2-4-write-disabled.mjs` → `readout-2-4-write-disabled.json` **`ok:true, fails:[]`**：live（缺读口）/ ready（合成一行）两腿按钮均禁用、说明行在、**点击后写请求数 0**、页面 1440=1440、ready 腿操作列「未接通」无按钮；两图 `kn-connectors-2-4-{live,ready}.png`。
+  - 自验：`tsc -p tsconfig.app.json` 0（root 0）；`vitest src/modules/knowledge` 82 files / **345 passed**；entry `assets/index-BOHM5MrN.js` + css `index-lsZO16Vn.css` 与 9122 root/entry/css 均 200。
+  - 证据：`openspec/changes/console-knowledge-connectors/evidence-2-4.md`。
 
 ## 3. 摄入任务
 

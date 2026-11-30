@@ -196,3 +196,55 @@ describe("三态分层 1.3：真零 / 缺读口 / 故障", () => {
     expect(node("knw5-ingest-tasks-error")).toBeNull();
   });
 });
+
+// 2.4 写口未接通：按钮常在但禁用 + 原因可见；点它不发请求，也不静默无反应。
+describe("写操作 2.4：未接通就禁用并说明原因", () => {
+  async function renderWith(impl: (url: string) => Promise<unknown>) {
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(impl);
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={["/knowledge?tab=ingest"]}>
+          <KnowledgeModulePage />
+        </MemoryRouter>,
+      );
+    });
+    for (let flush = 0; flush < 4; flush += 1) {
+      await act(async () => {});
+    }
+  }
+
+  it("缺读口态也给出禁用的写操作按钮与原因，点击不产生任何请求", async () => {
+    await renderWith((url) =>
+      Promise.reject(new ApiError("数据源接入读口未接入", { status: 404, body: "knowledge.not_wired", url })),
+    );
+    const bar = node("knv-connector-actions");
+    expect(bar).not.toBeNull();
+    for (const label of ["新建连接器", "测试连接", "同步"]) {
+      const btn = node(`knv-connector-action-${label}`) as HTMLButtonElement | null;
+      expect(btn, label).not.toBeNull();
+      expect(btn?.disabled, label).toBe(true);
+      expect(btn?.getAttribute("aria-disabled"), label).toBe("true");
+      expect(btn?.getAttribute("title") ?? "", label).toContain("写操作未接通");
+    }
+    expect(node("knv-connector-actions-note")?.textContent ?? "").toContain("写操作未接通");
+
+    const before = fetchMock.mock.calls.length;
+    await act(async () => {
+      (node("knv-connector-action-测试连接") as HTMLButtonElement).click();
+    });
+    expect(fetchMock.mock.calls.length).toBe(before);
+  });
+
+  it("有行时操作列写「未接通」，不摆可点的假按钮", async () => {
+    await renderWith(() =>
+      Promise.resolve({
+        items: [{ sourceId: "src_ops", name: "工单系统接口", owner: "王芳" }],
+        asOf: "2026-12-01T02:00:00.000Z",
+      }),
+    );
+    const cell = node("knw5-ingest-tasks-ops-src_ops");
+    expect(cell?.textContent?.trim()).toBe("未接通");
+    expect(cell?.querySelector("button")).toBeNull();
+  });
+});
