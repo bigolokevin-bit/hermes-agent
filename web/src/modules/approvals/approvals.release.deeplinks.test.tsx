@@ -93,11 +93,13 @@ describe("console-release-surface 1.2：深链两种形制同一上线面", () =
   });
 
   it("两种形制都不靠失败兜底：只发页面既有审批读口，且没有任何错误态渲染", async () => {
-    // 页面既有读口（与「待处理」同源，上线面自身不新增请求）
+    // 页面既有读口（与「待处理」同源）+ 2.2 起上线面按员工读的上线动作源。
+    // 2.2 之前这里是「上线面零新增请求」；2.2 按契约改读审计，故显式登记这两个只读口。
     const EXISTING = new Set([
       "/agent-api/api/approvals?status=pending&limit=50",
       "/agent-api/api/approval-stats",
       "/agent-api/api/approvals?limit=50",
+      "/agent-api/api/employees?limit=50",
     ]);
     const hashTarget = resolveHashTarget(HASH_FORM, AUTH);
     for (const entry of [PATH_FORM, `${hashTarget.pathname}${hashTarget.search}`]) {

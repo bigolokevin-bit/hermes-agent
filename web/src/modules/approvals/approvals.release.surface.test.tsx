@@ -65,7 +65,7 @@ describe("console-release-surface 1.1：?view=release 渲染上线面", () => {
     }
     const gaps = ["history", "rollback", "channel"].map((key) => text(`apr5-release-gap-${key}`));
     for (const gap of gaps) expect(gap).not.toBe("");
-    expect(gaps[0]).toContain("缺读口");
+    expect(gaps[0]).toContain("部分可读");
     expect(gaps[1]).toContain("缺写口");
     expect(gaps[2]).toContain("缺读口也缺写口");
     expect(text("apr5-release-no-fixtures")).toContain("不写示例行");

@@ -38,7 +38,13 @@
   - 读口红线实测：`/api/audit` 无过滤 400（`require_any` 七选一）、`limit` 50/200；**`resourceId` 取裸 id，带 `employee:` 前缀回空集**。
   - 诚实登记：本拍零源码改动，不造读口、不摆示例行、不把「已保存」写成「已上线」；渠道绑定与回滚口补齐后另立 change。
   - 自验：`tsc -p tsconfig.app.json` exit 0；`openspec validate --strict console-release-surface` valid；未重建 dist，9122 仍引 `assets/index-Bl6ilSPK.js`。证据 `evidence-2-1.md`。
-- [ ] 2.2 发布面渲染上线动作清单与详情：目标、时刻、操作者、当前生效版本（L，依赖 2.1）
+- [x] 2.2 发布面渲染上线动作清单与详情：目标、时刻、操作者、当前生效版本（L，依赖 2.1）
+  - 落地：`ReleaseSurface.tsx` 137→约 430 行。新增 `RELEASE_AUDIT_ACTIONS`（四码字面量）/ `RELEASE_AUDIT_WINDOW_DAYS=7` / `RELEASE_AUDIT_LIMIT=20` / `releaseAuditUrl()`（action→resourceId→from→to→limit，resourceId 裸 id）；范围选择器 `apr5-release-picker`（chips `apr5-release-pick-<id>`，未选 `apr5-release-needs-scope`）；记录块 `apr5-release-log`（loading / fail 三态 / `apr5-release-log-empty` 带窗口与过滤条件）；表 `apr5-release-log-table` 四列（动作 / 操作者 / 生效时刻 / 审计编号 → `/audit?detail=`），缺 `occurredAt` 写「记录里没有给出发生时刻」不拿 recordedAt 冒充；不可观察两块 `apr5-release-unobservable-target|-baseline`。
+  - 按总控三条：只渲染两列可观察字段（另两列写「不可观察 + 原因」不补占位）；空态写「所选窗口内没有上线动作。」+ 条件行；动作码与裸 resourceId 写死为常量并有单测逐字钉住 URL。
+  - 实机抓到的真 bug（已修）：员工台账行键是 `employeeId` 不是 `id`，`useEmployees()` 原先只读 `row.id` ⇒ 台账 200 却零 chip；改为 `str(row.employeeId) ?? str(row.id)`，测试夹具同步改真形状并断言 chip `aria-pressed=true`。
+  - 读数：`readout-2-2.json` `ok:true`（picked 1 枚；live 腿 3 行真审计：改实时配置 11:52:13 / 11:49:44、调访问三态 10:49:06，均 actor=employee-api 带 `/audit?detail=ev_…`；empty 腿空态句 + 条件行含窗口与四个动作码；4 次审计请求均带正确 action+裸 resourceId、无 `employee%3A`；页面 1440=1440）。图 `release-2-2-live.png` / `release-2-2-empty.png`。
+  - 证据：`evidence-2-2.md`（含 1.2「零新增请求」已被 2.2 取代的说明：deeplinks 白名单新增 `/agent-api/api/employees?limit=50`；3 既存红同名同文件，非本拍引入）。
+  - 自验：tsc(app)=0；三个 release 测试文件 3 files / 12 passed；build entry `assets/index-iF1EDQP4.js` + css `index-lsZO16Vn.css`，9122 root/entry 均 200。
 - [ ] 2.3 上线前检查：未过项列出并阻止上线，对客状态不变（M，依赖 2.1、检查项读口）
 - [ ] 2.4 回滚：回到上一生效版本并留痕；渠道不可达时显示失败且声明当前生效版本未变（M，依赖 2.2、回滚口）
 - [ ] 2.5 值班台「发布」链节改指发布面并携带对象上下文，不再落回 `/approvals` 全量（S，依赖 2.2）

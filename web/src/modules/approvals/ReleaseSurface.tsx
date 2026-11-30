@@ -2,7 +2,7 @@
  * 对外上线面（`/approvals?tab=pending&view=release`）。
  *
  * 深链 `?view=release` 过去与「待处理」完全同屏、无一句说明（console-release-surface 1.1）。
- * 这里渲染的是**上线面**：只列已经实测通过的上线动作入口，并把三件当前没有读口/写口的事
+ * 这里渲染的是**上线面**：只列已经实测通过的上线动作入口，并把当前没有读口/写口的事
  * 逐一写明缺哪个口 —— 不造读口、不摆示例行、不把「已保存」说成「已上线」。
  *
  * 判据源：
@@ -10,10 +10,15 @@
  *  - 访问三态：`PATCH /agent-api/api/employee` + `access-members`（配置页「权限与授权」节）
  *  - 实时配置：`PATCH` 六字段（配置页「身份与组织」/「模型与提示词」节）
  *  - 审批决策：`POST /agent-api/api/approval/decision`（待处理队列）
+ *
+ * 2.2：动作清单与详情只读审计事件（`docs/contracts/release-surface-observable-fields.md`）。
+ * 四字段里只有「操作者」「生效时刻」可从审计真实拿到；「生效目标」「回滚基线」上游不可观察，
+ * 一律写「不可观察 + 原因」，不补占位、不用「—」冒充取值。
  */
-import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useSearchParams } from "react-router";
 
+import { fetchJSON } from "@/lib/api";
 import { ReleaseGateCard } from "./PendingCards";
 
 interface ActionRow {
@@ -55,25 +60,171 @@ const ACTION_ROWS: ActionRow[] = [
   },
 ];
 
-const GAP_ROWS: { key: string; label: string; reason: string }[] = [
+/** 动作码写死为常量：契约 `docs/contracts/release-surface-observable-fields.md` 实测过这四个。 */
+export const RELEASE_AUDIT_ACTIONS = [
+  { key: "lifecycle", label: "切换 lifecycle", code: "employee.lifecycle.transitioned" },
+  { key: "access", label: "调访问三态", code: "employee.access_mode_changed" },
+  { key: "live-config", label: "改实时配置", code: "employee.live_config_changed" },
+  { key: "decision", label: "做审批决定", code: "approval.decided" },
+] as const;
+
+export const RELEASE_AUDIT_WINDOW_DAYS = 7;
+export const RELEASE_AUDIT_LIMIT = 20;
+
+/**
+ * 审计读口：必须带 `action` + `resourceId` + 时间窗（BFF 无过滤直接 400）。
+ * `resourceId` 用**裸员工 id** —— 带 `employee:` 前缀实测回空集，所以这里禁止加前缀。
+ */
+export function releaseAuditUrl(code: string, employeeId: string, now: Date = new Date()): string {
+  const params = new URLSearchParams({
+    action: code,
+    resourceId: employeeId,
+    from: new Date(now.getTime() - RELEASE_AUDIT_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString(),
+    to: now.toISOString(),
+    limit: String(RELEASE_AUDIT_LIMIT),
+  });
+  return `/agent-api/api/audit?${params.toString()}`;
+}
+
+interface AuditRow {
+  eventId: string | null;
+  action: string;
+  actor: string;
+  at: string | null;
+  employeeId: string;
+}
+
+type Load<T> =
+  | { phase: "loading" }
+  | { phase: "ok"; value: T }
+  | { phase: "fail"; kind: "login" | "unwired" | "error"; reason: string };
+
+type PickerRow = { id: string; name: string };
+
+function statusOf(error: unknown): { kind: "login" | "unwired" | "error"; reason: string } {
+  const status = (error as { status?: unknown } | null)?.status;
+  const reason =
+    (error instanceof Error && error.message.trim() !== ""
+      ? error.message.trim()
+      : "") || "这次没能读到审计事件。";
+  if (status === 401) return { kind: "login", reason: "登录态已失效，重新登录后即可读取上线动作。" };
+  if (status === 403 || status === 404) return { kind: "unwired", reason };
+  return { kind: "error", reason };
+}
+
+function str(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+}
+
+function readAuditRows(payload: unknown, employeeId: string): AuditRow[] {
+  const events = (payload as { events?: unknown } | null)?.events;
+  if (!Array.isArray(events)) return [];
+  const rows: AuditRow[] = [];
+  for (const raw of events) {
+    if (raw === null || typeof raw !== "object") continue;
+    const row = raw as Record<string, unknown>;
+    const actorRaw = (row.actor ?? null) as Record<string, unknown> | null;
+    const resource = (row.resource ?? null) as Record<string, unknown> | null;
+    rows.push({
+      eventId: str(row.eventId),
+      action: str(row.action) ?? "",
+      actor:
+        str(actorRaw?.id) ??
+        str(actorRaw?.type) ??
+        "记录里没有给出操作者",
+      // 只认 occurredAt；recordedAt 仅作事后录入时间，不冒充生效时刻。
+      at: str(row.occurredAt),
+      employeeId: str(resource?.id) ?? employeeId,
+    });
+  }
+  return rows.sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+}
+
+function atText(at: string | null): string {
+  if (!at) return "记录里没有给出发生时刻";
+  const parsed = new Date(at);
+  if (Number.isNaN(parsed.getTime())) return "记录里没有给出发生时刻";
+  return parsed.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false });
+}
+
+function useEmployees(): Load<PickerRow[]> {
+  const [state, setState] = useState<Load<PickerRow[]>>({ phase: "loading" });
+  useEffect(() => {
+    let alive = true;
+    fetchJSON<unknown>("/agent-api/api/employees?limit=50")
+      .then((body) => {
+        if (!alive) return;
+        const items = ((body as { items?: unknown } | null)?.items ?? []) as unknown;
+        const rows = (Array.isArray(items) ? items : [])
+          .map((raw) => {
+            const row = (raw ?? {}) as Record<string, unknown>;
+            // 实测 GET /agent-api/api/employees 的行键是 employeeId（不是 id）；
+            // 两个都认，免得再次出现「台账 200 却一枚 chip 都渲染不出来」。
+            return { id: str(row.employeeId) ?? str(row.id) ?? "", name: str(row.name) ?? "" };
+          })
+          .filter((row) => row.id !== "");
+        setState({ phase: "ok", value: rows });
+      })
+      .catch((error: unknown) => {
+        if (alive) setState({ phase: "fail", ...statusOf(error) });
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return state;
+}
+
+function useReleaseActions(employeeId: string): Load<AuditRow[]> {
+  const [state, setState] = useState<Load<AuditRow[]>>({ phase: "loading" });
+  useEffect(() => {
+    if (employeeId === "") return;
+    let alive = true;
+    setState({ phase: "loading" });
+    const now = new Date();
+    Promise.all(
+      RELEASE_AUDIT_ACTIONS.map((action) =>
+        fetchJSON<unknown>(releaseAuditUrl(action.code, employeeId, now)).then((body) =>
+          readAuditRows(body, employeeId),
+        ),
+      ),
+    )
+      .then((groups) => {
+        if (!alive) return;
+        const rows = groups.flat().sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+        setState({ phase: "ok", value: rows });
+      })
+      .catch((error: unknown) => {
+        if (alive) setState({ phase: "fail", ...statusOf(error) });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [employeeId]);
+  return state;
+}
+
+const IMMUTABLE_FIELDS: { key: string; label: string; reason: string }[] = [
   {
-    key: "history",
-    label: "上线记录",
-    reason: "缺读口：没有「上线记录」读口，生效目标、生效时刻、操作者都读不到；本页不摆历史行。",
+    key: "target",
+    label: "生效目标（渠道 / 对客面）",
+    reason: "不可观察：上游没有渠道或对客面实体，审计的资源只能指到员工、授权、任务，指不到「对外面」。",
   },
   {
-    key: "rollback",
-    label: "回滚",
-    reason: "缺写口：没有回滚写口，也就没有「上一生效版本」可回；本页不给回滚按钮，避免点了没反应。",
-  },
-  {
-    key: "channel",
-    label: "通道绑定",
-    reason: "缺读口也缺写口：渠道绑定不属于本 change，渠道可达性只能作上线前检查项，本页不展示绑定状态。",
+    key: "baseline",
+    label: "回滚基线（上一生效版本）",
+    reason: "不可观察：版本读口只有当前版本与历史列表，没有「上一生效版本」指针；也没有对外上线的回滚写口。",
   },
 ];
 
 export function ReleaseSurface(): ReactNode {
+  const [params, setParams] = useSearchParams();
+  const employeeId = (params.get("employeeId") ?? "").trim();
+  const employees = useEmployees();
+  const actions = useReleaseActions(employeeId);
+  const now = new Date();
+  const windowFrom = new Date(now.getTime() - RELEASE_AUDIT_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+
   return (
     <div className="min-w-0 max-w-full space-y-4" data-testid="apr5-release-surface">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -112,21 +263,164 @@ export function ReleaseSurface(): ReactNode {
         </ul>
       </section>
 
+      <section className="min-w-0 space-y-2" data-testid="apr5-release-log" aria-label="上线动作记录">
+        <h3 className="text-sm font-medium">上线动作记录</h3>
+        <p className="text-xs text-muted-foreground" data-testid="apr5-release-log-scope">
+          范围：按员工读取审计事件（最近 {RELEASE_AUDIT_WINDOW_DAYS} 天窗口，每次最多 {RELEASE_AUDIT_LIMIT} 条）。
+          只显示契约里可观察的两列（操作者 / 生效时刻）；生效目标与回滚基线在下方写明不可观察。
+        </p>
+
+        <div className="flex min-w-0 flex-wrap items-center gap-2" data-testid="apr5-release-picker">
+          <span className="text-xs text-muted-foreground">按员工看：</span>
+          {employees.phase === "ok" && employees.value.length > 0 ? (
+            employees.value.map((row) => {
+              const active = row.id === employeeId;
+              return (
+                <button
+                  key={row.id}
+                  type="button"
+                  className="rounded border border-border px-2 py-0.5 text-xs"
+                  data-testid={`apr5-release-pick-${row.id}`}
+                  aria-pressed={active}
+                  onClick={() => {
+                    const next = new URLSearchParams(params);
+                    if (active) next.delete("employeeId");
+                    else next.set("employeeId", row.id);
+                    setParams(next, { replace: true });
+                  }}
+                >
+                  {row.name || row.id}
+                </button>
+              );
+            })
+          ) : employees.phase === "fail" ? (
+            <span className="text-xs text-muted-foreground" data-testid="apr5-release-picker-fail">
+              员工台账这次没有读到：{employees.reason}（未选员工前不读审计）
+            </span>
+          ) : employees.phase === "ok" ? (
+            <span className="text-xs text-muted-foreground" data-testid="apr5-release-picker-empty">
+              员工台账里没有可选的员工。
+            </span>
+          ) : (
+            <span className="text-xs text-muted-foreground" data-testid="apr5-release-picker-loading">
+              正在读取员工台账…
+            </span>
+          )}
+        </div>
+
+        {employeeId === "" ? (
+          <p className="text-xs text-muted-foreground" data-testid="apr5-release-needs-scope">
+            先选一位员工：上线动作按员工归属，没有员工就查不到动作，本页不凭想象列行。
+          </p>
+        ) : actions.phase === "loading" ? (
+          <p className="text-xs text-muted-foreground" data-testid="apr5-release-log-loading">
+            正在读取所选员工的上线动作…
+          </p>
+        ) : actions.phase === "fail" ? (
+          <p
+            className="rounded border border-dashed border-border p-3 text-xs"
+            data-testid="apr5-release-log-fail"
+            data-fail-kind={actions.kind}
+          >
+            {actions.kind === "login" ? "需重新登录：" : actions.kind === "unwired" ? "读口未接通：" : "这次没能读到："}
+            {actions.reason}
+          </p>
+        ) : actions.value.length === 0 ? (
+          <p className="rounded border border-dashed border-border p-3 text-xs" data-testid="apr5-release-log-empty">
+            所选窗口内没有上线动作。
+            <span className="block text-muted-foreground" data-testid="apr5-release-log-empty-cond">
+              窗口 {windowFrom.toISOString()} → {now.toISOString()}；过滤：动作码{" "}
+              {RELEASE_AUDIT_ACTIONS.map((action) => action.code).join(" / ")}；员工 {employeeId}。
+            </span>
+          </p>
+        ) : (
+          <table className="w-full min-w-0 text-xs" data-testid="apr5-release-log-table">
+            <thead>
+              <tr className="text-left text-muted-foreground">
+                <th className="p-1">动作</th>
+                <th className="p-1">操作者</th>
+                <th className="p-1">生效时刻</th>
+                <th className="p-1">审计编号</th>
+              </tr>
+            </thead>
+            <tbody>
+              {actions.value.map((row, index) => (
+                <tr key={`${row.eventId ?? "na"}-${index}`} data-testid={`apr5-release-log-row-${index}`}>
+                  <td className="p-1">
+                    <span>{RELEASE_AUDIT_ACTIONS.find((action) => action.code === row.action)?.label ?? row.action}</span>
+                    <span className="block text-muted-foreground">员工 {row.employeeId}</span>
+                  </td>
+                  <td className="p-1" data-testid={`apr5-release-log-actor-${index}`}>
+                    {row.actor}
+                  </td>
+                  <td className="p-1" data-testid={`apr5-release-log-at-${index}`}>
+                    {atText(row.at)}
+                  </td>
+                  <td className="p-1">
+                    {row.eventId ? (
+                      <Link
+                        className="underline"
+                        to={`/audit?detail=${encodeURIComponent(row.eventId)}`}
+                        data-testid={`apr5-release-log-link-${index}`}
+                      >
+                        {row.eventId}
+                      </Link>
+                    ) : (
+                      <span className="text-muted-foreground">记录里没有给出事件编号</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        <ul className="min-w-0 space-y-2" data-testid="apr5-release-unobservable">
+          {IMMUTABLE_FIELDS.map((field) => (
+            <li
+              key={field.key}
+              className="min-w-0 rounded border border-dashed border-border p-3 text-xs"
+              data-testid={`apr5-release-unobservable-${field.key}`}
+            >
+              <b className="mr-2">{field.label}</b>
+              <span className="text-muted-foreground">{field.reason}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <ReleaseGateCard />
 
       <section className="min-w-0 space-y-2" data-testid="apr5-release-gaps" aria-label="暂无读口或写口的上线环节">
         <h3 className="text-sm font-medium">暂无读口或写口的上线环节</h3>
         <ul className="min-w-0 space-y-2">
-          {GAP_ROWS.map((row) => (
-            <li
-              key={row.key}
-              className="min-w-0 rounded border border-dashed border-border p-3 text-xs"
-              data-testid={`apr5-release-gap-${row.key}`}
-            >
-              <b className="mr-2">{row.label}</b>
-              <span className="text-muted-foreground">{row.reason}</span>
-            </li>
-          ))}
+          <li
+            className="min-w-0 rounded border border-dashed border-border p-3 text-xs"
+            data-testid="apr5-release-gap-history"
+          >
+            <b className="mr-2">上线记录</b>
+            <span className="text-muted-foreground">
+              部分可读：上面只列四个已实测动作码在窗口内的审计事件；更早的历史与其它动作码需另翻审计，本页不拼台账。
+            </span>
+          </li>
+          <li
+            className="min-w-0 rounded border border-dashed border-border p-3 text-xs"
+            data-testid="apr5-release-gap-rollback"
+          >
+            <b className="mr-2">回滚</b>
+            <span className="text-muted-foreground">
+              缺写口：没有回滚写口，也就没有「上一生效版本」可回；本页不给回滚按钮，避免点了没反应。
+            </span>
+          </li>
+          <li
+            className="min-w-0 rounded border border-dashed border-border p-3 text-xs"
+            data-testid="apr5-release-gap-channel"
+          >
+            <b className="mr-2">通道绑定</b>
+            <span className="text-muted-foreground">
+              缺读口也缺写口：渠道绑定不属于本 change，渠道可达性只能作上线前检查项，本页不展示绑定状态。
+            </span>
+          </li>
         </ul>
         <p className="text-xs text-muted-foreground" data-testid="apr5-release-no-fixtures">
           本页不写示例行，也不把一次「已保存」说成一次「已上线」；三者补口后另立 change。

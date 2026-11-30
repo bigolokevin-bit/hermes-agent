@@ -1,0 +1,114 @@
+{
+  "at": "2026-11-30T18:05:40.940Z",
+  "base": "http://127.0.0.1:9122",
+  "employeeId": "emp_86A81CE8FF6F42E187BCF2B540",
+  "legs": {
+    "live": {
+      "read": {
+        "surface": true,
+        "pendingCard": false,
+        "title": "对外上线",
+        "picker": {
+          "present": true,
+          "picked": [
+            "apr5-release-pick-emp_86A81CE8FF6F42E187BCF2B540"
+          ],
+          "needsScope": false
+        },
+        "scope": "范围：按员工读取审计事件（最近 7 天窗口，每次最多 20 条）。 只显示契约里可观察的两列（操作者 / 生效时刻）；生效目标与回滚基线在下方写明不可观察。",
+        "loading": false,
+        "fail": null,
+        "empty": null,
+        "emptyCond": null,
+        "table": true,
+        "headers": [
+          "动作",
+          "操作者",
+          "生效时刻",
+          "审计编号"
+        ],
+        "rows": [
+          {
+            "action": "改实时配置员工 emp_86A81CE8FF6F42E187BCF2B540",
+            "actor": "employee-api",
+            "at": "2026/11/30 11:52:13",
+            "link": "/audit?detail=ev_B6EDBAE0626A41908CFF689936",
+            "linkText": "ev_B6EDBAE0626A41908CFF689936"
+          },
+          {
+            "action": "改实时配置员工 emp_86A81CE8FF6F42E187BCF2B540",
+            "actor": "employee-api",
+            "at": "2026/11/30 11:49:44",
+            "link": "/audit?detail=ev_DEB8EC74AD4043F48730750D99",
+            "linkText": "ev_DEB8EC74AD4043F48730750D99"
+          },
+          {
+            "action": "调访问三态员工 emp_86A81CE8FF6F42E187BCF2B540",
+            "actor": "employee-api",
+            "at": "2026/11/30 10:49:06",
+            "link": "/audit?detail=ev_1CB6903D77A14278BDAB0DF2B8",
+            "linkText": "ev_1CB6903D77A14278BDAB0DF2B8"
+          }
+        ],
+        "unobservable": {
+          "target": "生效目标（渠道 / 对客面）不可观察：上游没有渠道或对客面实体，审计的资源只能指到员工、授权、任务，指不到「对外面」。",
+          "baseline": "回滚基线（上一生效版本）不可观察：版本读口只有当前版本与历史列表，没有「上一生效版本」指针；也没有对外上线的回滚写口。"
+        },
+        "gapsHistory": "上线记录部分可读：上面只列四个已实测动作码在窗口内的审计事件；更早的历史与其它动作码需另翻审计，本页不拼台账。",
+        "actionsBlock": 4,
+        "width": {
+          "scrollW": 1440,
+          "innerW": 1440
+        }
+      },
+      "auditRequests": [
+        "http://127.0.0.1:9122/agent-api/api/audit?action=employee.lifecycle.transitioned&resourceId=emp_86A81CE8FF6F42E187BCF2B540&from=2026-11-23T18%3A05%3A41.396Z&to=2026-11-30T18%3A05%3A41.396Z&limit=20",
+        "http://127.0.0.1:9122/agent-api/api/audit?action=employee.access_mode_changed&resourceId=emp_86A81CE8FF6F42E187BCF2B540&from=2026-11-23T18%3A05%3A41.396Z&to=2026-11-30T18%3A05%3A41.396Z&limit=20",
+        "http://127.0.0.1:9122/agent-api/api/audit?action=employee.live_config_changed&resourceId=emp_86A81CE8FF6F42E187BCF2B540&from=2026-11-23T18%3A05%3A41.396Z&to=2026-11-30T18%3A05%3A41.396Z&limit=20",
+        "http://127.0.0.1:9122/agent-api/api/audit?action=approval.decided&resourceId=emp_86A81CE8FF6F42E187BCF2B540&from=2026-11-23T18%3A05%3A41.396Z&to=2026-11-30T18%3A05%3A41.396Z&limit=20"
+      ],
+      "badResponses": []
+    },
+    "empty": {
+      "read": {
+        "surface": true,
+        "pendingCard": false,
+        "title": "对外上线",
+        "picker": {
+          "present": true,
+          "picked": [
+            "apr5-release-pick-emp_86A81CE8FF6F42E187BCF2B540"
+          ],
+          "needsScope": false
+        },
+        "scope": "范围：按员工读取审计事件（最近 7 天窗口，每次最多 20 条）。 只显示契约里可观察的两列（操作者 / 生效时刻）；生效目标与回滚基线在下方写明不可观察。",
+        "loading": false,
+        "fail": null,
+        "empty": "所选窗口内没有上线动作。窗口 2026-11-23T18:05:43.036Z → 2026-11-30T18:05:43.036Z；过滤：动作码 employee.lifecycle.transitioned / employee.access_mode_changed / employee.live_config_changed / approval.decided；员工 emp_86A81CE8FF6F42E187BCF2B540。",
+        "emptyCond": "窗口 2026-11-23T18:05:43.036Z → 2026-11-30T18:05:43.036Z；过滤：动作码 employee.lifecycle.transitioned / employee.access_mode_changed / employee.live_config_changed / approval.decided；员工 emp_86A81CE8FF6F42E187BCF2B540。",
+        "table": false,
+        "headers": [],
+        "rows": [],
+        "unobservable": {
+          "target": "生效目标（渠道 / 对客面）不可观察：上游没有渠道或对客面实体，审计的资源只能指到员工、授权、任务，指不到「对外面」。",
+          "baseline": "回滚基线（上一生效版本）不可观察：版本读口只有当前版本与历史列表，没有「上一生效版本」指针；也没有对外上线的回滚写口。"
+        },
+        "gapsHistory": "上线记录部分可读：上面只列四个已实测动作码在窗口内的审计事件；更早的历史与其它动作码需另翻审计，本页不拼台账。",
+        "actionsBlock": 4,
+        "width": {
+          "scrollW": 1440,
+          "innerW": 1440
+        }
+      },
+      "auditRequests": [
+        "http://127.0.0.1:9122/agent-api/api/audit?action=employee.lifecycle.transitioned&resourceId=emp_86A81CE8FF6F42E187BCF2B540&from=2026-11-23T18%3A05%3A43.030Z&to=2026-11-30T18%3A05%3A43.030Z&limit=20",
+        "http://127.0.0.1:9122/agent-api/api/audit?action=employee.access_mode_changed&resourceId=emp_86A81CE8FF6F42E187BCF2B540&from=2026-11-23T18%3A05%3A43.030Z&to=2026-11-30T18%3A05%3A43.030Z&limit=20",
+        "http://127.0.0.1:9122/agent-api/api/audit?action=employee.live_config_changed&resourceId=emp_86A81CE8FF6F42E187BCF2B540&from=2026-11-23T18%3A05%3A43.030Z&to=2026-11-30T18%3A05%3A43.030Z&limit=20",
+        "http://127.0.0.1:9122/agent-api/api/audit?action=approval.decided&resourceId=emp_86A81CE8FF6F42E187BCF2B540&from=2026-11-23T18%3A05%3A43.030Z&to=2026-11-30T18%3A05%3A43.030Z&limit=20"
+      ],
+      "badResponses": []
+    }
+  },
+  "fails": [],
+  "ok": true
+}
