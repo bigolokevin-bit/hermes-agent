@@ -1,0 +1,106 @@
+{
+  "at": "2026-11-30T17:51:41.175Z",
+  "base": "http://127.0.0.1:9122",
+  "ok": true,
+  "fails": [],
+  "reads": {
+    "path": {
+      "release": true,
+      "pending": false,
+      "title": "对外上线",
+      "back": "/approvals?tab=pending",
+      "actions": [
+        {
+          "key": "lifecycle",
+          "present": true,
+          "port": "写口已实测：员工生命周期切换"
+        },
+        {
+          "key": "access",
+          "present": true,
+          "port": "写口已实测：员工访问设置"
+        },
+        {
+          "key": "live-config",
+          "present": true,
+          "port": "写口已实测：员工实时配置六字段"
+        },
+        {
+          "key": "decision",
+          "present": true,
+          "port": "写口已实测：审批决策"
+        }
+      ],
+      "gaps": [
+        {
+          "key": "history",
+          "text": "上线记录缺读口：没有「上线记录」读口，生效目标、生效时刻、操作者都读不到；本页不摆历史行。"
+        },
+        {
+          "key": "rollback",
+          "text": "回滚缺写口：没有回滚写口，也就没有「上一生效版本」可回；本页不给回滚按钮，避免点了没反应。"
+        },
+        {
+          "key": "channel",
+          "text": "通道绑定缺读口也缺写口：渠道绑定不属于本 change，渠道可达性只能作上线前检查项，本页不展示绑定状态。"
+        }
+      ],
+      "noFixtures": "本页不写示例行，也不把一次「已保存」说成一次「已上线」；三者补口后另立 change。",
+      "landed": "/approvals?tab=pending&view=release",
+      "hash": "",
+      "scrollW": 1440,
+      "innerW": 1440,
+      "non2xx": [],
+      "url": "http://127.0.0.1:9122/approvals?tab=pending&view=release"
+    },
+    "hash": {
+      "release": true,
+      "pending": false,
+      "title": "对外上线",
+      "back": "/approvals?tab=pending",
+      "actions": [
+        {
+          "key": "lifecycle",
+          "present": true,
+          "port": "写口已实测：员工生命周期切换"
+        },
+        {
+          "key": "access",
+          "present": true,
+          "port": "写口已实测：员工访问设置"
+        },
+        {
+          "key": "live-config",
+          "present": true,
+          "port": "写口已实测：员工实时配置六字段"
+        },
+        {
+          "key": "decision",
+          "present": true,
+          "port": "写口已实测：审批决策"
+        }
+      ],
+      "gaps": [
+        {
+          "key": "history",
+          "text": "上线记录缺读口：没有「上线记录」读口，生效目标、生效时刻、操作者都读不到；本页不摆历史行。"
+        },
+        {
+          "key": "rollback",
+          "text": "回滚缺写口：没有回滚写口，也就没有「上一生效版本」可回；本页不给回滚按钮，避免点了没反应。"
+        },
+        {
+          "key": "channel",
+          "text": "通道绑定缺读口也缺写口：渠道绑定不属于本 change，渠道可达性只能作上线前检查项，本页不展示绑定状态。"
+        }
+      ],
+      "noFixtures": "本页不写示例行，也不把一次「已保存」说成一次「已上线」；三者补口后另立 change。",
+      "landed": "/approvals?tab=pending&view=release",
+      "hash": "",
+      "scrollW": 1440,
+      "innerW": 1440,
+      "non2xx": [],
+      "url": "http://127.0.0.1:9122/#/approvals?tab=pending&view=release"
+    }
+  }
+}

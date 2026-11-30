@@ -21,7 +21,10 @@
   - 实机 `readout-1-1.json` **ok:true/fails:[]**：title=对外上线、back=/approvals?tab=pending、hasPending=false、四动作可见且标「写口已实测」、页面 1440=1440、本页非 2xx=0（外壳既知 404 单列）；图 `release-1440-view-release.png`。
   - 诚实登记：三件缺口仍缺口（待 2.1/2.2/2.4 补口）；模块既存 3 条红（ApprovalParity 2 + caliber 1）已用 stash 复跑验证与本拍无关。
   - 自验：`tsc -p tsconfig.app.json` exit 0；新档 3 passed；`vitest src/modules/approvals` 551 passed / 3 既存红；build entry `assets/index-CskFWgPu.js` 与 9122 root/entry/css 均 200。
-- [ ] 1.2 回归用例钉住：访问该深链时，页面内容或文案必须能与全量待处理队列区分（S，依赖 1.1）
+- [x] 1.2 回归用例钉住：访问该深链时，页面内容或文案必须能与全量待处理队列区分（S，依赖 1.1）
+  - 落地：`web/src/modules/approvals/approvals.release.deeplinks.test.tsx` 4 例——①`resolveHashTarget` 两形制（`#/approvals?tab=pending&view=release` 与 `/approvals?tab=pending&view=release`）解析到同一 `pathname+search`；②hash 形制渲染上线面；③pathname 形制同一判据；④两形制请求集合逐字等于既有三个审批读口（不新增请求）、数量相等、无 `role="alert"`/`.knw5-error`。判据三条：面在 / `apr5-page-pending` 不在 / 非 2xx=0（单测以「请求集合等价 + 无错误态」承接，实机腿量真状态码）。
+  - 实机（`docs/_artifacts/release-surface/_probe-1-2-deeplinks.mjs` → `readout-1-2-deeplinks.json`，`ok:true, fails:[]`）：pathname 与 hash 两形制均「上线面 true / 待处理 false / 本页非 2xx 0 / 宽 1440=1440」；hash 形制经桥接改写后 `location.hash===""`、落点 `/approvals?tab=pending&view=release`（历史缺陷正是 hash 那条落上游默认页）。图 `release-1-2-path.png`、`release-1-2-hash.png`。
+  - 证据 `evidence-1-2.md`；零源码改动；自验 tsc(app)=0、新用例 4 passed、build entry `assets/index-Bl6ilSPK.js` 与 9122 对账 200。
 
 ## 2. A 支线：对外上线动作
 
