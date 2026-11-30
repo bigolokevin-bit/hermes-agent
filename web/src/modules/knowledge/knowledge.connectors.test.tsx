@@ -4,6 +4,9 @@
 //       上游没给目标库/负责人就写「未标注（上游无此字段）」，不拿「—」冒充 0 个库；
 //   1.2 连接状态只认探测时刻与探测结果：配置写 enabled 但没有探测时刻 ⇒ 「未探测」；
 //   4.2 反例腿：配置声明已启用、探测失败 ⇒ 「探测失败」+ 时刻，页面不出现「已连接」。
+// 覆盖规格 Scenario: 连接器读口未接入
+// 覆盖规格 Scenario: 探测失败与配置冲突
+// 覆盖规格 Scenario: 目标库与负责人缺失
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";

@@ -1,0 +1,472 @@
+{
+  "at": "2026-11-30T23:22:24.375Z",
+  "base": "http://127.0.0.1:7860",
+  "rows": [
+    {
+      "path": "/api/v1/knowledge/file_list/1?page=1&page_size=20",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "status_code": 200,
+        "status_message": "SUCCESS",
+        "data": {
+          "data": [],
+          "total": 0,
+          "writeable": true
+        }
+      }
+    },
+    {
+      "path": "/api/v1/knowledge/file_list/3?page=1&page_size=20",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "status_code": 200,
+        "status_message": "SUCCESS",
+        "data": {
+          "data": [],
+          "total": 0,
+          "writeable": true
+        }
+      }
+    },
+    {
+      "path": "/api/v1/knowledge/file_list/4?page=1&page_size=20",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "status_code": 200,
+        "status_message": "SUCCESS",
+        "data": {
+          "data": [
+            {
+              "user_id": 2,
+              "user_name": "approval.viewer01",
+              "knowledge_id": 4,
+              "thumbnails": null,
+              "file_name": "p08-doc-1794619787.md",
+              "file_type": 1,
+              "file_source": "space_upload",
+              "level": 0,
+              "file_level_path": "",
+              "abstract": null,
+              "file_size": 164,
+              "md5": "6aebc71804639b96b3cee7aa938d2bdb87c41f4e0afa7bb5c5d9fbaf0712fee0",
+              "parse_type": "local",
+              "split_rule": "{\"knowledge_id\": 4, \"split_mode\": \"auto\", \"separator\": [\"\\n\\n\", \"\\n\", \"\\u3002\", \"\\\\.\"], \"separator_rule\": [\"after\", \"after\", \"after\", \"after\"], \"chunk_size\": 1000, \"chunk_overlap\": 100, \"hierarchy_level\": 3, \"append_title\": false, \"max_chunk_size\": 1000, \"retain_images\": 1, \"force_ocr\": 1, \"enable_formula\": 1, \"filter_page_header_footer\": 0, \"excel_rule\": {\"slice_length\": 10, \"header_start_row\": 1, \"header_end_row\": 1, \"append_header\": 1}, \"cache\": true}",
+              "preview_file_object_name": null,
+              "bbox_object_name": "",
+              "status": 5,
+              "object_name": "original/1.md",
+              "user_metadata": {},
+              "remark": "",
+              "file_encoding": null,
+              "simhash": null,
+              "similar_status": 0,
+              "updater_id": 2,
+              "updater_name": "approval.viewer01",
+              "tenant_id": 1,
+              "create_time": "2026-11-14T09:29:49",
+              "update_time": "2026-11-14T09:29:49",
+              "id": 1,
+              "title": "",
+              "tags": []
+            },
+            {
+              "user_id": 2,
+              "user_name": "approval.viewer01",
+              "knowledge_id": 4,
+              "thumbnails": null,
+              "file_name": "p08-doc-1794661514.md",
+              "file_type": 1,
+              "file_source": "space_upload",
+              "level": 0,
+              "file_level_path": "",
+              "abstract": null,
+              "file_size": 164,
+              "md5": "2bb2d4271295db993b8094cd0a7e68bee732bd4ed2866a1c47f0a6c4eaa9ddca",
+              "parse_type": "local",
+              "split_rule": "{\"knowledge_id\": 4, \"split_mode\": \"auto\", \"separator\": [\"\\n\\n\", \"\\n\", \"\\u3002\", \"\\\\.\"], \"separator_rule\": [\"after\", \"after\", \"after\", \"after\"], \"chunk_size\": 1000, \"chunk_overlap\": 100, \"hierarchy_level\": 3, \"append_title\": false, \"max_chunk_size\": 1000, \"retain_images\": 1, \"force_ocr\": 1, \"enable_formula\": 1, \"filter_page_header_footer\": 0, \"excel_rule\": {\"slice_length\": 10, \"header_start_row\": 1, \"header_end_row\": 1, \"append_header\": 1}, \"cache\": true}",
+              "preview_file_object_name": null,
+              "bbox_object_name": "",
+              "status": 5,
+              "object_name": "original/2.md",
+              "user_metadata": {},
+              "remark": "",
+              "file_encoding": null,
+              "simhash": null,
+              "similar_status": 0,
+              "updater_id": 2,
+              "updater_name": "approval.viewer01",
+              "tenant_id": 1,
+              "create_time": "2026-11-14T21:05:15",
+              "update_time": "2026-11-14T21:05:15",
+              "id": 2,
+              "title": "",
+              "tags": []
+            },
+            {
+              "user_id": 2,
+              "user_name": "approval.viewer01",
+              "knowledge_id": 4,
+              "thumbnails": null,
+              "file_name": "p08b-reingest-1794717744.md",
+              "file_type": 1,
+              "file_source": "space_upload",
+              "level": 0,
+              "file_level_path": "",
+              "abstract": null,
+              "file_size": 209,
+              "md5": "7d5ef2070a16136b5eaf9f48d4de9b047b389586e8daf6ce3d8a33ff4468c5ea",
+              "parse_type": "local",
+              "split_rule": "{\"knowledge_id\": 4, \"split_mode\": \"auto\", \"separator\": [\"\\n\\n\", \"\\n\", \"\\u3002\", \"\\\\.\"], \"separator_rule\": [\"after\", \"after\", \"after\", \"after\"], \"chunk_size\": 1000, \"chunk_overlap\": 100, \"hierarchy_level\": 3, \"append_title\": false, \"max_chunk_size\": 1000, \"retain_images\": 1, \"force_ocr\": 1, \"enable_formula\": 1, \"filter_page_header_footer\": 0, \"excel_rule\": {\"slice_length\": 10, \"header_start_row\": 1, \"header_end_row\": 1, \"append_header\": 1}, \"cache\": true}",
+              "preview_file_object_name": null,
+              "bbox_object_name": "",
+              "status": 5,
+              "object_name": "original/3.md",
+              "user_metadata": {},
+              "remark": "",
+              "file_encoding": null,
+              "simhash": null,
+              "similar_status": 0,
+              "updater_id": 2,
+              "updater_name": "approval.viewer01",
+              "tenant_id": 1,
+              "create_time": "2026-11-15T12:42:24",
+              "update_time": "2026-11-15T12:42:24",
+              "id": 3,
+              "title": "",
+              "tags": []
+            }
+          ],
+          "total": 3,
+          "writeable": true
+        }
+      }
+    },
+    {
+      "path": "/api/v1/knowledge/file_list/4?page=2&page_size=1",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "status_code": 200,
+        "status_message": "SUCCESS",
+        "data": {
+          "data": [
+            {
+              "user_id": 2,
+              "user_name": "approval.viewer01",
+              "knowledge_id": 4,
+              "thumbnails": null,
+              "file_name": "p08-doc-1794619787.md",
+              "file_type": 1,
+              "file_source": "space_upload",
+              "level": 0,
+              "file_level_path": "",
+              "abstract": null,
+              "file_size": 164,
+              "md5": "6aebc71804639b96b3cee7aa938d2bdb87c41f4e0afa7bb5c5d9fbaf0712fee0",
+              "parse_type": "local",
+              "split_rule": "{\"knowledge_id\": 4, \"split_mode\": \"auto\", \"separator\": [\"\\n\\n\", \"\\n\", \"\\u3002\", \"\\\\.\"], \"separator_rule\": [\"after\", \"after\", \"after\", \"after\"], \"chunk_size\": 1000, \"chunk_overlap\": 100, \"hierarchy_level\": 3, \"append_title\": false, \"max_chunk_size\": 1000, \"retain_images\": 1, \"force_ocr\": 1, \"enable_formula\": 1, \"filter_page_header_footer\": 0, \"excel_rule\": {\"slice_length\": 10, \"header_start_row\": 1, \"header_end_row\": 1, \"append_header\": 1}, \"cache\": true}",
+              "preview_file_object_name": null,
+              "bbox_object_name": "",
+              "status": 5,
+              "object_name": "original/1.md",
+              "user_metadata": {},
+              "remark": "",
+              "file_encoding": null,
+              "simhash": null,
+              "similar_status": 0,
+              "updater_id": 2,
+              "updater_name": "approval.viewer01",
+              "tenant_id": 1,
+              "create_time": "2026-11-14T09:29:49",
+              "update_time": "2026-11-14T09:29:49",
+              "id": 1,
+              "title": "",
+              "tags": []
+            }
+          ],
+          "total": 3,
+          "writeable": true
+        }
+      }
+    },
+    {
+      "path": "/api/v1/knowledge/file_list/4?page=1&page_size=0",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "status_code": 200,
+        "status_message": "SUCCESS",
+        "data": {
+          "data": [
+            {
+              "user_id": 2,
+              "user_name": "approval.viewer01",
+              "knowledge_id": 4,
+              "thumbnails": null,
+              "file_name": "p08-doc-1794619787.md",
+              "file_type": 1,
+              "file_source": "space_upload",
+              "level": 0,
+              "file_level_path": "",
+              "abstract": null,
+              "file_size": 164,
+              "md5": "6aebc71804639b96b3cee7aa938d2bdb87c41f4e0afa7bb5c5d9fbaf0712fee0",
+              "parse_type": "local",
+              "split_rule": "{\"knowledge_id\": 4, \"split_mode\": \"auto\", \"separator\": [\"\\n\\n\", \"\\n\", \"\\u3002\", \"\\\\.\"], \"separator_rule\": [\"after\", \"after\", \"after\", \"after\"], \"chunk_size\": 1000, \"chunk_overlap\": 100, \"hierarchy_level\": 3, \"append_title\": false, \"max_chunk_size\": 1000, \"retain_images\": 1, \"force_ocr\": 1, \"enable_formula\": 1, \"filter_page_header_footer\": 0, \"excel_rule\": {\"slice_length\": 10, \"header_start_row\": 1, \"header_end_row\": 1, \"append_header\": 1}, \"cache\": true}",
+              "preview_file_object_name": null,
+              "bbox_object_name": "",
+              "status": 5,
+              "object_name": "original/1.md",
+              "user_metadata": {},
+              "remark": "",
+              "file_encoding": null,
+              "simhash": null,
+              "similar_status": 0,
+              "updater_id": 2,
+              "updater_name": "approval.viewer01",
+              "tenant_id": 1,
+              "create_time": "2026-11-14T09:29:49",
+              "update_time": "2026-11-14T09:29:49",
+              "id": 1,
+              "title": "",
+              "tags": []
+            },
+            {
+              "user_id": 2,
+              "user_name": "approval.viewer01",
+              "knowledge_id": 4,
+              "thumbnails": null,
+              "file_name": "p08-doc-1794661514.md",
+              "file_type": 1,
+              "file_source": "space_upload",
+              "level": 0,
+              "file_level_path": "",
+              "abstract": null,
+              "file_size": 164,
+              "md5": "2bb2d4271295db993b8094cd0a7e68bee732bd4ed2866a1c47f0a6c4eaa9ddca",
+              "parse_type": "local",
+              "split_rule": "{\"knowledge_id\": 4, \"split_mode\": \"auto\", \"separator\": [\"\\n\\n\", \"\\n\", \"\\u3002\", \"\\\\.\"], \"separator_rule\": [\"after\", \"after\", \"after\", \"after\"], \"chunk_size\": 1000, \"chunk_overlap\": 100, \"hierarchy_level\": 3, \"append_title\": false, \"max_chunk_size\": 1000, \"retain_images\": 1, \"force_ocr\": 1, \"enable_formula\": 1, \"filter_page_header_footer\": 0, \"excel_rule\": {\"slice_length\": 10, \"header_start_row\": 1, \"header_end_row\": 1, \"append_header\": 1}, \"cache\": true}",
+              "preview_file_object_name": null,
+              "bbox_object_name": "",
+              "status": 5,
+              "object_name": "original/2.md",
+              "user_metadata": {},
+              "remark": "",
+              "file_encoding": null,
+              "simhash": null,
+              "similar_status": 0,
+              "updater_id": 2,
+              "updater_name": "approval.viewer01",
+              "tenant_id": 1,
+              "create_time": "2026-11-14T21:05:15",
+              "update_time": "2026-11-14T21:05:15",
+              "id": 2,
+              "title": "",
+              "tags": []
+            },
+            {
+              "user_id": 2,
+              "user_name": "approval.viewer01",
+              "knowledge_id": 4,
+              "thumbnails": null,
+              "file_name": "p08b-reingest-1794717744.md",
+              "file_type": 1,
+              "file_source": "space_upload",
+              "level": 0,
+              "file_level_path": "",
+              "abstract": null,
+              "file_size": 209,
+              "md5": "7d5ef2070a16136b5eaf9f48d4de9b047b389586e8daf6ce3d8a33ff4468c5ea",
+              "parse_type": "local",
+              "split_rule": "{\"knowledge_id\": 4, \"split_mode\": \"auto\", \"separator\": [\"\\n\\n\", \"\\n\", \"\\u3002\", \"\\\\.\"], \"separator_rule\": [\"after\", \"after\", \"after\", \"after\"], \"chunk_size\": 1000, \"chunk_overlap\": 100, \"hierarchy_level\": 3, \"append_title\": false, \"max_chunk_size\": 1000, \"retain_images\": 1, \"force_ocr\": 1, \"enable_formula\": 1, \"filter_page_header_footer\": 0, \"excel_rule\": {\"slice_length\": 10, \"header_start_row\": 1, \"header_end_row\": 1, \"append_header\": 1}, \"cache\": true}",
+              "preview_file_object_name": null,
+              "bbox_object_name": "",
+              "status": 5,
+              "object_name": "original/3.md",
+              "user_metadata": {},
+              "remark": "",
+              "file_encoding": null,
+              "simhash": null,
+              "similar_status": 0,
+              "updater_id": 2,
+              "updater_name": "approval.viewer01",
+              "tenant_id": 1,
+              "create_time": "2026-11-15T12:42:24",
+              "update_time": "2026-11-15T12:42:24",
+              "id": 3,
+              "title": "",
+              "tags": []
+            }
+          ],
+          "total": 3,
+          "writeable": true
+        }
+      }
+    },
+    {
+      "path": "/api/v1/knowledge/file_list/4",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "status_code": 200,
+        "status_message": "SUCCESS",
+        "data": {
+          "data": [
+            {
+              "user_id": 2,
+              "user_name": "approval.viewer01",
+              "knowledge_id": 4,
+              "thumbnails": null,
+              "file_name": "p08-doc-1794619787.md",
+              "file_type": 1,
+              "file_source": "space_upload",
+              "level": 0,
+              "file_level_path": "",
+              "abstract": null,
+              "file_size": 164,
+              "md5": "6aebc71804639b96b3cee7aa938d2bdb87c41f4e0afa7bb5c5d9fbaf0712fee0",
+              "parse_type": "local",
+              "split_rule": "{\"knowledge_id\": 4, \"split_mode\": \"auto\", \"separator\": [\"\\n\\n\", \"\\n\", \"\\u3002\", \"\\\\.\"], \"separator_rule\": [\"after\", \"after\", \"after\", \"after\"], \"chunk_size\": 1000, \"chunk_overlap\": 100, \"hierarchy_level\": 3, \"append_title\": false, \"max_chunk_size\": 1000, \"retain_images\": 1, \"force_ocr\": 1, \"enable_formula\": 1, \"filter_page_header_footer\": 0, \"excel_rule\": {\"slice_length\": 10, \"header_start_row\": 1, \"header_end_row\": 1, \"append_header\": 1}, \"cache\": true}",
+              "preview_file_object_name": null,
+              "bbox_object_name": "",
+              "status": 5,
+              "object_name": "original/1.md",
+              "user_metadata": {},
+              "remark": "",
+              "file_encoding": null,
+              "simhash": null,
+              "similar_status": 0,
+              "updater_id": 2,
+              "updater_name": "approval.viewer01",
+              "tenant_id": 1,
+              "create_time": "2026-11-14T09:29:49",
+              "update_time": "2026-11-14T09:29:49",
+              "id": 1,
+              "title": "",
+              "tags": []
+            },
+            {
+              "user_id": 2,
+              "user_name": "approval.viewer01",
+              "knowledge_id": 4,
+              "thumbnails": null,
+              "file_name": "p08-doc-1794661514.md",
+              "file_type": 1,
+              "file_source": "space_upload",
+              "level": 0,
+              "file_level_path": "",
+              "abstract": null,
+              "file_size": 164,
+              "md5": "2bb2d4271295db993b8094cd0a7e68bee732bd4ed2866a1c47f0a6c4eaa9ddca",
+              "parse_type": "local",
+              "split_rule": "{\"knowledge_id\": 4, \"split_mode\": \"auto\", \"separator\": [\"\\n\\n\", \"\\n\", \"\\u3002\", \"\\\\.\"], \"separator_rule\": [\"after\", \"after\", \"after\", \"after\"], \"chunk_size\": 1000, \"chunk_overlap\": 100, \"hierarchy_level\": 3, \"append_title\": false, \"max_chunk_size\": 1000, \"retain_images\": 1, \"force_ocr\": 1, \"enable_formula\": 1, \"filter_page_header_footer\": 0, \"excel_rule\": {\"slice_length\": 10, \"header_start_row\": 1, \"header_end_row\": 1, \"append_header\": 1}, \"cache\": true}",
+              "preview_file_object_name": null,
+              "bbox_object_name": "",
+              "status": 5,
+              "object_name": "original/2.md",
+              "user_metadata": {},
+              "remark": "",
+              "file_encoding": null,
+              "simhash": null,
+              "similar_status": 0,
+              "updater_id": 2,
+              "updater_name": "approval.viewer01",
+              "tenant_id": 1,
+              "create_time": "2026-11-14T21:05:15",
+              "update_time": "2026-11-14T21:05:15",
+              "id": 2,
+              "title": "",
+              "tags": []
+            },
+            {
+              "user_id": 2,
+              "user_name": "approval.viewer01",
+              "knowledge_id": 4,
+              "thumbnails": null,
+              "file_name": "p08b-reingest-1794717744.md",
+              "file_type": 1,
+              "file_source": "space_upload",
+              "level": 0,
+              "file_level_path": "",
+              "abstract": null,
+              "file_size": 209,
+              "md5": "7d5ef2070a16136b5eaf9f48d4de9b047b389586e8daf6ce3d8a33ff4468c5ea",
+              "parse_type": "local",
+              "split_rule": "{\"knowledge_id\": 4, \"split_mode\": \"auto\", \"separator\": [\"\\n\\n\", \"\\n\", \"\\u3002\", \"\\\\.\"], \"separator_rule\": [\"after\", \"after\", \"after\", \"after\"], \"chunk_size\": 1000, \"chunk_overlap\": 100, \"hierarchy_level\": 3, \"append_title\": false, \"max_chunk_size\": 1000, \"retain_images\": 1, \"force_ocr\": 1, \"enable_formula\": 1, \"filter_page_header_footer\": 0, \"excel_rule\": {\"slice_length\": 10, \"header_start_row\": 1, \"header_end_row\": 1, \"append_header\": 1}, \"cache\": true}",
+              "preview_file_object_name": null,
+              "bbox_object_name": "",
+              "status": 5,
+              "object_name": "original/3.md",
+              "user_metadata": {},
+              "remark": "",
+              "file_encoding": null,
+              "simhash": null,
+              "similar_status": 0,
+              "updater_id": 2,
+              "updater_name": "approval.viewer01",
+              "tenant_id": 1,
+              "create_time": "2026-11-15T12:42:24",
+              "update_time": "2026-11-15T12:42:24",
+              "id": 3,
+              "title": "",
+              "tags": []
+            }
+          ],
+          "total": 3,
+          "writeable": true
+        }
+      }
+    },
+    {
+      "path": "/api/v1/knowledge/file_list/999?page=1&page_size=20",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "status_code": 404,
+        "status_message": "This resource does not exist"
+      }
+    },
+    {
+      "path": "/api/v1/knowledge/file_list/abc?page=1&page_size=20",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "status_code": 422,
+        "status_message": [
+          {
+            "type": "int_parsing",
+            "loc": [
+              "path",
+              "knowledge_id"
+            ],
+            "msg": "Input should be a valid integer, unable to parse string as an integer",
+            "input": "abc"
+          }
+        ]
+      }
+    },
+    {
+      "path": "/api/v1/knowledge/space/4/info",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "status_code": 25021,
+        "status_message": "Authorization service unavailable",
+        "data": {
+          "exception": "OpenFGA unreachable: "
+        }
+      }
+    },
+    {
+      "path": "/api/v1/knowledge/file_list/4?page=1&page_size=20",
+      "status": 401,
+      "contentType": "application/json",
+      "body": {
+        "detail": ""
+      }
+    }
+  ]
+}

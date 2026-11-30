@@ -1,5 +1,19 @@
 # Tasks: console-knowledge-connectors
 
+> **delta 清单（2026-12-01 重排，待总控准予后才进实现）**
+>
+> **保留（4 条 Requirement / 5 Scenario，均已实现且有证据）**
+> 1. 清单读不到时如实声明 —— 落地 `KnowledgeModulePage.tsx` 连接器卡；证据 evidence-1-1-1-2-4-2 / evidence-1-3
+> 2. 连接状态只来自探测时刻 —— `knowledge.ts:connectionOf()`；证据同上
+> 3. 缺字段逐列标「未标注（上游无此字段）」—— 表 `-target` / `-owner` 列；证据同上
+> 4. 写口未接通时禁用并说明 —— `knv-connector-actions`；证据 evidence-2-4
+>
+> **转出 proposal**：连接器清单真数、测试连接探测、新建/停用/重授权/同步、连接器级摄入任务表
+>
+> **BLOCKED（不进 delta）**：3.1 / 3.2 库文件表（跨 lane，BFF 无 file_list 路由）；3.3 重建后可观察（依赖写口族）
+>
+> **转出（口径草案已交）**：3.4 upload/process/rebuild 写口族，待拍板另拍
+
 工量：S ≤ 0.5 天，M 0.5–1.5 天，L > 1.5 天。
 
 ## 0. 前置：读口与写口契约
@@ -47,28 +61,32 @@
   - 自验：`tsc -p tsconfig.app.json` 0（root 0）；`vitest src/modules/knowledge` 82 files / **345 passed**；entry `assets/index-BOHM5MrN.js` + css `index-lsZO16Vn.css` 与 9122 root/entry/css 均 200。
   - 证据：`openspec/changes/console-knowledge-connectors/evidence-2-4.md`。
 
-## 3. 摄入任务（**改语义重排：产品已拍板走「知识库文件接入」**）
+## 3. 摄入任务（**已改语义重排：知识库文件接入**，待准予后施工）
 
-> **拍板（2026-12-01，总控代定，可推翻）**：不走「自建连接器服务」，改走**上游真实族「知识库文件接入」** ——
-> `GET /knowledge/file_list/{id}`（真读口，已实测 200）、`POST /knowledge/upload`、
-> `POST /knowledge/process`、`POST /knowledge/process/rebuild`。理由：上游不存在「外部数据源连接器」概念，
-> 自建等于重造上游且没人维护。**落地节奏**：先只接 `file_list` 读口（空库写「空库（真 0）」，不写「未接入」），
-> 写口族（upload / process / rebuild）单独一拍，动手前须先给「文件怎么传、失败怎么回滚」口径。
-> 因此本节条目**不再是 BLOCKED**，而是按下述新语义逐拍重排；下方原文保留作历史，新口径以每条的「重排」行为准。
+> 产品拍板（2026-12-01）：连接器概念在上游不存在，§3 改为「知识库文件接入」。
+> 唯一真读口 = Bisheng `GET /api/v1/knowledge/file_list/{knowledge_id}`；勘查见
+> `evidence-survey-filelist.md`（字段 28 个、status 数值码枚举、分页无效、三种错误形制）。
+> 本组除下列 BLOCKED 外无其他实现；delta 未收录本节任何条目。
 
-> 暂停理由（总控亲验，带有效 cookie 直打 7860）：`/api/v1/knowledge` 200（真空间列表）；`/api/v1/knowledge/sources|collections`、`/api/v1/datasets`、`/api/v1/files` 全 404 ⇒ **「连接器/数据源」概念上游不存在**。Bisheng 真实族在 `src/backend/bisheng/knowledge/api/endpoints/knowledge.py`：`POST /knowledge/upload`、`POST /knowledge/process`、`POST /knowledge/process/rebuild`、`GET /knowledge/file_list/{knowledge_id}`（实测 `file_list/1`、`file_list/3` → 200 `{data:{data:[],total:0,writeable:true}}`）。故「摄入任务表 / 连接器队列」无上游可映射：**不许自造接口、不许用 fixture 造行**。解阻需用户在「改为库文件接入（file_list 派生）」与「自建连接器服务」之间拍板。
-
-- [ ] 3.1 摄入任务表接读口：连接器 / 开始时刻 / 进度或结果 / 失败原因；空集写真零（M，依赖 0.1）
-  - **重排（2026-12-01 拍板后）**：本条目改读 `GET /api/knowledge/file_list/{spaceId}`（经 BFF 新增只读路由，跨 lane），
-    表叙事改为**库文件**：文件名 / 来源（`file_source`）/ 解析状态（`status` 数值码→人话映射表）/ 更新时间；
-    **不改名冒充连接器任务**。空库写「这个库还没有文件——空库（真 0）」，不写「未接入」。仍保持未勾，待接线拍执行。
-- [ ] 3.2 同步操作的产出可在任务表定位到对应任务（M，依赖 2.3、3.1）
-  - **重排（2026-12-01 拍板后）**：原「同步」在 file_list 语义下 = `POST /knowledge/process`（解析/重建）。
-    本条目改为「重建后库文件状态与更新时刻变化可观察」，依赖写口族（单独一拍，动手前先给文件上传与失败回滚口径）。保持未勾。
+- [ ] 3.1 **BLOCKED（跨 lane）库文件表只读接线**：落地路径 `web/src/modules/knowledge/`
+  新增「库文件」表 + `sourceReads` 台账新行，吃 BFF 只读路由 `/api/knowledge/spaces/{id}/files`
+  （字段直通 file_list，不改形）。**解阻条件**：bff-v4-serve 增该只读透传路由（跨 lane，需另开
+  分支与 PR）；BFF 现查 `grep -c file_list apps/console/server.py` = **0**。
+- [ ] 3.2 **BLOCKED（依赖 3.1）五态分陈**：空库「空库（真 0）」/ 未接入（业务码 404·422）/
+  需重新登录（HTTP 401）/ 加载「—」/ 故障（5xx 或网络错 + 重试）；`total` 与行数不一致时并列
+  「上游说 N 条，本次取到 M 条」。落地路径同上表块的 `data-state`。
+- [ ] 3.3 **BLOCKED（依赖写口族）重建后可观察**：`process/rebuild` 之后只能观察 `status`
+  与 `update_time` 变化，不画进度条、不报百分比。解阻：写口族拍板并施工。
+- [ ] 3.4 **转出（口径草案已交）写口族 upload/process/rebuild**：草案在
+  `evidence-survey-filelist.md` 第四节（multipart 上传 → process 触发解析；upload 成功而
+  process 失败时文件留在库里停在 1/3，**无删除口前不得声称已回滚**；处理中状态只从 file_list
+  status 1/4/5 读）。**待总控拍板后另拍施工**，本 change 不实现。
 
 ## 4. 验收
 
-- [ ] 4.1 1440 / 375 两档截图：清单、抽屉、任务表可见，文档级无横向溢出（S，依赖第 1–3 节）
+- [ ] 4.1 **部分阻塞（2026-12-01 重排）** 1440 / 375 两档截图：清单与写口禁用态可拍（已实现）；
+  「任务表可见」腿依赖 3.1 库文件表（跨 lane BLOCKED），解阻后一并补拍。原文：清单、抽屉、
+  任务表可见，文档级无横向溢出（S，依赖第 1–3 节）
   - **部分阻塞（2026-12-01）**：截图腿里的「任务表可见」依赖 3.1（已暂停），其余（清单与抽屉的诚实态）不受影响；待 3.x 解阻后一并补拍，保持未勾。
 - [x] 4.2 反例腿：配置声明已启用、探测失败 → 页面显示失败与时刻，不显示「已连接」（S，依赖 1.2）
   - 可复现：`docs/_artifacts/knowledge-connectors/_probe-4-2-counterexample.mjs` 三腿（live 未接入 / A 配置 enabled 无探测时刻 ⇒「未探测」 / B enabled+探测失败 ⇒「探测失败」+时刻+原因），`readout-4-2-counterexample.json` **`ok:true, fails:[]`**，截图 `kn-connectors-{1-1-live,4-2-enabled-no-probe,4-2-enabled-probe-failed}.png`。
