@@ -39,7 +39,13 @@
   - 证据：`evidence-2.1.md`（六节）。
   - 自验：tsc(app)=0；vitest approvals 576 passed + 3 既存红（ApprovalParity R78×2 / caliber R92）；build entry `assets/index-CC__ua-l.js`，9122 root/entry 均 200。
   空集写「你还没有发起过申请」（M，依赖 1.1 与发起人筛选读口）
-- [ ] 2.2 承接条件不满足时输出「视图未开放 + 原因」，保留 `view=mine` 参数不吞掉
+- [x] 2.2 承接条件不满足时输出「视图未开放 + 原因」，保留 `view=mine` 参数不吞掉
+  - 本条按总控 2.2 硬口径执行：**owner 视角只读关系链**（承接视图的「未开放 + 原因」已在 2.1 的 `MineClosedView` 落地，且 `?view=mine` 参数保留）。
+  - 落地：新增 `web/src/modules/approvals/ApprovalTrail.tsx`，接在详情分支 `<ApprovalDetailBody …/>` 之后；节点仅 员工 / 审批单 / 审计事件，边仅「提审」「决策」（testid `apr5-trailmap-{node-requester,node-approval,node-audit,edge-request,edge-decide}`）。
+  - 取数：审批行 `rawId` / `requester.raw` / `decisions[]`；审计一次 `GET /api/audit?action=approval.decided&from&to&limit=200` 建 `approvalId → eventId` 索引（`indexDecidedEvents` 依次认 `approvalId`/`resource.id`/`correlationId`/`subjectId`），命中才链 `/audit?detail=<eventId>`，未命中写「审计侧无此事件」，单测钉住 `fetch` 只调 1 次（禁 N+1）。
+  - 三态分陈：decisions 空 ⇒「尚无决策记录（真 0）」；审计失败 ⇒ `data-audit=error` +「关系链读取失败：<原因>。这一节不画空图冒充已对上。」；转交/抄送不画线并在 `apr5-trailmap-note` 写明「上游无此关系字段」。
+  - 读数：`readout-2-2-trailmap.json` `ok:true`（live 腿 `noDetail:true`——本租户零审批单，如实登记；synthetic 三腿 hit/miss/error 分别 `linkHref=/audit?detail=ev_PROBE_HIT`、`审计侧无此事件`、503 失败句；两腿 1440=1440）。图 `2-2-trailmap-{hit,miss,error}.png`；探针 `_probe-2-2-trailmap.mjs`（详情路是单数 `/api/approval`）。
+  - 证据：`evidence-2.2.md`。自验：tsc(app)=0；`approvals.trail.map.test.tsx` 4 passed；`src/modules/approvals` 580 passed + 3 既存红；build entry `assets/index-4IlV3ac7.js`，9122 root/entry 均 200。
   （S，依赖 2.1 的判定分支，可与 2.1 同批）
 
 ## 3. 历史决策 event_id 反查

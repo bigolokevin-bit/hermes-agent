@@ -1,0 +1,44 @@
+{
+  "ok": true,
+  "fails": [],
+  "live": {
+    "rows": 0,
+    "opened": false,
+    "noDetail": true
+  },
+  "synthetic": {
+    "hit": {
+      "audit": "ok",
+      "linkHref": "/audit?detail=ev_PROBE_HIT",
+      "missing": null,
+      "fail": null,
+      "decisionsEmpty": null,
+      "requester": "human:1001",
+      "note": "转交、抄送这类关系：上游无此关系字段，本节不画线。",
+      "scrollW": 1440,
+      "innerW": 1440
+    },
+    "miss": {
+      "audit": "ok",
+      "linkHref": null,
+      "missing": "审计侧无此事件",
+      "fail": null,
+      "decisionsEmpty": null,
+      "requester": "human:1001",
+      "note": "转交、抄送这类关系：上游无此关系字段，本节不画线。",
+      "scrollW": 1440,
+      "innerW": 1440
+    },
+    "error": {
+      "audit": "error",
+      "linkHref": null,
+      "missing": null,
+      "fail": "关系链读取失败：审计读口返回 503。这一节不画空图冒充已对上。",
+      "decisionsEmpty": null,
+      "requester": "human:1001",
+      "note": "转交、抄送这类关系：上游无此关系字段，本节不画线。",
+      "scrollW": 1440,
+      "innerW": 1440
+    }
+  }
+}

@@ -66,6 +66,7 @@ import { ApprovalDetailBody } from "./views";
 import { ReleaseSurface } from "./ReleaseSurface";
 import { TRAIL_DEFS, TrailChips, trailOf } from "./TrailChips";
 import { MineClosedView } from "./MineView";
+import { ApprovalTrail } from "./ApprovalTrail";
 import { ApprovalLedgerRow } from "./ApprovalLedgerRow";
 import { LedgerEmpty, LedgerGhostRow } from "./LedgerEmpty";
 import { ApprovalMetricBand, QUEUE_CARD_LABEL, earliestSubmitted, overdueCount, useNowOnce } from "./PendingReadouts";
@@ -772,7 +773,24 @@ export function ApprovalsPendingModulePage(): ReactNode {
         这张单已经是「{detail.detail.status.label}」，不能再在这里改结论。需要重新处理时，请让员工重新提交一张。
       </p>
     );
-    return <ApprovalDetailBody detail={detail.detail} actions={actions} />;
+    // console-approvals-trail 2.2：详情下方挂只读关系链（提审人 → 审批单 → 审计事件 + 决策记录）。
+    // 取数只认审批行本身与一次审计查询，不新增读口、不做逐行 N+1。
+    return (
+      <>
+        <ApprovalDetailBody detail={detail.detail} actions={actions} />
+        <ApprovalTrail
+          detail={{
+            approvalId: detail.detail.rawId ?? "",
+            requestedBy: detail.detail.requester.raw ?? detail.detail.requester.label,
+            decisions: detail.detail.decisions.map((d) => ({
+              actor: d.who,
+              verdict: d.verdict,
+              at: d.at ?? "",
+            })),
+          }}
+        />
+      </>
+    );
   })();
 
   // console-release-surface 1.1：`?view=release` 是上线面，不再与待处理同屏无说明。
