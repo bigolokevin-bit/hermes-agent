@@ -1,5 +1,10 @@
 # Tasks: console-capabilities-gates
 
+> **只读勘查已完成（2026-12-01）**：22 条逐项定性见 `evidence-survey.md`。要点：
+> 9122 把 `/api/tools`、`/api/skills`、`/api/mcp/*`、`/api/messaging/*`、`/api/config` 直通 Hermes 仪表盘 54458，
+> 而 `/agent-api/api/*` 才走 BFF 8092 —— 工具/MCP/渠道三块的读口存在，只是不在 `/agent-api` 前缀下。
+> 保持未勾（BLOCKED，解阻条件见各条内联）：**1.2 / 2.4 / 3.4 / 4.2 / 5.1**。
+
 工量：S < 0.5 天，M 0.5–1.5 天，L > 1.5 天。依赖写在各条末尾。
 
 ## 1. 审计事件「异常」视图
@@ -8,6 +13,9 @@
   最近拦截三块（M，依赖：无；先交付骨架，数据可后接）
 - [ ] 1.2 上游提供异常分类（策略拒绝 / 告警）后按分类取数，异常计数与清单行数
   对齐（M，依赖 1.1 与审计上游分类字段）
+  - **BLOCKED（2026-12-01 勘查）**：上游没有「异常分类（策略拒绝 / 告警）」字段或过滤参数 —— 审计事件只有
+    `outcome ∈ {success, denied, failure}` 与 `decision`，BFF `/api/audit` 的 `require_any`/`passthrough`
+    也没有 outcome/severity。要按「分类」取数需上游新增字段（跨 lane），在此之前 1.1 只呈现 outcome 派生命名。
 - [ ] 1.3 分类字段缺失时视图整体声明「异常分类未接入」，不落 0、不把全部事件当异常
   （S，依赖 1.1）
 
@@ -19,6 +27,9 @@
 - [ ] 2.3 删除三块现有的 kv 占位呈现，补「未接入 + 原因」文案（S，依赖 2.1、2.2）
 - [ ] 2.4 配置读口开放后接真数据并核对行数（M，依赖：配置读写接口排期）
 
+  - **BLOCKED（2026-12-01 勘查）**：没有按行的配置读口 —— `/api/config` 只给全局默认值与
+    `providers: {}`、`checkpoints:{…策略级字段…}`，给不了「供应商行 / 轮换记录行」；`/api/providers`、
+    `/api/credentials` 均 404。解阻：上游提供逐行读口（含末四位与轮换时刻）。
 ## 3. 平台接入状态与发送门
 
 - [ ] 3.1 已连接清单与可接入渠道清单做集合互斥：以连接明细扣除目录，飞书只出现
@@ -29,12 +40,17 @@
 - [ ] 3.4 网关账读口接入后按回包渲染拦截数、放行/拦截/超时与触发条件，附读取时刻
   （M，依赖 3.3 与网关读口排期）
 
+  - **BLOCKED（2026-12-01 勘查）**：网关账/拦截读口不存在 —— `/api/messaging/{gate,status,queue,events}`
+    与 `/api/gateway{,/status}` 全 404，`hermes-summary` 只有 `gateway.metrics_today{requests,messages,tokens}` 与
+    `platforms`，没有拦截/放行/超时计数。解阻：上游提供发送门账读口。
 ## 4. 技能提案审核链
 
 - [ ] 4.1 提案行补三个审核动作（批准 / 要求补充 / 驳回），详情读口未接时禁用并写
   「详情读口未接入」（M，依赖：提案详情读口，见 4.2）
 - [ ] 4.2 提案详情端点接通（8104 现无详情端点；先定端点契约再接前端）（M，
   依赖 l2-dataplane 提案服务）
+  - **BLOCKED（2026-12-01 勘查）**：8104 的 openapi 只有 `GET/POST /v1/skill-proposals` 与
+    `{id}/approve`、`{id}/reject`，**没有 `{id}` 详情端点**；要接详情须先在 l2-dataplane 定端点契约（跨 lane）。
 - [ ] 4.3 审核动作成功后按服务端状态刷新行，失败显示原因与请求编号、不乐观改状态
   （M，依赖 4.1、4.2）
 
@@ -42,6 +58,9 @@
 
 - [ ] 5.1 工具表补风险分级 / 沙箱 / 默认三列，按读口有则画、无则整列不画并声明
   （M，依赖工具清单上游治理字段）
+  - **BLOCKED（2026-12-01 勘查）**：治理三列在上游不存在 —— `GET /api/tools/toolsets` 行字段只有
+    `name/label/description/platform/platform_label/enabled/available/configured/tools`，没有 risk/sandbox/default；
+    `GET /api/tools` 本身 404。按「有则画、无则整列不画」的口径，本 change 只能整列不画 + 声明，不能补列。
 - [ ] 5.2 MCP 服务器区补「添加服务器」入口，未接线时禁用 + 计划中说明（S，依赖：无）
 - [ ] 5.3 服务器行可展开工具清单形制落地（当前 0 服务器，先交付展开态与真零口径）
   （S，依赖 5.2）
