@@ -54,8 +54,11 @@
 
 ## 3. 375 侧栏可达
 
-- [ ] 3.1 窄屏侧栏默认收起，提供可见唤出控件与关闭控件；
+- [x] 3.1 窄屏侧栏默认收起，提供可见唤出控件与关闭控件；
   开合不产生页面横向溢出，打开后主内容仍可操作｜工量 M｜依赖 2.1
+  - 落地：`EmployeeDetailWorkbench.tsx` 新增 `railOpen`（初值取 `matchMedia("(min-width:1024px)")`：桌面展开、窄屏收起）；头部工具行加 `ed5-workbench-rail-toggle`（`aria-expanded` / `aria-controls=ed5-workbench-rail-slot`，文案「展开档案轨 / 收起档案轨」）；侧栏内加 `ed5-workbench-rail-close`「关闭侧栏」；aside 带 `data-rail-open`，收起时 `hidden` 且栅格降为单列（不留空列），开合不改对话区。`chatOnly`（对话全屏）仍整条收起侧栏并隐藏唤出控件。
+  - 自验：`tsc --noEmit -p tsconfig.app.json` exit 0；`vitest run src/modules/employee-detail` 9 files / 175 tests passed（新 `EmployeeDetailWorkbench.rail.test.tsx` 3 例：窄屏收起→唤出→关闭、桌面默认展开可收起再展开、对话全屏收起且无唤出控件）；`npm run build` → entry `assets/index-e2NRS6uk.js`（17:25），9122 `/` 引用同一 entry、root 200、entry 200。
+  - 横向溢出：窄屏下 aside 为单列网格项 + `min-w-0`，无固定宽度；screenshots 与 375 实测读数归 4.1。
 
 ## 4. 验收
 

@@ -8,7 +8,8 @@
  *    「员工 · 短码」，不把 uuid / run_id / CR-* 之类的工程串写进可见文本。
  *  - 分区入口仍是真 Link（概览 / 能力与权限 / 审批 / 运行 / 审计），
  *    只作 <nav> 普通链接，不写 tab 角色 —— 详情页唯一的 tablist 留给外壳。
- *  - 375：对话独占一列；信息轨默认在对话下方，可「对话全屏」一键收起。
+ *  - 375：对话独占一列；侧栏（档案摘要轨）默认收起，头部「展开档案轨」唤出、
+ *    侧栏内「关闭侧栏」收起；桌面默认展开；「对话全屏」仍可一键收起整条侧栏。
  *  - 头部之下：四门 chips（workbench-ia 2.3，判据取 readiness 纯函数，点击落
  *    配置分区「权限与授权」/审批分区）+ 四统计（2.2，各带时间窗与来源）+ 预算三行
  *    （2.4，今日/本月/预算线，缺行不写 $0、无预算线写「未设定」）。
@@ -686,6 +687,15 @@ export default function EmployeeDetailWorkbench({
   renderChatHost,
 }: EmployeeDetailWorkbenchProps) {
   const [chatOnly, setChatOnly] = useState(false);
+  // workbench-ia 3.1：窄屏（<1024px）侧栏默认收起，由头部「展开档案轨」唤出、
+  // 侧栏内「关闭侧栏」收起；桌面保持展开，与摘要轨「桌面全展开」的既有契约一致。
+  const [railOpen, setRailOpen] = useState<boolean>(() => {
+    const wide =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(min-width: 1024px)").matches;
+    return wide;
+  });
   // 2026-11-26：上游 ChatPage 的桌面直排分支不带会话列表（只有移动抽屉里
   // 才有 ChatSessionList），所以我们把同一个组件挂到工作台右栏：它自己读写
   // `?resume=<id>`，选中即让对话宿主重开该会话。「新会话」清空该参数。
@@ -760,6 +770,18 @@ export default function EmployeeDetailWorkbench({
       <BudgetLines budget={budget} />
 
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs edw-muted">
+        {chatOnly ? null : (
+          <button
+            type="button"
+            onClick={() => setRailOpen((v) => !v)}
+            aria-expanded={railOpen}
+            aria-controls="ed5-workbench-rail-slot"
+            data-testid="ed5-workbench-rail-toggle"
+            className="rounded-[var(--r-sm)] border px-2.5 py-1 text-xs edw-panel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            {railOpen ? "收起档案轨" : "展开档案轨"}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setChatOnly((v) => !v)}
@@ -784,7 +806,7 @@ export default function EmployeeDetailWorkbench({
 
       <div
         className={
-          chatOnly
+          chatOnly || !railOpen
             ? "grid min-w-0 grid-cols-1 gap-3"
             : "grid min-w-0 gap-3 lg:grid-cols-[3fr_2fr]"
         }
@@ -800,12 +822,25 @@ export default function EmployeeDetailWorkbench({
           {chatCell}
         </div>
         <aside
-          className={chatOnly ? "hidden" : "min-w-0"}
+          id="ed5-workbench-rail-slot"
+          className={chatOnly || !railOpen ? "hidden" : "min-w-0"}
           aria-label="工作台侧栏"
           data-testid="ed5-workbench-rail-slot"
+          data-rail-open={railOpen ? "1" : "0"}
         >
+          <div className="mb-2 flex min-w-0 items-center justify-between gap-2 text-xs edw-muted">
+            <span className="truncate">档案摘要轨</span>
+            <button
+              type="button"
+              onClick={() => setRailOpen(false)}
+              data-testid="ed5-workbench-rail-close"
+              className="shrink-0 rounded-[var(--r-sm)] border px-2 py-0.5 text-xs edw-panel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              关闭侧栏
+            </button>
+          </div>
           <ChatSessionsMini />
-          <EmployeeDetailRail employeeId={employeeId} hidden={chatOnly} />
+          <EmployeeDetailRail employeeId={employeeId} hidden={chatOnly || !railOpen} />
         </aside>
       </div>
     </section>
