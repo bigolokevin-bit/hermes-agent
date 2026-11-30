@@ -11,8 +11,13 @@
   - 授权与记忆两口不同：`/api/knowledge/grants`、`/api/memory/entries`、`/api/memories` 均 **404 `console.unknown_route`**（BFF 根本没有路由）⇒ 真「缺读口」，上屏只声明、不设默认放行、不写「0 条」。
   - 附带登记：`knowledge/sources`、`knowledge/citations`、`knowledge/ingest-status` 均 404 read_not_wired；`mcp/servers`、`tools` 仍未接线。
   - 后续口径：四块块位常驻，故障态带原因与重试，缺读口态只声明；空间 tile 库数与库明细同源核对；零源码改动，tsc app exit 0。
-- [ ] 0.2 与「检索诊断归口」待拍板项（PARITY §六 #4）划清边界：本 change 不动检索面板，
+- [x] 0.2 与「检索诊断归口」待拍板项（PARITY §六 #4）划清边界：本 change 不动检索面板，
   拍板结果另立 delta（S，无阻塞）
+  - 证据 `evidence-0-2.md`：§六 #4 原文两处出处（PARITY:43 与 :83、AUDIT-identity-knowledge:16 定级 P1）+ 实现现状四行（`TAB_ORDER` 四项、`knw5-tab-<key>`、`routes.ts:264` 兼容行、`TAB_ALIAS.knowledge.retrieval='spaces'`、`console.test.tsx:175` 回归断言）。
+  - 结论：现实现**事实上**把检索归 knowledge（P0 n1 施工既成），但**不是拍板结论**，骨架旁证相反 ⇒ 该项仍待拍板；本 change 不背书也不推翻。
+  - 边界三不：不搬家（retrieval 分组挂载/可见性/标签原样）、不改路由（`routes.ts:264`、`TAB_ALIAS`、两处断言）、不下判（不写进任何 Requirement/Scenario）。
+  - 越界判据（供 3.x/归档前自检）：diff 触及 `shell/routes.ts` / `console.test.tsx` / `routeContract.test.ts`，或 `panel="retrieval"` / `commitQuery` / `knw5-tab-retrieval` 相关行，或增删 `TAB_ORDER` 的 retrieval 项。
+  - 1.1 约束：四块落在 spaces 分组内的块位容器，`TAB_ORDER` 仍四项；拍板后另立 delta `console-knowledge-retrieval-home`，归档前不预建。零源码改动，tsc app exit 0。
 
 ## 1. 块位与状态分层
 
@@ -41,3 +46,4 @@
 - [ ] 4.1 `openspec validate --strict console-knowledge-space` 通过，
   evidence 目录补齐命令与读数（S）
 - [ ] 4.2 归档：把 `knowledge-space` 能力并入主 specs（S，全部前置完成后）
+  - **纪律（2026-11-30 起，总控令）**：执行 `openspec archive` 前必须先发回执并在 `待决策｜` 里写明归档计划，**等总控回「准予归档」**才准执行；未经准予的归档一律按未验证处理。
