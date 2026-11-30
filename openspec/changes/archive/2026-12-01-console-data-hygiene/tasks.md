@@ -31,8 +31,11 @@
   不等记「服务端构建落后于检出」，二者都写进证据｜工量 S｜依赖 2.2、2.3
 - [x] 3.2 清理后的看板 1440×900 与 375×812 两档截图，任务数与台账计数同图可读
   ｜工量 S｜依赖 1.3
-- [ ] 3.3 归档本 change，并把 `console-data-hygiene` 能力并入主 specs
+- [x] 3.3 归档本 change，并把 `console-data-hygiene` 能力并入主 specs
   ｜工量 S｜依赖 3.1、3.2
-
-> 3.3 留给总控验收后执行：归档会把 change 目录移入 `openspec/changes/archive/`，
-> 需在验收读数确认后再做。
+  - 归档：总控 2026-12-01 准予（独立核过 9/10 已勾、唯一未勾即本条、`validate --strict` valid、远端 tip c2719b99d2）。
+  - 命令与读数：`openspec archive console-data-hygiene -y --json` → `archivedAs: 2026-12-01-console-data-hygiene`，`specsUpdated: true`，totals **added 4 / modified 0 / removed 0 / renamed 0**。
+  - 随迁：本目录 4 个文件（`proposal.md`、`design.md`、`tasks.md`、`specs/console-data-hygiene/spec.md`）全部在位，无丢失。
+  - 主 specs 新文件：`openspec/specs/console-data-hygiene/spec.md`（`## Requirements`，`### Requirement:` 共 **4** 条）；主 specs 现为 agent-config-parity / console-data-hygiene / employee-list / employee-workbench / knowledge-space。
+  - `openspec validate --all` 全绿（总数见本拍回执）；`openspec list` 不再列该 change；归档项在本文件打 `[x]` 并内联本条。
+  - git 坑（沿用）：`git add` 新 archive 路径不会暂存旧路径删除，必须再 `git add openspec/changes/console-data-hygiene`。
