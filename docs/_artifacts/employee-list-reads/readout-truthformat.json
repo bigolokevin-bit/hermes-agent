@@ -1,0 +1,23 @@
+{
+  "employeeId": "emp_217A91BA995044DFBB3E2E940B",
+  "skills": {
+    "text": "3 项",
+    "title": "读口只回了技能计数 3 项、没回引用清单（GET /api/matrix skillCount）；清单以能力与权限页为准。"
+  },
+  "skillCount": {
+    "text": "3 项",
+    "title": "读口只回了技能计数 3 项、没回引用清单（GET /api/matrix skillCount）；清单以能力与权限页为准。"
+  },
+  "cost": {
+    "text": "$0.0115",
+    "title": "今日预算＝今天（北京时间）运行记录里的 costUsd 求和；格内只写已用金额（上限见卡底「数据可用性」）。 该员工预算：月成本上限 $100.00 · 单次上限 $1.00 · 日 token 上限 2000000（GET /api/matrix budget）。"
+  },
+  "runs": {
+    "text": "86",
+    "title": "近 7 天运行次数：GET /api/runs 最近 7 天窗口按 employeeId 归组；窗口未取全时前缀「≥」。"
+  },
+  "rate": {
+    "text": "98.8%",
+    "title": "口径：completed ÷（completed + failed），来自最近 7 天运行；整除写整数百分比，否则保留一位小数。"
+  }
+}

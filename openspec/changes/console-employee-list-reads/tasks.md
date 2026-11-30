@@ -50,7 +50,15 @@
 
 ## 3. 四列真值上屏
 
-- [ ] 3.1 四列改读真值：各列按 2.x 接通的口取值，显示格式与回包一致｜工量 M｜依赖 2.1–2.4
+- [x] 3.1 四列改读真值：各列按 2.x 接通的口取值，显示格式与回包一致｜工量 M｜依赖 2.1–2.4
+  - 证据 `evidence-3-1.md`：四列读口与格式对照表 + 代码改动 + 真读数/格式实测两跑。
+  - 技能：`skillRefs` 空但 `skillCount > 0` → **「N 项」**（`data-testid=emp-skill-count-<id>`），不再一律「无」；两者皆 0 才写「无」。
+  - 今日已花：≥$1 用 2 位、**<$1 用 4 位**（`costText` + `USD_FMT_FINE`）——`0.011498` → `$0.0115`，不再压成 `$0.01`；预算上限仍 `money()`。
+  - 成功率：整除写整数、否则**一位小数**（`rateTextOf`）——84÷85 = `98.8%`，不再四舍五入成 `99%`；title 同步写明精度。
+  - 顺带修 title 矛盾：「今天没有该员工的运行记录即真零」只在 `todayCost===0` 时拼上（原先格内 `$0.0115`、悬停却说没有记录）。
+  - 实机：`readout-truth.json`（真口，真空集）+ `readout-truthformat.json` / `list-1440-truthformat.png`（**真回包形状的合成值**，只为验格式：`3 项` / `$0.0115` / `86` / `98.8%`），文件头已注明合成不冒充真读数。
+  - 诚实登记：主模型列仍无员工域读口，「未接入」不变。
+  - 自验：tsc(app) exit 0（root 亦 0）；vitest `src/modules/employees` **22 files / 179 tests passed**（新增 `employees.truth-format.test.tsx` 4 例）；build entry **`assets/index-Boo-nXop.js`**（21:06），9122 `/` 与 entry 均 200。
 - [ ] 3.2 计数一致：列表行数与该页「按已加载 N 人」计数一致，
   四列真值与回包抽样核对｜工量 S｜依赖 3.1
 

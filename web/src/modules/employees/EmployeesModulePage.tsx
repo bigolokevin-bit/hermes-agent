@@ -321,6 +321,31 @@ function money(value?: number | null): string {
   return USD_FMT.format(value);
 }
 
+/** 小额金额的显示精度（3.1）：读口 costUsd 精度到 6 位，$0.01 会把真实小额扣费吞成 0。 */
+const USD_FMT_FINE = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 4,
+  maximumFractionDigits: 4,
+});
+
+/**
+ * 今日已花的显示格式（3.1）：与回包精度一致——≥$1 用 2 位（读口本身到此），
+ * <$1 用 4 位（$0.0115 不被四舍五入成 $0.01，更不落到「$0.00」冒充真零）。
+ */
+function costText(value: number): string {
+  return (Math.abs(value) < 1 ? USD_FMT_FINE : USD_FMT).format(value);
+}
+
+/**
+ * 成功率显示格式（3.1）：整百分比不丢信息时写整数，否则保留一位小数。
+ * 84/85 = 98.8% 不能被四舍五入成 99%（读口 sampleCount 是真实分母）。
+ */
+function rateTextOf(rate: number): string {
+  const pct = rate * 100;
+  return `${Number.isInteger(pct) ? pct : pct.toFixed(1)}%`;
+}
+
 /* ------------------------------------------------------------------ *
  * 2026-11-24 密度车道：列表页第二腿读数（矩阵 + 运行）。
  * 真读数、只认读口回传的形状：任何一腿失败/形状不认识 → 该列整列「—」，
@@ -1982,7 +2007,7 @@ return (
                     const runsFailed = enrichment.runsPhase === "failed";
                     const matrixFailed = enrichment.matrixPhase === "failed";
                     const rate = runRate(run);
-                    const rateText = rate === null ? "—" : `${Math.round(rate * 100)}%`;
+                    const rateText = rate === null ? "—" : rateTextOf(rate);
                     // 今日花费：有运行行就读它；没有运行行且窗口已取全 = 真零；
                     // 窗口未取全（游标未完）时不能断言零，留「—」。
                     const costCovered = runsReady && !enrichment.runsPartial;
@@ -2096,7 +2121,9 @@ return (
                                   : mp === null
                                     ? "矩阵读口已回传，但回包里没有该员工的技能行 —— 真空集，不是未接入。"
                                     : mp.skillRefs.length === 0
-                                      ? "该员工未挂载技能 —— 真空集（0 项），不是未接入。"
+                                      ? mp.skillCount !== null && mp.skillCount > 0
+                                        ? `读口只回了技能计数 ${mp.skillCount} 项、没回引用清单（GET /api/matrix skillCount）；清单以能力与权限页为准。`
+                                        : "该员工未挂载技能 —— 真空集（0 项），不是未接入。"
                                       : `技能引用 ${mp.skillRefs.length} 个（GET /api/matrix skillRefs）；清单以能力与权限页为准。`
                               }
                             >
@@ -2105,7 +2132,18 @@ return (
                               ) : mp === null ? (
                                 <span className="emp-zero">无</span>
                               ) : mp.skillRefs.length === 0 ? (
-                                <span className="emp-zero">无</span>
+                                mp.skillCount !== null && mp.skillCount > 0 ? (
+                                  // 3.1 与回包一致：读口只回计数、没回引用清单时不写「无」。
+                                  <span
+                                    className="emp-num"
+                                    data-testid={`emp-skill-count-${empId}`}
+                                    title={`读口只回了技能计数 ${mp.skillCount} 项、没回引用清单（GET /api/matrix skillCount）；清单以能力与权限页为准。`}
+                                  >
+                                    {mp.skillCount} 项
+                                  </span>
+                                ) : (
+                                  <span className="emp-zero">无</span>
+                                )
                               ) : (
                                 <span className="emp-chiprow">
                                   {mp.skillRefs.slice(0, 3).map((ref, index) => (
@@ -2131,7 +2169,13 @@ return (
                                   : `${
                                       costCovered && todayCost === 0
                                         ? "今日（北京日）窗口内该员工没有真实扣费记录 —— 真空集（$0），不是未接入。"
-                                        : `${enrichment.budgetNote}${costCovered ? " 今天没有该员工的运行记录即真零。" : " 运行窗口未取全，缺行时留「—」。"}`
+                                        : `${enrichment.budgetNote}${
+                                            costCovered
+                                              ? todayCost === 0
+                                                ? " 今天没有该员工的运行记录即真零。"
+                                                : ""
+                                              : " 运行窗口未取全，缺行时留「—」。"
+                                          }`
                                     }${budgetTitleOf(mp, budgetState)}`
                               }
                             >
@@ -2142,7 +2186,7 @@ return (
                               ) : todayCost === 0 && costCovered ? (
                                 <span className="emp-zero">无</span>
                               ) : (
-                                money(todayCost)
+                                costText(todayCost)
                               )}
                               {runsFailed || todayCost === null ? null : budgetState === "set" ? null : (
                                 <span
@@ -2189,7 +2233,7 @@ return (
                                     ? "运行读口还在取数，成功率暂无读数。"
                                     : rate === null
                                       ? "近 7 天该员工没有成功/失败样本 —— 真空集，不是未接入；不补 0%。"
-                                      : "口径：completed ÷（completed + failed），来自最近 7 天运行。"
+                                      : "口径：completed ÷（completed + failed），来自最近 7 天运行；整除写整数百分比，否则保留一位小数。"
                               }
                             >
                               {runsFailed ? (
