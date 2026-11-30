@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "fails": [],
+  "readout": {
+    "1440x900": {
+      "present": true,
+      "capability": "assignee-schedule",
+      "missing": "candidates,budget,schedule",
+      "title": "本视图不提供派人建议：上游任务读口没有候选人与预算字段，只有一个截止时间。排期需在任务系统里做。",
+      "detail": "任务读口现有字段：标题、指派对象、来源、状态、优先级、截止时间、进度备注；没有候选人、预算与排期时刻，所以这一栏不画建议人选。",
+      "height": 57,
+      "visible": true,
+      "fabricatedSuggestion": false,
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "nonOk": []
+    },
+    "375x812": {
+      "present": true,
+      "capability": "assignee-schedule",
+      "missing": "candidates,budget,schedule",
+      "title": "本视图不提供派人建议：上游任务读口没有候选人与预算字段，只有一个截止时间。排期需在任务系统里做。",
+      "detail": "任务读口现有字段：标题、指派对象、来源、状态、优先级、截止时间、进度备注；没有候选人、预算与排期时刻，所以这一栏不画建议人选。",
+      "height": 111,
+      "visible": true,
+      "fabricatedSuggestion": false,
+      "docWidth": 375,
+      "innerWidth": 375,
+      "nonOk": []
+    }
+  }
+}

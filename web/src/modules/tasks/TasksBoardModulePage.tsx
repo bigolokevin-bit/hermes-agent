@@ -584,6 +584,23 @@ export function TasksBoardModulePage() {
         </div>
       </header>
 
+      {/* 1.2 能力边界声明（对应 1.1 的读口缺口）：派人/排期字段在上游任务读口里
+          本来就不存在，所以这块常显——不随筛选、空集或读失败消失，也不给任何
+          建议人选。写明缺什么，比留一整块空白诚实。 */}
+      <section
+        className="tsk4-plan-gap"
+        data-testid="tsk4-plan-gap"
+        data-capability="assignee-schedule"
+        data-missing="candidates,budget,schedule"
+      >
+        <p className="tsk4-plan-gap__title" data-testid="tsk4-plan-gap-title">
+          本视图不提供派人建议：上游任务读口没有候选人与预算字段，只有一个截止时间。排期需在任务系统里做。
+        </p>
+        <p className="tsk4-plan-gap__detail" data-testid="tsk4-plan-gap-detail">
+          任务读口现有字段：标题、指派对象、来源、状态、优先级、截止时间、进度备注；没有候选人、预算与排期时刻，所以这一栏不画建议人选。
+        </p>
+      </section>
+
       {createOpen ? (
         <TaskCreateForm
           nameMap={board.nameMap}

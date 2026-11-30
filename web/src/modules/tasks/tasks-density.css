@@ -105,3 +105,24 @@
   line-height: 1.4;
   color: var(--color-text-faint-ls);
 }
+
+/* 1.2 派人/排期的能力边界声明：常显一块，不随筛选与空集消失。
+   读口只有 dueAt，没有候选人与预算字段，所以这里没有建议人选可画。 */
+.tsk4-plan-gap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px dashed var(--color-border-ls, #d6d6d6);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.tsk4-plan-gap__title {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--color-text-ls, inherit);
+}
+.tsk4-plan-gap__detail {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--color-text-faint-ls, inherit);
+}
