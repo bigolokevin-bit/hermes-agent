@@ -85,5 +85,9 @@
   - 修了一个真缺陷：375 下审计表原无滚动容器、被壳层 `overflow-x-hidden` 裁掉右缘 ⇒ 表外包 `apr5-release-log-scroll`（`overflow-x:auto`、`tabIndex=0`）+ 表 `min-w-[520px]`；另修一处探针取证错误（补拍没拍到表 ⇒ 先 `scrollIntoViewIfNeeded` 再拉 `scrollLeft`，并加 `logShotHasTable` 判据）。
   - 视觉复核四轮（@observer）：第 1 轮判定取景不足 → 补滚动取证；第 2 轮挂口 375 审计表裁切（真缺陷，已修）；第 3 轮发现补拍没拍到表（探针错误，已修）；第 4 轮 375 拉满帧通过——四列表头与 5 条 ev_ 编号逐条与 1440 版字符级一致、生效时刻列完整、无竖排无页面级溢出。
   - 自验：`tsc -p tsconfig.app.json` exit 0；`npm run build` → entry `assets/index-ClRexotC.js` + css `index-lsZO16Vn.css`，9122 root/entry 均 200。证据：`evidence-3-1.md`（含「补证（第三轮复核后）」段）。
-- [ ] 3.2 `openspec validate --strict console-release-surface` 通过，evidence 补齐命令与读数（S）
+- [x] 3.2 `openspec validate --strict console-release-surface` 通过，evidence 补齐命令与读数（S）
+  - 校验原始输出：`Change 'console-release-surface' is valid`，`echo $?` = 0。
+  - evidence 补齐：发现 **0.1 拍板无独立证据文件**（此前只在 tasks 内联与 0.2 的 PARITY 同步里），已新增 `evidence-0-1.md`（拍板内容 / 三条可执行约束 / 约束→任务落点表 / 同步去向 / 未被拍板覆盖的事）。逐条对照后：**已勾 10 条任务全部有证据文件**（0.1↔evidence-0-1、0.2↔0-2、1.1↔1-1、1.2↔1-2、2.1↔2-1+契约、2.2↔2-2、2.3↔2-3、2.4b↔2-4、2.5↔2-5、2.6↔2-6、3.1↔3-1+readout）；唯一未勾 2.4a 有 BLOCKED 理由与契约依据。
+  - 证据索引与复现命令：`evidence-3-2.md`（校验输出 / 任务↔证据对照表 / tsc+vitest+build 命令与读数 / 8 个探针↔readout 表）。
+  - 读数：tsc(app)=0；`vitest run src/modules/approvals/approvals.release src/modules/duty src/modules/overview` → **35 files / 356 passed**；8 份 readout 全部 `"ok": true`（`grep -c` 各 1）；零源码改动，未重建 dist，9122 仍引 `assets/index-ClRexotC.js`。
 - [ ] 3.3 归档：把 `release-surface` 能力并入主 specs（S）
