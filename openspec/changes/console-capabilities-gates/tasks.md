@@ -80,7 +80,15 @@
   - 视觉复核（@observer 两主图 + 两补图）：瓷片三件齐全、1440 可接入卡排版完整、375 无裁切重叠；三条轻微观察已裁定 —— 375 折行孤字属中文断行合规（不改，缩字号会违反「不缩字号硬塞」）、375 收起「限流 / 分钟」列属 `panes.css` 的 `.cap-sm-hide` 有意行为且该列无读口已在数据可用性声明（非缺陷）、1440 标签左缘参差为观感项（改对齐会挤掉窄屏状态值）。
   - 证据：`openspec/changes/console-capabilities-gates/evidence-3-1.md`（八节：两数据源 / 互斥规则 / 三证据字段 / 实机读数 / 单测 / 诚实登记 / 自验 / 视觉复核与三条观察处置）。
   - 自验：`tsc -p tsconfig.app.json` **0**；`vitest run src/modules/capabilities` **179 passed**；`npm run build` → entry **`assets/index-DbftvMLK.js`**，9122 root/entry 均 200。
-- [ ] 3.2 两清单来源不一致时以连接明细为准并渲染读取时刻（S，依赖 3.1）
+- [x] 3.2 两清单来源不一致时以连接明细为准并渲染读取时刻（S，依赖 3.1）
+  - 判定权：明细（`/api/hermes-summary` 的 `gateway.platforms`）= 网关实际运行状态，目录（`/api/messaging/platforms`）= 平台存在性与配置态；冲突时以明细为准，界面上把理由写出来（`cap-channel-source-authority`）。
+  - 两个不一致方向文案分开：`gatewayOnly`（明细有、目录没有）→ 已连接瓷片挂 `cap-channel-uncataloged-<key>`「目录未收录」；`catalogConnectedOnly`（目录说 connected、明细未上报）→ 可接入项挂 `cap-channel-conflict-<id>`「目录说 connected，明细未上报连接：以明细为准记「可接入，尚未连接」」+ `data-catalog-state="connected"`。**不合并成「状态未知」**（探针 `mergedUnknown=false`）。
+  - 两个读取时刻分别上屏：`cap-channel-source-gateway-at` 取明细 `updated_at`（缺 ⇒「上游未提供采集时刻」）；`cap-channel-source-catalog-at` 取目录腿 ready 时的本地时刻并标注「读取时刻，不是上游生成时刻」（目录回包无生成时刻字段）。
+  - 单测 `capabilities.channels.split.test.tsx` 4 → **7 例**（解析两集合 / 上屏三证据与两时刻且无合并文案 / 明细缺时刻兜底）；变异把 `catalogConnectedOnly` 改回空集 ⇒ **2 failed / 5 passed**，还原 **7 passed**。
+  - 实机 `readout-3-2-conflicts.json` `ok:true / fails:[]`：live 1440×900 `conflicts=0`、明细「01/12 05:12」、目录「读取于 01/12 05:12（读取时刻，不是上游生成时刻）」、可接入 29、doc 1440/1440；synthetic 375×812 `conflicts=1`、`gateway-only=1`、冲突与「目录未收录」同时在屏、可接入 1、doc 375/375。图 `cg-channels-3-2-live.png` / `cg-channels-3-2-conflict.png`。
+  - 诚实登记：现网冲突 0，冲突分支只由 synthetic 腿与单测覆盖；目录侧无上游生成时刻，只能记本地读取时刻。
+  - 证据：`openspec/changes/console-capabilities-gates/evidence-3-2.md`（七节）。
+  - 自验：`tsc -p tsconfig.app.json` **0**；`vitest run src/modules/capabilities` **27 files / 182 passed**；`npm run build` → entry **`assets/index-B-cVpoh4.js`**，9122 root/entry 均 200。
 - [ ] 3.3 发送门 / 熔断 / 最近拦截三块在无读口时整块声明未接入，移除任何 0 拦截与
   静态全绿（M，依赖：无）
 - [ ] 3.4 网关账读口接入后按回包渲染拦截数、放行/拦截/超时与触发条件，附读取时刻

@@ -8,6 +8,7 @@
 // 逐平台消息数与调用时刻、渠道目录、发送门计数、熔断状态、拦截台账都没有读口。
 // 规则：整列/整行无读口就不画，缺失只在卡底「数据可用性」声明一次，正文只留「—」；
 // 一行真读数都没有的表保留骨架表头 + 一行声明，不把整表抹掉。
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { Pill } from "@/components/console/Pill";
@@ -72,6 +73,10 @@ export type PlatformSplit = {
   connectable: CatalogRow[];
   /** 目录回了状态值但不在已知集合里：单列，不归边。 */
   unknownState: CatalogRow[];
+  /** 明细有、目录没有（目录未收录）：仍算已连接，但要标注目录缺口。 */
+  gatewayOnly: Platform[];
+  /** 目录说 connected、明细未上报连接：以明细为准记可接入，但要把冲突说出来。 */
+  catalogConnectedOnly: CatalogRow[];
 };
 
 /**
@@ -92,7 +97,13 @@ export function splitPlatforms(gateway: Platform[], catalog: CatalogRow[]): Plat
     }
     connectable.push(row);
   }
-  return { connected: gateway.filter((row) => row.connected === true), connectable, unknownState };
+  const connectedRows = gateway.filter((row) => row.connected === true);
+  const catalogIds = new Set(catalog.map((row) => row.id));
+  const gatewayOnly = connectedRows.filter((row) => !catalogIds.has(row.key.toLowerCase()));
+  const catalogConnectedOnly = catalog.filter(
+    (row) => (row.stateRaw ?? "").toLowerCase() === "connected" && !connectedKeys.has(row.id),
+  );
+  return { connected: connectedRows, connectable, unknownState, gatewayOnly, catalogConnectedOnly };
 }
 
 const PLATFORM_LABEL: Record<string, string> = {
@@ -145,6 +156,12 @@ export function CapChannelsPane() {
   const connected = grounded ? platforms.filter((p) => p.connected === true).length : null;
   const updated = beijingMinute(data?.updatedAt ?? null);
   const catalogReady = catalogPort.read.k === "ready" || catalogPort.read.k === "empty";
+  // 3.2：目录这份回包没有采集时刻字段，所以记「读取于」= 本次请求完成的本地时刻，
+  // 与明细的「采集时刻」分开写，不把两者混成一个时间。
+  const [catalogAt, setCatalogAt] = useState<string | null>(null);
+  useEffect(() => {
+    if (catalogReady) setCatalogAt(new Date().toISOString());
+  }, [catalogReady]);
   const catalogRows = catalogPort.read.k === "ready" ? catalogPort.read.data : [];
   // 集合互斥只在两份清单都读到后成立：缺一边就只出有证据的那一边，另一半写明读不到。
   const split = catalogReady && grounded ? splitPlatforms(platforms, catalogRows) : null;
@@ -211,6 +228,13 @@ export function CapChannelsPane() {
                 {platform.stateRaw ?? "上游未提供状态值"}
               </span>
             </div>
+            {split?.gatewayOnly.some((row) => row.key.toLowerCase() === platform.key.toLowerCase()) ? (
+              <div className="cap-inline" data-testid={`cap-channel-notincatalog-${platform.key}`}>
+                <span className="cap-note">目录未收录</span>
+                <span className="cap-grow" />
+                <span className="cap-mono cap-mut">渠道目录里没有这个平台</span>
+              </div>
+            ) : null}
             <div className="cap-inline" data-testid={`cap-channel-at-${platform.key}`}>
               <span className="cap-note">采集时刻</span>
               <span className="cap-grow" />
@@ -287,6 +311,35 @@ export function CapChannelsPane() {
           来源：渠道目录（平台清单与目录状态）。连接明细来自网关运行摘要，两份已做集合互斥：
           已连接的平台只出现在上面，不在这里重复。
         </p>
+        {split === null ? null : (
+          <div data-testid="cap-channel-source" data-authority="gateway" data-conflicts={split.catalogConnectedOnly.length} data-gateway-only={split.gatewayOnly.length}>
+            <p className="cap-para cap-mut" data-testid="cap-channel-source-authority">
+              两份读数冲突时以连接明细为准：连接明细是网关实际运行状态，目录只表示「这个平台存在、理论上可配」。
+            </p>
+            <div className="cap-inline" data-testid="cap-channel-source-gateway-at">
+              <span className="cap-note">明细采集时刻</span>
+              <span className="cap-grow" />
+              <span className="cap-mono cap-mut">{data?.updatedAt ? updated : "上游未提供采集时刻"}</span>
+            </div>
+            <div className="cap-inline" data-testid="cap-channel-source-catalog-at">
+              <span className="cap-note">目录读取于</span>
+              <span className="cap-grow" />
+              <span className="cap-mono cap-mut">
+                {catalogAt ? beijingMinute(catalogAt) : "读取时刻未记录"}
+                <span className="cap-mut">（读取时刻，不是上游生成时刻）</span>
+              </span>
+            </div>
+            {split.catalogConnectedOnly.length === 0 ? null : (
+              <div data-testid="cap-channel-conflicts">
+                {split.catalogConnectedOnly.map((row) => (
+                  <p className="cap-para" key={row.id} data-testid={`cap-channel-conflict-${row.id}`}>
+                    目录说 connected，明细未上报连接：以明细为准记「可接入，尚未连接」，请到网关侧确认。
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {split === null ? (
           <p className="cap-para" data-testid="cap-channel-connectable-gap">
             {grounded

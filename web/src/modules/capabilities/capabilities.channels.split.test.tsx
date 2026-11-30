@@ -154,3 +154,76 @@ describe("平台接入状态 3.1：两份清单集合互斥", () => {
     expect(q("cap-channel-connectable-count")).toBeNull();
   });
 });
+
+// 3.2：两份清单不一致时以连接明细为准，且同屏看得到两个来源各自的读数与时刻。
+describe("平台接入状态 3.2：不一致分支与两个读取时刻", () => {
+  const SUMMARY_WITH_EXTRA = {
+    gateway: {
+      updated_at: "2026-12-01T02:30:00Z",
+      platforms: {
+        feishu: { state: "connected", needs_attention: false },
+        // 明细有、目录没有。
+        slack_gateway: { state: "connected", needs_attention: false },
+      },
+    },
+  };
+  const CATALOG_CONFLICT = {
+    platforms: [
+      // 目录没收录 slack_gateway。
+      { id: "feishu", name: "飞书", state: "connected" },
+      // 目录说 connected、明细没报。
+      { id: "telegram", name: "Telegram", state: "connected" },
+    ],
+  };
+
+  it("解析层：明细多出的平台与目录虚报的平台被分开记", () => {
+    const split = splitPlatforms(
+      [
+        { key: "feishu", name: "飞书", connected: true, stateRaw: "connected" },
+        { key: "slack_gateway", name: "Slack", connected: true, stateRaw: "connected" },
+      ],
+      [
+        { id: "feishu", name: "飞书", stateRaw: "connected", description: null },
+        { id: "telegram", name: "Telegram", stateRaw: "connected", description: null },
+      ],
+    );
+    expect(split.gatewayOnly.map((row) => row.key)).toEqual(["slack_gateway"]);
+    expect(split.catalogConnectedOnly.map((row) => row.id)).toEqual(["telegram"]);
+  });
+
+  it("上屏：两种不一致各用各的话，冲突处写「以明细为准」，并同屏给两个时刻", async () => {
+    stub({
+      "/api/hermes-summary": { status: 200, body: SUMMARY_WITH_EXTRA },
+      "/api/messaging/platforms": { status: 200, body: CATALOG_CONFLICT },
+    });
+    await render();
+
+    // 明细有、目录没有。
+    expect(text("cap-channel-notincatalog-slack_gateway")).toContain("目录未收录");
+    // 目录说 connected、明细没报。
+    expect(text("cap-channel-conflict-telegram")).toContain("目录说 connected，明细未上报连接");
+    expect(text("cap-channel-conflict-telegram")).toContain("可接入，尚未连接");
+    expect(text("cap-channel-connectable-telegram")).toContain("可接入，尚未连接");
+    // 两句文案不同，不许合并成「状态未知」。
+    expect(text("cap-channel-conflict-telegram")).not.toContain("状态未知");
+
+    // 判定权在明细。
+    expect(q("cap-channel-source")?.getAttribute("data-authority")).toBe("gateway");
+    expect(q("cap-channel-source")?.getAttribute("data-conflicts")).toBe("1");
+    expect(q("cap-channel-source")?.getAttribute("data-gateway-only")).toBe("1");
+    expect(text("cap-channel-source-authority")).toContain("以连接明细为准");
+
+    // 两个来源各自的时刻：明细=采集时刻，目录=读取于（不是生成于）。
+    expect(text("cap-channel-source-gateway-at")).toContain("01/12 10:30");
+    expect(text("cap-channel-source-catalog-at")).toContain("读取时刻，不是上游生成时刻");
+  });
+
+  it("明细缺 updated_at 时写「上游未提供采集时刻」，不拿页面时钟顶替", async () => {
+    stub({
+      "/api/hermes-summary": { status: 200, body: { gateway: { platforms: { feishu: { state: "connected" } } } } },
+      "/api/messaging/platforms": { status: 200, body: { platforms: [{ id: "feishu", name: "飞书", state: "connected" }] } },
+    });
+    await render();
+    expect(text("cap-channel-source-gateway-at")).toContain("上游未提供采集时刻");
+  });
+});

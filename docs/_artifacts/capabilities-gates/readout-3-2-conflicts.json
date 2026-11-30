@@ -1,0 +1,41 @@
+{
+  "ok": true,
+  "fails": [],
+  "viewports": {},
+  "legs": {
+    "live": {
+      "authority": "gateway",
+      "conflicts": "0",
+      "gatewayOnly": "0",
+      "authorityLine": "两份读数冲突时以连接明细为准：连接明细是网关实际运行状态，目录只表示「这个平台存在、理论上可配」。",
+      "gatewayAt": "明细采集时刻01/12 05:12",
+      "catalogAt": "目录读取于01/12 05:12（读取时刻，不是上游生成时刻）",
+      "conflictIds": [],
+      "conflictText": "",
+      "notInCatalog": [],
+      "connectableCount": "29 个可接入",
+      "mergedUnknown": false,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440
+    },
+    "synthetic": {
+      "authority": "gateway",
+      "conflicts": "1",
+      "gatewayOnly": "1",
+      "authorityLine": "两份读数冲突时以连接明细为准：连接明细是网关实际运行状态，目录只表示「这个平台存在、理论上可配」。",
+      "gatewayAt": "明细采集时刻01/12 10:30",
+      "catalogAt": "目录读取于01/12 05:12（读取时刻，不是上游生成时刻）",
+      "conflictIds": [
+        "cap-channel-conflict-telegram"
+      ],
+      "conflictText": "目录说 connected，明细未上报连接：以明细为准记「可接入，尚未连接」，请到网关侧确认。",
+      "notInCatalog": [
+        "cap-channel-notincatalog-slack_probe"
+      ],
+      "connectableCount": "1 个可接入",
+      "mergedUnknown": false,
+      "docScrollWidth": 375,
+      "innerWidth": 375
+    }
+  }
+}
