@@ -176,5 +176,19 @@
 
 ## 7. 收尾
 
-- [ ] 7.1 `openspec archive console-capabilities-gates`，把 `capabilities-gates`
+- [x] 7.1 `openspec archive console-capabilities-gates`，把 `capabilities-gates`
   并入主 specs（S，依赖 1–6 完成）
+  - **准予留痕**：2026-12-01 总控独立核过 tip `4d77ef383c`、delta 7 条 Requirement / 15 条 Scenario、
+    三支未实现 Scenario 在 spec.md 0 命中、`proposal.md` 的「## 未纳入本次变更（转出）」在盘、
+    三个 6.x 行为用例文件在、entry `assets/index-DHgKr8ZQ.js` 与 9122 一致后准予归档。
+  - **命令与结果**：`openspec archive console-capabilities-gates -y --json` →
+    `archivedAs: 2026-12-01-console-capabilities-gates`，`specsUpdated: true`，
+    totals `added 7 / modified 0 / removed 0 / renamed 0`。
+  - **随迁文件 17 个**（design / proposal / tasks / specs/capabilities-gates/spec.md /
+    evidence-1-1、1-3、2-1、2-2、2-3、3-1、3-2、3-3、4.1、5.2、5.3、6、survey），无丢失。
+  - **主 specs 新增** `openspec/specs/capabilities-gates/spec.md`（7 条 Requirement / 15 条 Scenario，
+    `有分类数据|读口可用|含治理字段` grep 0 命中）；主 specs 现 8 项。
+  - **校验**：`openspec validate --all` → `Totals: 17 passed, 0 failed (17 items)`；
+    `openspec list` 已不再列该 change。
+  - **git 坑**：`git add` 新 archive 路径不暂存旧路径删除，须再 `git add openspec/changes/console-capabilities-gates`；
+    看暂存用 `git diff --cached --name-status`。
