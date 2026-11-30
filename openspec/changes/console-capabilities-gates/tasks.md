@@ -9,8 +9,15 @@
 
 ## 1. 审计事件「异常」视图
 
-- [ ] 1.1 审计事件页增加「异常」筛选 chip 与视图骨架：异常计数、异常事件清单、
+- [x] 1.1 审计事件页增加「异常」筛选 chip 与视图骨架：异常计数、异常事件清单、
   最近拦截三块（M，依赖：无；先交付骨架，数据可后接）
+  - 落地：新增 `web/src/modules/audit/anomaly.ts`（纯派生：`anomalyParsedOf` / `anomalyStatsOf` / `anomalyRowsOf` / `anomalyUrl`）+ `AnomalyView.tsx`（`cg1-*`），挂在 `/audit?anomaly=1`（与 `?tab=retention` 同路由另一张面，**不新增路由、不动附录 A**）；审计事件页筛选区下方新增入口 chip `aud01-anomaly-row` / `aud01-anomaly-chip`（只换面，不改筛选）。
+  - 派生口径（总控四条）：分母 = 本次读取到、`outcome ∈ {success,denied,failure}` 的调用数；分子 = denied + failure；`outcome` 为空或取其它值（含 `unknown`）**不进分母**，块内点名「另有 K 条未计入：缺 outcome X 条；outcome 为其它取值 Y 条（原样列出）」，不当作成功也不当作异常；分母 0 时占比写「—」不写 0%。
+  - 骨架：头（`cg1-title`/`cg1-declaration` 固定句「上游没有异常分类字段，本视图只按 outcome 派生（denied + failure），不做分类」）+ 三档时间窗（`cg1-window-*`，`aria-current`）+ 计数条（`cg1-count-*`）+ 五列清单（时间用 `auditTimeView` 北京秒级；员工只认 `resource.type==="employee"`，否则「未标注（非员工资源）」；原因 `error.code`→`decision`→「记录里没有给出原因」；容器内滚动 `cg1-table-scroll`）+ 「最近拦截」恒缺读口声明（`cg1-recent-missing`，不写 0 拦截、不冒充全绿）。
+  - 无读口不画列：**「能力」列不画**（审计事件没有能力/工具标识，`action` 是域动作码），块内明写（`cg1-list-note`）；员工与能力两个**过滤维度**也没有读口，筛选排只画时间窗并写明（`cg1-filters-missing`）。
+  - 实机读数（`docs/_artifacts/capabilities-gates/readout-1-1-anomaly.json` `ok:true`，探针 `_probe-1-1-anomaly.mjs`）：7 天窗 **36 条有 outcome / 异常 8 条（denied 8、failure 0）/ 22.2% / 未计入 0**，清单 8 行；同会话独立重算 read 36、inDenominator 36、anomalies 8 —— **屏上与重算逐项相等**；两档 docWidth==innerWidth（1440/375），375 表容器 328/754 `overflow-x:auto`（视觉复核后把时间/员工/动作/outcome 改 nowrap、表最小宽 720，窄屏只靠容器滚，不折行不缩字号）。图 `cg-anomaly-1440x900.png` / `cg-anomaly-375x812.png`。
+  - 证据：`openspec/changes/console-capabilities-gates/evidence-1-1.md`（五节：派生公式与四条口径对位 / 视图骨架与 testid / 真窗口读数与对账 / 诚实登记（failure 与 unknown 分支仅单测覆盖） / 自验）。
+  - 自验：`tsc -p tsconfig.app.json` **0**；`vitest run src/modules/audit` **98 files / 768 passed**（新增 5 例）；`npm run build` → entry **`assets/index-rTyG_cpP.js`**，9122 root/entry 均 200。
 - [ ] 1.2 上游提供异常分类（策略拒绝 / 告警）后按分类取数，异常计数与清单行数
   对齐（M，依赖 1.1 与审计上游分类字段）
   - **BLOCKED（2026-12-01 勘查）**：上游没有「异常分类（策略拒绝 / 告警）」字段或过滤参数 —— 审计事件只有

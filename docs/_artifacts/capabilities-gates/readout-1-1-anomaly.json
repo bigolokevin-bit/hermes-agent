@@ -1,0 +1,278 @@
+{
+  "ok": true,
+  "fails": [],
+  "window": {
+    "from": "2026-11-23T20:40:21.478Z",
+    "to": "2026-11-30T20:40:21.478Z"
+  },
+  "reads": {
+    "1440x900": {
+      "title": "异常",
+      "declaration": "上游没有异常分类字段，本视图只按 outcome 派生（denied + failure），不做分类。",
+      "denominator": "分母：本次读取到 36 条有 outcome 的调用",
+      "anomalies": "异常 8 条",
+      "denied": "denied 8",
+      "failure": "failure 0",
+      "rate": "异常占比 22.2%",
+      "skipped": "另有 0 条未计入：缺 outcome 0 条；outcome 为其它取值 0 条。这些既不当作成功，也不当作异常。",
+      "scope": "本次共读取 36 条事件（上限 200 条）；读到的窗口之外的记录不在这里。",
+      "listNote": "「能力」列不画：审计事件没有能力 / 工具标识，action 是域动作码，不是能力。",
+      "empty": null,
+      "recentMissing": "缺读口：发送门 / 熔断 / 队列都没有可读端点（本环境探过 messaging 与 gateway 族，均不可达）。 这一块不写 0 拦截，也不拿「全部放行」冒充绿灯。",
+      "fail": null,
+      "deniedPanel": null,
+      "rows": [
+        {
+          "at": "2026-12-01 02:32:53",
+          "employee": "emp_217A91BA995044DFBB3E2E940B",
+          "action": "employee.lifecycle.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "employee.transition_guard_failed"
+        },
+        {
+          "at": "2026-12-01 02:32:38",
+          "employee": "emp_217A91BA995044DFBB3E2E940B",
+          "action": "employee.lifecycle.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "employee.transition_guard_failed"
+        },
+        {
+          "at": "2026-12-01 02:31:48",
+          "employee": "emp_217A91BA995044DFBB3E2E940B",
+          "action": "employee.lifecycle.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "employee.transition_guard_failed"
+        },
+        {
+          "at": "2026-12-01 02:14:50",
+          "employee": "emp_217A91BA995044DFBB3E2E940B",
+          "action": "employee.lifecycle.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "employee.transition_guard_failed"
+        },
+        {
+          "at": "2026-12-01 02:11:58",
+          "employee": "emp_217A91BA995044DFBB3E2E940B",
+          "action": "employee.lifecycle.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "employee.transition_guard_failed"
+        },
+        {
+          "at": "2026-11-26 11:53:27",
+          "employee": "emp_86A81CE8FF6F42E187BCF2B540",
+          "action": "employee.lifecycle.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "employee.illegal_transition"
+        },
+        {
+          "at": "2026-11-26 11:47:35",
+          "employee": "emp_86A81CE8FF6F42E187BCF2B540",
+          "action": "grant.create.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "grant.wildcard_forbidden"
+        },
+        {
+          "at": "2026-11-26 11:47:35",
+          "employee": "emp_86A81CE8FF6F42E187BCF2B540",
+          "action": "employee.lifecycle.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "employee.illegal_transition"
+        }
+      ],
+      "rowCount": 8,
+      "hasTable": true,
+      "tableW": 1152,
+      "scrollBoxW": 1152,
+      "scrollW": 1152,
+      "scrollOverflowX": "auto",
+      "atCells": [
+        {
+          "text": "2026-12-01 02:32:53",
+          "h": 24,
+          "lh": 15
+        },
+        {
+          "text": "2026-12-01 02:32:38",
+          "h": 24,
+          "lh": 15
+        },
+        {
+          "text": "2026-12-01 02:31:48",
+          "h": 24,
+          "lh": 15
+        },
+        {
+          "text": "2026-12-01 02:14:50",
+          "h": 24,
+          "lh": 15
+        },
+        {
+          "text": "2026-12-01 02:11:58",
+          "h": 24,
+          "lh": 15
+        },
+        {
+          "text": "2026-11-26 11:53:27",
+          "h": 24,
+          "lh": 15
+        },
+        {
+          "text": "2026-11-26 11:47:35",
+          "h": 24,
+          "lh": 15
+        },
+        {
+          "text": "2026-11-26 11:47:35",
+          "h": 23,
+          "lh": 15
+        }
+      ],
+      "docWidth": 1440,
+      "innerWidth": 1440,
+      "bodyWidth": 1440,
+      "recomputed": {
+        "read": 36,
+        "inDenominator": 36,
+        "denied": 8,
+        "failure": 0,
+        "anomalies": 8,
+        "skipped": 0
+      },
+      "rawStatus": 200
+    },
+    "375x812": {
+      "title": "异常",
+      "declaration": "上游没有异常分类字段，本视图只按 outcome 派生（denied + failure），不做分类。",
+      "denominator": "分母：本次读取到 36 条有 outcome 的调用",
+      "anomalies": "异常 8 条",
+      "denied": "denied 8",
+      "failure": "failure 0",
+      "rate": "异常占比 22.2%",
+      "skipped": "另有 0 条未计入：缺 outcome 0 条；outcome 为其它取值 0 条。这些既不当作成功，也不当作异常。",
+      "scope": "本次共读取 36 条事件（上限 200 条）；读到的窗口之外的记录不在这里。",
+      "listNote": "「能力」列不画：审计事件没有能力 / 工具标识，action 是域动作码，不是能力。",
+      "empty": null,
+      "recentMissing": "缺读口：发送门 / 熔断 / 队列都没有可读端点（本环境探过 messaging 与 gateway 族，均不可达）。 这一块不写 0 拦截，也不拿「全部放行」冒充绿灯。",
+      "fail": null,
+      "deniedPanel": null,
+      "rows": [
+        {
+          "at": "2026-12-01 02:32:53",
+          "employee": "emp_217A91BA995044DFBB3E2E940B",
+          "action": "employee.lifecycle.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "employee.transition_guard_failed"
+        },
+        {
+          "at": "2026-12-01 02:32:38",
+          "employee": "emp_217A91BA995044DFBB3E2E940B",
+          "action": "employee.lifecycle.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "employee.transition_guard_failed"
+        },
+        {
+          "at": "2026-12-01 02:31:48",
+          "employee": "emp_217A91BA995044DFBB3E2E940B",
+          "action": "employee.lifecycle.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "employee.transition_guard_failed"
+        },
+        {
+          "at": "2026-12-01 02:14:50",
+          "employee": "emp_217A91BA995044DFBB3E2E940B",
+          "action": "employee.lifecycle.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "employee.transition_guard_failed"
+        },
+        {
+          "at": "2026-12-01 02:11:58",
+          "employee": "emp_217A91BA995044DFBB3E2E940B",
+          "action": "employee.lifecycle.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "employee.transition_guard_failed"
+        },
+        {
+          "at": "2026-11-26 11:53:27",
+          "employee": "emp_86A81CE8FF6F42E187BCF2B540",
+          "action": "employee.lifecycle.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "employee.illegal_transition"
+        },
+        {
+          "at": "2026-11-26 11:47:35",
+          "employee": "emp_86A81CE8FF6F42E187BCF2B540",
+          "action": "grant.create.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "grant.wildcard_forbidden"
+        },
+        {
+          "at": "2026-11-26 11:47:35",
+          "employee": "emp_86A81CE8FF6F42E187BCF2B540",
+          "action": "employee.lifecycle.denied",
+          "outcome": "denied（拒绝）",
+          "reason": "employee.illegal_transition"
+        }
+      ],
+      "rowCount": 8,
+      "hasTable": true,
+      "tableW": 754,
+      "scrollBoxW": 328,
+      "scrollW": 754,
+      "scrollOverflowX": "auto",
+      "atCells": [
+        {
+          "text": "2026-12-01 02:32:53",
+          "h": 24,
+          "lh": 15
+        },
+        {
+          "text": "2026-12-01 02:32:38",
+          "h": 24,
+          "lh": 15
+        },
+        {
+          "text": "2026-12-01 02:31:48",
+          "h": 24,
+          "lh": 15
+        },
+        {
+          "text": "2026-12-01 02:14:50",
+          "h": 24,
+          "lh": 15
+        },
+        {
+          "text": "2026-12-01 02:11:58",
+          "h": 24,
+          "lh": 15
+        },
+        {
+          "text": "2026-11-26 11:53:27",
+          "h": 24,
+          "lh": 15
+        },
+        {
+          "text": "2026-11-26 11:47:35",
+          "h": 24,
+          "lh": 15
+        },
+        {
+          "text": "2026-11-26 11:47:35",
+          "h": 23,
+          "lh": 15
+        }
+      ],
+      "docWidth": 375,
+      "innerWidth": 375,
+      "bodyWidth": 375,
+      "recomputed": {
+        "read": 36,
+        "inDenominator": 36,
+        "denied": 8,
+        "failure": 0,
+        "anomalies": 8,
+        "skipped": 0
+      },
+      "rawStatus": 200
+    }
+  }
+}

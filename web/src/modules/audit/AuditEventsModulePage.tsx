@@ -45,6 +45,7 @@ import { AuditFilterChips, AuditUrlFilterChips, DeniedPanel, DetailCopy, EmptyPa
 import { useServerExport } from "./useServerExport";
 import { AuditEventDetailBody, AuditEventRowCard, VerifyResultBody, AuditRowPreview, AuditTypeSummary } from "./views";
 import RetentionModulePage from "./RetentionModulePage";
+import { AnomalyView } from "./AnomalyView";
 import { useAuditDetail, useAuditList, useAuditVerify } from "./useAuditData";
 import type { DetailPhase } from "./useAuditData";
 import type { FailureCopy } from "./copy";
@@ -66,6 +67,7 @@ import { applyScroll, clearScrollMark, readScrollMark, readScrollY, saveScrollMa
 import type { AuditRow } from "./model";
 import { downloadCsv, downloadText, exportName, filteredCsvText, filterSnapshotExportName } from "./csv";
 import {
+  DEFAULT_WINDOW,
   FILTER_WINDOW_CHOICES,
   beijingInputValue,
   customBounds,
@@ -725,6 +727,11 @@ export function AuditEventsModulePage(): ReactNode {
   // render the retention surface here instead of pretending the audit list is it.
   if (params.get("tab") === "retention" || params.get("view") === "retention") {
     return <RetentionModulePage />;
+  }
+  // console-capabilities-gates 1.1：`?anomaly=1` 走「异常」视图（只按 outcome 派生，
+  // 上游没有异常分类字段）。与 retention 一样是同一路由下的另一张面，不新增路由。
+  if (params.get("anomaly") === "1") {
+    return <AnomalyView />;
   }
   return <AuditEventsSurface />;
 }
@@ -1733,6 +1740,22 @@ function AuditEventsSurface(): ReactNode {
         onActorChange={setActor}
         onResourceChange={setResource}
       />
+
+      {/* console-capabilities-gates 1.1：异常视图入口。与筛选并列、但不是筛选 ——
+          chip 只换一张面（?anomaly=1），不改变当前窗口以外的任何筛选语义。 */}
+      <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="异常视图" data-testid="aud01-anomaly-row">
+        <Link
+          to={`/audit?anomaly=1&window=${windowChoice === "custom" ? DEFAULT_WINDOW : windowChoice}`}
+          className="h-8 min-w-0 rounded-md border border-border px-2 text-xs leading-8 text-muted-foreground hover:bg-muted/40"
+          data-testid="aud01-anomaly-chip"
+          title="只看异常：按 outcome 派生的 denied + failure，上游没有异常分类字段"
+        >
+          异常
+        </Link>
+        <span className="min-w-0 break-words text-xs text-muted-foreground">
+          异常视图按 outcome 派生（denied + failure），不改这里的筛选。
+        </span>
+      </div>
 
       {/*
        * audT: 生效筛选 chip 摘要 — one chip per filter that is on, directly under
