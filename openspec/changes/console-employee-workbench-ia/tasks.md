@@ -36,8 +36,10 @@
   移除与分区页重复的全量块｜工量 L｜依赖 1.3
   - 落地：`EmployeeDetailRail` 卡注册表 20 → **7 卡**（`RAIL_CARD_IDS` = id/budget/cap/recentRuns/route/talk/soul；`CardId` 联合砍到 7 项）；13 张重复全量块（facts/comms/skills/tools/knowledge/access/approval/versions/changes/tasks/runs/steps/events）连卡体一起删除，随之清掉只为它们服务的 25 个死声明（fmtPct/durationLabel/TASK_STATUS/APPROVAL_STATUS/OUTCOME/actionLabel/groupRunEvents/runEventSummary/clip/ACTION_LABEL/RUN_EVENT_LABEL/runEventLabel/grantedWithApproval/myApprovals/sampleRun/spaces 派生/grants/profileUpdates 等），`noUnusedLocals` 归零。四张摘要卡沿用既有真入口（`?zone=capability|usage|runs`），无新路由。三张缺口卡（route/talk/soul）各加一行 note 明写「分区页暂无承载」与原因，不隐藏、不伪装已迁出。`aria-label` 与标题改按 `RAIL_CARD_IDS.length` 计数，`data-card-count`=7。375 默认收起的契约不变。
   - 自验：`npx tsc --noEmit -p tsconfig.app.json` exit 0（并跑 `-p tsconfig.json` exit 0）；`node_modules/.bin/vitest run src/modules/employee-detail` → 4 files / 161 tests passed；`npm run build` 成功，产物落 `hermes_cli/web_dist`，entry `assets/index-DIyB5peX.js`（mtime 11-30 16:07）与 9122 线上 `/` 引用一致，`/` 200、entry 200。
-- [ ] 2.2 头部四统计上屏：四项各带时间窗与来源标注；缺读口显示「未接入」与原因，
+- [x] 2.2 头部四统计上屏：四项各带时间窗与来源标注；缺读口显示「未接入」与原因，
   不以 0/破折号冒充｜工量 M｜依赖 1.2
+  - 落地：`web/src/modules/employee-detail/EmployeeDetailWorkbench.tsx` 新增 `useHeaderStats` + `StatStrip`（`data-testid="ed5-workbench-stats"`，四格 `ed5-stat-{runs,success,cost,todo}` 各带 `-value`/`-meta`，`data-phase=loading|ok|missing`）。读数：运行/成功率取 `/api/run-stats`（窗 `from=北京今天-6`、`to=北京明天`，`to` 排他；成功率现算 `succeeded÷(succeeded+failed)`，分母 0 写「—」并注「窗口内无成功/失败样本」）；今日成本取 `/api/budget-usage?periodKind=day&period=<北京今天>`，`missingEmployeeIds` 命中或 `items` 为空 ⇒「今日无台账行」+「不是 $0」；待办取 `/api/tasks?assignee=employee:<id>&status=all` 前端按 open/in_progress/blocked 计数。四格 meta 逐格写「窗口 … · 来源 …」，失败时 value 写「未接入」+ 原因（如 `401 console.unauthenticated`），不落 0。
+  - 自验：`tsc --noEmit -p tsconfig.app.json` exit 0（`-p tsconfig.json` 亦 0）；新增 `EmployeeDetailWorkbench.stats.test.tsx` 三用例（真值 12/75.0%/$0.7500/2、真零与空账、读口失败），`vitest run src/modules/employee-detail` → **5 files / 164 tests passed**；`npm run build` 成功，entry `assets/index-OoXxrpFb.js`（dist mtime 16:23），9122 `/` 与 entry 均 200 且引用同一 entry。
 - [ ] 2.3 四道门 chips 直显于头部，状态可取，点击进入对应分区｜工量 S｜依赖 1.1
 - [ ] 2.4 预算行：今日/本月/预算线三行；有预算线时显示使用比例并支持预警；
   未设预算线显示「未设定」｜工量 S｜依赖 1.1、1.2

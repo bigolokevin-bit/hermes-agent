@@ -116,6 +116,219 @@ function useHeaderInfo(employeeId: string): HeaderInfo {
   return entry.id === employeeId ? entry.info : EMPTY_HEADER;
 }
 
+/**
+ * 头部四统计（workbench-ia 2.2）。四项各带「时间窗」与「来源」微标注，
+ * 缺读口时写「未接入」+ 原因，**不拿 0 / 破折号冒充**：
+ *  - 近 7 天运行：/api/run-stats（8103 /v1/runs/stats），窗按北京日、`to` 排他
+ *    （含今天须取明天），回包 from/to 是 UTC ISO（1.2 实测）。
+ *  - 成功率：同一回包现算 succeeded ÷ (succeeded + failed)；分母 0 写「—」
+ *    并注明「窗口内无成功/失败样本」，不写 0%。
+ *  - 今日成本：/api/budget-usage（BFF 把 GET 合成上游只读 POST），
+ *    `missingEmployeeIds` 命中或 items 为空 ⇒「今日无台账行」，不写 $0。
+ *  - 待办：/api/tasks?assignee=employee:<id>&status=all，前端按非终态
+ *    （open / in_progress / blocked）计数。
+ */
+type StatPhase =
+  | { phase: "loading" }
+  | { phase: "ok"; value: string; detail?: string }
+  | { phase: "missing"; reason: string };
+
+interface HeaderStats {
+  runs: StatPhase;
+  success: StatPhase;
+  cost: StatPhase;
+  todo: StatPhase;
+}
+
+const STAT_LOADING: StatPhase = { phase: "loading" };
+
+/** 北京日的 YYYY-MM-DD（offsetDays 用于取「明天」以满足 to 排他）。 */
+function beijingDay(offsetDays = 0): string {
+  const formatted = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const [y, m, d] = formatted.split("-").map(Number);
+  const shifted = new Date(Date.UTC(y, m - 1, d) + offsetDays * 86_400_000);
+  const mm = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(shifted.getUTCDate()).padStart(2, "0");
+  return `${shifted.getUTCFullYear()}-${mm}-${dd}`;
+}
+
+function num(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function reasonOf(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.trim() || "读口不可达";
+}
+
+function useHeaderStats(employeeId: string): HeaderStats {
+  const [state, setState] = useState<{ id: string; stats: HeaderStats }>({
+    id: "",
+    stats: { runs: STAT_LOADING, success: STAT_LOADING, cost: STAT_LOADING, todo: STAT_LOADING },
+  });
+
+  useEffect(() => {
+    if (!employeeId) return;
+    let alive = true;
+    const enc = encodeURIComponent(employeeId);
+    const from = beijingDay(-6);
+    const to = beijingDay(1);
+    const today = beijingDay(0);
+
+    const runsP = fetchJSON<unknown>(
+      `/agent-api/api/run-stats?from=${from}&to=${to}&employeeId=${enc}&bucket=day`,
+    )
+      .then((body): { runs: StatPhase; success: StatPhase } => {
+        const totals =
+          body && typeof body === "object"
+            ? (body as Record<string, unknown>).totals
+            : null;
+        const rec = totals && typeof totals === "object" ? (totals as Record<string, unknown>) : {};
+        const runs = num(rec.runs);
+        const succeeded = num(rec.succeeded);
+        const failed = num(rec.failed);
+        const runsPhase: StatPhase =
+          runs === null
+            ? { phase: "missing", reason: "回包缺 totals.runs" }
+            : { phase: "ok", value: String(runs) };
+        const denom = (succeeded ?? 0) + (failed ?? 0);
+        const successPhase: StatPhase =
+          succeeded === null || failed === null
+            ? { phase: "missing", reason: "回包缺 totals.succeeded / totals.failed" }
+            : denom === 0
+              ? { phase: "ok", value: "—", detail: "窗口内无成功/失败样本" }
+              : { phase: "ok", value: `${((succeeded / denom) * 100).toFixed(1)}%` };
+        return { runs: runsPhase, success: successPhase };
+      })
+      .catch((error): { runs: StatPhase; success: StatPhase } => ({
+        runs: { phase: "missing", reason: reasonOf(error) },
+        success: { phase: "missing", reason: reasonOf(error) },
+      }));
+
+    const costP = fetchJSON<unknown>(
+      `/agent-api/api/budget-usage?employeeId=${enc}&periodKind=day&period=${today}`,
+    )
+      .then((body): StatPhase => {
+        const rec = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+        const missing = Array.isArray(rec.missingEmployeeIds) ? rec.missingEmployeeIds : [];
+        const items = Array.isArray(rec.items) ? rec.items : [];
+        if (missing.includes(employeeId) || items.length === 0) {
+          return { phase: "ok", value: "今日无台账行", detail: "没有真实扣费记录，不是 $0" };
+        }
+        let sum = 0;
+        let seen = false;
+        for (const item of items) {
+          const row = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+          const cost = num(row.costUsd);
+          if (cost !== null) {
+            sum += cost;
+            seen = true;
+          }
+        }
+        return seen
+          ? { phase: "ok", value: `$${sum.toFixed(4)}` }
+          : { phase: "missing", reason: "台账行缺 costUsd 字段" };
+      })
+      .catch((error): StatPhase => ({ phase: "missing", reason: reasonOf(error) }));
+
+    const todoP = fetchJSON<unknown>(
+      `/agent-api/api/tasks?assignee=${encodeURIComponent(`employee:${employeeId}`)}&status=all`,
+    )
+      .then((body): StatPhase => {
+        const rec = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+        const items = Array.isArray(rec.items) ? rec.items : null;
+        if (!items) return { phase: "missing", reason: "回包无 items 数组" };
+        const open = items.filter((item) => {
+          const row = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+          const status = typeof row.status === "string" ? row.status : "";
+          return status === "open" || status === "in_progress" || status === "blocked";
+        }).length;
+        return { phase: "ok", value: String(open) };
+      })
+      .catch((error): StatPhase => ({ phase: "missing", reason: reasonOf(error) }));
+
+    Promise.all([runsP, costP, todoP]).then(([runsResult, cost, todo]) => {
+      if (!alive) return;
+      setState({
+        id: employeeId,
+        stats: { runs: runsResult.runs, success: runsResult.success, cost, todo },
+      });
+    });
+
+    return () => {
+      alive = false;
+    };
+  }, [employeeId]);
+
+  if (state.id !== employeeId) {
+    return { runs: STAT_LOADING, success: STAT_LOADING, cost: STAT_LOADING, todo: STAT_LOADING };
+  }
+  return state.stats;
+}
+
+interface StatCell {
+  key: "runs" | "success" | "cost" | "todo";
+  label: string;
+  window: string;
+  source: string;
+  value: StatPhase;
+}
+
+const RUN_STAT_WINDOW = "近 7 天（北京日）";
+const DAY_STAT_WINDOW = "今日（北京日）";
+
+function StatStrip({ stats }: { stats: HeaderStats }) {
+  const cells: StatCell[] = [
+    { key: "runs", label: "近 7 天运行", window: RUN_STAT_WINDOW, source: "/api/run-stats", value: stats.runs },
+    { key: "success", label: "成功率", window: RUN_STAT_WINDOW, source: "/api/run-stats", value: stats.success },
+    { key: "cost", label: "今日成本", window: DAY_STAT_WINDOW, source: "/api/budget-usage", value: stats.cost },
+    { key: "todo", label: "待办", window: "当前未结", source: "/api/tasks", value: stats.todo },
+  ];
+  return (
+    <dl
+      className="flex min-w-0 flex-wrap gap-x-5 gap-y-2 text-xs"
+      data-testid="ed5-workbench-stats"
+      aria-label="工作台四统计"
+    >
+      {cells.map((cell) => {
+        const shown =
+          cell.value.phase === "loading"
+            ? "读取中"
+            : cell.value.phase === "missing"
+              ? "未接入"
+              : cell.value.value;
+        const detail =
+          cell.value.phase === "missing"
+            ? cell.value.reason
+            : cell.value.phase === "ok"
+              ? cell.value.detail
+              : undefined;
+        return (
+          <div key={cell.key} className="min-w-0" data-testid={`ed5-stat-${cell.key}`}>
+            <dt className="edw-muted">{cell.label}</dt>
+            <dd
+              className="m-0 edw-title"
+              data-testid={`ed5-stat-${cell.key}-value`}
+              data-phase={cell.value.phase}
+            >
+              {shown}
+            </dd>
+            <dd className="m-0 text-[11px] edw-muted" data-testid={`ed5-stat-${cell.key}-meta`}>
+              窗口 {cell.window} · 来源 {cell.source}
+              {detail ? ` · ${detail}` : ""}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
 export default function EmployeeDetailWorkbench({
   employeeId,
   renderChatHost,
@@ -125,6 +338,7 @@ export default function EmployeeDetailWorkbench({
   // 才有 ChatSessionList），所以我们把同一个组件挂到工作台右栏：它自己读写
   // `?resume=<id>`，选中即让对话宿主重开该会话。「新会话」清空该参数。
   const header = useHeaderInfo(employeeId);
+  const stats = useHeaderStats(employeeId);
   const code = employeeId ? shortCode(employeeId) : "—";
   const title = header.name ? `${header.name} · ${code}` : `员工 · ${code}`;
 
@@ -184,6 +398,8 @@ export default function EmployeeDetailWorkbench({
           </Link>
         ) : null}
       </header>
+
+      <StatStrip stats={stats} />
 
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs edw-muted">
         <button
