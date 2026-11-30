@@ -43,8 +43,10 @@
 - [x] 2.3 四道门 chips 直显于头部，状态可取，点击进入对应分区｜工量 S｜依赖 1.1
   - 落地：`EmployeeDetailWorkbench` 头部之下 `ed5-workbench-gates`（`V1 群@` / `V2 ReBAC` / `V3 引用` / `V6 审批`，与 1.1 口径一致），状态取 `@/modules/duty/readiness` 纯函数（v1Verdict / v2Verdict / v6Verdict；三条读口用 duty/api 的 workstations、effective-config、approvals），一次 `Promise.allSettled` 取数；V3 恒 `policy`（「未接策略」，`GATE_READ_PORTS.V3.decidable=false`）。腿失败写 `unknown`「待核实」+ 原因进 title，**不冒充「未通过」**。点击：V1/V2/V3 → `?zone=permission`（new 别名，落 config「权限与授权」节，与 `edcfg-perm-gates` 同判据）、V6 → `?zone=approvals`。
   - 自验：`tsc -p tsconfig.app.json` exit 0；`vitest run src/modules/employee-detail` 6 files / 166 tests passed（新增 gates 2 例：真判据 + 腿失败两态）；`npm run build` → entry `assets/index-DFcYgidV.js`（16:29），9122 `/` 引用同一 entry、root 200、entry 200。
-- [ ] 2.4 预算行：今日/本月/预算线三行；有预算线时显示使用比例并支持预警；
+- [x] 2.4 预算行：今日/本月/预算线三行；有预算线时显示使用比例并支持预警；
   未设预算线显示「未设定」｜工量 S｜依赖 1.1、1.2
+  - 落地：`EmployeeDetailWorkbench` 头部 `ed5-workbench-budget`（三行 `ed5-budget-{today|month|cap}` + `-value`/`-note`，比例行 `ed5-budget-ratio` 带 `data-level`）。今日/本月同走 `/api/budget-usage`（`periodKind=day|month`，period 取北京日/月）；**缺行或 `missingEmployeeIds` 命中写「今日/本月无台账行」+「没有真实扣费记录，不是 $0」**（`data-phase=ok`，真无记录≠读口失败）；预算线取 `effective-config` 的 `version.budget.monthlyCostUsd`，**缺写「未设定」+原因**；比例 `本月/预算线`，四档预警（正常 <60% / 偏高 ≥60% / 临近上限 ≥85% / 已超支 ≥100%），文案进可见文本与 `data-level`，不只靠颜色；footnote 明说「今日无美元上限：上游只回 dailyTokens（token 预算，不折算）」，不编今日金额上限。读口失败才写「未接入」+原因。
+  - 自验：`tsc -p tsconfig.app.json` exit 0；`vitest run src/modules/employee-detail` 7 files / 169 tests passed（新增 budget 3 例：真值+80% 偏高 / 缺行与未设定 / 读口失败）；`npm run build` → entry `assets/index-jp1Nk-h5.js`（16:44），9122 `/` 引用同一 entry、root 200、entry 200。
 - [ ] 2.5 全站门名统一为 1.1 的口径，去掉另一套称呼｜工量 S｜依赖 1.1
 
 ## 3. 375 侧栏可达

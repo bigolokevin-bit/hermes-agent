@@ -10,7 +10,8 @@
  *    只作 <nav> 普通链接，不写 tab 角色 —— 详情页唯一的 tablist 留给外壳。
  *  - 375：对话独占一列；信息轨默认在对话下方，可「对话全屏」一键收起。
  *  - 头部之下：四门 chips（workbench-ia 2.3，判据取 readiness 纯函数，点击落
- *    配置分区「权限与授权」/审批分区）+ 四统计（2.2，各带时间窗与来源）。
+ *    配置分区「权限与授权」/审批分区）+ 四统计（2.2，各带时间窗与来源）+ 预算三行
+ *    （2.4，今日/本月/预算线，缺行不写 $0、无预算线写「未设定」）。
  *
  * Structure fact kept:
  *  - 60/40 split (.wbshell 3fr/2fr), single column at narrow widths;
@@ -334,6 +335,218 @@ function StatStrip({ stats }: { stats: HeaderStats }) {
 }
 
 /* ------------------------------------------------------------------ *
+ * 2.4 预算行：今日 / 本月 / 预算线（比例 + 预警，未设写「未设定」）
+ *
+ * 口径（见 workbench-ia evidence-four-stats-ports.md）：
+ *  - 今日/本月都只认 /api/budget-usage 的真实扣费台账；missingEmployeeIds
+ *    命中或 items 为空 ⇒ 写「今日/本月无台账行」，不写 $0.00。
+ *  - 今日没有美元上限：上游只给 dailyTokens（token 预算，不折算成钱），
+ *    所以今日行只报已花，不编一个上限出来。
+ *  - 预算线取 /api/effective-config 的 version.budget.monthlyCostUsd；缺字段
+ *    写「未设定」，不拿 matrix 的预算冒充。
+ * ------------------------------------------------------------------ */
+
+type BudgetPhase =
+  | { phase: "loading" }
+  | { phase: "ok"; value: string; detail?: string; amount?: number }
+  | { phase: "missing"; reason: string };
+
+interface HeaderBudget {
+  today: BudgetPhase;
+  month: BudgetPhase;
+  cap: BudgetPhase;
+}
+
+const BUDGET_LOADING: HeaderBudget = {
+  today: { phase: "loading" },
+  month: { phase: "loading" },
+  cap: { phase: "loading" },
+};
+
+function usd(value: number): string {
+  return `$${value.toFixed(Math.abs(value) < 1 ? 4 : 2)}`;
+}
+
+function ledgerSum(body: unknown, employeeId: string): { missing: boolean; amount: number | null } {
+  const rec = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const items = Array.isArray(rec.items) ? rec.items : [];
+  const missingIds = Array.isArray(rec.missingEmployeeIds) ? rec.missingEmployeeIds : [];
+  if (missingIds.includes(employeeId) || items.length === 0) return { missing: true, amount: null };
+  let amount = 0;
+  let seen = false;
+  for (const item of items) {
+    const row = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+    const cost = num(row.costUsd);
+    if (cost !== null) {
+      amount += cost;
+      seen = true;
+    }
+  }
+  return { missing: false, amount: seen ? amount : null };
+}
+
+function effectiveMonthCap(body: unknown): number | null {
+  const root = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+  const version = root.version && typeof root.version === "object" ? (root.version as Record<string, unknown>) : {};
+  const budget = version.budget && typeof version.budget === "object" ? (version.budget as Record<string, unknown>) : {};
+  return num(budget.monthlyCostUsd);
+}
+
+function useHeaderBudget(employeeId: string): HeaderBudget {
+  const [state, setState] = useState<{ id: string; budget: HeaderBudget } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const enc = encodeURIComponent(employeeId);
+    const day = beijingDay(0);
+    const month = day.slice(0, 7);
+
+    const ledger = (periodKind: "day" | "month", period: string, missingText: string) =>
+      fetchJSON<unknown>(
+        `/agent-api/api/budget-usage?employeeId=${enc}&periodKind=${periodKind}&period=${period}`,
+      )
+        .then((body): BudgetPhase => {
+          const sum = ledgerSum(body, employeeId);
+          if (sum.missing) {
+            return { phase: "ok", value: missingText, detail: "没有真实扣费记录，不是 $0" };
+          }
+          if (sum.amount === null) {
+            return { phase: "missing", reason: "台账行缺 costUsd 字段" };
+          }
+          return { phase: "ok", value: usd(sum.amount), amount: sum.amount };
+        })
+        .catch((error): BudgetPhase => ({ phase: "missing", reason: reasonOf(error) }));
+
+    const todayP = ledger("day", day, "今日无台账行");
+    const monthP = ledger("month", month, "本月无台账行");
+    const capP = fetchJSON<unknown>(`/agent-api/api/effective-config?id=${enc}`)
+      .then((body): BudgetPhase => {
+        const cap = effectiveMonthCap(body);
+        if (cap === null) {
+          return {
+            phase: "ok",
+            value: "未设定",
+            detail: "有效配置未回传 version.budget.monthlyCostUsd",
+          };
+        }
+        return { phase: "ok", value: usd(cap), amount: cap };
+      })
+      .catch((error): BudgetPhase => ({ phase: "missing", reason: reasonOf(error) }));
+
+    Promise.all([todayP, monthP, capP]).then(([today, monthResult, cap]) => {
+      if (!alive) return;
+      setState({ id: employeeId, budget: { today, month: monthResult, cap } });
+    });
+
+    return () => {
+      alive = false;
+    };
+  }, [employeeId]);
+
+  if (!state || state.id !== employeeId) return BUDGET_LOADING;
+  return state.budget;
+}
+
+type BudgetLevel = "unset" | "normal" | "watch" | "near" | "over";
+
+const BUDGET_LEVEL_COPY: Record<BudgetLevel, string> = {
+  unset: "未设预算线",
+  normal: "正常",
+  watch: "偏高",
+  near: "临近上限",
+  over: "已超支",
+};
+
+function budgetLevel(used: number, cap: number): BudgetLevel {
+  if (!(cap > 0)) return "unset";
+  const ratio = used / cap;
+  if (ratio >= 1) return "over";
+  if (ratio >= 0.85) return "near";
+  if (ratio >= 0.6) return "watch";
+  return "normal";
+}
+
+function BudgetLines({ budget }: { budget: HeaderBudget }) {
+  const used = budget.month.phase === "ok" ? budget.month.amount : undefined;
+  const cap = budget.cap.phase === "ok" ? budget.cap.amount : undefined;
+  const level: BudgetLevel = used !== undefined && cap !== undefined ? budgetLevel(used, cap) : "unset";
+  const ratio = used !== undefined && cap !== undefined && cap > 0 ? (used / cap) * 100 : null;
+
+  const rows: { key: "today" | "month" | "cap"; label: string; value: BudgetPhase; note: string }[] = [
+    {
+      key: "today",
+      label: "今日",
+      value: budget.today,
+      note: "北京日扣费台账 · 来源 /api/budget-usage",
+    },
+    {
+      key: "month",
+      label: "本月",
+      value: budget.month,
+      note: `北京月 ${beijingDay(0).slice(0, 7)} · 来源 /api/budget-usage`,
+    },
+    {
+      key: "cap",
+      label: "预算线",
+      value: budget.cap,
+      note: "来源 /api/effective-config · version.budget.monthlyCostUsd",
+    },
+  ];
+
+  return (
+    <div
+      className="flex min-w-0 flex-wrap items-baseline gap-x-5 gap-y-1 text-xs"
+      data-testid="ed5-workbench-budget"
+      role="group"
+      aria-label="预算三行"
+    >
+      {rows.map((row) => {
+        const shown =
+          row.value.phase === "loading"
+            ? "读取中"
+            : row.value.phase === "missing"
+              ? "未接入"
+              : row.value.value;
+        const detail =
+          row.value.phase === "missing"
+            ? row.value.reason
+            : row.value.phase === "ok"
+              ? row.value.detail
+              : undefined;
+        return (
+          <div key={row.key} className="min-w-0" data-testid={`ed5-budget-${row.key}`}>
+            <span className="edw-muted">{row.label} </span>
+            <span
+              className="edw-title"
+              data-testid={`ed5-budget-${row.key}-value`}
+              data-phase={row.value.phase}
+            >
+              {shown}
+            </span>
+            <span className="edw-muted" data-testid={`ed5-budget-${row.key}-note`}>
+              {" "}
+              · {row.note}
+              {detail ? ` · ${detail}` : ""}
+            </span>
+          </div>
+        );
+      })}
+      <div className="min-w-0" data-testid="ed5-budget-ratio" data-level={level}>
+        <span className="edw-muted">用掉 </span>
+        <span className="edw-title">{ratio === null ? "—" : `${ratio.toFixed(1)}%`}</span>
+        <span className="edw-muted">
+          {" "}
+          · {ratio === null ? "缺预算线或本月台账，不估算比例" : BUDGET_LEVEL_COPY[level]}
+        </span>
+      </div>
+      <p className="m-0 basis-full text-[11px] edw-muted" data-testid="ed5-budget-footnote">
+        今日无美元上限：上游只回 dailyTokens（token 预算，不折算成钱），本页不编今日金额上限。
+      </p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ *
  * 2.3 上岗四门 chips（头部直显，状态可取，点击进对应分区）
  * ------------------------------------------------------------------ */
 
@@ -479,6 +692,7 @@ export default function EmployeeDetailWorkbench({
   const header = useHeaderInfo(employeeId);
   const stats = useHeaderStats(employeeId);
   const gates = useHeaderGates(employeeId);
+  const budget = useHeaderBudget(employeeId);
   const code = employeeId ? shortCode(employeeId) : "—";
   const title = header.name ? `${header.name} · ${code}` : `员工 · ${code}`;
 
@@ -542,6 +756,8 @@ export default function EmployeeDetailWorkbench({
       <GateChips employeeId={employeeId} gates={gates} />
 
       <StatStrip stats={stats} />
+
+      <BudgetLines budget={budget} />
 
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs edw-muted">
         <button
