@@ -92,5 +92,10 @@
   - 校验实测：`openspec validate --strict console-knowledge-space` → `Change 'console-knowledge-space' is valid`，**exit 0**。
   - 证据索引：新增 `evidence-4-1.md`（规格校验读数 / 10 条任务→证据文件→关键读数表 / 复现命令含三个探针与 tsc+vitest+build / 自验 / 诚实登记）。
   - 自验：tsc(app) exit 0（root 0）；vitest `src/modules/knowledge` **81 files / 335 passed**（3.2 补证 +2）；build entry `assets/index-DkaS0XD_.js` + css `index-lsZO16Vn.css`，9122 root/entry/css 均 200。
-- [ ] 4.2 归档：把 `knowledge-space` 能力并入主 specs（S，全部前置完成后）
-  - **纪律（2026-11-30 起，总控令）**：执行 `openspec archive` 前必须先发回执并在 `待决策｜` 里写明归档计划，**等总控回「准予归档」**才准执行；未经准予的归档一律按未验证处理。
+- [x] 4.2 归档：把 `knowledge-space` 能力并入主 specs（S，全部前置完成后）
+  - **纪律（2026-11-30 起，总控令）**：执行 `openspec archive` 前必须先发回执并在 `待决策｜` 里写明归档计划，**等总控回「准予归档」**才准执行；未经准予的归档一律按未验证处理。本次已按此办理：回执发「待决策｜准予归档 console-knowledge-space？」→ 总控 2026-12-01 回「准予归档」（独立核过远端 `1ebe3668d2`、11 勾 / 1 未勾、`validate --strict` is valid）。
+  - 归档：`openspec archive console-knowledge-space -y --json` → `archivedAs: 2026-12-01-console-knowledge-space`，`specsUpdated: true`，totals **added 6 / modified 0 / removed 0 / renamed 0**。
+  - 随迁核对：`openspec/changes/archive/2026-12-01-console-knowledge-space/` 共 **15 项**（proposal.md、design.md、tasks.md、specs/、evidence-0-1/0-2/1-1/1-2/2-1/2-2/2-3/2-4/3-1/3-2/4-1.md），无丢失。
+  - 主 specs 新建 `openspec/specs/knowledge-space/spec.md`：`## Requirements` 六条（`### Requirement:` 计 6）= 空间为单位且计数可核对 / 库明细按空间归组逐库可查 / 权限边界显式不设默认放行 / 记忆条目可清点且归属明确 / 四块常驻且状态区不隐藏 / 三态（真零·缺读口·故障）互不冒充。
+  - `openspec validate --all` → **15 passed / 0 failed**（含 `spec/knowledge-space`）；`openspec list` 不再列该 change。
+  - git 坑同前：`git add` 新 archive 路径不暂存旧路径删除，须再 `git add openspec/changes/console-knowledge-space`；看暂存用 `git diff --cached --name-status`。
