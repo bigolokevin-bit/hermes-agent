@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-// console-approvals-trail 1.1：关系/类型 chips 行只负责入口与 URL 语义——
-// 选中哪一个就把哪一组参数写进查询串，刷新（用同一 URL 重新渲染）能复现同一选择；
-// 未接读口的维度不得用「未过滤全量」冒充筛选结果，必须挂一句说明。
+// console-approvals-trail 1.1 / 1.2 / 1.3：分组 chips 行。
+// 口径（2026-12-01 总控裁定）：上游 list_approvals 只认 assignee/status/limit/cursor/scope，
+// 没有 requestedBy 与类型过滤 ⇒ 「我发起的」「配置发布」两个维度**禁用、不写 URL 参数**，
+// title 写明原因；说明行常显（不是点过之后才出现）。
+// 历史链接 ?view=mine / ?type=config-publish 仍能被识别，但只标「未接通」并说明本页仍显示全部待办。
 import { act, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
@@ -22,7 +24,6 @@ const text = (id: string) => (q(id)?.textContent ?? "").trim();
 const attr = (id: string, name: string) => q(id)?.getAttribute(name) ?? null;
 
 // MemoryRouter 不改 window.location；用 useLocation + effect 把当前查询串读出来。
-// （不在渲染期改模块级变量——react-hooks/globals 会判为副作用。）
 function LocationProbe({ onChange }: { onChange: (next: string) => void }): null {
   const loc = useLocation();
   const next = `${loc.pathname}${loc.search}`;
@@ -79,46 +80,82 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-describe("console-approvals-trail 1.1：关系/类型 chips 行", () => {
-  it("默认「全部待办」选中，URL 不带 view 参数", async () => {
+describe("console-approvals-trail 1.1/1.2：分组 chips 只放可筛维度", () => {
+  it("默认「全部待办」可点且零参数；两个未接读口的维度禁用并写明原因，说明行常显", async () => {
     await open("/approvals?tab=pending");
     expect(q("apr5-trail-row")).not.toBeNull();
     expect(attr("apr5-trail-all", "data-selected")).toBe("1");
     expect(attr("apr5-trail-all", "aria-pressed")).toBe("true");
-    expect(attr("apr5-trail-mine", "data-selected")).toBe("0");
-    expect(attr("apr5-trail-config-publish", "data-selected")).toBe("0");
     expect(currentPath).not.toContain("view=");
-    // 默认态不挂「尚未接读口」的说明（没有声明任何筛选）
-    expect(q("apr5-trail-note")).toBeNull();
+    expect(currentPath).not.toContain("type=");
+
+    // 未接读口的两项：disabled + aria-disabled + title 逐字写明「不可筛」
+    for (const key of ["mine", "config-publish"]) {
+      const el = q(`apr5-trail-${key}`) as HTMLButtonElement | null;
+      expect(el).not.toBeNull();
+      expect(el?.disabled).toBe(true);
+      expect(attr(`apr5-trail-${key}`, "aria-disabled")).toBe("true");
+      expect(attr(`apr5-trail-${key}`, "data-available")).toBe("0");
+      expect(el?.title).toBe("上游 list_approvals 无 requestedBy/类型过滤参数，接线前不可筛");
+    }
+
+    // 说明行常显（默认态也在）
+    expect(q("apr5-trail-note")).not.toBeNull();
+    expect(text("apr5-trail-note")).toContain("还没接读口");
   });
 
-  it("点「我发起的」写入 ?view=mine 并显示未接线说明", async () => {
+  it("点禁用的「我发起的」不发请求也不改 URL", async () => {
     await open("/approvals?tab=pending");
+    const before = currentPath;
     await pick("apr5-trail-mine");
-    expect(currentPath).toContain("view=mine");
-    expect(attr("apr5-trail-mine", "aria-pressed")).toBe("true");
-    expect(attr("apr5-trail-all", "aria-pressed")).toBe("false");
-    const note = text("apr5-trail-note");
-    expect(note).toContain("还没接读口");
-    expect(note).toContain("不是筛选结果");
+    expect(currentPath).toBe(before);
+    expect(currentPath).not.toContain("view=mine");
+    expect(attr("apr5-trail-all", "aria-pressed")).toBe("true");
   });
 
-  it("刷新复现：同一 URL 重新渲染后选中项与说明都回来；点回「全部待办」清掉参数", async () => {
-    await open("/approvals?tab=pending&type=config-publish");
-    expect(attr("apr5-trail-config-publish", "aria-pressed")).toBe("true");
+  it("历史链接 ?view=mine：能识别，但标「未接通」并说明本页仍显示全部待办", async () => {
+    await open("/approvals?tab=pending&view=mine");
+    expect(text("apr5-trail-mine")).toContain("未接通");
+    expect(attr("apr5-trail-mine", "aria-disabled")).toBe("true");
+    expect(attr("apr5-trail-mine", "aria-pressed")).toBe("false");
     expect(attr("apr5-trail-all", "aria-pressed")).toBe("false");
+    expect(text("apr5-trail-note")).toContain("本页仍显示全部待办");
     expect(text("apr5-trail-note")).toContain("不是筛选结果");
+  });
+
+  it("历史链接 ?type=config-publish 同理；点回「全部待办」清掉残留参数", async () => {
+    await open("/approvals?tab=pending&type=config-publish");
+    expect(text("apr5-trail-config-publish")).toContain("未接通");
+    expect(attr("apr5-trail-config-publish", "data-available")).toBe("0");
+    expect(text("apr5-trail-note")).toContain("本页仍显示全部待办");
 
     await pick("apr5-trail-all");
     expect(currentPath).not.toContain("view=");
     expect(currentPath).not.toContain("type=");
     expect(attr("apr5-trail-all", "aria-pressed")).toBe("true");
-    expect(q("apr5-trail-note")).toBeNull();
   });
 
   it("?view=release 仍由发布面接管，chips 行不出现", async () => {
     await open("/approvals?tab=pending&view=release");
     expect(q("apr5-release-surface")).not.toBeNull();
     expect(q("apr5-trail-row")).toBeNull();
+  });
+});
+
+describe("console-approvals-trail 1.3：队列读口报错时分组入口保留", () => {
+  it("队列 502：chips 行仍在，并点名失败原因与重试在队列区", async () => {
+    api.fetchJSON.mockImplementation(async (url: string) => {
+      if (String(url).includes("/api/approvals?")) {
+        throw new Error("这次没能读到审批：数据服务暂时没有响应，请稍后重试。");
+      }
+      return { items: [], nextCursor: null };
+    });
+    await open("/approvals?tab=pending");
+    expect(q("apr5-trail-chips")).not.toBeNull();
+    expect(q("apr5-trail-fail")).not.toBeNull();
+    expect(text("apr5-trail-fail")).toContain("队列读口这次没读成功");
+    expect(text("apr5-trail-fail")).toContain("刷新列表");
+    // 重试入口在队列区（既有 ErrorPanel），不因报错消失
+    expect(q("apr5-retry")).not.toBeNull();
   });
 });

@@ -97,9 +97,11 @@ export function ApprovalsPendingModulePage(): ReactNode {
   const [params, setParams] = useSearchParams();
   const forced = forcedStateOf(params.get("state"));
 
-  // console-approvals-trail 1.1：关系/类型 chips 行。选中态只活在查询串里
-  // （all 两个参数都删，其余按选中项写 view=mine 或 type=config-publish），刷新与粘链复现同一选择；过滤是否
-  // 生效由 1.2 / 2.1 决定，未接线时下面仍列出全部待办，不冒充筛选结果。
+  // console-approvals-trail 1.1 / 1.2：关系/类型 chips 行。
+  // 读口事实（1.2 勘查）：上游 list_approvals 只认 assignee/status/limit/cursor/scope，
+  // 没有 requestedBy 与类型过滤 ⇒ 「我发起的」「配置发布」两个 chip 一律禁用、不写 URL。
+  // 历史链接里的 ?view=mine / ?type=config-publish 仍被识别，但只用来标注「未接通」，
+  // 队列不会因此改变；说明行常显，避免有人把全量待办当成筛选结果。
   const trail = trailOf(params.get("view"), params.get("type"));
   const pickTrail = (key: string) => {
     const def = TRAIL_DEFS.find((item) => item.key === key);
@@ -865,9 +867,20 @@ export function ApprovalsPendingModulePage(): ReactNode {
           选中态由 URL 决定（关系维 ?view=mine / 类型维 ?type=config-publish），刷新可复现。 */}
       <div className="apr5-trail-row" data-testid="apr5-trail-row">
         <TrailChips selected={trail} onPick={pickTrail} />
-        {trail !== "all" ? (
-          <p className="apr5-trail__note" data-testid="apr5-trail-note">
-            这一维度还没接读口：下面仍是全部待办（不是筛选结果），接线后才会按此过滤。
+        {/* 1.2：说明行常显（不是点过之后才出现）。URL 里带着未接通维度时，
+            额外点明「本页仍显示全部待办」——不静默假装筛选。 */}
+        <p className="apr5-trail__note" data-testid="apr5-trail-note">
+          {trail === "all"
+            ? "这一维度还没接读口：「我发起的」「配置发布」接线后才会按此过滤，本页显示全部待办。"
+            : "这一维度还没接读口：本页仍显示全部待办（不是筛选结果），接线后才会按此过滤。"}
+        </p>
+        {/* 1.3：队列读口报错/不可用时，分组入口保留，并在此点名「失败原因与重试在队列区」，
+            不让 chips 随队列一起消失（消失会让人以为分组功能没了）。 */}
+        {list.phase === "error" || list.phase === "denied" ? (
+          <p className="apr5-trail__note" data-testid="apr5-trail-fail">
+            {list.phase === "error"
+              ? "队列读口这次没读成功：分组入口保留，失败原因与「刷新列表」在下面的队列区。"
+              : "审批申请接口这次没有授权：分组入口保留，原因与重试在下面的队列区。"}
           </p>
         ) : null}
       </div>

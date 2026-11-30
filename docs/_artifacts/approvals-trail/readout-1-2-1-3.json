@@ -1,0 +1,85 @@
+{
+  "ok": true,
+  "fails": [],
+  "default": {
+    "url": "/approvals?tab=pending",
+    "chips": {
+      "all": {
+        "pressed": "true",
+        "disabled": null,
+        "available": "1",
+        "selected": "1",
+        "title": "收件人维度：当前账号待处理的全量，服务端按登录者注入收件人。",
+        "text": "全部待办",
+        "domDisabled": false
+      },
+      "mine": {
+        "pressed": "false",
+        "disabled": "true",
+        "available": "0",
+        "selected": "0",
+        "title": "上游 list_approvals 无 requestedBy/类型过滤参数，接线前不可筛",
+        "text": "我发起的",
+        "domDisabled": true
+      },
+      "config-publish": {
+        "pressed": "false",
+        "disabled": "true",
+        "available": "0",
+        "selected": "0",
+        "title": "上游 list_approvals 无 requestedBy/类型过滤参数，接线前不可筛",
+        "text": "配置发布",
+        "domDisabled": true
+      }
+    },
+    "note": "这一维度还没接读口：「我发起的」「配置发布」接线后才会按此过滤，本页显示全部待办。",
+    "rows": 0
+  },
+  "afterClickDisabled": "/approvals?tab=pending",
+  "legacyMine": {
+    "url": "/approvals?tab=pending&view=mine",
+    "chips": {
+      "all": {
+        "pressed": "false",
+        "disabled": null,
+        "available": "1",
+        "selected": "0",
+        "title": "收件人维度：当前账号待处理的全量，服务端按登录者注入收件人。",
+        "text": "全部待办",
+        "domDisabled": false
+      },
+      "mine": {
+        "pressed": "false",
+        "disabled": "true",
+        "available": "0",
+        "selected": "1",
+        "title": "上游 list_approvals 无 requestedBy/类型过滤参数，接线前不可筛",
+        "text": "我发起的 · 未接通",
+        "domDisabled": true
+      },
+      "config-publish": {
+        "pressed": "false",
+        "disabled": "true",
+        "available": "0",
+        "selected": "0",
+        "title": "上游 list_approvals 无 requestedBy/类型过滤参数，接线前不可筛",
+        "text": "配置发布",
+        "domDisabled": true
+      }
+    },
+    "note": "这一维度还没接读口：本页仍显示全部待办（不是筛选结果），接线后才会按此过滤。"
+  },
+  "hashConfig": {
+    "url": "/approvals?type=config-publish",
+    "hash": "",
+    "text": "配置发布 · 未接通",
+    "note": "这一维度还没接读口：本页仍显示全部待办（不是筛选结果），接线后才会按此过滤。"
+  },
+  "queueError": {
+    "fail": "队列读口这次没读成功：分组入口保留，失败原因与「刷新列表」在下面的队列区。",
+    "retry": true,
+    "chipsPresent": true,
+    "scrollW": 1440,
+    "innerW": 1440
+  }
+}

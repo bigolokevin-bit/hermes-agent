@@ -16,10 +16,19 @@
   - 单测：`approvals.trail.chips.test.tsx` 4 例全绿（含 `?view=release` 仍由发布面接管、chips 行不出现）。
   - 诚实登记：本拍只交付入口与 URL 语义，不交付过滤（1.2/2.1 才接读口）；顺带修掉 `ReleaseSurface.tsx` 一处既有禁词红（「同口径」→「同源镜像」）。
   - 自验：tsc(app)=0；`vitest src/modules/approvals src/shell` 702 passed + 3 既存红；build entry `assets/index-CRnf_nxk.js`，9122 root/entry 均 200。证据 `evidence-1-1.md`。
-- [ ] 1.2 关系维读口可用时按 actor / 关系过滤队列；不可用时 chips 置不可用并写明
+  - **（2026-12-01 1.2 裁定后修正）** 上文「点我发起的写 `view=mine`、说明行随之出现/消失」的交互已被总控裁定废止：两个未接读口维度改禁用不写参数、说明行常显。现行语义以 1.2 / `evidence-1-2-1-3.md` 为准。
+- [x] 1.2 关系维读口可用时按 actor / 关系过滤队列；不可用时 chips 置不可用并写明
   「该维度暂不可筛」，不得展示未过滤全量冒充筛选结果（M，依赖 1.1 与队列读口的
   关系参数）
-- [ ] 1.3 队列读口报错时 chips 保留、队列区呈现失败原因与重试（S，依赖 1.1）
+  - 总控裁定（2026-12-01）：1.1 首版「我发起的」「配置发布」两个 chip 只写 URL、队列不跟着变 ⇒ 分享给别人会看到全量却以为在筛选，比不做更危险。改为 **`disabled` + `aria-disabled="true"`、不再写 URL 参数**；`title` 逐字「上游 list_approvals 无 requestedBy/类型过滤参数，接线前不可筛」（`TRAIL_UNAVAILABLE_TITLE`）；`data-available="1|0"`；`全部待办` 保持可点、零参数。
+  - 历史链接：`?view=mine` / `?type=config-publish` 仍能被 `trailOf()` 识别，chip 文案追加「 · 未接通」、`aria-pressed` 恒 false（不冒充选中），说明行写明「本页仍显示全部待办（不是筛选结果）」。
+  - 说明行 `apr5-trail-note` 改**常显**（默认态也在），文案随是否带历史参数切换两句。
+  - 单测 `approvals.trail.chips.test.tsx` 扩到 6 例（默认禁用态、点禁用项 URL 不变、两条历史链接、release 不出现 chips、队列 502 保留入口）。
+- [x] 1.3 队列读口报错时 chips 保留、队列区呈现失败原因与重试（S，依赖 1.1）
+  - 落地：`apr5-trail-row` 内新增 `apr5-trail-fail`——`list.phase==="error"` 写「队列读口这次没读成功：分组入口保留，失败原因与「刷新列表」在下面的队列区。」；`denied` 写授权版。chips 行在 board 之外，报错不随之卸载；重试仍是队列区既有 `apr5-retry`。
+  - 读数：`readout-1-2-1-3.json` `ok:true`（默认态两 chip `domDisabled=true/aria-disabled=true/available=0` 且 title 逐字；点禁用项 URL 不变；`?view=mine` 文案「我发起的 · 未接通」+ note「本页仍显示全部待办」；hash `type=config-publish` 桥接后同态、`hash===""`；队列 502 时 chips 在、fail 文案在、`apr5-retry` 在、1440=1440）。图 `1-2-path-default.png`/`1-2-history-mine.png`/`1-2-hash-config.png`/`1-3-queue-error.png`。探针 `_probe-1-2-1-3-trail-chips.mjs`。
+  - 诚实登记：本拍**没有实现任何筛选**（上游无 requestedBy/类型参数，只做禁用+说明）；失败态由 route 合成 502，`denied` 分支只做文案分陈。
+  - 自验：tsc(app)=0；`vitest src/modules/approvals/approvals.trail.chips.test.tsx` 6 passed；build entry `assets/index-6-532ecu.js`，9122 root/entry 均 200。证据 `evidence-1-2-1-3.md`。
 
 ## 2. 「我发起的」视图
 
