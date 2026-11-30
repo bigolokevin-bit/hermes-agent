@@ -282,7 +282,17 @@ async function fetchJSONUncached<T>(
       }
       // 风暴闸①：整页跳登录一个页签世代只允许一次。第二次起改走结构化
       // 错误——页面的「需要登录」态比无限 framenavigated 诚实得多。
-      if (attemptLoginRedirectOnce()) {
+      // 2026-11-30 真事故：登录页自己也会打受保护读口（whoami/身份/状态），
+      // 401 走上面这条枝时 assign('/login') 等于对同一地址整页重载 ——
+      // 结果是 /login 狂闪、验证码永远输不进去。已经在登录页就不再跳。
+      const onLoginPage = (() => {
+        try {
+          return /\/login\/?$/.test(window.location.pathname);
+        } catch {
+          return false;
+        }
+      })();
+      if (!onLoginPage && attemptLoginRedirectOnce()) {
         window.location.assign(body.login_url);
         // R5 item 1: the page is about to unload — but if the browser blocks the
         // navigation, reject after a grace period so consumers render the plain

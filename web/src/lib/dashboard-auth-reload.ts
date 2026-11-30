@@ -62,7 +62,16 @@ export function maybeReloadForLoopbackWsAuthFailure(
   storage: StorageLike | null = dashboardSessionStorage(),
   reload: () => void = reloadDashboardWindow,
 ): boolean {
-  if (authRequired || code !== 4401) {
+  // 2026-11-30：登录页上不触发「换 token 重载」。登录页本来就是匿名态，
+  // WS/事件流的 4401 在这里重载只会让页面自己闪回自己（实测 /login 连续重载）。
+  const onLoginPage = (() => {
+    try {
+      return /\/login\/?$/.test(window.location.pathname);
+    } catch {
+      return false;
+    }
+  })();
+  if (onLoginPage || authRequired || code !== 4401) {
     return false;
   }
   return attemptDashboardTokenReloadOnce(storage, reload);
