@@ -14,11 +14,86 @@ import { Pill } from "@/components/console/Pill";
 import { CardTitle, GapRow, PaneHead } from "./PaneBits";
 import { DASH, beijingMinute, count, gapText, recordOf, textOf, usePort } from "./paneApi";
 
-type Platform = { key: string; name: string; connected: boolean | null };
+type Platform = {
+  key: string;
+  name: string;
+  connected: boolean | null;
+  /** 上游 `state` 原文（证据字段，不翻译、不猜）。 */
+  stateRaw: string | null;
+};
 type Gateway = {
   platforms: Platform[];
   updatedAt: string | null;
 };
+
+/** 渠道目录条目（`/api/messaging/platforms` 的 `platforms[]`）。 */
+export type CatalogRow = {
+  id: string;
+  name: string;
+  /** 上游 `state` 原文；缺则 null。 */
+  stateRaw: string | null;
+  description: string | null;
+};
+
+/** 认识的目录状态值；不在集合里的原样进「未识别」单列，不归到任何一边。 */
+const KNOWN_STATES = new Set([
+  "connected",
+  "disconnected",
+  "disabled",
+  "error",
+  "needs_auth",
+  "not_configured",
+  "unconfigured",
+  "pending",
+  "stopped",
+  "idle",
+]);
+
+export function parseCatalog(body: unknown): CatalogRow[] | null {
+  const root = recordOf(body);
+  const raw = root.platforms;
+  if (!Array.isArray(raw)) return null;
+  return raw.map((item) => {
+    const row = recordOf(item);
+    const id = textOf(row.id) ?? textOf(row.platform) ?? "";
+    return {
+      id: id.toLowerCase(),
+      name: textOf(row.name) ?? textOf(row.label) ?? (id || "未命名平台"),
+      stateRaw: textOf(row.state),
+      description: textOf(row.description),
+    };
+  });
+}
+
+export type PlatformSplit = {
+  /** 已连接：以网关连接明细为准（state === connected）。 */
+  connected: Platform[];
+  /** 可接入：目录里未出现在连接明细中的项。 */
+  connectable: CatalogRow[];
+  /** 目录回了状态值但不在已知集合里：单列，不归边。 */
+  unknownState: CatalogRow[];
+};
+
+/**
+ * 两个清单做集合互斥（3.1）：以**连接明细**（网关运行摘要）扣除**目录**
+ * （渠道目录）。目录说 connected 但连接明细没报的，以连接明细为准记可接入，
+ * 并带上「目录与明细不一致」的说明，不静默当成已连接。
+ */
+export function splitPlatforms(gateway: Platform[], catalog: CatalogRow[]): PlatformSplit {
+  const connectedKeys = new Set(gateway.filter((row) => row.connected === true).map((row) => row.key.toLowerCase()));
+  const connectable: CatalogRow[] = [];
+  const unknownState: CatalogRow[] = [];
+  for (const row of catalog) {
+    if (connectedKeys.has(row.id)) continue;
+    const state = (row.stateRaw ?? "").toLowerCase();
+    if (state !== "" && !KNOWN_STATES.has(state)) {
+      unknownState.push(row);
+      continue;
+    }
+    connectable.push(row);
+  }
+  return { connected: gateway.filter((row) => row.connected === true), connectable, unknownState };
+}
 
 const PLATFORM_LABEL: Record<string, string> = {
   api_server: "API 服务",
@@ -50,6 +125,8 @@ function parseGateway(body: unknown): Gateway | null {
       key,
       name: PLATFORM_LABEL[key.toLowerCase()] ?? key,
       connected: state === "connected" || state === "ok" || state === "running" ? true : state ? false : null,
+      // 证据字段：上游报的状态原文原样保留，页面上与连接时刻一起出。
+      stateRaw: textOf(entry.state),
     };
   });
   return { platforms: rows, updatedAt: textOf(gateway.updated_at) };
@@ -61,11 +138,16 @@ function emptyGateway(data: Gateway): boolean {
 
 export function CapChannelsPane() {
   const gateway = usePort("/api/hermes-summary", parseGateway, emptyGateway);
+  const catalogPort = usePort("/api/messaging/platforms", parseCatalog, (rows) => rows.length === 0);
   const data = gateway.read.k === "ready" ? gateway.read.data : null;
   const grounded = gateway.read.k === "ready" || gateway.read.k === "empty";
   const platforms = data?.platforms ?? [];
   const connected = grounded ? platforms.filter((p) => p.connected === true).length : null;
   const updated = beijingMinute(data?.updatedAt ?? null);
+  const catalogReady = catalogPort.read.k === "ready" || catalogPort.read.k === "empty";
+  const catalogRows = catalogPort.read.k === "ready" ? catalogPort.read.data : [];
+  // 集合互斥只在两份清单都读到后成立：缺一边就只出有证据的那一边，另一半写明读不到。
+  const split = catalogReady && grounded ? splitPlatforms(platforms, catalogRows) : null;
 
   return (
     <div className="cap-pane" data-testid="cap-channels">
@@ -106,7 +188,9 @@ export function CapChannelsPane() {
         <p className="cap-dash">—</p>
       </ConsoleCard>
 
-      {/* 3 平台状态瓷片：只画网关真报上来的平台 */}
+      {/* 3 已连接平台（来源：网关运行摘要 `gateway.platforms`）。
+          每张瓷片必须带三件证据：平台名 / 上游 state 原文 / 采集时刻；
+          缺哪件就写「上游未提供 X」，不拿一个绿点代替读数。 */}
       <div className="cap-tiles" data-testid="cap-channel-tiles">
         {platforms.map((platform) => (
           <div className="cap-tile" key={platform.key} data-testid="cap-channel-row">
@@ -120,8 +204,15 @@ export function CapChannelsPane() {
                 <Pill tone="mut">状态未知</Pill>
               )}
             </div>
-            <div className="cap-inline">
-              <span className="cap-note">网关状态更新</span>
+            <div className="cap-inline" data-testid={`cap-channel-state-${platform.key}`}>
+              <span className="cap-note">上游状态</span>
+              <span className="cap-grow" />
+              <span className="cap-mono cap-mut">
+                {platform.stateRaw ?? "上游未提供状态值"}
+              </span>
+            </div>
+            <div className="cap-inline" data-testid={`cap-channel-at-${platform.key}`}>
+              <span className="cap-note">采集时刻</span>
               <span className="cap-grow" />
               <span className="cap-mono cap-mut">{updated}</span>
             </div>
@@ -185,10 +276,57 @@ export function CapChannelsPane() {
       {/* 5 可接入的渠道 */}
       <ConsoleCard
         label={<CardTitle title="可接入的渠道" />}
-        action={<span className="cap-action">需管理员开通</span>}
-        availability={[{ label: "渠道目录", reason: "可开通平台与其准入条件没有读口" }]}
+        action={
+          split
+            ? <span className="cap-action" data-testid="cap-channel-connectable-count">{`${count(split.connectable.length)} 个可接入`}</span>
+            : <span className="cap-action">读数无</span>
+        }
+        availability={[{ label: "准入条件", reason: "可开通平台的开通条件没有读口；这里只列目录状态" }]}
       >
-        <p className="cap-dash">—</p>
+        <p className="cap-para cap-mut">
+          来源：渠道目录（平台清单与目录状态）。连接明细来自网关运行摘要，两份已做集合互斥：
+          已连接的平台只出现在上面，不在这里重复。
+        </p>
+        {split === null ? (
+          <p className="cap-para" data-testid="cap-channel-connectable-gap">
+            {grounded
+              ? gapText(catalogPort.read, "正在读取渠道目录…", "渠道目录回了空清单（真零）")
+              : gapText(gateway.read, "正在读取网关运行摘要…", "网关没有报出任何平台（真零）")}
+          </p>
+        ) : (
+          <>
+            {split.connectable.length === 0 ? (
+              <p className="cap-para" data-testid="cap-channel-connectable-empty">
+                目录里没有可接入的平台（真零）：目录里的平台要么已连接，要么状态未识别。
+              </p>
+            ) : (
+              <ul className="cap-list" data-testid="cap-channel-connectable">
+                {split.connectable.map((row) => (
+                  <li
+                    className="cap-inline"
+                    key={row.id}
+                    data-testid={`cap-channel-connectable-${row.id}`}
+                    data-state={row.stateRaw ?? ""}
+                  >
+                    <span className="cap-tile-name">{row.name}</span>
+                    <Pill tone="mut">可接入，尚未连接</Pill>
+                    <span className="cap-grow" />
+                    <span className="cap-mono cap-mut">{row.stateRaw ?? "上游未提供状态值"}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {split.unknownState.length === 0 ? null : (
+              <div data-testid="cap-channel-unknown">
+                {split.unknownState.map((row) => (
+                  <p className="cap-para cap-mut" key={row.id} data-testid={`cap-channel-unknown-${row.id}`}>
+                    {row.name}：上游返回了未识别的状态：{row.stateRaw ?? "（空值）"}
+                  </p>
+                ))}
+              </div>
+            )}
+          </>
+        )}
         <p className="cap-para">接入后仍需在「员工身份绑定」里绑定账号，凭证本身不绑定员工。</p>
       </ConsoleCard>
 

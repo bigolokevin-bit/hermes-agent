@@ -1,0 +1,387 @@
+{
+  "base": "http://127.0.0.1:9122",
+  "viewports": {
+    "1440x900": {
+      "connected": [
+        {
+          "key": "api_server",
+          "state": "上游状态connected",
+          "at": "采集时刻01/12 05:07"
+        },
+        {
+          "key": "feishu",
+          "state": "上游状态connected",
+          "at": "采集时刻01/12 05:07"
+        }
+      ],
+      "connectable": [
+        {
+          "id": "telegram",
+          "state": "disabled",
+          "text": "Telegram可接入，尚未连接disabled"
+        },
+        {
+          "id": "discord",
+          "state": "disabled",
+          "text": "Discord可接入，尚未连接disabled"
+        },
+        {
+          "id": "slack",
+          "state": "disabled",
+          "text": "Slack可接入，尚未连接disabled"
+        },
+        {
+          "id": "mattermost",
+          "state": "disabled",
+          "text": "Mattermost可接入，尚未连接disabled"
+        },
+        {
+          "id": "matrix",
+          "state": "disabled",
+          "text": "Matrix可接入，尚未连接disabled"
+        },
+        {
+          "id": "whatsapp",
+          "state": "disabled",
+          "text": "WhatsApp可接入，尚未连接disabled"
+        },
+        {
+          "id": "signal",
+          "state": "disabled",
+          "text": "Signal可接入，尚未连接disabled"
+        },
+        {
+          "id": "bluebubbles",
+          "state": "disabled",
+          "text": "BlueBubbles (iMessage)可接入，尚未连接disabled"
+        },
+        {
+          "id": "email",
+          "state": "disabled",
+          "text": "Email可接入，尚未连接disabled"
+        },
+        {
+          "id": "sms",
+          "state": "disabled",
+          "text": "SMS (Twilio)可接入，尚未连接disabled"
+        },
+        {
+          "id": "dingtalk",
+          "state": "disabled",
+          "text": "DingTalk可接入，尚未连接disabled"
+        },
+        {
+          "id": "google_chat",
+          "state": "disabled",
+          "text": "Google Chat可接入，尚未连接disabled"
+        },
+        {
+          "id": "wecom",
+          "state": "disabled",
+          "text": "WeCom (group bot)可接入，尚未连接disabled"
+        },
+        {
+          "id": "wecom_callback",
+          "state": "disabled",
+          "text": "WeCom (app)可接入，尚未连接disabled"
+        },
+        {
+          "id": "weixin",
+          "state": "disabled",
+          "text": "Weixin / WeChat (Personal)可接入，尚未连接disabled"
+        },
+        {
+          "id": "qqbot",
+          "state": "disabled",
+          "text": "QQ Bot可接入，尚未连接disabled"
+        },
+        {
+          "id": "webhook",
+          "state": "disabled",
+          "text": "Webhooks可接入，尚未连接disabled"
+        },
+        {
+          "id": "a2a",
+          "state": "disabled",
+          "text": "A2A可接入，尚未连接disabled"
+        },
+        {
+          "id": "buzz",
+          "state": "disabled",
+          "text": "Buzz可接入，尚未连接disabled"
+        },
+        {
+          "id": "photon",
+          "state": "disabled",
+          "text": "iMessage via Photon可接入，尚未连接disabled"
+        },
+        {
+          "id": "irc",
+          "state": "disabled",
+          "text": "IRC可接入，尚未连接disabled"
+        },
+        {
+          "id": "line",
+          "state": "disabled",
+          "text": "LINE可接入，尚未连接disabled"
+        },
+        {
+          "id": "msgraph_webhook",
+          "state": "disabled",
+          "text": "Microsoft Graph Webhook可接入，尚未连接disabled"
+        },
+        {
+          "id": "teams",
+          "state": "disabled",
+          "text": "Microsoft Teams可接入，尚未连接disabled"
+        },
+        {
+          "id": "ntfy",
+          "state": "disabled",
+          "text": "ntfy可接入，尚未连接disabled"
+        },
+        {
+          "id": "raft",
+          "state": "disabled",
+          "text": "Raft可接入，尚未连接disabled"
+        },
+        {
+          "id": "relay",
+          "state": "disabled",
+          "text": "Relay (experimental)可接入，尚未连接disabled"
+        },
+        {
+          "id": "simplex",
+          "state": "disabled",
+          "text": "SimpleX Chat可接入，尚未连接disabled"
+        },
+        {
+          "id": "whatsapp_cloud",
+          "state": "disabled",
+          "text": "WhatsApp Cloud API可接入，尚未连接disabled"
+        }
+      ],
+      "unknown": [],
+      "connectableCount": "29 个可接入",
+      "connectableGap": null,
+      "docScrollWidth": 1440,
+      "innerWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "overflow": [],
+      "nonOk": [
+        "404 /api/status",
+        "404 /dashboard-plugins/hermes-achievements/dist/style.css",
+        "404 /dashboard-plugins/kanban/dist/style.css",
+        "404 /api/shared-metrics/consent",
+        "404 /dashboard-plugins/hermes-achievements/dist/index.js",
+        "404 /dashboard-plugins/kanban/dist/index.js"
+      ],
+      "overlap": [],
+      "connectableShot": {
+        "exists": true,
+        "file": "cg-channels-1440x900-connectable.png",
+        "box": {
+          "left": 246,
+          "right": 1392,
+          "width": 1146,
+          "innerWidth": 1440,
+          "lastRight": 1392,
+          "scrollers": []
+        },
+        "scrollers": []
+      }
+    },
+    "375x812": {
+      "connected": [
+        {
+          "key": "api_server",
+          "state": "上游状态connected",
+          "at": "采集时刻01/12 05:07"
+        },
+        {
+          "key": "feishu",
+          "state": "上游状态connected",
+          "at": "采集时刻01/12 05:07"
+        }
+      ],
+      "connectable": [
+        {
+          "id": "telegram",
+          "state": "disabled",
+          "text": "Telegram可接入，尚未连接disabled"
+        },
+        {
+          "id": "discord",
+          "state": "disabled",
+          "text": "Discord可接入，尚未连接disabled"
+        },
+        {
+          "id": "slack",
+          "state": "disabled",
+          "text": "Slack可接入，尚未连接disabled"
+        },
+        {
+          "id": "mattermost",
+          "state": "disabled",
+          "text": "Mattermost可接入，尚未连接disabled"
+        },
+        {
+          "id": "matrix",
+          "state": "disabled",
+          "text": "Matrix可接入，尚未连接disabled"
+        },
+        {
+          "id": "whatsapp",
+          "state": "disabled",
+          "text": "WhatsApp可接入，尚未连接disabled"
+        },
+        {
+          "id": "signal",
+          "state": "disabled",
+          "text": "Signal可接入，尚未连接disabled"
+        },
+        {
+          "id": "bluebubbles",
+          "state": "disabled",
+          "text": "BlueBubbles (iMessage)可接入，尚未连接disabled"
+        },
+        {
+          "id": "email",
+          "state": "disabled",
+          "text": "Email可接入，尚未连接disabled"
+        },
+        {
+          "id": "sms",
+          "state": "disabled",
+          "text": "SMS (Twilio)可接入，尚未连接disabled"
+        },
+        {
+          "id": "dingtalk",
+          "state": "disabled",
+          "text": "DingTalk可接入，尚未连接disabled"
+        },
+        {
+          "id": "google_chat",
+          "state": "disabled",
+          "text": "Google Chat可接入，尚未连接disabled"
+        },
+        {
+          "id": "wecom",
+          "state": "disabled",
+          "text": "WeCom (group bot)可接入，尚未连接disabled"
+        },
+        {
+          "id": "wecom_callback",
+          "state": "disabled",
+          "text": "WeCom (app)可接入，尚未连接disabled"
+        },
+        {
+          "id": "weixin",
+          "state": "disabled",
+          "text": "Weixin / WeChat (Personal)可接入，尚未连接disabled"
+        },
+        {
+          "id": "qqbot",
+          "state": "disabled",
+          "text": "QQ Bot可接入，尚未连接disabled"
+        },
+        {
+          "id": "webhook",
+          "state": "disabled",
+          "text": "Webhooks可接入，尚未连接disabled"
+        },
+        {
+          "id": "a2a",
+          "state": "disabled",
+          "text": "A2A可接入，尚未连接disabled"
+        },
+        {
+          "id": "buzz",
+          "state": "disabled",
+          "text": "Buzz可接入，尚未连接disabled"
+        },
+        {
+          "id": "photon",
+          "state": "disabled",
+          "text": "iMessage via Photon可接入，尚未连接disabled"
+        },
+        {
+          "id": "irc",
+          "state": "disabled",
+          "text": "IRC可接入，尚未连接disabled"
+        },
+        {
+          "id": "line",
+          "state": "disabled",
+          "text": "LINE可接入，尚未连接disabled"
+        },
+        {
+          "id": "msgraph_webhook",
+          "state": "disabled",
+          "text": "Microsoft Graph Webhook可接入，尚未连接disabled"
+        },
+        {
+          "id": "teams",
+          "state": "disabled",
+          "text": "Microsoft Teams可接入，尚未连接disabled"
+        },
+        {
+          "id": "ntfy",
+          "state": "disabled",
+          "text": "ntfy可接入，尚未连接disabled"
+        },
+        {
+          "id": "raft",
+          "state": "disabled",
+          "text": "Raft可接入，尚未连接disabled"
+        },
+        {
+          "id": "relay",
+          "state": "disabled",
+          "text": "Relay (experimental)可接入，尚未连接disabled"
+        },
+        {
+          "id": "simplex",
+          "state": "disabled",
+          "text": "SimpleX Chat可接入，尚未连接disabled"
+        },
+        {
+          "id": "whatsapp_cloud",
+          "state": "disabled",
+          "text": "WhatsApp Cloud API可接入，尚未连接disabled"
+        }
+      ],
+      "unknown": [],
+      "connectableCount": "29 个可接入",
+      "connectableGap": null,
+      "docScrollWidth": 375,
+      "innerWidth": 375,
+      "bodyScrollWidth": 375,
+      "overflow": [],
+      "nonOk": [
+        "404 /api/shared-metrics/consent",
+        "404 /api/status",
+        "404 /dashboard-plugins/hermes-achievements/dist/style.css",
+        "404 /dashboard-plugins/kanban/dist/style.css",
+        "404 /dashboard-plugins/kanban/dist/index.js",
+        "404 /dashboard-plugins/hermes-achievements/dist/index.js"
+      ],
+      "overlap": [],
+      "connectableShot": {
+        "exists": true,
+        "file": "cg-channels-375x812-connectable.png",
+        "box": {
+          "left": 26,
+          "right": 349,
+          "width": 323,
+          "innerWidth": 375,
+          "lastRight": 349,
+          "scrollers": []
+        },
+        "scrollers": []
+      }
+    }
+  },
+  "fails": [],
+  "ok": true
+}

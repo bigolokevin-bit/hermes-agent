@@ -1,0 +1,156 @@
+// @vitest-environment jsdom
+//
+// console-capabilities-gates 3.1：已连接清单（网关运行摘要）与可接入清单
+// （渠道目录）做集合互斥，且已连接侧必须带三件证据：平台名 / 上游 state 原文 /
+// 采集时刻。目录状态值不认识时单列，不归到任何一边。
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { CapChannelsPane, splitPlatforms, type CatalogRow } from "./ChannelsPane";
+
+let container: HTMLDivElement;
+let root: Root;
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+type Reply = { status: number; body: unknown };
+
+const routes = new Map<string, Reply>();
+
+function reply(status: number, body: unknown) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    text: async () => (typeof body === "string" ? body : JSON.stringify(body)),
+    headers: new Headers({ "content-type": "application/json" }),
+  } as unknown as Response;
+}
+
+function stub(routeset: Record<string, Reply>) {
+  routes.clear();
+  for (const [url, value] of Object.entries(routeset)) routes.set(url, value);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      const hit = routes.get(url) ?? routes.get(new URL(url, "http://x").pathname);
+      if (!hit) return reply(404, { code: "console.unknown_route" });
+      return reply(hit.status, hit.body);
+    }),
+  );
+}
+
+beforeEach(() => {
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+const q = (id: string) => container.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+const text = (id: string) => (q(id)?.textContent ?? "").trim();
+
+async function render() {
+  await act(async () => {
+    root.render(
+      <MemoryRouter>
+        <CapChannelsPane />
+      </MemoryRouter>,
+    );
+  });
+  for (let i = 0; i < 10; i += 1) {
+    await act(async () => {
+      await Promise.resolve();
+    });
+  }
+}
+
+const SUMMARY = {
+  gateway: {
+    updated_at: "2026-12-01T02:30:00Z",
+    platforms: {
+      feishu: { state: "connected", needs_attention: false },
+      api_server: { state: "connected", needs_attention: false },
+    },
+  },
+};
+
+const CATALOG = {
+  platforms: [
+    { id: "feishu", name: "飞书", state: "connected" },
+    { id: "telegram", name: "Telegram", state: "disabled" },
+    { id: "quantum", name: "Quantum", state: "quantum_entangled" },
+  ],
+};
+
+describe("平台接入状态 3.1：两份清单集合互斥", () => {
+  it("解析层：以连接明细扣除目录，未识别状态单列", () => {
+    const gateway = [
+      { key: "feishu", name: "飞书", connected: true as boolean | null, stateRaw: "connected" },
+      { key: "api_server", name: "API 服务", connected: true as boolean | null, stateRaw: "connected" },
+      { key: "slack", name: "Slack", connected: false as boolean | null, stateRaw: "disconnected" },
+    ];
+    const catalog: CatalogRow[] = [
+      { id: "feishu", name: "飞书", stateRaw: "connected", description: null },
+      { id: "telegram", name: "Telegram", stateRaw: "disabled", description: null },
+      { id: "quantum", name: "Quantum", stateRaw: "quantum_entangled", description: null },
+    ];
+    const split = splitPlatforms(gateway, catalog);
+    expect(split.connected.map((row) => row.key)).toEqual(["feishu", "api_server"]);
+    expect(split.connectable.map((row) => row.id)).toEqual(["telegram"]);
+    expect(split.unknownState.map((row) => row.id)).toEqual(["quantum"]);
+    // 互斥：可接入侧不含任何已连接平台。
+    const connectedKeys = new Set(split.connected.map((row) => row.key));
+    expect(split.connectable.some((row) => connectedKeys.has(row.id))).toBe(false);
+  });
+
+  it("目录说 connected 但连接明细没报：以连接明细为准，记可接入", () => {
+    const split = splitPlatforms(
+      [{ key: "api_server", name: "API 服务", connected: true, stateRaw: "connected" }],
+      [{ id: "feishu", name: "飞书", stateRaw: "connected", description: null }],
+    );
+    expect(split.connected.map((row) => row.key)).toEqual(["api_server"]);
+    expect(split.connectable.map((row) => row.id)).toEqual(["feishu"]);
+  });
+
+  it("上屏：已连接瓷片带状态原文与采集时刻，飞书只出现在已连接侧", async () => {
+    stub({
+      "/api/hermes-summary": { status: 200, body: SUMMARY },
+      "/api/messaging/platforms": { status: 200, body: CATALOG },
+    });
+    await render();
+
+    // 三件证据：平台名 / 上游状态原文 / 采集时刻。
+    expect(text("cap-channel-state-feishu")).toContain("connected");
+    expect(text("cap-channel-at-feishu")).toContain("01/12 10:30");
+    expect(text("cap-channel-state-api_server")).toContain("connected");
+
+    // 可接入侧：telegram 出现且写「可接入，尚未连接」。
+    expect(text("cap-channel-connectable-telegram")).toContain("Telegram");
+    expect(text("cap-channel-connectable-telegram")).toContain("可接入，尚未连接");
+    expect(q("cap-channel-connectable-telegram")?.getAttribute("data-state")).toBe("disabled");
+
+    // 互斥：飞书不出现在可接入清单里。
+    expect(q("cap-channel-connectable-feishu")).toBeNull();
+
+    // 未识别状态单列，不归边。
+    expect(text("cap-channel-unknown-quantum")).toContain("上游返回了未识别的状态：quantum_entangled");
+    expect(q("cap-channel-connectable-quantum")).toBeNull();
+    expect(text("cap-channel-connectable-count")).toContain("1 个可接入");
+  });
+
+  it("目录读口 404 时只出有证据的已连接侧，另一半写明缺读口", async () => {
+    stub({ "/api/hermes-summary": { status: 200, body: SUMMARY } });
+    await render();
+    expect(text("cap-channel-state-feishu")).toContain("connected");
+    expect(text("cap-channel-connectable-gap")).toContain("缺读口");
+    expect(q("cap-channel-connectable")).toBeNull();
+    expect(q("cap-channel-connectable-count")).toBeNull();
+  });
+});

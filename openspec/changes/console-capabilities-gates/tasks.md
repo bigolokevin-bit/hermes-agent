@@ -69,8 +69,17 @@
     `/api/credentials` 均 404。解阻：上游提供逐行读口（含末四位与轮换时刻）。
 ## 3. 平台接入状态与发送门
 
-- [ ] 3.1 已连接清单与可接入渠道清单做集合互斥：以连接明细扣除目录，飞书只出现
+- [x] 3.1 已连接清单与可接入渠道清单做集合互斥：以连接明细扣除目录，飞书只出现
   在已连接侧（S，依赖：无）
+  - **两个数据源分开解析**（不合并成一个「平台列表」再猜状态）：已连接取 `/api/hermes-summary` 的 `gateway.platforms`（对象，键为平台代号，`state` 原文进证据字段，`updated_at` 作采集时刻）；可接入取 `/api/messaging/platforms` 的 `platforms[]`（目录全集）。两份回包形状不同源，只在渲染前做一次集合运算 `splitPlatforms(gateway, catalog)`。
+  - **互斥规则**：`connectable` = 目录里不在已连接键集合中的项；目录说 `connected` 而连接明细未报的项记入可接入（以明细为准）；`state` 不在已知集合（`connected/disconnected/disabled/error/needs_auth/not_configured/unconfigured/pending/stopped/idle`）时单列 `cap-channel-unknown-<id>`「上游返回了未识别的状态：<原值>」，**不归任何一边**。
+  - **已连接三件证据**：`cap-channel-name` + `cap-channel-state-<key>`「上游状态 <原文>」+ `cap-channel-at-<key>`「采集时刻 <gateway.updated_at 北京时间到分>」；缺状态写「上游未提供状态值」，采集时刻缺失落「—」，不拿页面时钟顶替。
+  - **可接入侧措辞**：`cap-channel-connectable-<id>[data-state]` 写「可接入，尚未连接」（禁「不可用」），计数 `cap-channel-connectable-count`「N 个可接入」，空态 / 读失败 / 未识别各有独立 testid。
+  - 实机两档（`readout-3-1-channels.json` `ok:true / fails:[]`）：已连接 `api_server` / `feishu` 各带上游状态 connected 与采集时刻 01/12 05:04；可接入 **29 项**（全 `disabled`）；**两份清单重叠 0**（飞书只在已连接侧）；未识别 0；目录 31 = 2 + 29；`docScrollWidth == innerWidth`（1440/1440、375/375），视口外元素 0；补图显示可接入卡在 375 为 323 宽、右缘 349 ≤ 375、无需内部横滚。
+  - 单测 `capabilities.channels.split.test.tsx` 4 例（解析层互斥 / 目录 connected 但明细未报 / 上屏三证据+互斥+未识别 / 目录 404 只出已连接侧）。
+  - 视觉复核（@observer 两主图 + 两补图）：瓷片三件齐全、1440 可接入卡排版完整、375 无裁切重叠；三条轻微观察已裁定 —— 375 折行孤字属中文断行合规（不改，缩字号会违反「不缩字号硬塞」）、375 收起「限流 / 分钟」列属 `panes.css` 的 `.cap-sm-hide` 有意行为且该列无读口已在数据可用性声明（非缺陷）、1440 标签左缘参差为观感项（改对齐会挤掉窄屏状态值）。
+  - 证据：`openspec/changes/console-capabilities-gates/evidence-3-1.md`（八节：两数据源 / 互斥规则 / 三证据字段 / 实机读数 / 单测 / 诚实登记 / 自验 / 视觉复核与三条观察处置）。
+  - 自验：`tsc -p tsconfig.app.json` **0**；`vitest run src/modules/capabilities` **179 passed**；`npm run build` → entry **`assets/index-DbftvMLK.js`**，9122 root/entry 均 200。
 - [ ] 3.2 两清单来源不一致时以连接明细为准并渲染读取时刻（S，依赖 3.1）
 - [ ] 3.3 发送门 / 熔断 / 最近拦截三块在无读口时整块声明未接入，移除任何 0 拦截与
   静态全绿（M，依赖：无）
