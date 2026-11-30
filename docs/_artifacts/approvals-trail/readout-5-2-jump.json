@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "fails": [],
+  "url": "",
+  "history": {
+    "count": 7,
+    "href": "/audit?detail=ev_954362D9A8FF4DB8AA5430F9E2",
+    "label": "ev_954362D9A8FF4DB8AA5430F9E2",
+    "sameAsHref": true
+  },
+  "jump": {
+    "url": "http://127.0.0.1:9122/audit?detail=ev_954362D9A8FF4DB8AA5430F9E2",
+    "detail": 1,
+    "noEvent": 0
+  },
+  "missing": {
+    "url": "http://127.0.0.1:9122/audit?detail=ev_DEADBEEF52A1B2C3",
+    "idText": "ev_DEADBEEF52A1B2C3",
+    "backHref": "/approvals?tab=history",
+    "rows": 36,
+    "rowsForMissing": 0,
+    "detailCount": 0
+  }
+}

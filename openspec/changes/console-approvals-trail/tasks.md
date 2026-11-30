@@ -116,7 +116,13 @@
   - 诚实登记：本租户待办队列当前 0 行 ⇒「未接通 chip 在有行队列上」无真样本（由 1.2 单测与 2.1 合成腿覆盖）；审计命中 7/16 是窗口限制（索引只取 `action=approval.decided` 最近一窗），命中率低不是缺陷。
   - 自验：`tsc -p tsconfig.app.json` **0**；本档 **3 passed**；`vitest src/modules/approvals` **594 passed / 3 failed（597）**（3 红为既存 ApprovalParity R78×2 / caliber R92）；build entry **`assets/index-D3n0ECvs.js`**，9122 root/entry 均 200。证据 `evidence-5.1.md`。
   （M，依赖 1.2、2.2）
-- [ ] 5.2 行为用例：编号链接触发审计深链、查无事件时出说明文案（M，依赖 3.2）
+- [x] 5.2 行为用例：编号链接触发审计深链、查无事件时出说明文案（M，依赖 3.2）
+  - 落地：新增 `web/src/modules/approvals/approvals.detail.jump.test.tsx`（3 例，`MemoryRouter` + `PathProbe` 记落点）：①真点真跳（点历史行编号链接 → `seenPath` 含 `/audit?detail=ev_LIVE…`、`aud02-detail` 在、`audE-link` 复制值含同一编号）；②查无（`aud10-no-event` + 编号逐字回显 + 回程 `/approvals?tab=history` + `aud02-detail` 为 null + 该编号审计行 0）；③窄窗不吃 detail（点 `aud01-filter-window-24h` 后详情仍在、地址仍带 detail）。只复用 3.2 的审计详情页，不加路由、不加读口。
+  - 逼出一个真缺陷并修复：行主体是 `role="button"`（`onClick=onOpen`），行内编号 `<Link>` 未拦冒泡 ⇒ 真点击时链接导航与行把手同时生效，地址变成 `/approvals?…&id=ap_…`，人停在审批台抽屉里到不了审计页。修法：`ApprovalLedgerRow.tsx` 给该 `<Link>` 加 `onClick={(event) => event.stopPropagation()}`。只有「真点真跳」用例能发现，只断言 href 会全绿。
+  - 两处变异各验红一次（写进 evidence）：M1 `to={`/audit?detail=…`}` → `to="/audit"` ⇒ 例①红；M2 删掉 `aud10-back-to-approvals` ⇒ 例②红；各只打红自己那条，反向替换还原后 3 passed（不用 `git checkout`，会冲掉未提交的修复）。
+  - 实机：`readout-5-2-jump.json` `ok:true`——历史页 7 条编号链接且 label 与 href 目标逐字相同；真点击落 `…/audit?detail=ev_954362D9A8FF4DB8AA5430F9E2`（无 `id=ap_` 泄漏）、`aud02-detail` 1；查无腿编号回显、回程正确、`detailCount 0`、该编号审计行 0（页面自身普通列表仍 36 行，清空列表反而是另一种谎）。图 `5-2-jump-history.png`/`-detail.png`/`-missing.png`。
+  - 证据：`openspec/changes/console-approvals-trail/evidence-5.2.md`（五条硬口径对位 / 变异表 / 真缺陷与修法 / 实机读数 / 诚实登记 / 自验）。
+  - 自验：`tsc -p tsconfig.app.json` **0**；本档 **3 passed**；`src/modules/approvals` **597 passed / 3 failed（600）**（3 红为既存 ApprovalParity R78×2 / caliber R92）；`npm run build` → entry **`assets/index-CGGZq564.js`**，9122 root/entry 均 200。
 - [ ] 5.3 9122 实机两档（1440/375）截图与 DOM 读数，证明 chips 可见、mine 视图可达、
   引用门无 0 值（M，依赖 1–4）
 

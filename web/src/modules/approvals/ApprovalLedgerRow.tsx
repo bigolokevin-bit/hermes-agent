@@ -144,7 +144,15 @@ function LedgerAuditRef({ row, index }: { row: ApprovalRow; index: AuditIndex })
     );
   }
   return (
-    <Link className="apr5-minilink apr5-lrow__auditlink" to={`/audit?detail=${encodeURIComponent(eventId)}`} title="在审计里打开这条已决事件">
+    <Link
+      className="apr5-minilink apr5-lrow__auditlink"
+      to={`/audit?detail=${encodeURIComponent(eventId)}`}
+      title="在审计里打开这条已决事件"
+      // 5.2 实测缺陷：行主体是 role=button（onClick 打开行内详情），链接不拦截冒泡时
+      // 一次点击会既导航又被行把手改回原页（地址末尾多出 id=<approvalId>），
+      // 人点到编号却停在审批台。这里和勾选框一样把冒泡截住，只放行链接自己。
+      onClick={(event) => event.stopPropagation()}
+    >
       {eventId}
     </Link>
   );
