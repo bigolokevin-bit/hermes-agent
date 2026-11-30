@@ -125,4 +125,5 @@
     1. `node scripts/check-scenario-evidence.mjs console-overview-runs` 必须 OK —— 当前读数
        `OK：1 个 change、11 条 Scenario 均有证据引用。`（exit 0）；
     2. `openspec validate --strict console-overview-runs` 必须 valid（当前 valid）；
+       未实现的「任务可派 / 任务不可派」两支已删除并转出，详见 `evidence-6.1.md`；
     3. 回执问「准予归档？」，等总控回准予再执行 `openspec archive`。
