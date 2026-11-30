@@ -1,0 +1,23 @@
+{
+  "id": "emp_217A91BA995044DFBB3E2E940B",
+  "model": {
+    "text": "未接入",
+    "title": "未接入：员工域读口（/api/matrix、/api/employees/{id}、/api/employee-versions）都不回传主模型字段；档案级 /api/profiles 只按 Hermes 档案给模型、不按员工区分。"
+  },
+  "skills": {
+    "text": "—",
+    "title": "该员工未挂载技能"
+  },
+  "cost": {
+    "text": "$0.00",
+    "title": "今日预算＝今天（北京时间）运行记录里的 costUsd 求和；格内只写已用金额（上限见卡底「数据可用性」）。 今天没有该员工的运行记录即真零。"
+  },
+  "runs": {
+    "text": "0",
+    "title": "近 7 天运行次数：GET /api/runs 最近 7 天窗口按 employeeId 归组；窗口未取全时前缀「≥」。"
+  },
+  "rate": {
+    "text": "—",
+    "title": "该员工维度没有已完成的运行样本，成功率不补 0。"
+  }
+}

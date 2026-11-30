@@ -255,7 +255,7 @@ describe("第四轮 · 技能芯片与「更多」面板", () => {
 });
 
 describe("第五轮 · 列结构与说明带补到骨架同级", () => {
-  it("表头八列按骨架顺序，主模型列不许消失（无读口时格内「—」）", async () => {
+  it("表头八列按骨架顺序，主模型列不许消失（无读口时格内写「未接入」）", async () => {
     serve();
     await render();
     await waitFor(() => !!q("employees-table-head"), "head");
@@ -275,12 +275,36 @@ describe("第五轮 · 列结构与说明带补到骨架同级", () => {
     // 表头禁止出现「—」。
     expect(head.textContent).not.toContain("—");
 
-    // 行内也有这 8 格；主模型格留「—」，不编模型名。
+    // 行内也有这 8 格；主模型格写「未接入」并点名缺的口，不编模型名、不拿「—」冒充。
     const row = q(`emp-l-row-${OK_ID}`) as HTMLElement;
     const cells = row.querySelector(".emp-grid--row") as HTMLElement;
     expect(cells.children.length).toBe(8);
-    expect((q(`emp-model-${OK_ID}`) as HTMLElement).textContent?.trim()).toBe("—");
+    const modelCell = q(`emp-model-${OK_ID}`) as HTMLElement;
+    expect(modelCell.textContent?.trim()).toBe("未接入");
+    expect(modelCell.getAttribute("title") ?? "").toContain("员工域读口");
     expect(text("emp-cost-" + OK_ID)).not.toContain("/");
+  });
+
+  it("矩阵/运行两腿失败时四列写「未接入」，不落 0 或「—」冒充（列表读口对账 1.2）", async () => {
+    mock.mockImplementation(async (url: string) => {
+      const u = String(url);
+      if (u.includes("/api/employees?")) return employees;
+      if (u.endsWith("/api/matrix")) throw new Error("502 matrix down");
+      if (u.includes("/api/runs?")) throw new Error("502 runs down");
+      if (u.includes("/api/employee-stats")) return { total: 3, byLifecycle: { active: 2, draft: 1 } };
+      if (u.includes("/api/health/sources")) return { sources: [{ state: "ok" }], asOf: "2026-11-24T06:20:18Z" };
+      if (u.includes("/api/auth/me")) return { org_id: "t_seakoi_pilot" };
+      if (u.includes("/api/workstations")) return { items: [{ bindingType: "group", status: "active" }] };
+      if (u.includes("/api/effective-config")) return { version: { knowledgeScopes: ["kb"] }, grants: [{ expiresAt: null }] };
+      return {};
+    });
+    await render();
+    await waitFor(() => text(`emp-cost-${OK_ID}`) === "未接入", "runs leg failed");
+    for (const id of [`emp-skills-${OK_ID}`, `emp-cost-${OK_ID}`, `emp-runs-${OK_ID}`, `emp-rate-${OK_ID}`]) {
+      expect(text(id)).toBe("未接入");
+      expect((q(id) as HTMLElement).getAttribute("title") ?? "").toContain("未接入");
+    }
+    expect(text(`emp-model-${OK_ID}`)).toBe("未接入");
   });
 
   it("缺读口只声明一次：卡底可用性块点名主模型与日预算上限，正文不再铺散文", async () => {

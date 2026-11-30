@@ -870,6 +870,8 @@ export function EmployeesModulePage() {
     matrix: Map<string, MatrixFacts>;
     runs: Map<string, RunFacts>;
     runsPartial: boolean;
+    // 两条读口各自记相位：失败与「口通但没有这一行」必须能区分（列表读口对账 1.2）。
+    matrixPhase: "loading" | "ready" | "failed";
     runsPhase: "loading" | "ready" | "failed";
     budgetNote: string;
     runsNote: string;
@@ -877,6 +879,7 @@ export function EmployeesModulePage() {
     matrix: new Map(),
     runs: new Map(),
     runsPartial: false,
+    matrixPhase: "loading",
     runsPhase: "loading",
     budgetNote: BUDGET_NOTE,
     runsNote: RUNS_NOTE,
@@ -1082,16 +1085,16 @@ export function EmployeesModulePage() {
     let cancelled = false;
     const nowMs = Date.now();
     const since = new Date(nowMs - RUNS_WINDOW_DAYS * 86_400_000).toISOString();
-    setEnrichment((prev) => ({ ...prev, runsPhase: "loading" }));
+    setEnrichment((prev) => ({ ...prev, runsPhase: "loading", matrixPhase: "loading" }));
     fetchJSON<unknown>("/agent-api/api/matrix")
       .then((body) => {
         if (cancelled) return;
         const matrix = readMatrixFacts(body);
-        setEnrichment((prev) => ({ ...prev, matrix }));
+        setEnrichment((prev) => ({ ...prev, matrix, matrixPhase: "ready" }));
       })
       .catch(() => {
         if (cancelled) return;
-        setEnrichment((prev) => ({ ...prev, matrix: new Map() }));
+        setEnrichment((prev) => ({ ...prev, matrix: new Map(), matrixPhase: "failed" }));
       });
     fetchJSON<unknown>(`/agent-api/api/runs?since=${encodeURIComponent(since)}&limit=${RUNS_LIMIT}`)
       .then((body) => {
@@ -1677,7 +1680,7 @@ return (
           {
             label: "主模型",
             reason:
-              "列表读口（/api/employees、/api/matrix）与 /api/effective-config、/api/employee-versions 都不回传模型字段，故整列留「—」；当前路由以员工详情「模型路由」为准。",
+              "员工域读口（/api/employees、/api/matrix、/api/employee-versions）都不回传主模型字段，故整列写「未接入」并点名缺的口，不落「—」冒充已有读数；档案级 /api/profiles 只按 Hermes 档案给模型，不按员工区分。当前路由以员工详情「模型路由」为准。",
           },
           {
             label: "今日预算上限",
@@ -1942,6 +1945,9 @@ return (
                     const mp = enrichment.matrix.get(empId) ?? null;
                     const run = enrichment.runs.get(empId) ?? null;
                     const runsReady = enrichment.runsPhase === "ready";
+                    // 读口失败 ≠ 真零：失败时四列写「未接入」并点名缺的口，不落 0/「—」冒充。
+                    const runsFailed = enrichment.runsPhase === "failed";
+                    const matrixFailed = enrichment.matrixPhase === "failed";
                     const rate = runRate(run);
                     const rateText = rate === null ? "—" : `${Math.round(rate * 100)}%`;
                     // 今日花费：有运行行就读它；没有运行行且窗口已取全 = 真零；
@@ -2038,21 +2044,29 @@ return (
                                 );
                               })()}
                             </span>
-                            <span className="emp-model emp-col-model mono" data-testid={`emp-model-${empId}`}>
-                              <span className="emp-dim">—</span>
+                            <span
+                              className="emp-model emp-col-model mono"
+                              data-testid={`emp-model-${empId}`}
+                              title="未接入：员工域读口（/api/matrix、/api/employees/{id}、/api/employee-versions）都不回传主模型字段；档案级 /api/profiles 只按 Hermes 档案给模型、不按员工区分。"
+                            >
+                              <span className="emp-na">未接入</span>
                             </span>
                             <span
                               className="emp-skills emp-col-skills"
                               data-testid={`emp-skills-${empId}`}
                               title={
-                                mp === null
-                                  ? "矩阵读口没回传该员工的技能：不补 0。"
-                                  : mp.skillRefs.length === 0
-                                    ? "该员工未挂载技能"
-                                    : `技能引用 ${mp.skillRefs.length} 个（GET /api/matrix skillRefs）；清单以能力与权限页为准。`
+                                matrixFailed
+                                  ? "未接入：矩阵读口 /api/matrix 没取到，技能列无读数（不是 0）。"
+                                  : mp === null
+                                    ? "矩阵读口没回传该员工的技能：不补 0。"
+                                    : mp.skillRefs.length === 0
+                                      ? "该员工未挂载技能"
+                                      : `技能引用 ${mp.skillRefs.length} 个（GET /api/matrix skillRefs）；清单以能力与权限页为准。`
                               }
                             >
-                              {mp === null ? (
+                              {matrixFailed ? (
+                                <span className="emp-na">未接入</span>
+                              ) : mp === null ? (
                                 <span className="emp-dim">—</span>
                               ) : mp.skillRefs.length === 0 ? (
                                 <span className="emp-dim">—</span>
@@ -2074,23 +2088,45 @@ return (
                             <span
                               className="emp-num emp-col-cost mono"
                               data-testid={`emp-cost-${empId}`}
-                              title={`${enrichment.budgetNote}${costCovered ? " 今天没有该员工的运行记录即真零。" : " 运行窗口未取全，缺行时留「—」。"}`}
+                              title={
+                                runsFailed
+                                  ? "未接入：运行读口 /api/runs 没取到，今日已花无读数（不是 $0）。"
+                                  : `${enrichment.budgetNote}${costCovered ? " 今天没有该员工的运行记录即真零。" : " 运行窗口未取全，缺行时留「—」。"}`
+                              }
                             >
-                              {todayCost === null ? <span className="emp-dim">—</span> : money(todayCost)}
+                              {runsFailed ? (
+                                <span className="emp-na">未接入</span>
+                              ) : todayCost === null ? (
+                                <span className="emp-dim">—</span>
+                              ) : (
+                                money(todayCost)
+                              )}
                             </span>
                             <span
                               className="emp-num emp-col-runs mono"
                               data-testid={`emp-runs-${empId}`}
-                              title={enrichment.runsNote}
+                              title={runsFailed ? "未接入：运行读口 /api/runs 没取到，近 7 天次数无读数（不是 0）。" : enrichment.runsNote}
                             >
-                              {runsReady ? `${enrichment.runsPartial ? "≥" : ""}${run?.runs ?? 0}` : <span className="emp-dim">—</span>}
+                              {runsFailed ? (
+                                <span className="emp-na">未接入</span>
+                              ) : runsReady ? (
+                                `${enrichment.runsPartial ? "≥" : ""}${run?.runs ?? 0}`
+                              ) : (
+                                <span className="emp-dim">—</span>
+                              )}
                             </span>
                             <span
                               className={`emp-num emp-col-rate mono${rate !== null && rate < 0.9 ? " emp-warn" : ""}`}
                               data-testid={`emp-rate-${empId}`}
-                              title={rate === null ? "该员工维度没有已完成的运行样本，成功率不补 0。" : "口径：completed ÷（completed + failed），来自最近 7 天运行。"}
+                              title={
+                                runsFailed
+                                  ? "未接入：运行读口 /api/runs 没取到，成功率无读数（不是 0%）。"
+                                  : rate === null
+                                    ? "该员工维度没有已完成的运行样本，成功率不补 0。"
+                                    : "口径：completed ÷（completed + failed），来自最近 7 天运行。"
+                              }
                             >
-                              {rateText}
+                              {runsFailed ? <span className="emp-na">未接入</span> : rateText}
                             </span>
                           </Link>
                           </span>

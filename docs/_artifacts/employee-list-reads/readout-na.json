@@ -1,0 +1,23 @@
+{
+  "id": "emp_217A91BA995044DFBB3E2E940B",
+  "model": {
+    "text": "未接入",
+    "title": "未接入：员工域读口（/api/matrix、/api/employees/{id}、/api/employee-versions）都不回传主模型字段；档案级 /api/profiles 只按 Hermes 档案给模型、不按员工区分。"
+  },
+  "skills": {
+    "text": "未接入",
+    "title": "未接入：矩阵读口 /api/matrix 没取到，技能列无读数（不是 0）。"
+  },
+  "cost": {
+    "text": "未接入",
+    "title": "未接入：运行读口 /api/runs 没取到，今日已花无读数（不是 $0）。"
+  },
+  "runs": {
+    "text": "未接入",
+    "title": "未接入：运行读口 /api/runs 没取到，近 7 天次数无读数（不是 0）。"
+  },
+  "rate": {
+    "text": "未接入",
+    "title": "未接入：运行读口 /api/runs 没取到，成功率无读数（不是 0%）。"
+  }
+}

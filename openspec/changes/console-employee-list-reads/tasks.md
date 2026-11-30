@@ -9,8 +9,11 @@
   - 技能 = `/api/matrix` 200，两员工 `skillRefs: []`、`skillCount: 0`（真零）；渲染把 0 与失败都写「—」。
   - 今日预算 = `/api/runs?since=近7天&limit=100` 的 `costUsd` 按北京日求和；近 7 天空窗（最新 run 11-22）⇒ 今日 `$0.00` 真零；85 条合计 `1.260305` = 账本月窗，同源一致。
   - 成功率 = 同口 `completed÷(completed+failed)`，分母 0 写「—」；词表 completed/running vs run-stats succeeded/failed，**实测两项逐项吻合（85/84/0/1）**，早前「不一致」是取窗错误，已更正。
-- [ ] 1.2 四列「未接入」态落地：缺读口的列显示「未接入」与缺失的口，
+- [x] 1.2 四列「未接入」态落地：缺读口的列显示「未接入」与缺失的口，
   不以 0、空白或「—」冒充；部分可用时逐列分陈｜工量 S｜依赖 1.1
+  - 落地：`enrichment` 增 `matrixPhase`（矩阵腿失败过去只把 Map 置空，无法与「回包无此行」区分）；四列按腿分陈——主模型恒 `未接入`（员工域读口 `/api/matrix`、`/api/employees/{id}`、`/api/employee-versions` 均无 model，档案级 `/api/profiles` 不按员工区分）；技能 `matrixPhase==="failed"` 写 `未接入`，口通但无此行仍 `—`；今日预算/近 7 天/成功率 `runsPhase==="failed"` 写 `未接入`（标题分别点名「不是 $0 / 不是 0 / 不是 0%」），`runsPartial` 仍带 `≥`，`rate===null`（无样本）仍 `—`。新增 `.emp-na` 与 `.emp-dim` 分色。卡底可用性块主模型项改述「整列写未接入并点名缺的口」。
+  - 实机读数（`docs/_artifacts/employee-list-reads/_probe-na.mjs`，拦截 `/agent-api/api/matrix` 与 `/api/runs?**` 返回 502）：`readout-na.json` 五格全 `未接入` 且 title 逐条点名读口；`readout-healthy.json` 无拦截时技能 `—`（该员工未挂载技能）、今日 `$0.00`（真零文案待 1.3）、近 7 天 `0`、成功率 `—`；两态各一张截图 `list-1440-na.png` / `list-1440-healthy.png`。
+  - 自验：`tsc -p tsconfig.app.json` exit 0；`vitest run src/modules/employees` **20 files / 169 tests passed**（新增「两腿失败四列写未接入」用例）；`npm run build` → entry `assets/index-CDIfhQkK.js`，`/` 与 entry 均 200，`.emp-na` 落在 `EmployeesModulePage-Cvm8sQSR.css`。
 - [ ] 1.3 真 0 文案落地：读口成功但该员工确实为空时写「无」并说明是真空集，
   与「未接入/失败」用可区分文案｜工量 S｜依赖 1.2
 
