@@ -36,7 +36,12 @@
 
 ## 2. 四块数据
 
-- [ ] 2.1 空间 tile：空间名、库数、条目数、索引状态；tile 库数与库明细行数同源核对（M，依赖 1.1、空间读口）
+- [x] 2.1 空间 tile：空间名、库数、条目数、索引状态；tile 库数与库明细行数同源核对（M，依赖 1.1、空间读口）
+  - 证据 `evidence-2-1.md`：瓦片挂 1.1 的「空间台账」块体内，**不新开读口**——台账新增 `spaceTiles`（只 spaces 行）与 `docCountsBySpace`（documents 两口），`idle/loading/failed` 清 null。
+  - 口径：库数只认上游 `libraryCount/libCount/kbCount/knowledgeCount/collectionCount` 系列（含 snake 形），没给写「—」+ 原因，不拿条目数顶、不写 0；条目数用空间自身文档计数（真 0 写 0）；索引状态用空间状态人话，缺字段「待核实」。
+  - 同源核对：`data-check` = `match`（一致 N）/ `diff`（不一致——瓦片 X，库明细 Y）/ `unknown`（库明细未读、上游没给库数、库明细无该空间行，三种原因各一句）；两数不同量纲只做同源呈现与差异暴露，不替上游改数。
+  - 测试 `knowledge.space-blocks.test.tsx` +3 例（两空间字段齐 + 缺库数写「—」/ 一致与不一致 / 未读写「无法核对」）。
+  - 自验：tsc(app) exit 0（root 亦 0）；vitest `src/modules/knowledge` **81 files / 323 passed**；build entry `assets/index-BJ0x4mN0.js`（23:04），9122 root/entry 均 200。本环境 spaces 404（Bisheng 登录态缺失）故实时只见「缺读口」，真值渲染由台账注入单测覆盖；375 档留 3.1。
 - [ ] 2.2 库明细：按空间归组，列名称 / 来源类型 / 条目数 / 索引状态 / 最近更新；
   空库与读失败分陈（M，依赖 2.1、库明细读口）
 - [ ] 2.3 权限边界：每空间列可读/可写主体与读取时刻；授权读口未接时声明缺读口，

@@ -13,7 +13,16 @@
  */
 import { useSyncExternalStore } from "react";
 import { ApiError } from "@/lib/api-error";
-import { DOCUMENTS_URL, SPACES_URL, countRowsOf, knAsOfFacts, type KnAsOfFacts } from "./knowledge";
+import {
+  DOCUMENTS_URL,
+  SPACES_URL,
+  countDocsBySpace,
+  countRowsOf,
+  knAsOfFacts,
+  readSpaceTiles,
+  type KnAsOfFacts,
+  type SpaceTile,
+} from "./knowledge";
 
 export type KnmId = "spaces" | "space-docs" | "doc-search";
 
@@ -45,6 +54,10 @@ export interface KnmRow {
   asOfReason: string | null;
   /** knowledge-space 1.2：本次回包的行数；形状不认识为 null（不得当 0 条）。 */
   rowCount: number | null;
+  /** knowledge-space 2.1：空间瓦片（只有 spaces 口会填）；形状不认识为 null。 */
+  spaceTiles: SpaceTile[] | null;
+  /** knowledge-space 2.1：库明细按空间归行的行数（documents 两口会填）；不认识为 null。 */
+  docCountsBySpace: Record<string, number> | null;
 }
 
 const LABELS: Record<KnmId, string> = {
@@ -72,6 +85,8 @@ function idleRow(id: KnmId): KnmRow {
     asOfSource: null,
     asOfReason: "还没有读取，采集时刻未知。",
     rowCount: null,
+    spaceTiles: null,
+    docCountsBySpace: null,
   };
 }
 
@@ -128,6 +143,8 @@ export function markKnwLoading(id: KnmId, path: string): void {
     asOfSource: null,
     asOfReason: "读取还没有结束，采集时刻未知。",
     rowCount: null,
+    spaceTiles: null,
+    docCountsBySpace: null,
   });
 }
 
@@ -141,6 +158,8 @@ export function settleKnwOk(id: KnmId, path: string, body: unknown): void {
     statusDetail: null,
     requestId: null,
     rowCount: countRowsOf(body),
+    spaceTiles: id === "spaces" ? readSpaceTiles(body) : null,
+    docCountsBySpace: id === "spaces" ? null : countDocsBySpace(body),
     ...factsPatch(facts),
   });
 }
@@ -163,6 +182,8 @@ export function settleKnwFail(id: KnmId, path: string, cause: unknown): void {
     asOfSource: null,
     asOfReason: "读取没有成功，采集时刻未知。",
     rowCount: null,
+    spaceTiles: null,
+    docCountsBySpace: null,
   });
 }
 

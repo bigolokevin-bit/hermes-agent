@@ -18,7 +18,7 @@ import { useState, type ReactNode } from "react";
 
 import { fetchJsonStrict } from "@/modules/models/fetchJson";
 
-import { DOCUMENTS_URL, SPACES_URL } from "./knowledge";
+import { DOCUMENTS_URL, SPACES_URL, type SpaceTile } from "./knowledge";
 import {
   KNM_STATUS_LABEL,
   markKnwLoading,
@@ -179,6 +179,75 @@ function bodyOf(state: BlockState, idleNote: string): ReactNode {
   }
 }
 
+/**
+ * 2.1 空间瓦片：空间名 / 库数 / 条目数 / 索引状态 + 与库明细的**同源核对**。
+ *
+ * 库数取上游真正表示「这个空间下有几个库」的字段（`readSpaceTiles`），没给就写「—」
+ * 并说明缺什么——不拿条目数顶。核对对象是库明细按空间归行的行数（同一次文档读取的
+ * 台账行），两数一致写「一致」，不一致照实写「不一致」，任一侧读不到写「无法核对」，
+ * 三种结果都不隐藏。
+ */
+type Check = "match" | "diff" | "unknown";
+
+function tileCheckOf(tile: SpaceTile, docsCounts: Record<string, number> | null): { check: Check; note: string } {
+  if (docsCounts === null) return { check: "unknown", note: "库明细还没有读取，暂时无法核对。" };
+  if (tile.libs === null) return { check: "unknown", note: "上游没有给出库数，无法核对。" };
+  const seen = docsCounts[tile.id];
+  if (seen === undefined) return { check: "unknown", note: "库明细里还没有这个空间的行，无法核对。" };
+  return seen === tile.libs
+    ? { check: "match", note: `库明细同源核对：一致（${seen}）。` }
+    : { check: "diff", note: `库明细同源核对：不一致——瓦片 ${tile.libs}，库明细 ${seen}。` };
+}
+
+function SpaceTiles({ tiles, docsCounts }: { tiles: SpaceTile[]; docsCounts: Record<string, number> | null }): ReactNode {
+  return (
+    <ul className="knw5-tiles" data-testid="knw5-space-tiles" data-tile-count={tiles.length}>
+      {tiles.map((tile) => {
+        const { check, note } = tileCheckOf(tile, docsCounts);
+        return (
+          <li
+            key={tile.id || tile.name}
+            className="knw5-tile"
+            data-testid={`knw5-space-tile-${tile.id || "na"}`}
+            data-check={check}
+          >
+            <div className="knw5-tile-name" data-testid={`knw5-space-tile-name-${tile.id || "na"}`}>
+              {tile.name}
+            </div>
+            <dl className="knw5-tile-kv">
+              <div>
+                <dt>库数</dt>
+                <dd data-testid={`knw5-space-tile-libs-${tile.id || "na"}`} title={tile.libsReason ?? undefined}>
+                  {tile.libs === null ? "—" : tile.libs}
+                </dd>
+              </div>
+              <div>
+                <dt>条目数</dt>
+                <dd data-testid={`knw5-space-tile-entries-${tile.id || "na"}`} title={tile.entriesReason ?? undefined}>
+                  {tile.entries}
+                </dd>
+              </div>
+              <div>
+                <dt>索引状态</dt>
+                <dd data-testid={`knw5-space-tile-status-${tile.id || "na"}`} title={tile.statusReason ?? undefined}>
+                  {tile.status}
+                </dd>
+              </div>
+            </dl>
+            <div
+              className="knw5-tile-check"
+              data-testid={`knw5-space-tile-check-${tile.id || "na"}`}
+              data-check={check}
+            >
+              {note}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function KnowledgeSpaceBlocks(): ReactNode {
   const { rows } = useKnwSources();
   const [pending, setPending] = useState<null | SpaceBlockKey>(null);
@@ -216,6 +285,9 @@ export function KnowledgeSpaceBlocks(): ReactNode {
         onRetry={spacesState.kind === "error" ? () => retry("spaces") : undefined}
       >
         {bodyOf(spacesState, "这个视图还没有读取空间台账；发起的请求会记在下方「数据来源与新鲜度」里。")}
+        {spacesState.kind === "ok" && spacesRow?.spaceTiles && spacesRow.spaceTiles.length > 0 ? (
+          <SpaceTiles tiles={spacesRow.spaceTiles} docsCounts={docsRow?.docCountsBySpace ?? null} />
+        ) : null}
       </Block>
       <Block
         blockKey="docs"

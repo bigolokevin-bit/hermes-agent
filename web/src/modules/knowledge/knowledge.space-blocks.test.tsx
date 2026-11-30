@@ -171,3 +171,69 @@ describe("知识空间 1.2 三态互不冒充 + 故障可重试", () => {
     expect(text("knw5-block-body-spaces")).not.toContain("本次回包");
   });
 });
+
+describe("知识空间 2.1 空间瓦片（空间名 / 库数 / 条目数 / 索引状态 + 同源核对）", () => {
+  const SPACES_BODY = {
+    asOf: "2026-11-30T10:00:00.000Z",
+    items: [
+      { id: "1", name: "产品空间", libraryCount: 3, documentCount: 12, status: "ready" },
+      { id: "2", name: "合同空间", documentCount: 0, status: "pending" },
+    ],
+  };
+  const DOCS_BODY = {
+    asOf: "2026-11-30T10:00:00.000Z",
+    items: [
+      { documentId: "d_a", fileName: "a.pdf", spaceId: "1" },
+      { documentId: "d_b", fileName: "b.pdf", spaceId: "1" },
+      { documentId: "d_c", fileName: "c.pdf", spaceId: "1", },
+    ],
+  };
+
+  it("瓦片逐空间列名/库数/条目数/索引状态；上游没给库数写「—」不拿条目数顶", () => {
+    act(() => {
+      settleKnwOk("spaces", SPACES_URL, SPACES_BODY);
+      settleKnwOk("doc-search", DOCUMENTS_URL, DOCS_BODY);
+    });
+    draw();
+
+    expect(attr("knw5-space-tiles", "data-tile-count")).toBe("2");
+    expect(text("knw5-space-tile-name-1")).toBe("产品空间");
+    expect(text("knw5-space-tile-libs-1")).toBe("3");
+    expect(text("knw5-space-tile-entries-1")).toContain("12");
+    expect(text("knw5-space-tile-status-1")).not.toBe("");
+    expect(text("knw5-space-tile-libs-2")).toBe("—");
+    expect(container.querySelector('[data-testid="knw5-space-tile-libs-2"]')?.getAttribute("title")).toContain("没有给出");
+  });
+
+  it("库数与库明细行数同源核对：一致写一致，不一致照实写", () => {
+    act(() => {
+      settleKnwOk("spaces", SPACES_URL, SPACES_BODY);
+      settleKnwOk("doc-search", DOCUMENTS_URL, DOCS_BODY);
+    });
+    draw();
+    expect(attr("knw5-space-tile-1", "data-check")).toBe("match");
+    expect(text("knw5-space-tile-check-1")).toContain("一致");
+
+    act(() => root.unmount());
+    resetKnwSources();
+    root = createRoot(container);
+    act(() => {
+      settleKnwOk("spaces", SPACES_URL, { asOf: "2026-11-30T10:00:00.000Z", items: [{ id: "1", name: "产品空间", libraryCount: 9 }] });
+      settleKnwOk("doc-search", DOCUMENTS_URL, DOCS_BODY);
+    });
+    draw();
+    expect(attr("knw5-space-tile-1", "data-check")).toBe("diff");
+    expect(text("knw5-space-tile-check-1")).toContain("不一致");
+    expect(text("knw5-space-tile-check-1")).toContain("9");
+    expect(text("knw5-space-tile-check-1")).toContain("3");
+  });
+
+  it("库明细未读取时核对写「无法核对」，不冒充一致", () => {
+    act(() => {
+      settleKnwOk("spaces", SPACES_URL, SPACES_BODY);
+    });
+    draw();
+    expect(attr("knw5-space-tile-1", "data-check")).toBe("unknown");
+    expect(text("knw5-space-tile-check-1")).toContain("无法核对");
+  });
+});

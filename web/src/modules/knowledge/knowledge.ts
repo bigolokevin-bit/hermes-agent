@@ -1929,6 +1929,75 @@ export function readSpaces(body: unknown): SurfaceValue<SpaceRow> {
   return { rows: mapped, ...newest, scanned: null };
 }
 
+/**
+ * knowledge-space 2.1 — 空间瓦片：空间名 / 库数 / 条目数 / 索引状态。
+ *
+ * 「库数」只认上游真正表示“这个空间下有几个库”的字段；没有就是 null + 原因，
+ * 不拿文档数顶、也不当成 0（0 是真空空间的合法读数）。「条目数」用空间自己的
+ * 文档/条目计数（与空间列表同一解析），真 0 就写 0。索引状态沿用空间状态的人话。
+ */
+export interface SpaceTile {
+  id: string;
+  name: string;
+  nameReason: string | null;
+  /** 库数：number | null（null = 上游没给这个字段）。 */
+  libs: number | null;
+  libsReason: string | null;
+  entries: string;
+  entriesReason: string | null;
+  status: string;
+  statusReason: string | null;
+}
+
+/** 空间瓦片的库数字段别名（逐个探，不猜数值含义）。 */
+export function readSpaceTiles(body: unknown): SpaceTile[] | null {
+  const rows = rowsOf(body);
+  if (rows === null) return null;
+  return rows.map((row) => {
+    const space = spaceOf(row);
+    const libs = pickNumber(
+      row.libraryCount,
+      row.library_count,
+      row.libCount,
+      row.lib_count,
+      row.kbCount,
+      row.kb_count,
+      row.knowledgeCount,
+      row.knowledge_count,
+      row.collectionCount,
+      row.collection_count,
+    );
+    return {
+      id: space.id,
+      name: space.name,
+      nameReason: space.nameReason,
+      libs,
+      libsReason: libs === null ? "上游没有给出这个空间下的库数" : null,
+      entries: space.docs,
+      entriesReason: space.docsReason,
+      status: space.status,
+      statusReason: space.statusReason,
+    };
+  });
+}
+
+/**
+ * knowledge-space 2.1 — 库明细按空间归行的行数（同源核对用）。
+ * 只数文档行、只认行内的空间 id；读不出行数组返回 null，不写成「该空间 0 条」。
+ */
+export function countDocsBySpace(body: unknown): Record<string, number> | null {
+  const rows = rowsOf(body);
+  if (rows === null) return null;
+  const counts: Record<string, number> = {};
+  for (const row of rows) {
+    const spaceId =
+      pickString(row.spaceId, row.space_id, row.knowledgeId, row.knowledge_id, row.knowledgeSpaceId, row.knowledge_space_id) ?? "";
+    if (spaceId === "") continue;
+    counts[spaceId] = (counts[spaceId] ?? 0) + 1;
+  }
+  return counts;
+}
+
 export function readSessions(body: unknown): SessionSummary[] {
   const rows = rowsOf(body) ?? [];
   return rows
