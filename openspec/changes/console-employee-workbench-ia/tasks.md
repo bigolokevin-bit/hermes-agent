@@ -2,8 +2,20 @@
 
 ## 1. 口径与数据前置
 
-- [ ] 1.1 取证 V1 门的实际执行点（模拟器回归 / 群内 @），记录证据与结论，
+- [x] 1.1 取证 V1 门的实际执行点（模拟器回归 / 群内 @），记录证据与结论，
   确定全站统一门名｜工量 S｜无依赖（阻塞 1.4、1.5）
+  **结论：执行点＝群内 @ 入站链路，门名取「V1 群@」。**
+  证据见 `evidence-v1-gate.md`：①审计所称「实现写 V1 模拟器回归」不可复现——
+  `grep -rn 模拟器 web/src` = 0、`git log -S 模拟器 -- web/src` 为空、
+  9122 在跑的 `hermes_cli/web_dist`（index.html mtime 2026-11-30 14:50）
+  同样 0 命中且详情 chunk 实为 `群@可达`；②「模拟器」实为工程验收项 29
+  的 dev-only 出站闸（`seakoi-agent-os/services/channels/send_gate.py:12`、
+  `acceptance_report.py:274`，`SEAKOI_OUTBOUND_SEND=0`），是编号撞名；
+  ③ 员工侧执行面在 `l2-dataplane/services/runtime/runtime_http.py`
+  （E9 recognition 由「会话→工位绑定」定 employeeId → E4 快照 → P1 判定 → 派发），
+  控制台 `duty/readiness.ts:124-128` 的 v1Verdict 判的正是这条链路第一跳同一张
+  工位表（`bindingType==="group" && status==="active"`，单腿口径，第二腿渠道事件
+  读口 BFF 有意不代理）。故 2.5 只需把口径钉进规格并统一称呼，不改判据。
 - [ ] 1.2 对账四统计与待办任务的读口：近 7 天运行、成功率、今日成本、待办任务
   各指到哪个口、当前是否可用；缺口的写成清单｜工量 S｜无依赖（阻塞 1.5）
 - [ ] 1.3 盘点现有 20 个折叠卡组，逐块标注「留在摘要轨」或「只在分区页」，
