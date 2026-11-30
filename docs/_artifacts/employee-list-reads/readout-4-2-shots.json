@@ -1,0 +1,198 @@
+{
+  "ok": true,
+  "fails": [],
+  "results": {
+    "1440-na": {
+      "file": "list-1440-na.png",
+      "id": "emp_217A91BA995044DFBB3E2E940B",
+      "state": {
+        "model": {
+          "text": "未接入",
+          "title": "未接入：员工域读口（/api/matrix、/api/employees/{id}、/api/employee-versions）都不回传主模型字段；档案级 /api/profiles 只按 Hermes 档案给模型、不按员工区分。",
+          "visible": true,
+          "right": 984
+        },
+        "skills": {
+          "text": "未接入",
+          "title": "未接入：矩阵读口 /api/matrix 没取到，技能列无读数（不是 0）。",
+          "visible": true,
+          "right": 1182
+        },
+        "skillCount": null,
+        "cost": {
+          "text": "未接入",
+          "title": "未接入：运行读口 /api/runs 没取到，今日已花无读数（不是 $0）。",
+          "visible": true,
+          "right": 1272
+        },
+        "runs": {
+          "text": "未接入",
+          "title": "未接入：运行读口 /api/runs 没取到，近 7 天次数无读数（不是 0）。",
+          "visible": true,
+          "right": 1334
+        },
+        "rate": {
+          "text": "未接入",
+          "title": "未接入：运行读口 /api/runs 没取到，成功率无读数（不是 0%）。",
+          "visible": true,
+          "right": 1392
+        },
+        "gate": null
+      },
+      "costBudgetState": "unknown",
+      "loadedCount": "3",
+      "visibleCount": "3",
+      "rows": 3,
+      "overflow": {
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "bodyScrollHeight": 900,
+        "docScrollHeight": 900
+      }
+    },
+    "1440-truth": {
+      "file": "list-1440-truth.png",
+      "id": "emp_217A91BA995044DFBB3E2E940B",
+      "state": {
+        "model": {
+          "text": "未接入",
+          "title": "未接入：员工域读口（/api/matrix、/api/employees/{id}、/api/employee-versions）都不回传主模型字段；档案级 /api/profiles 只按 Hermes 档案给模型、不按员工区分。",
+          "visible": true,
+          "right": 984
+        },
+        "skills": {
+          "text": "无",
+          "title": "该员工未挂载技能 —— 真空集（0 项），不是未接入。",
+          "visible": true,
+          "right": 1182
+        },
+        "skillCount": null,
+        "cost": {
+          "text": "无",
+          "title": "今日（北京日）窗口内该员工没有真实扣费记录 —— 真空集（$0），不是未接入。 该员工预算：月成本上限 $10.00 · 单次上限 $1.00 · 日 token 上限 100000（GET /api/matrix budget）。",
+          "visible": true,
+          "right": 1272
+        },
+        "runs": {
+          "text": "无",
+          "title": "近 7 天该员工没有运行记录 —— 真空集（0 条），不是未接入。",
+          "visible": true,
+          "right": 1334
+        },
+        "rate": {
+          "text": "无",
+          "title": "近 7 天该员工没有成功/失败样本 —— 真空集，不是未接入；不补 0%。",
+          "visible": true,
+          "right": 1392
+        },
+        "gate": null
+      },
+      "costBudgetState": "set",
+      "loadedCount": "3",
+      "visibleCount": "3",
+      "rows": 3,
+      "overflow": {
+        "scrollWidth": 1440,
+        "innerWidth": 1440,
+        "bodyScrollHeight": 900,
+        "docScrollHeight": 900
+      }
+    },
+    "375-na": {
+      "file": "list-375-na.png",
+      "id": "emp_217A91BA995044DFBB3E2E940B",
+      "state": {
+        "model": {
+          "text": "未接入",
+          "title": "未接入：员工域读口（/api/matrix、/api/employees/{id}、/api/employee-versions）都不回传主模型字段；档案级 /api/profiles 只按 Hermes 档案给模型、不按员工区分。",
+          "visible": false,
+          "right": 0
+        },
+        "skills": {
+          "text": "未接入",
+          "title": "未接入：矩阵读口 /api/matrix 没取到，技能列无读数（不是 0）。",
+          "visible": false,
+          "right": 0
+        },
+        "skillCount": null,
+        "cost": {
+          "text": "未接入",
+          "title": "未接入：运行读口 /api/runs 没取到，今日已花无读数（不是 $0）。",
+          "visible": false,
+          "right": 0
+        },
+        "runs": {
+          "text": "未接入",
+          "title": "未接入：运行读口 /api/runs 没取到，近 7 天次数无读数（不是 0）。",
+          "visible": false,
+          "right": 0
+        },
+        "rate": {
+          "text": "未接入",
+          "title": "未接入：运行读口 /api/runs 没取到，成功率无读数（不是 0%）。",
+          "visible": true,
+          "right": 353
+        },
+        "gate": null
+      },
+      "costBudgetState": "unknown",
+      "loadedCount": "3",
+      "visibleCount": "3",
+      "rows": 3,
+      "overflow": {
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "bodyScrollHeight": 812,
+        "docScrollHeight": 812
+      }
+    },
+    "375-truth": {
+      "file": "list-375-truth.png",
+      "id": "emp_217A91BA995044DFBB3E2E940B",
+      "state": {
+        "model": {
+          "text": "未接入",
+          "title": "未接入：员工域读口（/api/matrix、/api/employees/{id}、/api/employee-versions）都不回传主模型字段；档案级 /api/profiles 只按 Hermes 档案给模型、不按员工区分。",
+          "visible": false,
+          "right": 0
+        },
+        "skills": {
+          "text": "无",
+          "title": "该员工未挂载技能 —— 真空集（0 项），不是未接入。",
+          "visible": false,
+          "right": 0
+        },
+        "skillCount": null,
+        "cost": {
+          "text": "无",
+          "title": "今日（北京日）窗口内该员工没有真实扣费记录 —— 真空集（$0），不是未接入。 该员工预算：月成本上限 $10.00 · 单次上限 $1.00 · 日 token 上限 100000（GET /api/matrix budget）。",
+          "visible": false,
+          "right": 0
+        },
+        "runs": {
+          "text": "无",
+          "title": "近 7 天该员工没有运行记录 —— 真空集（0 条），不是未接入。",
+          "visible": false,
+          "right": 0
+        },
+        "rate": {
+          "text": "无",
+          "title": "近 7 天该员工没有成功/失败样本 —— 真空集，不是未接入；不补 0%。",
+          "visible": true,
+          "right": 353
+        },
+        "gate": null
+      },
+      "costBudgetState": "set",
+      "loadedCount": "3",
+      "visibleCount": "3",
+      "rows": 3,
+      "overflow": {
+        "scrollWidth": 375,
+        "innerWidth": 375,
+        "bodyScrollHeight": 812,
+        "docScrollHeight": 812
+      }
+    }
+  }
+}

@@ -76,6 +76,12 @@
   - 例 3 真 0 vs 失败：empty 态「无」+`.emp-zero`+title「真空集」、四格无 `.emp-na`；fail 态「未接入」+`.emp-na`、全页无 `.emp-zero`。
   - 踩坑两条（已修正）：主模型列本就是合法 `.emp-na`（断言须限定四个有读口格）；同 root 重渲染不重跑第二腿（换态须 unmount + 新 root）。
   - 自验：tsc(app) exit 0（root 亦 0）、vitest `src/modules/employees` **24 files / 185 passed**、build → entry `assets/index-PdblU5Dq.js`（21:22）与 9122 对账 root/entry 均 200。
-- [ ] 4.2 实机 1440×900 与 375×812 两档截图，含「未接入」态与补口后的真值态各一组
+- [x] 4.2 实机 1440×900 与 375×812 两档截图，含「未接入」态与补口后的真值态各一组
   ｜工量 S｜依赖 3.1、3.2
+  - 证据 `evidence-4-2.md`；新脚本 `docs/_artifacts/employee-list-reads/_probe-shots.mjs`（两视口 × 两态，未接入=拦 matrix/runs 为 502，真值=真读口）。
+  - 四张图：`list-1440-na.png`、`list-1440-truth.png`、`list-375-na.png`、`list-375-truth.png`；机器读数 `readout-4-2-shots.json` **ok:true, fails:[]**。
+  - 读数：1440-na 五格全「未接入」；1440-truth 主模型「未接入」+ 技能/今日/近7天/成功率「无」（真空集，预算档 set）；375 两态按窄屏策略只显「员工/可上岗/成功率」，未接入态成功率「未接入」、真值态「无」（被隐藏四格 DOM 文案仍正确）。
+  - 无横向溢出：1440 = 1440/1440、375 = 375/375；页高 900 / 812。
+  - 视觉复核（@observer）四图全过；一条轻微观察（1440 右侧三列数值略偏右半字宽，既有版式）不构成缺陷、本 change 不改。
+  - 自验：tsc(app) exit 0（root 亦 0）；零源码改动，未重建 dist，9122 `/` 200 且仍引 `assets/index-PdblU5Dq.js`。
 - [ ] 4.3 归档本 change，并把 `employee-list` 能力并入主 specs｜工量 S｜依赖 4.1、4.2
