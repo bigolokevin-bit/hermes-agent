@@ -83,5 +83,9 @@
   - 读数（页高=documentElement.scrollHeight；轨高=轨元素 rect 高）：1440×900 轨展开 —— 收敛前 900 / 轨 4466（20 卡），现役 900 / 轨 1763（7 卡）；1440 轨收起 —— 收敛前无此控件，现役 900 / 轨 0（slot display:none）；375×812 —— 收敛前 812 / 轨 1880（20 卡常驻，无收起控件），现役 812 / 默认收起 0、展开 827。
   - 只陈述关系不设阈值：页面高两代都等于视口高（外壳 `h-dvh overflow-hidden` 锁定，真滚动在内层 pane：1440 实测 clientH 818 / scrollH 2579），差别全落在轨内容高（1440 −60.5%，375 −56.0%）；收起不改变页高与对话区高度（1440 两态 chat clientHeight 均 675）。
   - 坑记：探针前置锚不能用 `ed5-workbench-stats`（2.2 才有，收敛前那代没有，直接等会 20s 超时）；375 轨默认 `display:none`，等待须 `state:"attached"`。
-- [ ] 4.4 归档本 change，并把 `employee-workbench` 能力并入主 specs
+- [x] 4.4 归档本 change，并把 `employee-workbench` 能力并入主 specs
   ｜工量 S｜依赖 4.1–4.3
+  **已归档：`openspec archives` → `openspec/changes/archive/2026-11-30-console-employee-workbench-ia`
+  （proposal/design/6 份 evidence/specs/tasks 全部随迁，未丢文件）；
+  主 specs 新建 `openspec/specs/employee-workbench/spec.md`，6 条 Requirement 并入
+  （added 6 / modified 0 / removed 0）。归档后 `openspec list` 不再列本 change。**
