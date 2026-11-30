@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "fails": [],
+  "reads": {
+    "1440x900-live": {
+      "input": "输入 Token未接入：用量上报超时",
+      "output": "输出 Token未接入：用量上报超时",
+      "cache": "缓存读取未接入：用量上报超时",
+      "degraded": "上游报了 degraded（用量上报超时），不是没跑过：三格按未接入显示，不写 0。",
+      "missing": null,
+      "cost": "$1.27",
+      "forecast": "月底预估：上游没有推算读口，本卡不做预估，也不拿日花费 × 天数外推；本窗口实际实扣见本卡第一格。",
+      "zeroTokenShaped": false,
+      "docWidth": 1440,
+      "innerWidth": 1440
+    },
+    "1440x900-ok": {
+      "input": "输入 Token1,234,567",
+      "output": "输出 Token45,678",
+      "cache": "缓存读取90,000",
+      "degraded": null,
+      "missing": null,
+      "cost": "$1,284.42",
+      "forecast": "月底预估：上游没有推算读口，本卡不做预估，也不拿日花费 × 天数外推；本窗口实际实扣见本卡第一格。",
+      "zeroTokenShaped": false,
+      "docWidth": 1440,
+      "innerWidth": 1440
+    },
+    "375x812-live": {
+      "input": "输入 Token未接入：用量上报超时",
+      "output": "输出 Token未接入：用量上报超时",
+      "cache": "缓存读取未接入：用量上报超时",
+      "degraded": "上游报了 degraded（用量上报超时），不是没跑过：三格按未接入显示，不写 0。",
+      "missing": null,
+      "cost": "$1.27",
+      "forecast": "月底预估：上游没有推算读口，本卡不做预估，也不拿日花费 × 天数外推；本窗口实际实扣见本卡第一格。",
+      "zeroTokenShaped": false,
+      "docWidth": 375,
+      "innerWidth": 375
+    },
+    "375x812-ok": {
+      "input": "输入 Token1,234,567",
+      "output": "输出 Token45,678",
+      "cache": "缓存读取90,000",
+      "degraded": null,
+      "missing": null,
+      "cost": "$1,284.42",
+      "forecast": "月底预估：上游没有推算读口，本卡不做预估，也不拿日花费 × 天数外推；本窗口实际实扣见本卡第一格。",
+      "zeroTokenShaped": false,
+      "docWidth": 375,
+      "innerWidth": 375
+    }
+  }
+}

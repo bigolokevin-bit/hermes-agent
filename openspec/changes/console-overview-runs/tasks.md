@@ -62,8 +62,14 @@
 
 ## 4. 用量页三项诚实标注
 
-- [ ] 4.1 token、日桶成本、月底预估三格改为「未接入 + 原因」呈现，移除裸「—」（S，
+- [x] 4.1 token、日桶成本、月底预估三格改为「未接入 + 原因」呈现，移除裸「—」（S，
   依赖：无）
+  - 落地：`UsageRead.dashboard` 读 `sources.dashboard_usage`；`TokenValue` 三分支——有值照原文 / degraded→「未接入：用量上报超时」+ `usg4-token-degraded`「上游报了 degraded，不是没跑过…不写 0」/ 缺项→「未接入」+ `usg4-token-missing`；成本卡新增 `usg4-no-forecast`「上游没有推算读口，本卡不做预估，也不拿日花费 × 天数外推」。
+  - 三种沉默分开：degraded=上游自报数据不全、missing=回包没这项、failed=请求失败（走既有 usg4-error）；degraded 与 missing 的文案互不套用。
+  - 成本并存：日桶成本仍取 run-stats buckets.costUsd，tokens 未接入不影响成本显示（单测断言 `$1,284.42` 与三格未接入同屏）。
+  - 单测 `usage.tokens.na.test.tsx` 4 例；变异（degraded 判定短路）⇒ 1 failed / 3 passed，还原 4 passed。
+  - 实机 `readout-4-1-tokens.json` ok:true / fails:[]：两档 × 两腿（live 真 degraded / synthetic 有值），三格、说明行、成本、预估句、宽 1440/1440 与 375/375 全符合；图 `or-tokens-{1440x900,375x812}-{live,ok}.png`。
+  - 自验：tsc(app)=0；`vitest src/modules/duty` 19 files / 261 passed；build entry `assets/index-C7K8nMOx.js`，9122 root/引用/entry 均 200。证据 `evidence-4.1.md`。
 - [ ] 4.2 合计与推算排除未接入项：token 不进合计、日桶缺失时预估不给数字（S，依赖 4.1）
 
 ## 5. 测试与证据

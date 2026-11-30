@@ -44,6 +44,7 @@ import {
   usageUrl,
   type FailureCopy,
   type MoneyCell,
+  type UsageRead,
   type UsageWindowKey,
 } from "./usage";
 import { ConsoleSelect } from "@/shell/ConsoleSelect";
@@ -72,6 +73,30 @@ function Dashed({ reason }: { reason: string }): ReactNode {
 function tokenText(value: number | null): ReactNode {
   if (value === null) return <Dashed reason="这个读数未随回答发送" />;
   return value.toLocaleString("en-US");
+}
+
+/**
+ * Token 三格之一。三种沉默必须分开说：
+ *  - 有值：照原文写；
+ *  - 上游自报 `degraded`：它自己说数据不全（不是没跑过）⇒「未接入：用量上报超时」；
+ *  - 回包里没有这一项：⇒「未接入」，原因写「这次回答没有带这一项」。
+ * 任何一支都不写 0：0 是有读数且真的为 0 才配用的字。
+ */
+function TokenValue({ read, field }: { read: UsageRead; field: "input" | "output" | "cacheRead" }): ReactNode {
+  const value = read.tokens[field];
+  if (value !== null) return value.toLocaleString("en-US");
+  const dashboard = read.dashboard;
+  const degraded = dashboard?.state === "degraded";
+  const timeout = degraded && (dashboard?.reason ?? "").toLowerCase().includes("timeout");
+  const label = degraded ? (timeout ? "未接入：用量上报超时" : "未接入：用量上报不全") : "未接入";
+  const reason = degraded
+    ? `上游把用量腿标成 degraded${dashboard?.reason ? `（${dashboard.reason}）` : ""}：这是它自己说数据不全，不是没跑过。`
+    : "这次回答没有带这一项：不写 0，也不拿别的窗口顶。";
+  return (
+    <span className="min-w-0 break-words text-xs text-muted-foreground" title={reason}>
+      {label}
+    </span>
+  );
 }
 
 /**
@@ -582,17 +607,26 @@ export function UsagePage() {
             <div className="grid min-w-0 gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 96px), 1fr))" }}>
               <div data-testid="usg4-token-input" className="flex min-w-0 flex-col gap-1">
                 <span className="text-[11px] text-white/50">输入 Token</span>
-                <StatValue value={tokenText(read.tokens.input)} />
+                <StatValue value={<TokenValue read={read} field="input" />} />
               </div>
               <div data-testid="usg4-token-output" className="flex min-w-0 flex-col gap-1">
                 <span className="text-[11px] text-white/50">输出 Token</span>
-                <StatValue value={tokenText(read.tokens.output)} />
+                <StatValue value={<TokenValue read={read} field="output" />} />
               </div>
               <div data-testid="usg4-token-cache" className="flex min-w-0 flex-col gap-1">
                 <span className="text-[11px] text-white/50">缓存读取</span>
-                <StatValue value={tokenText(read.tokens.cacheRead)} />
+                <StatValue value={<TokenValue read={read} field="cacheRead" />} />
               </div>
             </div>
+            {read.dashboard?.state === "degraded" ? (
+              <p className="min-w-0 break-words text-[11px] text-muted-foreground" data-testid="usg4-token-degraded">
+                {`上游报了 degraded（用量上报${(read.dashboard.reason ?? "").toLowerCase().includes("timeout") ? "超时" : "不全"}），不是没跑过：三格按未接入显示，不写 0。`}
+              </p>
+            ) : tokenMissing.length > 0 ? (
+              <p className="min-w-0 break-words text-[11px] text-muted-foreground" data-testid="usg4-token-missing">
+                {`回包里没有这几项：${tokenMissing.join("、")}。按未接入显示，不写 0。`}
+              </p>
+            ) : null}
             <div className="console-divider" />
             <p className="text-[11px] uppercase tracking-[0.08em] text-white/40">替代指标</p>
             {panels.summary.phase !== "ready" ? (
@@ -648,6 +682,10 @@ export function UsagePage() {
               <KpiTile label="预计月底" value={<Dashed reason="本页不做估算" />} sub="预估 · 见卡底数据可用性" />
               <KpiTile label="浪费" value={<Dashed reason="失败运行没有计价读口" />} sub="预估 · 见卡底数据可用性" />
             </div>
+
+            <p className="min-w-0 break-words text-[11px] text-muted-foreground" data-testid="usg4-no-forecast">
+              月底预估：上游没有推算读口，本卡不做预估，也不拿日花费 × 天数外推；本窗口实际实扣见本卡第一格。
+            </p>
 
             <div className="console-divider" />
             <div data-testid="usg4-ledger">

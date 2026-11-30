@@ -180,6 +180,11 @@ export interface LedgerRow {
 
 export interface UsageRead {
   windowDays: number | null;
+  /**
+   * 上游自报的读口状态（`sources.dashboard_usage`）。它决定 token 三格怎么说：
+   * `degraded` = 上游自己说数据不全（不是没跑过）；缺这一段 = 回包里没有这块。
+   */
+  dashboard: { state: string | null; reason: string | null } | null;
   tokens: { input: number | null; output: number | null; cacheRead: number | null };
   models: ModelRow[];
   unreadableModels: number;
@@ -214,6 +219,11 @@ export function parseUsage(body: unknown): UsageParse {
   if (!outer) return { kind: "shape" };
 
   const tokens = record(outer.tokens);
+  const sources = record(outer.sources);
+  const dashboardRaw = sources ? record(sources.dashboard_usage) : null;
+  const dashboard = dashboardRaw
+    ? { state: stringOf(dashboardRaw.state), reason: stringOf(dashboardRaw.reason) }
+    : null;
   const cost = record(outer.cost);
   const byModel = Array.isArray(outer.by_model) ? outer.by_model : null;
 
@@ -286,6 +296,7 @@ export function parseUsage(body: unknown): UsageParse {
     kind: "read",
     read: {
       windowDays: count(outer.period_days),
+      dashboard,
       tokens: {
         input: tokens ? tokenCount(tokens.total_input) : null,
         output: tokens ? tokenCount(tokens.total_output) : null,
