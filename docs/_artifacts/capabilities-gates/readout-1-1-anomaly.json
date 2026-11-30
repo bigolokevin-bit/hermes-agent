@@ -2,13 +2,16 @@
   "ok": true,
   "fails": [],
   "window": {
-    "from": "2026-11-23T20:40:21.478Z",
-    "to": "2026-11-30T20:40:21.478Z"
+    "from": "2026-11-23T20:43:56.155Z",
+    "to": "2026-11-30T20:43:56.155Z"
   },
   "reads": {
     "1440x900": {
       "title": "异常",
-      "declaration": "上游没有异常分类字段，本视图只按 outcome 派生（denied + failure），不做分类。",
+      "declaration": "本环境没有异常分类能力",
+      "classification": "missing",
+      "evidenceFields": "上游审计事件的实际字段：eventId、schemaVersion、tenantId、occurredAt、recordedAt、sourceSystem、actor、action、resource、outcome、responsibleHumanId、decision、employeeVersionRef、before、correlationId、error、prevHash、hash、after、approvalId；其中没有 category / severity 这类分类字段。",
+      "evidenceUnavailable": "分类维度的过滤与统计整块不提供——这不是「即将上线」。",
       "denominator": "分母：本次读取到 36 条有 outcome 的调用",
       "anomalies": "异常 8 条",
       "denied": "denied 8",
@@ -142,7 +145,10 @@
     },
     "375x812": {
       "title": "异常",
-      "declaration": "上游没有异常分类字段，本视图只按 outcome 派生（denied + failure），不做分类。",
+      "declaration": "本环境没有异常分类能力",
+      "classification": "missing",
+      "evidenceFields": "上游审计事件的实际字段：eventId、schemaVersion、tenantId、occurredAt、recordedAt、sourceSystem、actor、action、resource、outcome、responsibleHumanId、decision、employeeVersionRef、before、correlationId、error、prevHash、hash、after、approvalId；其中没有 category / severity 这类分类字段。",
+      "evidenceUnavailable": "分类维度的过滤与统计整块不提供——这不是「即将上线」。",
       "denominator": "分母：本次读取到 36 条有 outcome 的调用",
       "anomalies": "异常 8 条",
       "denied": "denied 8",

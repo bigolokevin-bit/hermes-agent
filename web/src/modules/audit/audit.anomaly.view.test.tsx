@@ -149,8 +149,68 @@ describe("异常视图 1.1：outcome 派生", () => {
     expect(text("cg1-recent-missing")).toContain("不写 0 拦截");
     expect(q("cg1-window-30d")?.getAttribute("aria-current")).toBe("true");
     expect(text("cg1-filters-missing")).toContain("员工与能力两个过滤维度没有读口");
-    expect(text("cg1-declaration")).toContain("上游没有异常分类字段");
+    expect(q("cg1-classification")?.getAttribute("data-classification")).toBe("missing");
+    expect(text("cg1-declaration")).toBe("本环境没有异常分类能力");
     expect(fetchJSON.mock.calls[0]?.[0]).toContain("/agent-api/api/audit?");
     expect(String(fetchJSON.mock.calls[0]?.[0])).toContain("limit=200");
+  });
+});
+
+describe("异常视图 1.3：分类能力缺失写成块级结论，并跟着回包走", () => {
+  it("没有分类字段时：标题是块级结论 + 三行可核对证据（列出实际字段名）", async () => {
+    fetchJSON.mockResolvedValue({
+      events: [event({ eventId: "ev_1", outcome: "success" }), event({ eventId: "ev_2" })],
+    });
+    await open();
+    const block = q("cg1-classification");
+    expect(block?.getAttribute("data-classification")).toBe("missing");
+    expect(text("cg1-declaration")).toBe("本环境没有异常分类能力");
+
+    const fields = text("cg1-evidence-fields");
+    expect(fields).toContain("outcome");
+    expect(fields).toContain("decision");
+    expect(fields).toContain("action");
+    expect(fields).toContain("其中没有 category / severity 这类分类字段");
+
+    expect(text("cg1-evidence-derivation")).toContain("只按 outcome 派生");
+    expect(text("cg1-evidence-unavailable")).toContain("整块不提供");
+    expect(text("cg1-evidence-unavailable")).toContain("不是「即将上线」");
+
+    // 「上游没这个字段」与「有字段但这次为空」必须分开说，不糊成一句。
+    const diff = text("cg1-classification-diff");
+    expect(diff).toContain("上游没有这个字段");
+    expect(diff).toContain("真空集");
+    expect(diff).toContain("真 0");
+    expect(q("cg1-classification-found")).toBeNull();
+  });
+
+  it("回包里出现 severity（取值为 null）即撤掉声明，改提示另开 change 接入", async () => {
+    fetchJSON.mockResolvedValue({
+      events: [event({ eventId: "ev_1", outcome: "denied" }), event({ eventId: "ev_2", severity: null })],
+    });
+    await open();
+    expect(q("cg1-classification")).toBeNull();
+    const found = q("cg1-classification-found");
+    expect(found?.getAttribute("data-classification")).toBe("provided");
+    expect(text("cg1-declaration")).toContain("上游已提供分类字段");
+    expect(text("cg1-declaration")).toContain("severity");
+    expect(text("cg1-classification-next")).toContain("另开 change 接入");
+    // 只撤声明，不实现分类 UI。
+    expect(text("cg1-classification-next")).toContain("仍只按 outcome 派生");
+    expect(text("cg1-classification-diff")).toContain("不是「上游没有这个字段」");
+  });
+
+  it("字段存在但这次取值为空串，也按「有这个字段」处理（不是真空集声明）", async () => {
+    fetchJSON.mockResolvedValue({ events: [event({ eventId: "ev_1", severity: "" })] });
+    await open();
+    expect(q("cg1-classification")).toBeNull();
+    expect(text("cg1-declaration")).toContain("severity");
+  });
+
+  it("category 也算分类字段，不只认 severity", async () => {
+    fetchJSON.mockResolvedValue({ events: [event({ eventId: "ev_1", category: "policy" })] });
+    await open();
+    expect(q("cg1-classification")).toBeNull();
+    expect(text("cg1-declaration")).toContain("category");
   });
 });

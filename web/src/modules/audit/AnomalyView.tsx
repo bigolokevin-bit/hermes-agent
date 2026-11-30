@@ -29,7 +29,14 @@ import "./audit-375-a11y.css";
 
 type Phase =
   | { kind: "loading" }
-  | { kind: "ready"; read: number; rows: AnomalyRow[]; stats: ReturnType<typeof anomalyStatsOf> }
+  | {
+      kind: "ready";
+      read: number;
+      rows: AnomalyRow[];
+      stats: ReturnType<typeof anomalyStatsOf>;
+      eventFields: string[];
+      classificationFields: string[];
+    }
   | { kind: "denied"; status: number; requestId: string | null }
   | { kind: "error"; status: number; requestId: string | null; reason: string };
 
@@ -81,7 +88,14 @@ export function AnomalyView() {
           setPhase({ kind: "error", status: -1, requestId: null, reason: "审计读口回包不是事件列表（读不懂这份回答）" });
           return;
         }
-        setPhase({ kind: "ready", read: parsed.read, rows: anomalyRowsOf(parsed), stats: anomalyStatsOf(parsed) });
+        setPhase({
+          kind: "ready",
+          read: parsed.read,
+          rows: anomalyRowsOf(parsed),
+          stats: anomalyStatsOf(parsed),
+          eventFields: parsed.eventFields,
+          classificationFields: parsed.classificationFields,
+        });
       })
       .catch((err: unknown) => {
         if (!alive) return;
@@ -110,14 +124,48 @@ export function AnomalyView() {
           <h2 className="text-sm font-medium" data-testid="cg1-title">
             异常
           </h2>
-          <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="cg1-declaration">
-            上游没有异常分类字段，本视图只按 outcome 派生（denied + failure），不做分类。
-          </p>
         </div>
         <Link className="text-xs underline underline-offset-2" to="/audit" data-testid="cg1-back">
           回审计事件
         </Link>
       </div>
+
+      {/* 1.3：分类能力的块级结论。它只陈述「上游有没有这个字段」这一件事，
+          并且写成可核对的三行证据；「有字段但本窗口没取到取值」属真空集，另行说明，
+          两种情形不共用一句话。字段清单实时取自本次回包，不写死。 */}
+      {phase.kind === "ready" ? (
+        phase.classificationFields.length === 0 ? (
+          <section className="rounded-md border border-dashed border-border p-3" data-testid="cg1-classification" data-classification="missing">
+            <h3 className="text-sm font-medium" data-testid="cg1-declaration">
+              本环境没有异常分类能力
+            </h3>
+            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-4 text-xs text-muted-foreground">
+              <li data-testid="cg1-evidence-fields">
+                上游审计事件的实际字段：{phase.eventFields.length > 0 ? phase.eventFields.join("、") : "本次回包没有事件，字段名无从核对"}
+                ；其中没有 category / severity 这类分类字段。
+              </li>
+              <li data-testid="cg1-evidence-derivation">本视图只按 outcome 派生（denied + failure），不推断分类。</li>
+              <li data-testid="cg1-evidence-unavailable">分类维度的过滤与统计整块不提供——这不是「即将上线」。</li>
+            </ul>
+            <p className="mt-1 min-w-0 break-words text-xs text-muted-foreground" data-testid="cg1-classification-diff">
+              这句只断言「上游没有这个字段」；若字段存在而本窗口没有取值，那是真空集，按真 0 处理，不会写成这句。
+            </p>
+          </section>
+        ) : (
+          <section className="rounded-md border border-border p-3" data-testid="cg1-classification-found" data-classification="provided">
+            <h3 className="text-sm font-medium" data-testid="cg1-declaration">
+              上游已提供分类字段：{phase.classificationFields.join("、")}
+            </h3>
+            <p className="mt-1 min-w-0 break-words text-xs text-muted-foreground" data-testid="cg1-classification-next">
+              上游已提供分类字段，请另开 change 接入分类视图；在此之前本视图仍只按 outcome 派生，不做分类，
+              也不在分类维度上提供过滤或统计。
+            </p>
+            <p className="mt-1 min-w-0 break-words text-xs text-muted-foreground" data-testid="cg1-classification-diff">
+              字段存在而某条取值为空，那是这一条没有分类，不是「上游没有这个字段」——两种情形本页分开说。
+            </p>
+          </section>
+        )
+      ) : null}
 
       <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="异常视图时间窗" data-testid="cg1-windows">
         <span className="text-xs text-muted-foreground">时间窗</span>

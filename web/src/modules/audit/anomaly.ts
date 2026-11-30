@@ -28,6 +28,13 @@ export interface AnomalyRow {
   reason: string | null;
 }
 
+/**
+ * 可能承载「异常分类」的字段名。上游当前一个都没有（勘查：事件只有
+ * outcome/decision/error.code），这里保留一张名单，是为了让声明**跟着事实走**：
+ * 哪天回包里出现其中任何一个，视图就不再声称「没有分类能力」。
+ */
+export const CLASSIFICATION_FIELDS = ["category", "severity", "anomalyCategory", "anomaly_category", "riskLevel", "risk_level"] as const;
+
 export interface AnomalyParsed {
   /** 回包里 events 数组的长度（读到的原始条数）。 */
   read: number;
@@ -39,6 +46,10 @@ export interface AnomalyParsed {
   otherOutcome: number;
   /** 那些“其它取值”的原样值，去重后给界面点名，不猜测含义。 */
   otherValues: string[];
+  /** 回包里出现过的事件顶层字段名（去重、按首次出现顺序），用于把「没有分类字段」写成可核对的事实。 */
+  eventFields: string[];
+  /** 回包里真实出现的分类字段名（键存在即算，哪怕取值为空/null）；为空表示上游没有这个字段。 */
+  classificationFields: string[];
 }
 
 export interface AnomalyStats {
@@ -89,12 +100,22 @@ export function anomalyParsedOf(body: unknown): AnomalyParsed | null {
   let emptyOutcome = 0;
   let otherOutcome = 0;
   const otherValues: string[] = [];
+  const eventFields: string[] = [];
+  const classificationFields: string[] = [];
   for (const item of raw) {
     const event = obj(item);
     if (event === null) {
       // 数组里不是对象 ⇒ 这一条读不出 outcome，按「未计入」处理，不当作成功。
       emptyOutcome += 1;
       continue;
+    }
+    // 字段存在性：键在即算「上游有这个字段」，取值空/null 属「这次为空」，
+    // 两者不能混成同一句话（1.3 口径 2）。
+    for (const key of Object.keys(event)) {
+      if (!eventFields.includes(key)) eventFields.push(key);
+      if ((CLASSIFICATION_FIELDS as readonly string[]).includes(key) && !classificationFields.includes(key)) {
+        classificationFields.push(key);
+      }
     }
     const outcomeRaw = str(event.outcome) ?? "";
     if (outcomeRaw === "") {
@@ -119,7 +140,7 @@ export function anomalyParsedOf(body: unknown): AnomalyParsed | null {
       reason: (error === null ? null : str(error.code)) ?? str(event.decision),
     });
   }
-  return { read: raw.length, rows, emptyOutcome, otherOutcome, otherValues };
+  return { read: raw.length, rows, emptyOutcome, otherOutcome, otherValues, eventFields, classificationFields };
 }
 
 export function anomalyStatsOf(parsed: AnomalyParsed): AnomalyStats {

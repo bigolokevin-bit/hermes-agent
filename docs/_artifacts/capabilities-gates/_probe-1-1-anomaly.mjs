@@ -45,6 +45,7 @@ try {
 
     const dom = await page.evaluate(() => {
       const t = (id) => document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? null;
+      const attr = (id, name) => document.querySelector(`[data-testid="${id}"]`)?.getAttribute(name) ?? null;
       const rows = Array.from(document.querySelectorAll('[data-testid^="cg1-row-"]')).map((node) => ({
         at: node.querySelector('[data-testid$="-at-0"], td:nth-child(1)')?.textContent?.trim() ?? "",
         employee: node.querySelector("td:nth-child(2)")?.textContent?.trim() ?? "",
@@ -57,6 +58,9 @@ try {
       return {
         title: t("cg1-title"),
         declaration: t("cg1-declaration"),
+        classification: attr("cg1-classification", "data-classification"),
+        evidenceFields: t("cg1-evidence-fields"),
+        evidenceUnavailable: t("cg1-evidence-unavailable"),
         denominator: t("cg1-count-denominator"),
         anomalies: t("cg1-count-anomalies"),
         denied: t("cg1-count-denied"),
@@ -116,7 +120,11 @@ try {
 
     // 判据
     push(dom.title === "异常", `${label} 标题不是「异常」：${dom.title}`);
-    push(String(dom.declaration ?? "").includes("上游没有异常分类字段"), `${label} 缺分类声明`);
+    // 1.3 起声明是块级结论：本环境没有分类字段时写死那句，并带三行可核对证据。
+    push(dom.classification === "missing", `${label} 分类块状态：${dom.classification}`);
+    push(String(dom.declaration ?? "") === "本环境没有异常分类能力", `${label} 缺块级声明：${dom.declaration}`);
+    push(String(dom.evidenceFields ?? "").includes("outcome") && String(dom.evidenceFields ?? "").includes("没有 category / severity"), `${label} 分类证据行不完整`);
+    push(String(dom.evidenceUnavailable ?? "").includes("整块不提供"), `${label} 缺「整块不提供」`);
     push(String(dom.recentMissing ?? "").includes("缺读口"), `${label} 最近拦截块没写缺读口`);
     push(dom.fail === null && dom.deniedPanel === null, `${label} 读失败/未开放：${dom.fail ?? dom.deniedPanel}`);
     push(dom.denominator !== null, `${label} 没有计数条`);

@@ -23,7 +23,14 @@
   - **BLOCKED（2026-12-01 勘查）**：上游没有「异常分类（策略拒绝 / 告警）」字段或过滤参数 —— 审计事件只有
     `outcome ∈ {success, denied, failure}` 与 `decision`，BFF `/api/audit` 的 `require_any`/`passthrough`
     也没有 outcome/severity。要按「分类」取数需上游新增字段（跨 lane），在此之前 1.1 只呈现 outcome 派生命名。
-- [ ] 1.3 分类字段缺失时视图整体声明「异常分类未接入」，不落 0、不把全部事件当异常
+- [x] 1.3 分类字段缺失时视图整体声明「异常分类未接入」，不落 0、不把全部事件当异常
+  - 块级结论：`AnomalyView.tsx` 新增 `cg1-classification[data-classification=missing]`，标题 `cg1-declaration` = **「本环境没有异常分类能力」**，下挂三行可核对证据——`cg1-evidence-fields`（列出本次回包的实际顶层字段名，并写「其中没有 category / severity 这类分类字段」）/`cg1-evidence-derivation`（只按 outcome 派生 denied + failure）/`cg1-evidence-unavailable`（分类维度的过滤与统计**整块不提供——这不是「即将上线」**）。
+  - 两种情形分陈：字段存在性按**顶层键出现**判定（键在即算，哪怕 `null`/空串）。缺字段写死上面那句，并加 `cg1-classification-diff`「这句只断言「上游没有这个字段」；若字段存在而本窗口没有取值，那是真空集，按真 0 处理」；出现分类字段则切 `cg1-classification-found`（「上游已提供分类字段：…」+ `cg1-classification-next`「请另开 change 接入分类视图；在此之前仍只按 outcome 派生」），**只撤声明不实现分类 UI**。
+  - 跟着事实走：`anomaly.ts` 新增 `CLASSIFICATION_FIELDS`（category/severity/anomalyCategory/anomaly_category/riskLevel/risk_level）与 `AnomalyParsed.classificationFields`（键存在即记）、`eventFields`（实际键去重）。
+  - 变异验红：字段检查临时改 `if (false && …)`（模拟旧代码）→ 用例 2/3/4 红（3 failed / 6 passed），反向替换还原 → 9 passed。
+  - 单测：`audit.anomaly.view.test.tsx` 扩到 **9 passed**（缺字段块级结论 + 三行证据；`severity: null` / `severity: ""` / `category: "policy"` 三例切 provided）。实机：`readout-1-1-anomaly.json` 重跑 `ok:true`，两档均 `data-classification=missing`、声明逐字、证据行含 `outcome` 与「没有 category / severity」、「整块不提供」；分母 36 / 异常 8 / 未计入 0，同会话独立重算逐项相等。
+  - 证据：`openspec/changes/console-capabilities-gates/evidence-1-3.md`（三条口径对位 / 用例与变异 / 实机读数 / 诚实登记 / 自验）。
+  - 自验：`tsc -p tsconfig.app.json` **0**；`vitest src/modules/audit` **98 files / 772 passed**；`npm run build` → entry **`assets/index-BER4eFSa.js`**，9122 root/entry 均 200。
   （S，依赖 1.1）
 
 ## 2. 默认设置三表恢复表形制
