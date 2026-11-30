@@ -107,12 +107,23 @@
     `platforms`，没有拦截/放行/超时计数。解阻：上游提供发送门账读口。
 ## 4. 技能提案审核链
 
-- [ ] 4.1 提案行补三个审核动作（批准 / 要求补充 / 驳回），详情读口未接时禁用并写
+- [x] 4.1 提案行补三个审核动作（批准 / 要求补充 / 驳回），详情读口未接时禁用并写
   「详情读口未接入」（M，依赖：提案详情读口，见 4.2）
+  - **动作只接已实测写口**：批准 `POST /agent-api/api/skill-proposals/<id>/approve`（体 `{}`）、驳回同路径 `/reject`（体 `{reason}`，上游要求 reason 非空，空理由时按钮禁用并 title 说明）。两枚按钮走 BFF 完整写门：身份 → CSRF（`X-Console-CSRF` == cookie `console_csrf`）→ `Idempotency-Key: proposal-<action>-<id>-<base36 时刻>` → `X-Console-Write: 1`。
+  - **「要求补充」无端点**：8104 openapi 只有 list / approve / reject，故 `cap-proposal-supplement-<id>` 恒 `disabled` + `aria-disabled="true"` + `data-available="0"` + title「上游无此端点：提案服务只有批准与驳回两个动作，没有「要求补充」」；探针 force 点击后写请求 0，不做「点了才报错」。
+  - **审批依据**：`cap-proposal-meta-<id>` 显示「来源 · 生成时刻（北京时间）· 当前状态」，逐字来自回包，缺字段写「上游无此字段」。
+  - **结果可验**：行内结果 `cap-proposal-result-<id>[data-phase=ok|fail]`——成功文案带服务端返回的状态并随即重读列表（状态以后端为准）；失败写原因 + 请求编号 + 「这一行状态未变，不当作已批准」，不乐观改状态。
+  - 单测 `capabilities.proposals.actions.test.tsx` 4 例（依据三项 / 批准成功含请求头与重读 / 批准 403 失败不改状态且不出「已批准」/ 驳回理由必填与请求体）；变异（去掉 `reloadProposals()`）⇒ 1 failed / 3 passed，还原 4 passed；`panes.test.tsx` 同步表头与格位。
+  - 实机 `readout-4-1-proposals.json` `ok:true`：live 本租户提案真零（rows 0、无写请求）；synthetic 注入一行 ⇒ 批准可点、要求补充四属性齐且 force 点后 0 写请求、驳回无理由禁用、meta 三项齐；`docScrollWidth 1440 == innerWidth`。图 `cg-proposals-4-1-{live,synthetic}-1440x900.png`。
+  - 4.2 仍 BLOCKED；「提案差异」卡文案已改为「点不进详情：上游无详情端点（提案服务只有列表与批准/驳回两个动作）」，不是默默不给链接。
+  - 证据：`openspec/changes/console-capabilities-gates/evidence-4.1.md`；自验 `tsc -p tsconfig.app.json` **0**、`vitest run src/modules/capabilities` **191 passed**、`npm run build` → entry **`assets/index-Bs_S5G0I.js`**（9122 root/entry 均 200）。
+  - **注**：4.3 的实现（成功后按服务端状态刷新、失败写原因与请求编号、不乐观改状态）已随本条落地并被用例②③覆盖，但 4.3 依赖含 4.2，本拍未替它勾选，留总控裁定。
 - [ ] 4.2 提案详情端点接通（8104 现无详情端点；先定端点契约再接前端）（M，
   依赖 l2-dataplane 提案服务）
   - **BLOCKED（2026-12-01 勘查）**：8104 的 openapi 只有 `GET/POST /v1/skill-proposals` 与
     `{id}/approve`、`{id}/reject`，**没有 `{id}` 详情端点**；要接详情须先在 l2-dataplane 定端点契约（跨 lane）。
+  - **屏上已明写（4.1 起）**：「提案差异」卡文案为「点不进详情：上游无详情端点（提案服务只有列表与批准/驳回两个动作）」，
+    不是默默不给链接；解阻后只需把该卡换成真对照内容，不动声明位置。
 - [ ] 4.3 审核动作成功后按服务端状态刷新行，失败显示原因与请求编号、不乐观改状态
   （M，依赖 4.1、4.2）
 

@@ -1,0 +1,50 @@
+{
+  "base": "http://127.0.0.1:9122",
+  "legs": {
+    "live": {
+      "rows": 0,
+      "approve": [],
+      "supplement": [],
+      "reject": [],
+      "meta": [],
+      "paneText": "44 个已发布 · 0 个提案 · — 个可发现截至 —全部状态可用已停用全部范围团队共享员工专属未被引用只读账本 · 写入按权限技能账本版本与挂载技能版本状态apple-notes—可用apple-reminders—可用findmy—可用imessage—可用claude-code—可用codex—可用computer-use—可用hermes-agent—可用architecture-diagram—可用ascii-video—可用baoyu-infographic—可用claude-design—可用humanizer—可用manim-video—可用p5js—可用popular-web-designs—可用songwriting-and-ai-music—可用ego-browser—可用email-inbox-triage—可用himalaya—可用youtube-content—可用obsidian—可用document-to-action-items—可用google-workspace—可用maps—可用meeting-action-items—可用microsoft-office—可用pdf—可用product-price-monitor—可用teams-meeting-pipeline—可用weekly-review-planning—可用arxiv—可用competitor-news-monitor—可用grounded-citations—可用xurl—可用codebase-inspection—可用dogfood—可用github—可用requesting-code-review—可用simplify-code—可用spike—可用systematic-debugging—可用test-driven-development—可用blocked-page-recovery—可用缺读口：来源、能力标签、7 天调用（台账只回传名称、版本、共享范围与挂载数，缺的列整列不画）44 / 44 行提案队列按提交时间倒序提案队列是空的（真零，不是加载失败）提案只能来自提案台账（类型与影响面上游未回传，两列不出现）；批准与驳回走提案服务真实写口，「要求补充」上游没有对应端点所以按钮不可用0 条提案差异版本对照缺读口：提案详情端点未接线，这一卡没有可对照的两版内容与评测读数。接入后这里逐行给出两版的增删行，并按命中、延迟、单次成本三项读数对照。准入线技能升级缺读口：准入评测与门槛读数都由提案详情回传，本控制台读不到。批准前要看五项：评测得分、成本增幅、延迟增幅、回滚方案、影响员工通知。全部来源复制后进入草稿，不直接生效发现外部来源 · 许可证已标缺读口：外部技能索引未接线，这里既没有可复制的候选，也没有来源与许可证。这里不做官方技能商店：复制只创建本租户草稿，二开与审批都在本租户内完成。",
+      "docW": 1440,
+      "innerW": 1440,
+      "writes": []
+    },
+    "synthetic": {
+      "rows": 1,
+      "approve": [
+        {
+          "disabled": false,
+          "aria": null
+        }
+      ],
+      "supplement": [
+        {
+          "disabled": true,
+          "aria": "true",
+          "available": "0",
+          "title": "上游无此端点：提案服务只有批准与驳回两个动作，没有「要求补充」"
+        }
+      ],
+      "reject": [
+        {
+          "disabled": true,
+          "available": "0",
+          "title": "驳回需要理由：提案服务要求 reason 非空，先在左侧填写"
+        }
+      ],
+      "meta": [
+        "来源 emp_probe · 生成 01/12 09:30 · 状态 待审"
+      ],
+      "paneText": "44 个已发布 · 1 个提案 · — 个可发现截至 —全部状态可用已停用全部范围团队共享员工专属未被引用只读账本 · 写入按权限技能账本版本与挂载技能版本状态apple-notes—可用apple-reminders—可用findmy—可用imessage—可用claude-code—可用codex—可用computer-use—可用hermes-agent—可用architecture-diagram—可用ascii-video—可用baoyu-infographic—可用claude-design—可用humanizer—可用manim-video—可用p5js—可用popular-web-designs—可用songwriting-and-ai-music—可用ego-browser—可用email-inbox-triage—可用himalaya—可用youtube-content—可用obsidian—可用document-to-action-items—可用google-workspace—可用maps—可用meeting-action-items—可用microsoft-office—可用pdf—可用product-price-monitor—可用teams-meeting-pipeline—可用weekly-review-planning—可用arxiv—可用competitor-news-monitor—可用grounded-citations—可用xurl—可用codebase-inspection—可用dogfood—可用github—可用requesting-code-review—可用simplify-code—可用spike—可用systematic-debugging—可用test-driven-development—可用blocked-page-recovery—可用缺读口：来源、能力标签、7 天调用（台账只回传名称、版本、共享范围与挂载数，缺的列整列不画）44 / 44 行提案队列按提交时间倒序批准与驳回都落服务端动作端点；结果按服务端回包显示提案提出人状态操作检索增强（探针合成）来源 emp_probe · 生成 01/12 09:30 · 状态 待审emp_probe待审批准要求补充驳回提案只能来自提案台账（类型与影响面上游未回传，两列不出现）；批准与驳回走提案服务真实写口，「要求补充」上游没有对应端点所以按钮不可用1 条提案差异版本对照缺读口：提案详情端点未接线，这一卡没有可对照的两版内容与评测读数。接入后这里逐行给出两版的增删行，并按命中、延迟、单次成本三项读数对照。准入线技能升级缺读口：准入评测与门槛读数都由提案详情回传，本控制台读不到。批准前要看五项：评测得分、成本增幅、延迟增幅、回滚方案、影响员工通知。全部来源复制后进入草稿，不直接生效发现外部来源 · 许可证已标缺读口：外部技能索引未接线，这里既没有可复制的候选，也没有来源与许可证。这里不做官方技能商店：复制只创建本租户草稿，二开与审批都在本租户内完成。",
+      "docW": 1440,
+      "innerW": 1440,
+      "writes": [],
+      "writesAfterSupplement": 0
+    }
+  },
+  "fails": [],
+  "ok": true
+}

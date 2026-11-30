@@ -7,10 +7,10 @@
 // 真读口只有一个：技能台账。它回传 skillId / name / displayName / version /
 // sharedCount（sharedWith 兜底）/ scope / enabled；它没回的（来源、能力标签、
 // 7 天调用、提案、发现索引）一律不当 0，也不摆示例行。
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Pill } from "@/components/console/Pill";
 import { CardFoot, CardHead, GapNote, GapRow, PaneHead } from "./PaneBits";
-import { DASH, asOfLabel, count, gapText, listOf, recordOf, textOf, usePort } from "./paneApi";
+import { DASH, asOfLabel, beijingMinute, count, gapText, listOf, recordOf, textOf, usePort } from "./paneApi";
 
 type SkillRow = {
   id: string;
@@ -29,6 +29,18 @@ type ProposalRow = {
   cells: Record<string, string | null>;
   /** 提交时刻，用于排序（台账按 submittedAt 倒序，影响面字段上游没有）。 */
   sortKey: string | null;
+  /** 审批面要看的三项：来源、生成时刻、当前状态（逐字来自回包，缺则 null）。 */
+  source: string | null;
+  submittedAt: string | null;
+  statusCode: string | null;
+  statusText: string | null;
+};
+
+/** 审批写入的三种结局：写成功 / 写失败 / 还没动过。 */
+type WriteResult = {
+  phase: "busy" | "ok" | "fail";
+  text: string;
+  requestId: string | null;
 };
 
 /** 提案台账的状态码 → 屏上中文；未知码原样上屏，不猜。 */
@@ -89,6 +101,10 @@ function parseProposals(body: unknown): ProposalRow[] | null {
     return {
       id: textOf(row.id) ?? textOf(row.proposalId) ?? `proposal-${index}`,
       sortKey: textOf(row.submittedAt),
+      source: textOf(row.source) ?? textOf(row.origin) ?? textOf(submittedBy?.id),
+      submittedAt: textOf(row.submittedAt),
+      statusCode: rawStatus,
+      statusText: rawStatus ? PROPOSAL_STATUS[rawStatus] ?? rawStatus : null,
       cells: {
         title: textOf(row.title) ?? textOf(row.name) ?? textOf(row.summary),
         kind: textOf(row.kind) ?? textOf(row.type),
@@ -113,6 +129,78 @@ const PROPOSAL_TONE: Record<string, "ok" | "warn" | "mut" | "info" | "bad"> = {
   已驳回: "bad",
   升级: "info",
 };
+
+/** 提案服务的两种真实动作；「要求补充」上游没有端点，不在此列。 */
+type ProposalAction = "approve" | "reject";
+
+const ACTION_LABEL: Record<ProposalAction, string> = { approve: "批准", reject: "驳回" };
+
+function cookieOf(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  for (const part of document.cookie.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return decodeURIComponent(rest.join("="));
+  }
+  return null;
+}
+
+function statusOfWrite(body: unknown): string | null {
+  const record = recordOf(body);
+  const inner = recordOf(record.proposal);
+  const raw = textOf(inner.status) ?? textOf(record.status) ?? textOf(record.state);
+  if (raw === null) return null;
+  return PROPOSAL_STATUS[raw] ?? raw;
+}
+
+/**
+ * 提案审核写入：approve 空体放行（上游按具名人类判定，agent 自批会被上游拒），
+ * reject 必须带非空 reason（BFF 先门从严）。两者都要过 BFF 写门四件：
+ * 同源 CSRF 双提交头、Idempotency-Key、X-Console-Write、JSON 体。
+ * 成功不乐观改行状态：回包状态先上屏，再按服务端重读一次列表。
+ */
+async function writeProposal(
+  id: string,
+  action: ProposalAction,
+  reason: string,
+): Promise<{ ok: boolean; status: string | null; reason: string; requestId: string | null }> {
+  const csrf = cookieOf("console_csrf");
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+    "x-console-write": "1",
+    "idempotency-key": `proposal-${action}-${id}-${Date.now().toString(36)}`,
+  };
+  if (csrf) headers["x-console-csrf"] = csrf;
+  let response: Response;
+  try {
+    response = await fetch(
+      `/agent-api/api/skill-proposals/${encodeURIComponent(id)}/${action}`,
+      {
+        method: "POST",
+        credentials: "include",
+        mode: "same-origin",
+        headers,
+        body: JSON.stringify(action === "reject" ? { reason } : {}),
+      },
+    );
+  } catch {
+    return { ok: false, status: null, reason: "请求没有到达提案服务（网络或网关不通）", requestId: null };
+  }
+  const text = await response.text();
+  let body: unknown = null;
+  try {
+    body = text.trim() ? (JSON.parse(text) as unknown) : null;
+  } catch {
+    body = null;
+  }
+  const requestId =
+    response.headers.get("x-console-request-id") ?? response.headers.get("x-request-id") ?? null;
+  if (!response.ok) {
+    const record = recordOf(body);
+    const why = textOf(record.message) ?? textOf(record.detail) ?? textOf(record.code) ?? `HTTP ${response.status}`;
+    return { ok: false, status: null, reason: why, requestId };
+  }
+  return { ok: true, status: statusOfWrite(body), reason: "", requestId };
+}
 
 export function CapSkillsPane() {
   const skills = usePort("/api/skills", parseSkills, (rows) => rows.length === 0);
@@ -158,6 +246,34 @@ export function CapSkillsPane() {
 
   const proposalCols = PROPOSAL_COLS.filter((col) =>
     proposalRows.some((row) => row.cells[col.key] !== null),
+  );
+
+  // 提案审核（4.1）：批准 / 驳回走提案服务真实动作端点；「要求补充」上游无端点。
+  const [reason, setReason] = useState("");
+  const [results, setResults] = useState<Record<string, WriteResult>>({});
+  const reloadProposals = proposals.reload;
+  const act = useCallback(
+    async (row: ProposalRow, action: ProposalAction) => {
+      setResults((prev) => ({ ...prev, [row.id]: { phase: "busy", text: "", requestId: null } }));
+      const outcome = await writeProposal(row.id, action, reason.trim());
+      const label = ACTION_LABEL[action];
+      setResults((prev) => ({
+        ...prev,
+        [row.id]: outcome.ok
+          ? {
+              phase: "ok",
+              text: `${label}已写入：服务端返回状态 ${outcome.status ?? "上游未回状态"}（随后按服务端重读一次列表，状态以后端为准）`,
+              requestId: outcome.requestId,
+            }
+          : {
+              phase: "fail",
+              text: `${label}没有成功：${outcome.reason}。这一行状态未变，不当作已${label}。`,
+              requestId: outcome.requestId,
+            },
+      }));
+      if (outcome.ok) reloadProposals();
+    },
+    [reason, reloadProposals],
   );
 
   return (
@@ -277,6 +393,18 @@ export function CapSkillsPane() {
             <CardHead title="提案队列" action="按提交时间倒序" />
             {proposalCols.length > 0 ? (
               <div className="cap-tw">
+                <div className="cap-filters" data-testid="cap-proposal-reason-row">
+                  <input
+                    className="cap-input"
+                    type="text"
+                    aria-label="驳回理由"
+                    placeholder="驳回理由（驳回必填：理由随写口提交）"
+                    data-testid="cap-proposal-reason"
+                    value={reason}
+                    onChange={(event) => setReason(event.target.value)}
+                  />
+                  <span className="cap-note">批准与驳回都落服务端动作端点；结果按服务端回包显示</span>
+                </div>
                 <table className="cap-t">
                   <thead>
                     <tr>
@@ -288,35 +416,104 @@ export function CapSkillsPane() {
                           {col.label}
                         </th>
                       ))}
+                      <th className="cap-num">操作</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {proposalRows.map((row) => (
-                      <tr key={row.id} data-testid="cap-proposal-row">
-                        {proposalCols.map((col) => (
-                          <td
-                            key={col.key}
-                            className={
-                              col.key === "status"
-                                ? "cap-num"
-                                : col.key === "impact"
-                                  ? "cap-num cap-mut"
-                                  : col.key === "title"
-                                    ? undefined
-                                    : "cap-mut"
-                            }
-                          >
-                            {col.key === "status" && row.cells.status ? (
-                              <Pill tone={PROPOSAL_TONE[row.cells.status] ?? "mut"}>
-                                {row.cells.status}
-                              </Pill>
-                            ) : (
-                              row.cells[col.key] ?? DASH
-                            )}
+                    {proposalRows.map((row) => {
+                      const result = results[row.id] ?? null;
+                      const busy = result?.phase === "busy";
+                      const canReject = reason.trim() !== "" && !busy;
+                      return [
+                        <tr key={row.id} data-testid="cap-proposal-row">
+                          {proposalCols.map((col) => (
+                            <td
+                              key={col.key}
+                              className={
+                                col.key === "status"
+                                  ? "cap-num"
+                                  : col.key === "impact"
+                                    ? "cap-num cap-mut"
+                                    : col.key === "title"
+                                      ? undefined
+                                      : "cap-mut"
+                              }
+                            >
+                              {col.key === "status" && row.cells.status ? (
+                                <Pill tone={PROPOSAL_TONE[row.cells.status] ?? "mut"}>
+                                  {row.cells.status}
+                                </Pill>
+                              ) : (
+                                row.cells[col.key] ?? DASH
+                              )}
+                              {col.key === "title" ? (
+                                <div
+                                  className="cap-mut cap-micro"
+                                  data-testid={`cap-proposal-meta-${row.id}`}
+                                >
+                                  来源 {row.source ?? "上游无此字段"} · 生成{" "}
+                                  {row.submittedAt ? beijingMinute(row.submittedAt) : "上游无此字段"} · 状态{" "}
+                                  {row.statusText ?? "上游无此字段"}
+                                </div>
+                              ) : null}
+                            </td>
+                          ))}
+                          <td className="cap-num">
+                            <button
+                              type="button"
+                              className="cap-btn"
+                              data-testid={`cap-proposal-approve-${row.id}`}
+                              disabled={busy}
+                              aria-disabled={busy ? true : undefined}
+                              onClick={() => void act(row, "approve")}
+                            >
+                              批准
+                            </button>
+                            <button
+                              type="button"
+                              className="cap-btn"
+                              data-testid={`cap-proposal-supplement-${row.id}`}
+                              disabled
+                              aria-disabled="true"
+                              data-available="0"
+                              title="上游无此端点：提案服务只有批准与驳回两个动作，没有「要求补充」"
+                            >
+                              要求补充
+                            </button>
+                            <button
+                              type="button"
+                              className="cap-btn"
+                              data-testid={`cap-proposal-reject-${row.id}`}
+                              disabled={!canReject}
+                              aria-disabled={canReject ? undefined : true}
+                              data-available={canReject ? "1" : "0"}
+                              title={
+                                canReject
+                                  ? "驳回：理由随写口提交给提案服务"
+                                  : "驳回需要理由：提案服务要求 reason 非空，先在左侧填写"
+                              }
+                              onClick={() => void act(row, "reject")}
+                            >
+                              驳回
+                            </button>
                           </td>
-                        ))}
-                      </tr>
-                    ))}
+                        </tr>,
+                        result ? (
+                          <tr key={`${row.id}-result`} data-testid={`cap-proposal-result-row-${row.id}`}>
+                            <td colSpan={proposalCols.length + 1}>
+                              <span
+                                className="cap-mut cap-micro"
+                                data-testid={`cap-proposal-result-${row.id}`}
+                                data-phase={result.phase}
+                              >
+                                {result.phase === "busy" ? "正在写入…" : result.text}
+                                {result.requestId ? ` 请求编号 ${result.requestId}` : ""}
+                              </span>
+                            </td>
+                          </tr>
+                        ) : null,
+                      ];
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -332,7 +529,7 @@ export function CapSkillsPane() {
               </div>
             )}
             <CardFoot
-              note="提案只能来自提案台账（类型与影响面上游未回传，两列不出现）；本页只读，审核动作在治理面完成"
+              note="提案只能来自提案台账（类型与影响面上游未回传，两列不出现）；批准与驳回走提案服务真实写口，「要求补充」上游没有对应端点所以按钮不可用"
               right={
                 proposals.read.k === "ready" || proposals.read.k === "empty"
                   ? `${count(proposed)} 条`
@@ -344,7 +541,7 @@ export function CapSkillsPane() {
           <div className="console-card">
             <CardHead title="提案差异" action="版本对照" />
             <div className="console-card__body">
-              <GapNote>缺读口：提案详情端点未接线，这一卡没有可对照的两版内容与评测读数。</GapNote>
+              <GapNote>点不进详情：上游无详情端点（提案服务只有列表与批准/驳回两个动作），这一卡没有可对照的两版内容与评测读数。</GapNote>
               <p className="cap-para">
                 接入后这里逐行给出两版的增删行，并按命中、延迟、单次成本三项读数对照。
               </p>

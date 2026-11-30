@@ -210,13 +210,19 @@ describe("能力与接入 · 技能", () => {
     expect(q(".cap-sub")!.textContent).toBe("1 个已发布 · 2 个提案 · — 个可发现");
     expect(text()).toContain("2 条");
     // 类型、影响面上游没有 → 两列整列不画
-    expect(headers(1)).toEqual(["提案", "提出人", "状态"]);
+    // 4.1 起表尾固定多一列「操作」（批准 / 要求补充 / 驳回）。
+    expect(headers(1)).toEqual(["提案", "提出人", "状态", "操作"]);
 
     const rows = all('[data-testid="cap-proposal-row"]');
     expect(rows).toHaveLength(2);
     const cells = Array.from(rows[0]!.querySelectorAll("td")).map((td) => td.textContent?.trim());
     // 提交时间倒序：11-25 的 pending_review 在 11-24 的 approved 之前；状态码译成中文
-    expect(cells).toEqual(["检索增强", "emp_01", "待审"]);
+    // 4.1：提案格多一行审批依据（来源 / 生成 / 状态），末格是三个动作。
+    expect(cells[0]).toContain("检索增强");
+    expect(cells[0]).toContain("状态 待审");
+    expect(cells[1]).toBe("emp_01");
+    expect(cells[cells.length - 2]).toBe("待审");
+    expect(cells[cells.length - 1]).toBe("批准要求补充驳回");
     shapeGuards();
   });
 
