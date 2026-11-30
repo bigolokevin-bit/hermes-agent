@@ -53,3 +53,18 @@
 ## 六、自验
 - `cd web && npx tsc --noEmit -p tsconfig.app.json` → **exit 0**；`-p tsconfig.json` → **exit 0**。
 - 本拍零源码改动，未重建 dist；9122 `/` 仍 200 且引 `assets/index-PdblU5Dq.js`。
+
+## 补证（2026-12-01，总控要求，归档后追加）
+
+4.2 当时两档读数都是 `loaded 3 / visible 3`，只覆盖了「不筛选」那支文案；「按已加载 N 人中可见 M 人统计」这支没有真机样本。本补证用同一个真读口、同一页面补齐，**不造假数据、不改产品代码**。
+
+- 入口：`http://127.0.0.1:9122/employees?dept=内容中心`（部门筛选是本地维度，不发请求）
+- 截图：`docs/_artifacts/employee-list-reads/list-1440-filtered.png`、`list-375-filtered.png`
+- 读数（1440×900 与 375×812 相同）：
+
+| 视口 | data-loaded-count | data-visible-count | `emp-list-notes` 文案 | 表格行数 |
+|---|---|---|---|---|
+| 1440 | 3 | 0 | 按已加载 3 人中可见 0 人统计 | 0 |
+| 375 | 3 | 0 | 按已加载 3 人中可见 0 人统计 | 0 |
+
+结论：该分支在真页面上可达（`visibleItems` 仅在 `dept !== null` 时本地过滤，见 `EmployeesModulePage.tsx:1270-1275`），文案与计数一致，非死代码。先前「只被单测覆盖」的表述作废。
