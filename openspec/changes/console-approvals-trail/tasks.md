@@ -109,7 +109,12 @@
 
 ## 5. 测试与证据
 
-- [ ] 5.1 行为用例：`view=mine` 落点不再是全量队列；关系维不可筛时不呈现全量结果
+- [x] 5.1 行为用例：`view=mine` 落点不再是全量队列；关系维不可筛时不呈现全量结果
+  - 落地：新增 `web/src/modules/approvals/approvals.behaviour.test.tsx`（3 例，锁三条用户可见行为）：①两个未接通 chip `disabled`+`aria-disabled`、点它地址不变、页面字面含「本页显示全部待办」；②`?view=mine` 下 `apr5-board` 不在且 `[data-testid^="apr5-row-"]` 计数 0（一行队列都不许出现）、标题/原因/回程齐；③历史页命中格给审计自己的 `ev_` 编号与 `/audit?detail=` 链接、未命中格一律「审计侧无此事件」且无链接不含 `ev_`。断言对象全是界面的字/状态/可点性，不断言函数被调用。
+  - 每条都能红（临时改坏 → 该条红 → 还原 → 全绿，写进 evidence 第二节）：M1 `TrailChips` 的 `disabled={!def.available}`→`false` ⇒ ①红；M2 `if (trail === "mine")`→`"__never__"` ⇒ ②红（`expected 2 to be +0`）；M3 `ApprovalLedgerRow.tsx:142` 未命中文本「审计侧无此事件」→「—」⇒ ③红。三次变异各只打红一条、另两条仍绿。
+  - 真读口腿（不只靠 mock）：`docs/_artifacts/approvals-trail/_probe-5-1-behaviour.mjs`（真登录态 + 1440×900 打 9122）→ `readout-5-1-behaviour.json` `ok:true/fails:[]`：待办页两 chip `disabled=true/aria-disabled=true` + note 逐字；`?view=mine` 下 `board=false/rows=0/retry=false` 且地址保留 `view=mine`；历史页 16 格中 **7 格**给真 `ev_` 链接（例 `ap_AEEC078E…→ev_E63AF7AEAF084B8AB178DC0EC1`）、**9 格**「审计侧无此事件」；1440=1440。三图 `5-1-chips-pending.png`/`5-1-mine-view.png`/`5-1-audit-refs.png`。
+  - 诚实登记：本租户待办队列当前 0 行 ⇒「未接通 chip 在有行队列上」无真样本（由 1.2 单测与 2.1 合成腿覆盖）；审计命中 7/16 是窗口限制（索引只取 `action=approval.decided` 最近一窗），命中率低不是缺陷。
+  - 自验：`tsc -p tsconfig.app.json` **0**；本档 **3 passed**；`vitest src/modules/approvals` **594 passed / 3 failed（597）**（3 红为既存 ApprovalParity R78×2 / caliber R92）；build entry **`assets/index-D3n0ECvs.js`**，9122 root/entry 均 200。证据 `evidence-5.1.md`。
   （M，依赖 1.2、2.2）
 - [ ] 5.2 行为用例：编号链接触发审计深链、查无事件时出说明文案（M，依赖 3.2）
 - [ ] 5.3 9122 实机两档（1440/375）截图与 DOM 读数，证明 chips 可见、mine 视图可达、

@@ -1,0 +1,125 @@
+{
+  "ok": true,
+  "fails": [],
+  "reads": {
+    "chips": {
+      "mine": {
+        "text": "我发起的",
+        "disabled": true,
+        "ariaDisabled": "true"
+      },
+      "config": {
+        "text": "配置发布",
+        "disabled": true,
+        "ariaDisabled": "true"
+      },
+      "note": "这一维度还没接读口：「我发起的」「配置发布」接线后才会按此过滤，本页显示全部待办。",
+      "boardVisible": true,
+      "rows": 0,
+      "url": "/approvals?tab=pending"
+    },
+    "mine": {
+      "view": true,
+      "title": "我发起的",
+      "reason": "上游 list_approvals 无 requestedBy 参数，本视图暂未开放。",
+      "hint": "在全部待办里按提审人列自行识别，或等上游补过滤参数后自动启用。",
+      "back": "/approvals?tab=pending",
+      "board": false,
+      "rows": 0,
+      "retry": false,
+      "url": "/approvals?tab=pending&view=mine"
+    },
+    "auditRefs": [
+      {
+        "key": "apr5-auditref-ap_0C67930A766D4AA49E4B5B44EC",
+        "text": "ev_954362D9A8FF4DB8AA5430F9E2",
+        "href": "/audit?detail=ev_954362D9A8FF4DB8AA5430F9E2"
+      },
+      {
+        "key": "apr5-auditref-ap_1086009D46EB4A88A88333DFEA",
+        "text": "审计侧无此事件",
+        "href": null
+      },
+      {
+        "key": "apr5-auditref-ap_1F6C3B7040834C5E82D40980F6",
+        "text": "审计侧无此事件",
+        "href": null
+      },
+      {
+        "key": "apr5-auditref-ap_07CF33AAB3264A61AEF57CF1F8",
+        "text": "审计侧无此事件",
+        "href": null
+      },
+      {
+        "key": "apr5-auditref-ap_C32C6796A5E14AA698DF719802",
+        "text": "审计侧无此事件",
+        "href": null
+      },
+      {
+        "key": "apr5-auditref-ap_85119755436347F1864B96F6A8",
+        "text": "审计侧无此事件",
+        "href": null
+      },
+      {
+        "key": "apr5-auditref-ap_F16122424E19432F84CD01E5F6",
+        "text": "审计侧无此事件",
+        "href": null
+      },
+      {
+        "key": "apr5-auditref-ap_75BEF8FFD7BF42F69ED49AB940",
+        "text": "审计侧无此事件",
+        "href": null
+      },
+      {
+        "key": "apr5-auditref-ap_123DE49B9A1F42A197679681F1",
+        "text": "审计侧无此事件",
+        "href": null
+      },
+      {
+        "key": "apr5-auditref-ap_AEEC078E0C824E749513AFEC9A",
+        "text": "ev_E63AF7AEAF084B8AB178DC0EC1",
+        "href": "/audit?detail=ev_E63AF7AEAF084B8AB178DC0EC1"
+      },
+      {
+        "key": "apr5-auditref-ap_7D484B3FFBE048ECB7B96F92C9",
+        "text": "ev_0FFD27A235BB48E9A16F0A5BD2",
+        "href": "/audit?detail=ev_0FFD27A235BB48E9A16F0A5BD2"
+      },
+      {
+        "key": "apr5-auditref-ap_8CC7AB670AF84BBDBB955EBDD3",
+        "text": "ev_BF008BD508C94F4090E33C3B4D",
+        "href": "/audit?detail=ev_BF008BD508C94F4090E33C3B4D"
+      },
+      {
+        "key": "apr5-auditref-ap_84BFBFF56BE3444BAB1D4A37D8",
+        "text": "ev_2431E2A3C33D4DCA9EC06837B9",
+        "href": "/audit?detail=ev_2431E2A3C33D4DCA9EC06837B9"
+      },
+      {
+        "key": "apr5-auditref-ap_C4D72B02F79249C285E29C75A5",
+        "text": "ev_7D6FC3DF002B4755A368EF7092",
+        "href": "/audit?detail=ev_7D6FC3DF002B4755A368EF7092"
+      },
+      {
+        "key": "apr5-auditref-ap_0A8BC8A6F02C457FA781D89417",
+        "text": "审计侧无此事件",
+        "href": null
+      },
+      {
+        "key": "apr5-auditref-ap_449D1CA7D18847668C06C822CA",
+        "text": "ev_CB0EC3F6D1704DC4ADC8123F97",
+        "href": "/audit?detail=ev_CB0EC3F6D1704DC4ADC8123F97"
+      }
+    ],
+    "auditSummary": {
+      "total": 16,
+      "hits": 7,
+      "misses": 9
+    },
+    "pageWidth": {
+      "scrollW": 1440,
+      "innerW": 1440
+    }
+  },
+  "at": "2026-11-30T20:01:41.634Z"
+}
