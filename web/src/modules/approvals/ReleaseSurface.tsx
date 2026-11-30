@@ -204,6 +204,151 @@ function useReleaseActions(employeeId: string): Load<AuditRow[]> {
   return state;
 }
 
+/** 与域侧 `services/domain/lifecycle.py` 的 LEGAL 表同口径（2.3 只读镜像，不新增判定）。 */
+const LEGAL_NEXT: Record<string, string[]> = {
+  draft: ["onboarding"],
+  onboarding: ["active"],
+  active: ["paused", "offboarding"],
+  paused: ["active", "offboarding"],
+  offboarding: ["archived"],
+  archived: [],
+};
+
+const LIFECYCLE_LABEL: Record<string, string> = {
+  draft: "草稿",
+  onboarding: "入职中",
+  active: "在岗",
+  paused: "暂停",
+  offboarding: "离职中",
+  archived: "已归档",
+};
+
+type CheckState = "pass" | "fail" | "hint" | "loading" | "unknown";
+
+interface CheckItem {
+  key: string;
+  label: string;
+  state: CheckState;
+  detail: string;
+  /** 取证方式：读哪个口 / 哪张表；无读口的项写「无读口」。 */
+  evidence: string;
+  /** true = 参与「上线前检查」结论（服务端闸会因此拒）；false = 只提示。 */
+  blocks: boolean;
+}
+
+function usePrecheck(employeeId: string): Load<CheckItem[]> {
+  const [state, setState] = useState<Load<CheckItem[]>>({ phase: "loading" });
+  useEffect(() => {
+    if (employeeId === "") return;
+    let alive = true;
+    setState({ phase: "loading" });
+    const id = encodeURIComponent(employeeId);
+    Promise.allSettled([
+      fetchJSON<unknown>(`/agent-api/api/employee?id=${id}`),
+      fetchJSON<unknown>(`/agent-api/api/employee-versions?id=${id}&limit=1`),
+      fetchJSON<unknown>(`/agent-api/api/workstations?id=${id}`),
+    ])
+      .then(([empRes, verRes, wsRes]) => {
+        if (!alive) return;
+        const emp =
+          empRes.status === "fulfilled"
+            ? ((empRes.value as Record<string, unknown> | null) ?? null)
+            : null;
+        const verItems =
+          verRes.status === "fulfilled"
+            ? (((verRes.value as { items?: unknown } | null)?.items ?? []) as unknown)
+            : null;
+        const wsItems =
+          wsRes.status === "fulfilled"
+            ? (((wsRes.value as { items?: unknown } | null)?.items ?? []) as unknown)
+            : null;
+
+        const lifecycle = emp ? (str(emp.lifecycleState) ?? null) : null;
+        const versions = verItems === null ? null : Array.isArray(verItems) ? verItems.length : null;
+        const activeWorkstation =
+          wsItems === null
+            ? null
+            : Array.isArray(wsItems)
+              ? wsItems.some((raw) => str((raw as Record<string, unknown>)?.status) === "active")
+              : null;
+
+        const items: CheckItem[] = [
+          {
+            key: "lifecycle",
+            label: "生命周期可迁移",
+            state:
+              lifecycle === null
+                ? "unknown"
+                : (LEGAL_NEXT[lifecycle] ?? []).length > 0
+                  ? "pass"
+                  : "fail",
+            detail:
+              lifecycle === null
+                ? "生命周期读不到，不猜当前态。"
+                : `当前「${LIFECYCLE_LABEL[lifecycle] ?? lifecycle}」，可迁移到：${
+                    (LEGAL_NEXT[lifecycle] ?? []).map((s) => LIFECYCLE_LABEL[s] ?? s).join(" / ") ||
+                    "无处可去（已归档）"
+                  }。`,
+            evidence: "读口：GET /agent-api/api/employee?id=（字段 lifecycleState）+ 域侧 LEGAL 表同口径镜像。",
+            blocks: true,
+          },
+          {
+            key: "version",
+            label: "有生效版本",
+            state: versions === null ? "unknown" : versions > 0 ? "pass" : "fail",
+            detail:
+              versions === null
+                ? "版本读口没有返回可用行。"
+                : versions > 0
+                  ? `已有 ${versions} 个版本行。`
+                  : "还没有版本；服务端在「入职中」迁移时会拒。",
+            evidence: "读口：GET /agent-api/api/employee-versions?id=（行数 > 0 为过）。",
+            blocks: true,
+          },
+          {
+            key: "workstation",
+            label: "有活跃工位",
+            state: activeWorkstation === null ? "unknown" : activeWorkstation ? "pass" : "fail",
+            detail:
+              activeWorkstation === null
+                ? "工位读口没有返回可用行。"
+                : activeWorkstation
+                  ? "已有 active 工位。"
+                  : "没有 active 工位；服务端在「入职中」「在岗」迁移时会拒。",
+            evidence: "读口：GET /agent-api/api/workstations?id=（任一 status=active 为过）。",
+            blocks: true,
+          },
+          {
+            key: "identity",
+            label: "身份绑定有效",
+            state: "hint",
+            detail:
+              "无读口：控制台只有身份绑定的写口（建立 / 撤销），没有列出绑定的读口；服务端在「在岗」迁移时仍会校验并可能拒。",
+            evidence: "无读口（写口：POST/DELETE /api/employees/{id}/identity-links）。",
+            blocks: false,
+          },
+          {
+            key: "approval",
+            label: "未决审批已清",
+            state: "hint",
+            detail:
+              "无服务端闸：没有「未决审批必须清零才能上线」的判定点，本项只提示，不代表可以跳过审批。",
+            evidence: "无读口也无闸（审批决策只作用于自身单据）。",
+            blocks: false,
+          },
+        ];
+        setState({ phase: "ok", value: items });
+      })
+      .catch((error: unknown) => {
+        if (alive) setState({ phase: "fail", ...statusOf(error) });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [employeeId]);
+  return state;
+}
+
 const IMMUTABLE_FIELDS: { key: string; label: string; reason: string }[] = [
   {
     key: "target",
@@ -222,6 +367,7 @@ export function ReleaseSurface(): ReactNode {
   const employeeId = (params.get("employeeId") ?? "").trim();
   const employees = useEmployees();
   const actions = useReleaseActions(employeeId);
+  const precheck = usePrecheck(employeeId);
   const now = new Date();
   const windowFrom = new Date(now.getTime() - RELEASE_AUDIT_WINDOW_DAYS * 24 * 60 * 60 * 1000);
 
@@ -261,6 +407,64 @@ export function ReleaseSurface(): ReactNode {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section
+        className="min-w-0 space-y-2"
+        data-testid="apr5-release-precheck"
+        data-precheck={precheck.phase}
+        aria-label="上线前检查"
+      >
+        <h3 className="text-sm font-medium">上线前检查</h3>
+        <p className="text-xs text-muted-foreground" data-testid="apr5-release-precheck-gate">
+          拦截由服务端迁移闸执行：条件不满足时服务端以 409 守卫失败拒绝，生命周期不写、审计不落；本块只提前
+          提示，不代替服务端拒绝。
+        </p>
+        {precheck.phase === "loading" ? (
+          <p className="text-xs text-muted-foreground" data-testid="apr5-release-precheck-loading">
+            正在核对可取证的前置项…
+          </p>
+        ) : precheck.phase === "fail" ? (
+          <p className="text-xs" data-testid="apr5-release-precheck-fail" data-fail-kind={precheck.kind}>
+            前置项读不到：{precheck.reason}。不拿「未检查」当作「通过」。
+          </p>
+        ) : (
+          <>
+            <ul className="space-y-1" data-testid="apr5-release-precheck-list">
+              {precheck.value.map((item) => (
+                <li
+                  key={item.key}
+                  className="text-xs"
+                  data-testid={`apr5-release-check-${item.key}`}
+                  data-check={item.state}
+                  data-blocks={item.blocks ? "1" : "0"}
+                >
+                  <span className="font-medium">{item.label}</span>
+                  <span className="ml-2" data-testid={`apr5-release-check-state-${item.key}`}>
+                    {item.state === "pass"
+                      ? "通过"
+                      : item.state === "fail"
+                        ? "未通过（服务端会拒）"
+                        : "提示，不参与拦截"}
+                  </span>
+                  <span className="block text-muted-foreground" data-testid={`apr5-release-check-detail-${item.key}`}>
+                    {item.detail}
+                  </span>
+                  <span className="block text-muted-foreground" data-testid={`apr5-release-check-evidence-${item.key}`}>
+                    取证方式：{item.evidence}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-muted-foreground" data-testid="apr5-release-precheck-verdict">
+              {precheck.value.some((item) => item.blocks && item.state === "fail")
+                ? "有可取证的前置项未通过：按当前条件执行上线会被服务端拒绝，先把未通过项补齐。"
+                : precheck.value.some((item) => item.blocks && item.state === "unknown")
+                  ? "有前置项读不到：不当作通过，执行前请先核实。"
+                  : "可取证的前置项都已通过；服务端仍会在写入时复验（含身份绑定等无读口项）。"}
+            </p>
+          </>
+        )}
       </section>
 
       <section className="min-w-0 space-y-2" data-testid="apr5-release-log" aria-label="上线动作记录">

@@ -1,0 +1,105 @@
+{
+  "at": "2026-11-30T18:14:50.282Z",
+  "ok": true,
+  "fails": [],
+  "draft": {
+    "gate": "拦截由服务端迁移闸执行：条件不满足时服务端以 409 守卫失败拒绝，生命周期不写、审计不落；本块只提前 提示，不代替服务端拒绝。",
+    "verdict": "有可取证的前置项未通过：按当前条件执行上线会被服务端拒绝，先把未通过项补齐。",
+    "items": [
+      {
+        "key": "lifecycle",
+        "state": "pass",
+        "blocks": "1",
+        "stateText": "通过",
+        "evidence": "取证方式：读口：GET /agent-api/api/employee?id=（字段 lifecycleState）+ 域侧 LEGAL 表同口径镜像。"
+      },
+      {
+        "key": "version",
+        "state": "pass",
+        "blocks": "1",
+        "stateText": "通过",
+        "evidence": "取证方式：读口：GET /agent-api/api/employee-versions?id=（行数 > 0 为过）。"
+      },
+      {
+        "key": "workstation",
+        "state": "fail",
+        "blocks": "1",
+        "stateText": "未通过（服务端会拒）",
+        "evidence": "取证方式：读口：GET /agent-api/api/workstations?id=（任一 status=active 为过）。"
+      },
+      {
+        "key": "identity",
+        "state": "hint",
+        "blocks": "0",
+        "stateText": "提示，不参与拦截",
+        "evidence": "取证方式：无读口（写口：POST/DELETE /api/employees/{id}/identity-links）。"
+      },
+      {
+        "key": "approval",
+        "state": "hint",
+        "blocks": "0",
+        "stateText": "提示，不参与拦截",
+        "evidence": "取证方式：无读口也无闸（审批决策只作用于自身单据）。"
+      }
+    ],
+    "page": {
+      "scrollW": 1440,
+      "innerW": 1440
+    },
+    "hasSurface": true
+  },
+  "active": {
+    "gate": "拦截由服务端迁移闸执行：条件不满足时服务端以 409 守卫失败拒绝，生命周期不写、审计不落；本块只提前 提示，不代替服务端拒绝。",
+    "verdict": "可取证的前置项都已通过；服务端仍会在写入时复验（含身份绑定等无读口项）。",
+    "items": [
+      {
+        "key": "lifecycle",
+        "state": "pass",
+        "blocks": "1",
+        "stateText": "通过",
+        "evidence": "取证方式：读口：GET /agent-api/api/employee?id=（字段 lifecycleState）+ 域侧 LEGAL 表同口径镜像。"
+      },
+      {
+        "key": "version",
+        "state": "pass",
+        "blocks": "1",
+        "stateText": "通过",
+        "evidence": "取证方式：读口：GET /agent-api/api/employee-versions?id=（行数 > 0 为过）。"
+      },
+      {
+        "key": "workstation",
+        "state": "pass",
+        "blocks": "1",
+        "stateText": "通过",
+        "evidence": "取证方式：读口：GET /agent-api/api/workstations?id=（任一 status=active 为过）。"
+      },
+      {
+        "key": "identity",
+        "state": "hint",
+        "blocks": "0",
+        "stateText": "提示，不参与拦截",
+        "evidence": "取证方式：无读口（写口：POST/DELETE /api/employees/{id}/identity-links）。"
+      },
+      {
+        "key": "approval",
+        "state": "hint",
+        "blocks": "0",
+        "stateText": "提示，不参与拦截",
+        "evidence": "取证方式：无读口也无闸（审批决策只作用于自身单据）。"
+      }
+    ],
+    "page": {
+      "scrollW": 1440,
+      "innerW": 1440
+    },
+    "hasSurface": true
+  },
+  "gate": {
+    "before": "draft",
+    "after": "draft",
+    "status": 409,
+    "code": "employee.transition_guard_failed",
+    "message": "onboarding requires version and workstation",
+    "auditEvents": 0
+  }
+}

@@ -45,7 +45,12 @@
   - 读数：`readout-2-2.json` `ok:true`（picked 1 枚；live 腿 3 行真审计：改实时配置 11:52:13 / 11:49:44、调访问三态 10:49:06，均 actor=employee-api 带 `/audit?detail=ev_…`；empty 腿空态句 + 条件行含窗口与四个动作码；4 次审计请求均带正确 action+裸 resourceId、无 `employee%3A`；页面 1440=1440）。图 `release-2-2-live.png` / `release-2-2-empty.png`。
   - 证据：`evidence-2-2.md`（含 1.2「零新增请求」已被 2.2 取代的说明：deeplinks 白名单新增 `/agent-api/api/employees?limit=50`；3 既存红同名同文件，非本拍引入）。
   - 自验：tsc(app)=0；三个 release 测试文件 3 files / 12 passed；build entry `assets/index-iF1EDQP4.js` + css `index-lsZO16Vn.css`，9122 root/entry 均 200。
-- [ ] 2.3 上线前检查：未过项列出并阻止上线，对客状态不变（M，依赖 2.1、检查项读口）
+- [x] 2.3 上线前检查：未过项列出并阻止上线，对客状态不变（M，依赖 2.1、检查项读口）
+  - 服务端闸查实：`l2-dataplane/services/domain/lifecycle.py` `transition()` 事务前 `_guard`，失败 `DomainError("employee.transition_guard_failed", 409)`，不写生命周期、不落审计（`to=onboarding` 需版本+工位；`to=active` 需 active 工位+active 身份绑定）。前端不置灰、不拦点击——拒绝发生在服务端。
+  - 五项检查与取证：lifecycle（`/api/employee?id=` lifecycleState+LEGAL 镜像）/ version（`/api/employee-versions?id=` 行数>0）/ workstation（`/api/workstations?id=` 任一 active）三项 `data-blocks=1` 参与判定；identity（无读口，只有建立/撤销写口）与 approval（无读口也无闸）降级「提示，不参与拦截」`data-blocks=0`，界面逐项显示「取证方式：」。
+  - 端到端取证（`readout-2-3-precheck.json` `ok:true`）：before `draft` → POST → **409 `employee.transition_guard_failed`**「onboarding requires version and workstation」→ after 仍 `draft`（对客状态未变），审计 0 条；草稿员工五项 pass/pass/fail/hint/hint，结论「…会被服务端拒绝，先把未通过项补齐」。
+  - 证据 `evidence-2.3.md`（闸位置与状态机、五项取证表、409 端到端、诚实登记：身份绑定无读口 / 审批无闸 / LEGAL 镜像维护责任）。
+  - 自验：tsc(app)=0；`vitest run src/modules/approvals/approvals.release` 4 files / 15 passed（precheck 3 例含「读不到不冒充通过」）；build 与 9122 entry 对账见回执。
 - [ ] 2.4 回滚：回到上一生效版本并留痕；渠道不可达时显示失败且声明当前生效版本未变（M，依赖 2.2、回滚口）
 - [ ] 2.5 值班台「发布」链节改指发布面并携带对象上下文，不再落回 `/approvals` 全量（S，依赖 2.2）
 - [ ] 2.6 反例验收：未过检查执行上线 → 被阻止且对客状态不变；回滚失败 → 不显示「已回滚」（S，依赖 2.3、2.4）
