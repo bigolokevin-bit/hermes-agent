@@ -69,8 +69,13 @@
   - 视觉复核四轮（@observer）末轮通过；其中修复 1 个真缺陷：预算卡值列被 `primitives.css` 的 40px 固定列覆盖（分块加载顺序），已改 `.edw-rail-meter.console-bar{grid-template-columns:32px minmax(0,1fr) max-content}` 并加三条机器判据。
   - entry `assets/index-C9lhWr5d.js` + 样式 `assets/index-D5coRedu.css`（17:52 重建），9122 `/` 200 且引用同名、js/css 取回均 200；`tsc -p tsconfig.app.json` exit 0、`vitest src/modules/employee-detail` 9 files/175 passed。
   - 登记待裁定（不属本 change）：外壳左导航用量块（`shell/SidebarUsage.tsx`，取 `/api/run-stats` costUsd + `/api/matrix` 配额）与工作台头部（`/api/budget-usage` 账本 + `effective-config.version.budget.monthlyCostUsd`）数字不同源，本页未合并口径。
-- [ ] 4.2 逐块点入验收：从摘要轨每个入口能到达对应分区，被移除的块在分区页可找到
+- [x] 4.2 逐块点入验收：从摘要轨每个入口能到达对应分区，被移除的块在分区页可找到
   ｜工量 S｜依赖 2.1
+  - 证据 `evidence-4-2.md` + `docs/_artifacts/workbench-ia/{_walk-4-2.mjs,readout-4-2.json}`（`ok:true, fails:[]`）。
+  - 8 条点击腿（真 `<a href>` 点击后核 zone + 分区锚）：卡 id→`?zone=capability`(`edcfg-cap`)、预算→`?zone=usage`(`ed5-zone-runs-wrap`，别名落运行区)、能力→`?zone=capability`、最近运行→`?zone=runs`、门 V1/V2/V3→`?zone=permission`(`edcfg-perm`)、门 V6→`?zone=approvals`(`ed5-approvals`)。
+  - 13 条被移除块腿：facts/comms/skills/tools/knowledge/access/approval/versions/changes/tasks/runs/steps/events 均在对应分区找到承载（配置类三块经左栏逐节点入核锚；steps 点运行行后 SPA 落 `/runs?run=rn_01M7DAJT…` 详情有「事件时间线 · 共 2 步」）。
+  - 诚实登记：知识节「平台知识分区/知识文档」落 denied 态（对 4.1 已登记的 `404 /api/knowledge/spaces`）；员工侧知识范围卡有真数据（已选 2 个分区）。
+  - 自验：`tsc -p tsconfig.app.json` exit 0；`vitest src/modules/employee-detail` 9 files/175 passed；本拍零源码改，未重建 dist，9122 `/` 200 仍引 `assets/index-C9lhWr5d.js`。
 - [ ] 4.3 页高对照：记录收敛前后工作台页高读数（读数归证据，不写成规格阈值）
   ｜工量 S｜依赖 2.1
 - [ ] 4.4 归档本 change，并把 `employee-workbench` 能力并入主 specs

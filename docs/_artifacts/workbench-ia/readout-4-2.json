@@ -1,0 +1,414 @@
+{
+  "generatedAt": "2026-11-30T10:07:31.370Z",
+  "emp": "emp_86A81CE8FF6F42E187BCF2B540",
+  "shots": {
+    "clicks": 8,
+    "removed": 13
+  },
+  "clicks": [
+    {
+      "key": "card-id",
+      "label": "去配置 →",
+      "href": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=capability",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=capability",
+      "zoneOk": true,
+      "anchorOk": true
+    },
+    {
+      "key": "card-budget",
+      "label": "成本 →",
+      "href": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=usage",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=usage",
+      "zoneOk": true,
+      "anchorOk": true
+    },
+    {
+      "key": "card-cap",
+      "label": "能力 →",
+      "href": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=capability",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=capability",
+      "zoneOk": true,
+      "anchorOk": true
+    },
+    {
+      "key": "card-recentRuns",
+      "label": "看全部 →",
+      "href": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=runs",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=runs",
+      "zoneOk": true,
+      "anchorOk": true
+    },
+    {
+      "key": "gate-V1",
+      "label": "V1 群@通过",
+      "href": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=permission",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=permission",
+      "zoneOk": true,
+      "anchorOk": true
+    },
+    {
+      "key": "gate-V2",
+      "label": "V2 ReBAC通过",
+      "href": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=permission",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=permission",
+      "zoneOk": true,
+      "anchorOk": true
+    },
+    {
+      "key": "gate-V3",
+      "label": "V3 引用未接策略",
+      "href": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=permission",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=permission",
+      "zoneOk": true,
+      "anchorOk": true
+    },
+    {
+      "key": "gate-V6",
+      "label": "V6 审批未通过",
+      "href": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=approvals",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=approvals",
+      "zoneOk": true,
+      "anchorOk": true
+    }
+  ],
+  "removed": [
+    {
+      "block": "facts",
+      "where": "config/identity",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=config",
+      "directAnchors": {
+        "[data-testid=\"edcfg-rail\"]": true,
+        "[data-testid=\"edcfg-id\"]": true
+      },
+      "matched": [
+        "[data-testid=\"edcfg-rail\"]",
+        "[data-testid=\"edcfg-id\"]"
+      ],
+      "viaNav": null,
+      "drill": null,
+      "ok": true
+    },
+    {
+      "block": "comms",
+      "where": "config/permission（通信授予 + 权限清单）",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=permission",
+      "directAnchors": {
+        "[data-testid=\"edcfg-perm\"]": true
+      },
+      "matched": [
+        "[data-testid=\"edcfg-perm\"]"
+      ],
+      "viaNav": null,
+      "drill": null,
+      "ok": true
+    },
+    {
+      "block": "skills",
+      "where": "config/capability",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=capability",
+      "directAnchors": {
+        "[data-testid=\"edcfg-cap\"]": true
+      },
+      "matched": [
+        "[data-testid=\"edcfg-cap\"]"
+      ],
+      "viaNav": null,
+      "drill": null,
+      "ok": true
+    },
+    {
+      "block": "tools",
+      "where": "config/tools（左栏逐节点入）",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=config",
+      "directAnchors": {
+        "[data-testid=\"edcfg-tools\"]": false
+      },
+      "matched": [],
+      "viaNav": true,
+      "drill": null,
+      "ok": true
+    },
+    {
+      "block": "knowledge",
+      "where": "config/knowledge（左栏逐节点入）",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=config",
+      "directAnchors": {
+        "[data-testid=\"edcfg-knowledge-scopes\"]": false
+      },
+      "matched": [],
+      "viaNav": true,
+      "drill": {
+        "spacesDenied": true,
+        "docsDenied": true,
+        "scopesText": true,
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "block": "access",
+      "where": "config/permission（授予 + 三限）",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=permission",
+      "directAnchors": {
+        "[data-testid=\"edcfg-perm\"]": true
+      },
+      "matched": [
+        "[data-testid=\"edcfg-perm\"]"
+      ],
+      "viaNav": null,
+      "drill": null,
+      "ok": true
+    },
+    {
+      "block": "approval",
+      "where": "evidence/approvals",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=approvals",
+      "directAnchors": {
+        "[data-testid=\"ed5-approvals\"],[data-testid=\"ed5-approvals-empty\"]": true
+      },
+      "matched": [
+        "[data-testid=\"ed5-approvals\"],[data-testid=\"ed5-approvals-empty\"]"
+      ],
+      "viaNav": null,
+      "drill": null,
+      "ok": true
+    },
+    {
+      "block": "versions",
+      "where": "config/versions（左栏逐节点入）",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=config",
+      "directAnchors": {
+        "[data-testid=\"edcfg-vers\"]": false
+      },
+      "matched": [],
+      "viaNav": true,
+      "drill": null,
+      "ok": true
+    },
+    {
+      "block": "changes",
+      "where": "evidence/audit",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=audit",
+      "directAnchors": {
+        "[data-testid=\"ed5-audit\"]": true
+      },
+      "matched": [
+        "[data-testid=\"ed5-audit\"]"
+      ],
+      "viaNav": null,
+      "drill": null,
+      "ok": true
+    },
+    {
+      "block": "tasks",
+      "where": "tasks 分区",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=tasks",
+      "directAnchors": {
+        "[data-testid=\"ed5-zone-tasks-loading\"],[data-testid=\"ed5-zone-tasks-error\"],[data-testid=\"ed5-zone-tasks-denied\"],[data-testid=\"ed5-zone-tasks-empty\"]": true
+      },
+      "matched": [
+        "[data-testid=\"ed5-zone-tasks-loading\"],[data-testid=\"ed5-zone-tasks-error\"],[data-testid=\"ed5-zone-tasks-denied\"],[data-testid=\"ed5-zone-tasks-empty\"]"
+      ],
+      "viaNav": null,
+      "drill": null,
+      "ok": true
+    },
+    {
+      "block": "runs",
+      "where": "runs 分区",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=runs",
+      "directAnchors": {
+        "[data-testid=\"ed5-zone-runs-wrap\"]": true
+      },
+      "matched": [
+        "[data-testid=\"ed5-zone-runs-wrap\"]"
+      ],
+      "viaNav": null,
+      "drill": null,
+      "ok": true
+    },
+    {
+      "block": "steps",
+      "where": "runs 分区行 → 全局运行详情 /runs?run=<ref>",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=runs",
+      "directAnchors": {
+        "[data-testid=\"ed5-zone-runs-row\"]": true
+      },
+      "matched": [
+        "[data-testid=\"ed5-zone-runs-row\"]"
+      ],
+      "viaNav": null,
+      "drill": {
+        "url": "/runs?run=rn_01M7DAJTBYB7BTNMK0AKEWYTGH",
+        "runsDetail": true,
+        "hasTimeline": true,
+        "hasSteps": true,
+        "ok": true
+      },
+      "ok": true
+    },
+    {
+      "block": "events",
+      "where": "evidence/audit（审计列表行）",
+      "url": "/employees/emp_86A81CE8FF6F42E187BCF2B540?zone=audit",
+      "directAnchors": {
+        "[data-testid=\"ed5-zone-audit-row\"]": true
+      },
+      "matched": [
+        "[data-testid=\"ed5-zone-audit-row\"]"
+      ],
+      "viaNav": null,
+      "drill": null,
+      "ok": true
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)"
+  ],
+  "fails": [],
+  "ok": true
+}
