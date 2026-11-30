@@ -1,0 +1,20 @@
+{
+ "scrollW": 1440,
+ "innerW": 1440,
+ "overflow": false,
+ "wideEls": [],
+ "heads": [
+  "审批与发布门"
+ ],
+ "tablists": [
+  "待处理|历史决策"
+ ],
+ "chips": [],
+ "tables": 0,
+ "svgs": 43,
+ "hasGate": true,
+ "hasHeat": false,
+ "bodyLen": 2891,
+ "url": "http://127.0.0.1:9122/approvals?tab=history",
+ "errors": []
+}

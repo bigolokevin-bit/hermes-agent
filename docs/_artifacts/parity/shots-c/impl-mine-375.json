@@ -1,0 +1,29 @@
+{
+ "scrollW": 375,
+ "innerW": 375,
+ "overflow": false,
+ "wideEls": [],
+ "heads": [
+  "审批与发布门",
+  "待办队列 · 按等待时长排序",
+  "批量操作",
+  "今日办结",
+  "审批负载",
+  "谁在等",
+  "近 7 天申请",
+  "配置发布审批",
+  "发布链",
+  "校验项"
+ ],
+ "tablists": [
+  "待处理|历史决策"
+ ],
+ "chips": [],
+ "tables": 0,
+ "svgs": 9,
+ "hasGate": true,
+ "hasHeat": false,
+ "bodyLen": 1454,
+ "url": "http://127.0.0.1:9122/approvals?tab=pending&view=mine",
+ "errors": []
+}

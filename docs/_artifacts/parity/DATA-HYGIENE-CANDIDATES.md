@@ -84,6 +84,22 @@ tk_9A9C0C35FFB6417E867339CF16（客户回访名单整理）、tk_2704FE6085C84E7
 - `audit_event` / `lifecycle_event` 一律不动：任务行的审计轨迹保留为历史。
 - 已知边界：测试流程若继续往生产租户写探针，脏数据会回来；测试租户隔离属域侧议题。
 
+## 构建标识读数（构建于 2026-11-30 14:50 CST）
+
+- 注入来源：`web/vite.config.ts` 构建期注入 `VITE_BUILD_COMMIT` / `VITE_BUILD_TIME` /
+  `VITE_BUILD_REF`（一次构建只算一组），`web/src/lib/build-identity.ts` 是唯一读口；
+  页脚（`BuildIdentityFooter`）与版本页「关于」、页首/当前版本/口径三处占位共用同一份值。
+- 未注入（`vite dev` 或注入失败）整组为 null，页面统一显示「未注入构建标识」
+  （`build-identity.test.ts` 钉住「提交号有、时间缺」也算未注入）。
+- 本次构建读数：`7ea8d61c · 2026-11-30 14:50`；`git rev-parse --short=8 HEAD` = 7ea8d61c，
+  页脚、版本页「关于」、页首三条读数逐字相同（`version-buildid-1440.png` / `-375.png`）。
+- 9122 返回的 entry `index-U4cIebyT.js` 与磁盘
+  `hermes_cli/web_dist/index.html` 同名（重建后当次产物）；产物中同时含 `7ea8d61c`
+  与「未注入构建标识」。
+- 提交关系：构建时 HEAD 为 `7ea8d61c`，页面自报即 7ea8d61c；本 change 的提交在其后
+  只追加证据文件，`git diff HEAD -- web/` 为空，即**源码与构建同树**。
+  按规格记为「服务端构建落后于检出一笔证据提交，但 web/ 树相同」，验收以 7ea8d61c 认定。
+
 ## 执行读数（清理时刻 2026-11-30 14:36 CST）
 
 | 读数 | 清理前 | 清理后 | 口径 |

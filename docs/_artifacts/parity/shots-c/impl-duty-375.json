@@ -1,0 +1,29 @@
+{
+ "scrollW": 375,
+ "innerW": 375,
+ "overflow": false,
+ "wideEls": [],
+ "heads": [
+  "运营总览",
+  "可上岗",
+  "今日运行",
+  "今日成本",
+  "近 14 天运行趋势",
+  "24 小时活跃每格 1 小时",
+  "阻塞",
+  "待我处理待审批",
+  "最近运行",
+  "近 7 天运行 / 成本"
+ ],
+ "tablists": [
+  "值班台|用量与成本"
+ ],
+ "chips": [],
+ "tables": 1,
+ "svgs": 21,
+ "hasGate": false,
+ "hasHeat": true,
+ "bodyLen": 2178,
+ "url": "http://127.0.0.1:9122/overview",
+ "errors": []
+}
