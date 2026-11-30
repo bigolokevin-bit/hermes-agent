@@ -30,8 +30,14 @@
 
 依赖：渠道绑定写口（另立 change）——本 change 不改渠道绑定，渠道可达性只作检查项读口。
 
-- [ ] 2.1 定义「对外上线动作」的可观察字段：生效目标（渠道/对客面）、生效时刻、操作者、
+- [x] 2.1 定义「对外上线动作」的可观察字段：生效目标（渠道/对客面）、生效时刻、操作者、
   回滚基线；落成 `docs/contracts/`（M，依赖上线写口契约）
+  - 契约：`docs/contracts/release-surface-observable-fields.md`（可观察字段表 / 动作→审计 action 码 / 不可观察字段与原因 / 2.2 渲染约束 + 复现命令）。
+  - 裁定（口径＝写不出取证方式即改「不可观察」）：**可观察 2 项** —— 操作者（`events[].actor{type,id}` + `responsibleHumanId`）与生效时刻（`events[].occurredAt`），取证方式统一为 `GET /api/audit?action=<动作码>&resourceId=<裸 employeeId>&from&to&limit`；**不可观察 2 项** —— 生效目标（无渠道/对客面实体，审计 resource 指不到对外面）、回滚基线（版本读口无「上一生效版本」指针，写侧无对外上线回滚口；`employee.version.rolled_back` 是员工版本回滚，不是本语义）。
+  - 动作码实测：生命周期 `employee.lifecycle.transitioned`（拒 `…denied`）、访问三态 `employee.access_mode_changed` / `grant.created`、实时配置 `employee.live_config_changed` / `employee.version.created`、审批决策 `approval.decided`（写口 `POST /api/approval/decision?id=`）。
+  - 读口红线实测：`/api/audit` 无过滤 400（`require_any` 七选一）、`limit` 50/200；**`resourceId` 取裸 id，带 `employee:` 前缀回空集**。
+  - 诚实登记：本拍零源码改动，不造读口、不摆示例行、不把「已保存」写成「已上线」；渠道绑定与回滚口补齐后另立 change。
+  - 自验：`tsc -p tsconfig.app.json` exit 0；`openspec validate --strict console-release-surface` valid；未重建 dist，9122 仍引 `assets/index-Bl6ilSPK.js`。证据 `evidence-2-1.md`。
 - [ ] 2.2 发布面渲染上线动作清单与详情：目标、时刻、操作者、当前生效版本（L，依赖 2.1）
 - [ ] 2.3 上线前检查：未过项列出并阻止上线，对客状态不变（M，依赖 2.1、检查项读口）
 - [ ] 2.4 回滚：回到上一生效版本并留痕；渠道不可达时显示失败且声明当前生效版本未变（M，依赖 2.2、回滚口）
