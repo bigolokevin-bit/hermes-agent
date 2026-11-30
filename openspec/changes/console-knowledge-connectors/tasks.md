@@ -47,14 +47,19 @@
   - 自验：`tsc -p tsconfig.app.json` 0（root 0）；`vitest src/modules/knowledge` 82 files / **345 passed**；entry `assets/index-BOHM5MrN.js` + css `index-lsZO16Vn.css` 与 9122 root/entry/css 均 200。
   - 证据：`openspec/changes/console-knowledge-connectors/evidence-2-4.md`。
 
-## 3. 摄入任务
+## 3. 摄入任务（**BLOCKED：总控裁定 2026-12-01 暂停，等产品拍板**）
+
+> 暂停理由（总控亲验，带有效 cookie 直打 7860）：`/api/v1/knowledge` 200（真空间列表）；`/api/v1/knowledge/sources|collections`、`/api/v1/datasets`、`/api/v1/files` 全 404 ⇒ **「连接器/数据源」概念上游不存在**。Bisheng 真实族在 `src/backend/bisheng/knowledge/api/endpoints/knowledge.py`：`POST /knowledge/upload`、`POST /knowledge/process`、`POST /knowledge/process/rebuild`、`GET /knowledge/file_list/{knowledge_id}`（实测 `file_list/1`、`file_list/3` → 200 `{data:{data:[],total:0,writeable:true}}`）。故「摄入任务表 / 连接器队列」无上游可映射：**不许自造接口、不许用 fixture 造行**。解阻需用户在「改为库文件接入（file_list 派生）」与「自建连接器服务」之间拍板。
 
 - [ ] 3.1 摄入任务表接读口：连接器 / 开始时刻 / 进度或结果 / 失败原因；空集写真零（M，依赖 0.1）
+  - **BLOCKED（2026-12-01，总控裁定暂停 3.x）**：上游无「连接器/数据源」实体族（见本节抬头），任务级摄入口不存在；`/knowledge/file_list/{id}` 只到文件级（`status` 数值码、`file_source:space_upload`、`update_time`），派生出来的表叙事会是「库文件」而非「连接器任务」，改叙事须先拍板。保持未勾。
 - [ ] 3.2 同步操作的产出可在任务表定位到对应任务（M，依赖 2.3、3.1）
+  - **BLOCKED（2026-12-01，同 3.1）**：依赖 2.3（写口无路由）与 3.1（任务表暂缓），且上游无同步语义可映射。保持未勾。
 
 ## 4. 验收
 
 - [ ] 4.1 1440 / 375 两档截图：清单、抽屉、任务表可见，文档级无横向溢出（S，依赖第 1–3 节）
+  - **部分阻塞（2026-12-01）**：截图腿里的「任务表可见」依赖 3.1（已暂停），其余（清单与抽屉的诚实态）不受影响；待 3.x 解阻后一并补拍，保持未勾。
 - [x] 4.2 反例腿：配置声明已启用、探测失败 → 页面显示失败与时刻，不显示「已连接」（S，依赖 1.2）
   - 可复现：`docs/_artifacts/knowledge-connectors/_probe-4-2-counterexample.mjs` 三腿（live 未接入 / A 配置 enabled 无探测时刻 ⇒「未探测」 / B enabled+探测失败 ⇒「探测失败」+时刻+原因），`readout-4-2-counterexample.json` **`ok:true, fails:[]`**，截图 `kn-connectors-{1-1-live,4-2-enabled-no-probe,4-2-enabled-probe-failed}.png`。
   - 单测同判据：`knowledge.connectors.test.tsx` 5 例（含反例），并**按状态标签判**不扫正文（note 否定句会误伤词表扫描）。
