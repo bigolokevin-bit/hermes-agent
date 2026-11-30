@@ -68,8 +68,14 @@
 
 ## 4. 验收
 
-- [ ] 4.1 行为用例：缺读口显示「未接入」、部分可用逐列分陈、真 0 与失败分文案，
+- [x] 4.1 行为用例：缺读口显示「未接入」、部分可用逐列分陈、真 0 与失败分文案，
   三态各一例｜工量 S｜依赖 1.2、1.3
+  - 证据 `evidence-4-1.md`；新档 `web/src/modules/employees/employees.behavior-states.test.tsx`（3 例，同一张表并列断言，补已有四份单测缺的「一腿通一腿断」样本）。
+  - 例 1 缺读口：矩阵腿 fail / 运行腿 ok → 主模型「未接入」+title 含「员工域读口」，技能「未接入」+title 含 `/api/matrix`。
+  - 例 2 部分可用：矩阵 ok / 运行 fail → 技能真值（含「检索」，非「未接入」非「无」），成本/近 7 天/成功率「未接入」且 title 分别「不是 $0 / 不是 0 / 不是 0%」。
+  - 例 3 真 0 vs 失败：empty 态「无」+`.emp-zero`+title「真空集」、四格无 `.emp-na`；fail 态「未接入」+`.emp-na`、全页无 `.emp-zero`。
+  - 踩坑两条（已修正）：主模型列本就是合法 `.emp-na`（断言须限定四个有读口格）；同 root 重渲染不重跑第二腿（换态须 unmount + 新 root）。
+  - 自验：tsc(app) exit 0（root 亦 0）、vitest `src/modules/employees` **24 files / 185 passed**、build → entry `assets/index-PdblU5Dq.js`（21:22）与 9122 对账 root/entry 均 200。
 - [ ] 4.2 实机 1440×900 与 375×812 两档截图，含「未接入」态与补口后的真值态各一组
   ｜工量 S｜依赖 3.1、3.2
 - [ ] 4.3 归档本 change，并把 `employee-list` 能力并入主 specs｜工量 S｜依赖 4.1、4.2
