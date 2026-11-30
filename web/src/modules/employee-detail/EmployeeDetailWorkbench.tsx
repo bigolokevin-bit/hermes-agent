@@ -9,6 +9,8 @@
  *  - 分区入口仍是真 Link（概览 / 能力与权限 / 审批 / 运行 / 审计），
  *    只作 <nav> 普通链接，不写 tab 角色 —— 详情页唯一的 tablist 留给外壳。
  *  - 375：对话独占一列；信息轨默认在对话下方，可「对话全屏」一键收起。
+ *  - 头部之下：四门 chips（workbench-ia 2.3，判据取 readiness 纯函数，点击落
+ *    配置分区「权限与授权」/审批分区）+ 四统计（2.2，各带时间窗与来源）。
  *
  * Structure fact kept:
  *  - 60/40 split (.wbshell 3fr/2fr), single column at narrow widths;
@@ -33,6 +35,8 @@ import { Link } from "react-router";
 
 import { ChatSessionsMini } from "./ChatSessionsMini";
 import { fetchJSON } from "@/lib/api";
+import { fetchApprovalsEvidence, fetchEffectiveConfig, fetchWorkstations } from "@/modules/duty/api";
+import { GATE_READ_PORTS, v1Verdict, v2Verdict, v6Verdict, type GateVerdict } from "@/modules/duty/readiness";
 import EmployeeDetailRail from "./EmployeeDetailRail";
 import "./employee-detail.css";
 
@@ -329,6 +333,141 @@ function StatStrip({ stats }: { stats: HeaderStats }) {
   );
 }
 
+/* ------------------------------------------------------------------ *
+ * 2.3 上岗四门 chips（头部直显，状态可取，点击进对应分区）
+ * ------------------------------------------------------------------ */
+
+type GateChipVerdict = GateVerdict | "policy";
+
+interface GateLeg {
+  verdict: GateChipVerdict;
+  /** 判定依据原文；进 chip 的 title，不塞进可见文本。 */
+  source: string;
+  pending?: boolean;
+}
+
+interface HeaderGates {
+  V1: GateLeg;
+  V2: GateLeg;
+  V3: GateLeg;
+  V6: GateLeg;
+}
+
+/** 门名逐字取值班台/矩阵口径（V1 群@ / V2 ReBAC / V3 引用 / V6 审批）。 */
+const GATE_CHIP_NAMES: Array<{ key: keyof HeaderGates; name: string }> = [
+  { key: "V1", name: "V1 群@" },
+  { key: "V2", name: "V2 ReBAC" },
+  { key: "V3", name: "V3 引用" },
+  { key: "V6", name: "V6 审批" },
+];
+
+const GATE_STATE_COPY: Record<GateChipVerdict, string> = {
+  pass: "通过",
+  fail: "未通过",
+  unknown: "待核实",
+  policy: "未接策略",
+};
+
+const GATE_PENDING: HeaderGates = {
+  V1: { verdict: "unknown", source: "工位读口读取中…", pending: true },
+  V2: { verdict: "unknown", source: "有效配置读取中…", pending: true },
+  V3: { verdict: "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略无读口", pending: true },
+  V6: { verdict: "unknown", source: "发送审批证据读取中…", pending: true },
+};
+
+/**
+ * 四门状态一律来自 readiness 纯函数（与值班台/矩阵同一判据），不在这里另造口径：
+ *  - V1 群@：工位存在「群绑定 + active」（单腿，第二腿渠道事件读口 BFF 有意不代理）；
+ *  - V2 ReBAC：知识分区非空 且 存在未过期授权；
+ *  - V3 引用：GATE_READ_PORTS 登记为不可判定，整门标「未接策略」，不给 pass/fail；
+ *  - V6 审批：该员工的 message_send 审批证据齐且未过期。
+ * 任一条腿读口失败 → 该门 unknown + 失败原因，绝不落成「未通过」。
+ */
+function useHeaderGates(employeeId: string): HeaderGates {
+  const [snap, setSnap] = useState<{ id: string; gates: HeaderGates }>({ id: "", gates: GATE_PENDING });
+  // 判定「现在」只在挂载时取一次（渲染期禁读时钟：react-hooks/purity）。
+  const [now] = useState(() => Date.now());
+  useEffect(() => {
+    if (!employeeId) return;
+    let alive = true;
+    setSnap({ id: employeeId, gates: GATE_PENDING });
+    Promise.allSettled([
+      fetchWorkstations(employeeId),
+      fetchEffectiveConfig(employeeId),
+      fetchApprovalsEvidence(200),
+    ]).then(([stations, config, approvals]) => {
+      if (!alive) return;
+      setSnap({
+        id: employeeId,
+        gates: {
+          V1:
+            stations.status === "fulfilled"
+              ? {
+                  verdict: v1Verdict(stations.value),
+                  source: `工位读口 ${stations.value.length} 条；单腿＝群绑定 + active`,
+                }
+              : { verdict: "unknown", source: `工位读口不可用：${reasonOf(stations.reason)}` },
+          V2:
+            config.status === "fulfilled"
+              ? {
+                  verdict: v2Verdict(config.value, now),
+                  source: `有效配置：知识分区 ${config.value.scopes.length} 个 · 授权 ${config.value.grants.length} 条`,
+                }
+              : { verdict: "unknown", source: `有效配置不可用：${reasonOf(config.reason)}` },
+          V3: { verdict: "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略无读口" },
+          V6:
+            approvals.status === "fulfilled"
+              ? {
+                  verdict: v6Verdict(approvals.value, employeeId, now),
+                  source: `发送审批证据 ${approvals.value.length} 条`,
+                }
+              : { verdict: "unknown", source: `审批证据不可用：${reasonOf(approvals.reason)}` },
+        },
+      });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [employeeId, now]);
+  return snap.id === employeeId ? snap.gates : GATE_PENDING;
+}
+
+function GateChips({ employeeId, gates }: { employeeId: string; gates: HeaderGates }) {
+  const enc = encodeURIComponent(employeeId);
+  return (
+    <nav
+      className="flex min-w-0 flex-wrap items-center gap-2 text-xs"
+      data-testid="ed5-workbench-gates"
+      aria-label="上岗四门"
+    >
+      {GATE_CHIP_NAMES.map(({ key, name }) => {
+        const leg = gates[key];
+        // 四门判定实体在配置分区「权限与授权」节（edcfg-perm-gates）；
+        // V6 的审批证据另有审批分区，点它落到审批队列。
+        const to =
+          key === "V6"
+            ? `/employees/${enc}?zone=approvals`
+            : `/employees/${enc}?zone=permission`;
+        const state = leg.pending ? "读取中" : GATE_STATE_COPY[leg.verdict];
+        return (
+          <Link
+            key={key}
+            to={to}
+            title={`${name}：${leg.source}`}
+            data-testid={`ed5-gate-${key}`}
+            data-verdict={leg.verdict}
+            data-pending={leg.pending ? "true" : "false"}
+            className="inline-flex items-center gap-1.5 rounded-[var(--r-sm)] border px-2 py-1 no-underline edw-panel focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <span className="edw-muted">{name}</span>
+            <span>{state}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
 export default function EmployeeDetailWorkbench({
   employeeId,
   renderChatHost,
@@ -339,6 +478,7 @@ export default function EmployeeDetailWorkbench({
   // `?resume=<id>`，选中即让对话宿主重开该会话。「新会话」清空该参数。
   const header = useHeaderInfo(employeeId);
   const stats = useHeaderStats(employeeId);
+  const gates = useHeaderGates(employeeId);
   const code = employeeId ? shortCode(employeeId) : "—";
   const title = header.name ? `${header.name} · ${code}` : `员工 · ${code}`;
 
@@ -398,6 +538,8 @@ export default function EmployeeDetailWorkbench({
           </Link>
         ) : null}
       </header>
+
+      <GateChips employeeId={employeeId} gates={gates} />
 
       <StatStrip stats={stats} />
 

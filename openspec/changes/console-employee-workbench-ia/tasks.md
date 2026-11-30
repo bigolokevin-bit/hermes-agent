@@ -40,7 +40,9 @@
   不以 0/破折号冒充｜工量 M｜依赖 1.2
   - 落地：`web/src/modules/employee-detail/EmployeeDetailWorkbench.tsx` 新增 `useHeaderStats` + `StatStrip`（`data-testid="ed5-workbench-stats"`，四格 `ed5-stat-{runs,success,cost,todo}` 各带 `-value`/`-meta`，`data-phase=loading|ok|missing`）。读数：运行/成功率取 `/api/run-stats`（窗 `from=北京今天-6`、`to=北京明天`，`to` 排他；成功率现算 `succeeded÷(succeeded+failed)`，分母 0 写「—」并注「窗口内无成功/失败样本」）；今日成本取 `/api/budget-usage?periodKind=day&period=<北京今天>`，`missingEmployeeIds` 命中或 `items` 为空 ⇒「今日无台账行」+「不是 $0」；待办取 `/api/tasks?assignee=employee:<id>&status=all` 前端按 open/in_progress/blocked 计数。四格 meta 逐格写「窗口 … · 来源 …」，失败时 value 写「未接入」+ 原因（如 `401 console.unauthenticated`），不落 0。
   - 自验：`tsc --noEmit -p tsconfig.app.json` exit 0（`-p tsconfig.json` 亦 0）；新增 `EmployeeDetailWorkbench.stats.test.tsx` 三用例（真值 12/75.0%/$0.7500/2、真零与空账、读口失败），`vitest run src/modules/employee-detail` → **5 files / 164 tests passed**；`npm run build` 成功，entry `assets/index-OoXxrpFb.js`（dist mtime 16:23），9122 `/` 与 entry 均 200 且引用同一 entry。
-- [ ] 2.3 四道门 chips 直显于头部，状态可取，点击进入对应分区｜工量 S｜依赖 1.1
+- [x] 2.3 四道门 chips 直显于头部，状态可取，点击进入对应分区｜工量 S｜依赖 1.1
+  - 落地：`EmployeeDetailWorkbench` 头部之下 `ed5-workbench-gates`（`V1 群@` / `V2 ReBAC` / `V3 引用` / `V6 审批`，与 1.1 口径一致），状态取 `@/modules/duty/readiness` 纯函数（v1Verdict / v2Verdict / v6Verdict；三条读口用 duty/api 的 workstations、effective-config、approvals），一次 `Promise.allSettled` 取数；V3 恒 `policy`（「未接策略」，`GATE_READ_PORTS.V3.decidable=false`）。腿失败写 `unknown`「待核实」+ 原因进 title，**不冒充「未通过」**。点击：V1/V2/V3 → `?zone=permission`（new 别名，落 config「权限与授权」节，与 `edcfg-perm-gates` 同判据）、V6 → `?zone=approvals`。
+  - 自验：`tsc -p tsconfig.app.json` exit 0；`vitest run src/modules/employee-detail` 6 files / 166 tests passed（新增 gates 2 例：真判据 + 腿失败两态）；`npm run build` → entry `assets/index-DFcYgidV.js`（16:29），9122 `/` 引用同一 entry、root 200、entry 200。
 - [ ] 2.4 预算行：今日/本月/预算线三行；有预算线时显示使用比例并支持预警；
   未设预算线显示「未设定」｜工量 S｜依赖 1.1、1.2
 - [ ] 2.5 全站门名统一为 1.1 的口径，去掉另一套称呼｜工量 S｜依赖 1.1

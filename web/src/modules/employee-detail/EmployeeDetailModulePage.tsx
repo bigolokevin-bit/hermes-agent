@@ -612,7 +612,8 @@ const EVIDENCE_SUBS: ReadonlyArray<{ id: EvidenceSub; label: string }> = [
 
 /**
  * 外壳五格词 + 历史拼写别名 + 未知兜底。
- * capability→config（并直接落在「能力与技能」节）、tasklist→tasks、
+ * capability→config（并直接落在「能力与技能」节）、permission→config（落「权限与授权」节）、
+ * tasklist→tasks、
  * usage→runs、approvals|audit→evidence（各自打开对应小节）、
  * overview|chat→workbench、sessions→evidence（会话节）。
  * 其它未知词 → workbench 且 unknown=true（页面必须声明一句）。
@@ -634,6 +635,11 @@ function parseShellZone(raw: string): {
       return { zone: "config", ...base };
     case "capability":
       return { zone: "config", ...base, configSub: "capability" };
+    // 2026-11-30（workbench-ia 2.3）：四门 chips 需要落到判定实体所在的
+    // 「权限与授权」节，故补一个 permission 别名（ConfigZone 以 configSub 为 key，
+    // 子节变化会重挂载，深链成立）。
+    case "permission":
+      return { zone: "config", ...base, configSub: "permission" };
     case "tasks":
     case "tasklist":
       return { zone: "tasks", ...base };
