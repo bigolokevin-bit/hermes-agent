@@ -113,14 +113,12 @@ describe("console-approvals-trail 1.1/1.2：分组 chips 只放可筛维度", ()
     expect(attr("apr5-trail-all", "aria-pressed")).toBe("true");
   });
 
-  it("历史链接 ?view=mine：能识别，但标「未接通」并说明本页仍显示全部待办", async () => {
+  it("历史链接 ?view=mine：落到承接视图（2.1），不再与全量队列同屏", async () => {
     await open("/approvals?tab=pending&view=mine");
-    expect(text("apr5-trail-mine")).toContain("未接通");
-    expect(attr("apr5-trail-mine", "aria-disabled")).toBe("true");
-    expect(attr("apr5-trail-mine", "aria-pressed")).toBe("false");
-    expect(attr("apr5-trail-all", "aria-pressed")).toBe("false");
-    expect(text("apr5-trail-note")).toContain("本页仍显示全部待办");
-    expect(text("apr5-trail-note")).toContain("不是筛选结果");
+    // 2.1 起该 URL 走「我发起的」承接视图：整页只出标题/原因/恢复指引，队列与 chips 行都不出现。
+    expect(q("apr5-mine-view")).not.toBeNull();
+    expect(q("apr5-trail-chips")).toBeNull();
+    expect(q("apr5-board")).toBeNull();
   });
 
   it("历史链接 ?type=config-publish 同理；点回「全部待办」清掉残留参数", async () => {
@@ -157,5 +155,22 @@ describe("console-approvals-trail 1.3：队列读口报错时分组入口保留"
     expect(text("apr5-trail-fail")).toContain("刷新列表");
     // 重试入口在队列区（既有 ErrorPanel），不因报错消失
     expect(q("apr5-retry")).not.toBeNull();
+  });
+
+  it("`?view=mine` 落到「我发起的」承接视图：不渲染队列、不给重试、参数不被吞", async () => {
+    await open("/approvals?tab=pending&view=mine");
+    expect(q("apr5-mine-view")).not.toBeNull();
+    expect(q("apr5-board")).toBeNull();
+    expect(q("apr5-page-pending")).toBeNull();
+    expect(text("apr5-mine-title")).toBe("我发起的");
+    expect(text("apr5-mine-reason")).toContain("上游 list_approvals 无 requestedBy 参数，本视图暂未开放。");
+    expect(text("apr5-mine-hint")).toContain("按提审人列自行识别");
+    const back = q("apr5-mine-back") as HTMLAnchorElement | null;
+    expect(back?.getAttribute("href") ?? "").toContain("/approvals?tab=pending");
+    // 不得出现条数、空态、重试：这里没有读口失败，重试会让人以为上游坏了
+    const body = document.body.textContent ?? "";
+    expect(body).not.toMatch(/0\s*(条|项)/);
+    expect(q("apr5-retry")).toBeNull();
+    expect(q("apr5-trail-chips")).toBeNull();
   });
 });

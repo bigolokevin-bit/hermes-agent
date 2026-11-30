@@ -1,0 +1,41 @@
+{
+  "ok": true,
+  "fails": [],
+  "path": {
+    "url": "/approvals?tab=pending&view=mine",
+    "hash": "",
+    "hasMine": true,
+    "hasBoard": false,
+    "hasPending": false,
+    "hasChips": false,
+    "title": "我发起的",
+    "reason": "上游 list_approvals 无 requestedBy 参数，本视图暂未开放。",
+    "hint": "在全部待办里按提审人列自行识别，或等上游补过滤参数后自动启用。",
+    "backHref": "/approvals?tab=pending",
+    "retry": false,
+    "zeroPattern": false,
+    "scrollW": 1440,
+    "innerW": 1440,
+    "crumb": "审批与发布门",
+    "h1": "审批与发布门"
+  },
+  "hash": {
+    "url": "/approvals?tab=pending&view=mine",
+    "hash": "",
+    "hasMine": true,
+    "hasBoard": false,
+    "hasPending": false,
+    "hasChips": false,
+    "title": "我发起的",
+    "reason": "上游 list_approvals 无 requestedBy 参数，本视图暂未开放。",
+    "hint": "在全部待办里按提审人列自行识别，或等上游补过滤参数后自动启用。",
+    "backHref": "/approvals?tab=pending",
+    "retry": false,
+    "zeroPattern": false,
+    "scrollW": 1440,
+    "innerW": 1440,
+    "crumb": "审批与发布门",
+    "h1": "审批与发布门"
+  },
+  "nonOk": []
+}

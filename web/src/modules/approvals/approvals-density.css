@@ -1589,3 +1589,29 @@
   flex: 1 1 260px;
   min-width: 0;
 }
+
+/* console-approvals-trail 2.1：`?view=mine` 承接视图（按勘查降级）——只出标题、原因、恢复指引。 */
+.apr5-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--color-border-strong, var(--color-border));
+  border-radius: 10px;
+}
+.apr5-mine__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.apr5-mine__reason,
+.apr5-mine__hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--color-text-muted, var(--color-text-faint));
+}
+.apr5-mine__hint .apr5-minilink {
+  margin: 0 3px;
+}

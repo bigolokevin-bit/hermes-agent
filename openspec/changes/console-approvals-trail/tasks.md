@@ -32,7 +32,12 @@
 
 ## 2. 「我发起的」视图
 
-- [ ] 2.1 `?view=mine` 承接视图：事项 / 类型 / 提交于 / 当前节点 / 状态五列，
+- [x] 2.1 `?view=mine` 承接视图：事项 / 类型 / 提交于 / 当前节点 / 状态五列，
+  - 落点：新增 `MineView.tsx`（`apr5-mine-view` / `-title` / `-reason` / `-hint` / `-back`）；`ApprovalsPendingModulePage.tsx` 在 release 分支之后早返回 `<MineClosedView/>`，队列与 chips 行都不挂载；`approvals-density.css` 新增 `.apr5-mine*`。
+  - 三条硬口径：整页只出标题「我发起的」+ 原因「上游 list_approvals 无 requestedBy 参数，本视图暂未开放。」+ 指引「在全部待办里按提审人列自行识别，或等上游补过滤参数后自动启用。」；无计数/空态/重试（探针断言全页不匹配 `0\s*(条|项)`、`apr5-retry` 为 null）；两形制深链均落该视图、h1 仍「审批与发布门」。
+  - 读数：`readout-2-1-mine.json` `ok:true / fails:[]`（pathname 与 hash 两腿：mine-view true、board/pending/chips 全 false、宽 1440/1440、`hash=""`）；图 `2-1-mine-path.png` / `2-1-mine-hash.png`；单测 7 passed（含「落到承接视图」与「不再与全量队列同屏」两例）。
+  - 证据：`evidence-2.1.md`（六节）。
+  - 自验：tsc(app)=0；vitest approvals 576 passed + 3 既存红（ApprovalParity R78×2 / caliber R92）；build entry `assets/index-CC__ua-l.js`，9122 root/entry 均 200。
   空集写「你还没有发起过申请」（M，依赖 1.1 与发起人筛选读口）
 - [ ] 2.2 承接条件不满足时输出「视图未开放 + 原因」，保留 `view=mine` 参数不吞掉
   （S，依赖 2.1 的判定分支，可与 2.1 同批）

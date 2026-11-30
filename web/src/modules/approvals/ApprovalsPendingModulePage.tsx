@@ -65,6 +65,7 @@ import { RiskQuickFilter, isRiskValue, withinRisk, type RiskValue } from "./Risk
 import { ApprovalDetailBody } from "./views";
 import { ReleaseSurface } from "./ReleaseSurface";
 import { TRAIL_DEFS, TrailChips, trailOf } from "./TrailChips";
+import { MineClosedView } from "./MineView";
 import { ApprovalLedgerRow } from "./ApprovalLedgerRow";
 import { LedgerEmpty, LedgerGhostRow } from "./LedgerEmpty";
 import { ApprovalMetricBand, QUEUE_CARD_LABEL, earliestSubmitted, overdueCount, useNowOnce } from "./PendingReadouts";
@@ -778,6 +779,15 @@ export function ApprovalsPendingModulePage(): ReactNode {
   // 深链落点见 shell/routes.ts:249（`#/approvals?tab=pending&view=release`）。
   if (params.get("view") === "release") {
     return <ReleaseSurface />;
+  }
+
+  // console-approvals-trail 2.1：`?view=mine` 承接视图（按勘查降级）。
+  // 上游 list_approvals 没有 requestedBy 过滤参数、控制台也没有「按发起人查询」的读口，
+  // 所以这一页只出「标题 + 未开放原因 + 恢复指引」，**不渲染任何队列行**，
+  // 也不复用「全部待办」列表再贴一句说明——那仍会让人以为在看筛选结果。
+  // 深链 `?view=mine` 仍解析到这里（参数不被吞），面包屑仍归「审批」模块。
+  if (trail === "mine") {
+    return <MineClosedView />;
   }
 
   return (
