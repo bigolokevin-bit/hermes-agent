@@ -89,8 +89,16 @@
   - 诚实登记：现网冲突 0，冲突分支只由 synthetic 腿与单测覆盖；目录侧无上游生成时刻，只能记本地读取时刻。
   - 证据：`openspec/changes/console-capabilities-gates/evidence-3-2.md`（七节）。
   - 自验：`tsc -p tsconfig.app.json` **0**；`vitest run src/modules/capabilities` **27 files / 182 passed**；`npm run build` → entry **`assets/index-B-cVpoh4.js`**，9122 root/entry 均 200。
-- [ ] 3.3 发送门 / 熔断 / 最近拦截三块在无读口时整块声明未接入，移除任何 0 拦截与
+- [x] 3.3 发送门 / 熔断 / 最近拦截三块在无读口时整块声明未接入，移除任何 0 拦截与
   静态全绿（M，依赖：无）
+  - 落地：新增 `web/src/modules/capabilities/ChannelGates.tsx`（`sendGateGap`/`breakerGap`/`recentBlocksGap`/`gateGaps` + `GateGapNote`/`GateRows`），三块各判各的段（`send_gate` / `circuit_breaker` / `recent_blocks`），四态 `missing|zero|provided|failed`。`ChannelsPane.tsx` 的 `Gateway` 增 `raw`（gateway 段原文），发送门卡 `cap-send-gate`、熔断卡 `cap-breaker`、拦截表 `cap-blocks-table[data-state]` 改用声明块。
+  - **声明形制**：块标题 + 「未接入：本环境无法读取这一块。」+ 点名缺的读口（`/api/messaging/gate`、`/api/gateway`、`/api/messaging/status`、`/api/gateway/status`、`/api/messaging/events`、`/api/messaging/queue`，均 404）+ `-needs` 逐字段列形状 + 「既不能读成「没有拦截」，也不能读成一个恒为 0 的数字」。
+  - **撤掉假绿**：原发送门/熔断卡的 `cap-dash` 占位与拦截表静态空行全部移除；文案刻意避开「拦截 0 次」「熔断未触发」字面，单测断言 `body` 不匹配 `拦截\s*0\s*次`，探针 live 两档 `zeroCountShown=false`。
+  - **三块独立可推翻**：只给 `send_gate` ⇒ 发送门 `provided`（真值行）而另两块仍 `missing`；只给 `circuit_breaker` ⇒ 反之；`recent_blocks: []` ⇒ 该块 `zero`（tag「无（真 0）」）；网关摘要 502 ⇒ 三块 `failed`（写原因 + 「不把缺数补成 0」）。禁承诺词（单测断言无「即将支持」「后续版本」）。
+  - 单测 `capabilities.channels.gates.test.tsx` 5 例全绿；变异（`SEND_GATE_KEYS` 改 `["__never__"]`）⇒ 1 failed / 4 passed，还原 5 passed。
+  - 实机：`readout-3-3-gates.json` `ok:true`——live 两档三块全 `missing`、`sgRows 0`、`blkRows 0`、承诺词 0、doc 1440/1440 与 375/375、视口外元素 0；synthetic 只注入 `send_gate` ⇒ `provided`（3 行）+ 另两块仍 `missing`。图 `cg-gates-{live-1440x900,live-375x812,synthetic}.png`。
+  - 证据：`openspec/changes/console-capabilities-gates/evidence-3-3.md`（四条口径对位 / 落地 / 单测与变异 / 实机表 / 诚实登记（三段现网都不存在，provided 只由 mock 与 synthetic 覆盖；字段名单是候选名不是上游契约）/ 自验）。
+  - 自验：`tsc -p tsconfig.app.json` **0**；`vitest run src/modules/capabilities` **187 passed**；`npm run build` → entry **`assets/index-BExonmtR.js`**，9122 root/entry 均 200。
 - [ ] 3.4 网关账读口接入后按回包渲染拦截数、放行/拦截/超时与触发条件，附读取时刻
   （M，依赖 3.3 与网关读口排期）
 

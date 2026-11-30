@@ -1,0 +1,109 @@
+{
+  "url": "http://127.0.0.1:9122/capabilities?tab=channels",
+  "legs": {
+    "live-1440x900": {
+      "blocks": {
+        "cap-send-gate": {
+          "state": "missing",
+          "tag": "未接入",
+          "detail": "未接入：本环境无法读取这一块。网关摘要里没有 send_gate 这一段，所以拿不到放行与拦截计数：它既不能读成「没有拦截」，也不能读成一个恒为 0 的数字。",
+          "port": "缺的读口：/api/hermes-summary 的 gateway 段没有发送门计数；/api/messaging/gate、/api/gateway 均 404，没有独立的发送门读口。",
+          "needs": "需要的字段形状：send_gate：passed（放行）、blocked（拦截）、timeout_fallback（超时退回）、admin_override_enabled（管理员代发开关）。"
+        },
+        "cap-breaker": {
+          "state": "missing",
+          "tag": "未接入",
+          "detail": "未接入：本环境无法读取这一块。网关摘要里没有 circuit_breaker 这一段，所以拿不到熔断状态与触发史：它既不能读成「未触发」，也不能读成一个恒定的正常态。",
+          "port": "缺的读口：/api/hermes-summary 的 gateway 段没有熔断状态；/api/messaging/status、/api/gateway/status 均 404，没有熔断读口。",
+          "needs": "需要的字段形状：circuit_breaker：state（状态）、opened_at（触发时刻）、cooldown_seconds（冷却）、triggers[]（触发史）。"
+        },
+        "cap-recent-blocks": {
+          "state": "missing",
+          "tag": "未接入",
+          "detail": "未接入：本环境无法读取这一块。网关摘要里没有 recent_blocks 这一段，所以拿不到拦截台账：这既不能读成「没有拦截」，也不能读成一个恒为 0 的数字。",
+          "port": "缺的读口：/api/hermes-summary 的 gateway 段没有拦截台账；/api/messaging/events、/api/messaging/queue 均 404，没有拦截事件读口。",
+          "needs": "需要的字段形状：recent_blocks[]：at（时刻）、employee（员工）、action（动作）、target（对象）、reason（原因）、result（结果）。"
+        }
+      },
+      "tableState": "missing",
+      "sendGateRows": 0,
+      "blockRows": 0,
+      "zeroCountShown": false,
+      "promiseWords": [],
+      "docW": 1440,
+      "docH": 900,
+      "innerW": 1440,
+      "oob": 0
+    },
+    "live-375x812": {
+      "blocks": {
+        "cap-send-gate": {
+          "state": "missing",
+          "tag": "未接入",
+          "detail": "未接入：本环境无法读取这一块。网关摘要里没有 send_gate 这一段，所以拿不到放行与拦截计数：它既不能读成「没有拦截」，也不能读成一个恒为 0 的数字。",
+          "port": "缺的读口：/api/hermes-summary 的 gateway 段没有发送门计数；/api/messaging/gate、/api/gateway 均 404，没有独立的发送门读口。",
+          "needs": "需要的字段形状：send_gate：passed（放行）、blocked（拦截）、timeout_fallback（超时退回）、admin_override_enabled（管理员代发开关）。"
+        },
+        "cap-breaker": {
+          "state": "missing",
+          "tag": "未接入",
+          "detail": "未接入：本环境无法读取这一块。网关摘要里没有 circuit_breaker 这一段，所以拿不到熔断状态与触发史：它既不能读成「未触发」，也不能读成一个恒定的正常态。",
+          "port": "缺的读口：/api/hermes-summary 的 gateway 段没有熔断状态；/api/messaging/status、/api/gateway/status 均 404，没有熔断读口。",
+          "needs": "需要的字段形状：circuit_breaker：state（状态）、opened_at（触发时刻）、cooldown_seconds（冷却）、triggers[]（触发史）。"
+        },
+        "cap-recent-blocks": {
+          "state": "missing",
+          "tag": "未接入",
+          "detail": "未接入：本环境无法读取这一块。网关摘要里没有 recent_blocks 这一段，所以拿不到拦截台账：这既不能读成「没有拦截」，也不能读成一个恒为 0 的数字。",
+          "port": "缺的读口：/api/hermes-summary 的 gateway 段没有拦截台账；/api/messaging/events、/api/messaging/queue 均 404，没有拦截事件读口。",
+          "needs": "需要的字段形状：recent_blocks[]：at（时刻）、employee（员工）、action（动作）、target（对象）、reason（原因）、result（结果）。"
+        }
+      },
+      "tableState": "missing",
+      "sendGateRows": 0,
+      "blockRows": 0,
+      "zeroCountShown": false,
+      "promiseWords": [],
+      "docW": 375,
+      "docH": 812,
+      "innerW": 375,
+      "oob": 0
+    },
+    "synthetic-send-gate": {
+      "blocks": {
+        "cap-send-gate": {
+          "state": "provided",
+          "tag": "已接入",
+          "detail": "已接入已按回包的 send_gate 段出真值（共 3 项）；未提供的字段：管理员代发。",
+          "port": "",
+          "needs": ""
+        },
+        "cap-breaker": {
+          "state": "missing",
+          "tag": "未接入",
+          "detail": "未接入：本环境无法读取这一块。网关摘要里没有 circuit_breaker 这一段，所以拿不到熔断状态与触发史：它既不能读成「未触发」，也不能读成一个恒定的正常态。",
+          "port": "缺的读口：/api/hermes-summary 的 gateway 段没有熔断状态；/api/messaging/status、/api/gateway/status 均 404，没有熔断读口。",
+          "needs": "需要的字段形状：circuit_breaker：state（状态）、opened_at（触发时刻）、cooldown_seconds（冷却）、triggers[]（触发史）。"
+        },
+        "cap-recent-blocks": {
+          "state": "missing",
+          "tag": "未接入",
+          "detail": "未接入：本环境无法读取这一块。网关摘要里没有 recent_blocks 这一段，所以拿不到拦截台账：这既不能读成「没有拦截」，也不能读成一个恒为 0 的数字。",
+          "port": "缺的读口：/api/hermes-summary 的 gateway 段没有拦截台账；/api/messaging/events、/api/messaging/queue 均 404，没有拦截事件读口。",
+          "needs": "需要的字段形状：recent_blocks[]：at（时刻）、employee（员工）、action（动作）、target（对象）、reason（原因）、result（结果）。"
+        }
+      },
+      "tableState": "missing",
+      "sendGateRows": 3,
+      "blockRows": 0,
+      "zeroCountShown": false,
+      "promiseWords": [],
+      "docW": 1440,
+      "docH": 900,
+      "innerW": 1440,
+      "oob": 0
+    }
+  },
+  "ok": true,
+  "fails": []
+}

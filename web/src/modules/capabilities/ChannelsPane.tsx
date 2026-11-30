@@ -13,6 +13,7 @@ import { Link } from "react-router";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { Pill } from "@/components/console/Pill";
 import { CardTitle, GapRow, PaneHead } from "./PaneBits";
+import { GateGapNote, GateRows, gateGaps } from "./ChannelGates";
 import { DASH, beijingMinute, count, gapText, recordOf, textOf, usePort } from "./paneApi";
 
 type Platform = {
@@ -25,6 +26,8 @@ type Platform = {
 type Gateway = {
   platforms: Platform[];
   updatedAt: string | null;
+  /** gateway 段原文：发送门 / 熔断 / 拦截台账三块的声明按字段存在性判定，见 ChannelGates.tsx。 */
+  raw: Record<string, unknown>;
 };
 
 /** 渠道目录条目（`/api/messaging/platforms` 的 `platforms[]`）。 */
@@ -127,7 +130,7 @@ function parseGateway(body: unknown): Gateway | null {
   if (platforms === null || Object.keys(platforms).length === 0) {
     // 网关没有报平台也算读到了：平台清单为空是真零，不是解析失败。
     if (body === null) return null;
-    return { platforms: [], updatedAt: textOf(gateway.updated_at) };
+    return { platforms: [], updatedAt: textOf(gateway.updated_at), raw: gateway };
   }
   const rows = Object.entries(platforms).map(([key, value]) => {
     const entry = recordOf(value);
@@ -140,7 +143,7 @@ function parseGateway(body: unknown): Gateway | null {
       stateRaw: textOf(entry.state),
     };
   });
-  return { platforms: rows, updatedAt: textOf(gateway.updated_at) };
+  return { platforms: rows, updatedAt: textOf(gateway.updated_at), raw: gateway };
 }
 
 function emptyGateway(data: Gateway): boolean {
@@ -153,6 +156,11 @@ export function CapChannelsPane() {
   const data = gateway.read.k === "ready" ? gateway.read.data : null;
   const grounded = gateway.read.k === "ready" || gateway.read.k === "empty";
   const platforms = data?.platforms ?? [];
+  // 3.3：三块（发送门 / 熔断 / 拦截台账）都没有独立读口，只在网关摘要里找候选段；
+  // 读失败时把原因带进声明，不写恒为 0 的计数。
+  const gatewayFailure =
+    gateway.read.k === "missing" || gateway.read.k === "error" ? gateway.read.note : null;
+  const gates = gateGaps(data?.raw ?? null, gatewayFailure);
   const connected = grounded ? platforms.filter((p) => p.connected === true).length : null;
   const updated = beijingMinute(data?.updatedAt ?? null);
   const catalogReady = catalogPort.read.k === "ready" || catalogPort.read.k === "empty";
@@ -395,7 +403,8 @@ export function CapChannelsPane() {
             { label: "管理员代发开关", reason: "写口未开放" },
           ]}
         >
-          <p className="cap-dash">—</p>
+          <GateGapNote gap={gates.sendGate} testid="cap-send-gate" />
+          <GateRows gap={gates.sendGate} testid="cap-send-gate" />
         </ConsoleCard>
 
         {/* 7 熔断 */}
@@ -406,7 +415,8 @@ export function CapChannelsPane() {
             { label: "冷却与恢复策略", reason: "阈值未经证，不写触发与否" },
           ]}
         >
-          <p className="cap-dash">—</p>
+          <GateGapNote gap={gates.breaker} testid="cap-breaker" />
+          <GateRows gap={gates.breaker} testid="cap-breaker" />
         </ConsoleCard>
       </div>
 
@@ -429,7 +439,7 @@ export function CapChannelsPane() {
         }
       >
         <div className="cap-tw">
-          <table className="cap-t">
+          <table className="cap-t" data-testid="cap-blocks-table" data-state={gates.recentBlocks.state}>
             <thead>
               <tr>
                 <th className="cap-num">时间</th>
@@ -441,7 +451,24 @@ export function CapChannelsPane() {
               </tr>
             </thead>
             <tbody>
-              <GapRow colSpan={6}>拦截台账没有读口，本表没有可填真读数的行。</GapRow>
+              {gates.recentBlocks.state === "provided" ? (
+                gates.blocks.map((row, index) => (
+                  <tr key={`block-${index}`} data-testid={`cap-block-row-${index}`}>
+                    <td className="cap-mono">{row.at || "未给出"}</td>
+                    <td>{row.employee || "未给出"}</td>
+                    <td>{row.action || "未给出"}</td>
+                    <td>{row.target || "未给出"}</td>
+                    <td>{row.reason || "未给出"}</td>
+                    <td>{row.result || "未给出"}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6}>
+                    <GateGapNote gap={gates.recentBlocks} testid="cap-recent-blocks" />
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
