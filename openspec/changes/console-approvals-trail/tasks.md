@@ -73,8 +73,15 @@
   - 实机 `readout-3-2-audit-detail.json` `ok:true/fails:[]`：live 真编号展开；注入 404 的 `ev_` 编号出三件事+回链；带 `window=30d&type=task.created` 进入三参数同时在、目标不被过滤；三腿 1440=1440。图 `3-2-audit-{live,missing,filtered}.png`。
   - 自验：tsc(app)=0；`npm run build` → entry `assets/index-r_aTcT56.js`，9122 root/entry 均 200。证据 `openspec/changes/console-approvals-trail/evidence-3.2.md`。
   入口，不回落审计首页（M，依赖 3.1）
-- [ ] 3.3 历史表写出「已加载 N 条，非全量」口径，续读不重复计数（S，依赖 3.1；
+- [x] 3.3 历史表写出「已加载 N 条，非全量」口径，续读不重复计数（S，依赖 3.1；
   可与历史列表既有游标逻辑合并）
+  - 落地：页头新增 `apr5-history-count`，ready 文本固定「已加载 N 条，非全量」（关键字过滤中追加「命中 M 条」），title 恒含「计数随筛选窗口变化」「读口没有给总数的字段，这里只报已加载」。
+  - 去重：`useApprovalsData.ts` append 分支改按 `row.rawId` 判重（原 `row.key` 对无 id 行是 `approval-<序号>` 兜底值，会跨页吞真行）；存在无 id 行时 title 追加「含可能重复——有行没带稳定单据标识，无法跨页判重。」。
+  - 假警报（已查明）：body 文本里的「已加载 N 条已加载 N 条」来自 sr-only 播报位 `apv-live`（`gates.ts` 的 `announcement()` 在 ready 相位就返回该句），视觉只有一处，未改 `gates.ts`；测试改按 `apr5-history-count` 元素取值。
+  - 单测：`ApprovalsHistoryModulePage.test.tsx` 7 处旧断言改新口径（含「不含共 N 条 / 全部已列」负向断言）；新增 `approvals.history.counts.test.tsx` 4 例（首屏 / 两页重复 ap_p3 → 4 条 / 无 id 行 title / 切筛选重算），筛选按钮真实 testid = `apv5-filter-status-rejected`。
+  - 实机：`docs/_artifacts/approvals-trail/_probe-3-3-counts.mjs` → `readout-3-3-counts.json` **ok:true / fails:[]**：聚合视图 `已加载 16 条，非全量`、`hasTotal:false`、1440=1440；「加载更多」在聚合视图禁用并自带说明（跨状态无游标），探针如实记 skipped。
+  - 诚实登记：续读去重在本环境无真数据（聚合无跨状态游标、单一状态当量为空），由单测承接，不拿合成点击冒充实机续读。
+  - 自验：tsc(app)=0；counts 测试 4 passed；`src/modules/approvals` 588 passed / 3 既存红（ApprovalParity R78×2 + caliber R92）；`npm run build` → entry `assets/index-CS2O8TK9.js`，9122 root/entry 均 200。证据 `openspec/changes/console-approvals-trail/evidence-3.3.md`。
 
 ## 4. 引用门口径
 

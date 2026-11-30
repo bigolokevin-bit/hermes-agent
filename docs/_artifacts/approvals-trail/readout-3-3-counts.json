@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "fails": [],
+  "first": {
+    "text": "已加载 16 条，非全量",
+    "title": "已加载条数：读口没有给总数的字段，这里只报已加载；计数随筛选窗口变化。",
+    "rowCount": 16,
+    "scrollW": 1440,
+    "innerW": 1440,
+    "hasTotal": false,
+    "more": true
+  },
+  "second": {
+    "skipped": "load-more-disabled",
+    "why": "聚合视图按 8 个状态扇出取齐，跨状态没有续页游标：这里已到末页，但合并结果按单页上限截断，服务端并不承诺这就是全量。切到单一状态可按游标续取。"
+  },
+  "single": {
+    "text": "「已通过」没有记录",
+    "title": "已加载条数：读口没有给总数的字段，这里只报已加载；计数随筛选窗口变化。",
+    "rowCount": 0,
+    "scrollW": 1440,
+    "innerW": 1440,
+    "hasTotal": false,
+    "more": false
+  },
+  "paged": {
+    "skipped": "single-status has no next cursor at this data volume",
+    "count": "「已通过」没有记录"
+  }
+}

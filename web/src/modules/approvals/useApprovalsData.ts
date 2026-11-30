@@ -115,8 +115,17 @@ export function useApprovalsList(status: string | null, forced: ForcedState): Li
           setState((prev) => ({
             phase: !append && page.rows.length === 0 && page.unreadable === 0 ? "empty" : "ready",
             // R79: 追加按行键去重——游标失效被服务端回退到第一页时禁重复行。
+            // console-approvals-trail 3.3：续读去重只认稳定单据标识（rawId＝approvalId）。
+            // 旧法按 row.key 去重，而无 id 的行 key 是 `approval-<序号>` 的兜底值，
+            // 两页各自的「第 1 条」会撞成同一条、把真行吞掉。现在：有 id 的去重，
+            // 没有 id 的无法判重，如实累加，并在界面上注明「含可能重复」。
             rows: append
-              ? [...prev.rows, ...page.rows.filter((row) => !prev.rows.some((old) => old.key === row.key))]
+              ? [
+                  ...prev.rows,
+                  ...page.rows.filter(
+                    (row) => row.rawId === null || !prev.rows.some((old) => old.rawId === row.rawId),
+                  ),
+                ]
               : page.rows,
             unreadable: append ? prev.unreadable + page.unreadable : page.unreadable,
             next: nextRef.current,

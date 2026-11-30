@@ -440,6 +440,19 @@ export function ApprovalsHistoryModulePage(): ReactNode {
           不写 0。右侧＝页面动作（导出 CSV / 筛选 / 刷新）。 */}
       <div className="apr5-pagehead" data-testid="apr5-page-head">
         <p className="apr5-pagehead__sum">
+          {/* console-approvals-trail 3.3：计数只报已加载条数，永不报总数。
+              读口顶层没有 total 键（实测 keys=[items,nextCursor]），按已加载推算总数会撒谎。
+              续读按 approvalId 去重累加；无稳定 id 的行无法判重，title 里如实写「含可能重复」。
+              筛选变化会重发请求并把行清空重算，所以数字永远只对应当前窗口。 */}
+          <span
+            data-testid="apr5-history-count"
+            title={
+              list.rows.some((row) => row.rawId === null)
+                ? "已加载条数：读口没有给总数的字段，这里只报已加载；含可能重复——有行没带稳定单据标识，无法跨页判重。计数随筛选窗口变化。"
+
+                : "已加载条数：读口没有给总数的字段，这里只报已加载；计数随筛选窗口变化。"
+            }
+          >
           {list.phase === "loading"
             ? `正在按「${summary}」读取历史决策…`
             : list.phase === "empty"
@@ -449,8 +462,9 @@ export function ApprovalsHistoryModulePage(): ReactNode {
                 : list.phase === "error"
                   ? "审批历史读取失败"
                   : q
-                    ? `已显示 ${visibleRows.length} / ${list.rows.length} 条「${summary}」记录（关键字过滤中）`
-                    : `已显示 ${list.rows.length} 条「${summary}」记录${list.next ? "，下面还有更多" : ""}`}
+                    ? `已加载 ${list.rows.length} 条，非全量（关键字过滤中：命中 ${visibleRows.length} 条）`
+                    : `已加载 ${list.rows.length} 条，非全量`}
+          </span>
           {list.phase === "ready" && statusParts.length > 0 ? (
             <span className="apr5-pagehead__counts"> · {statusParts.join(" · ")}</span>
           ) : null}

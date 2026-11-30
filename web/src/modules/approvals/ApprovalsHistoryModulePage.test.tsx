@@ -57,6 +57,7 @@ async function render(entry: string, page: ReactNode): Promise<void> {
 }
 
 const text = (): string => document.body.textContent ?? "";
+const countText = () => (document.querySelector('[data-testid="apr5-history-count"]') as HTMLElement | null)?.textContent?.trim() ?? "";
 const urls = (): string[] => api.fetchJSON.mock.calls.map((call) => String(call[0]));
 const chip = (value: string): HTMLButtonElement =>
   document.querySelector(`[data-testid='apr5-filter-${value}']`) as HTMLButtonElement;
@@ -181,7 +182,8 @@ describe("the eight states", () => {
           expect(text()).not.toContain(row.title);
         }
       }
-      expect(text()).toContain(`已显示 ${expected.length} 条「${f.label}」记录`);
+      // 3.3：计数只说已加载、非全量（不再把已加载说成该状态下的记录总数）。
+      expect(countText()).toBe(`已加载 ${expected.length} 条，非全量`);
     }
 
     // (c) 全部 sends no status-bearing request: the param is dropped, never
@@ -196,16 +198,16 @@ describe("the eight states", () => {
       expect(u).not.toContain("status=all");
     }
     expect(rowNodes()).toHaveLength(Object.keys(ROWS_BY_STATE).length);
-    expect(text()).toContain("已显示 8 条「全部状态」记录");
+    expect(countText()).toBe("已加载 8 条，非全量");
   });
 
   it("changes the rows when the state changes", async () => {
     await mount();
-    expect(text()).toContain("已显示 8 条「全部状态」记录");
+    expect(countText()).toBe("已加载 8 条，非全量");
     await pick("expired");
     expect(text()).toContain("过期未处理的采购");
     expect(text()).not.toContain("上月预算追加");
-    expect(text()).toContain("已显示 1 条「已过期」记录");
+    expect(countText()).toBe("已加载 1 条，非全量");
     await pick("approved");
     expect(text()).toContain("上月预算追加");
     expect(text()).not.toContain("过期未处理的采购");
@@ -231,7 +233,7 @@ describe("the eight states", () => {
     expect(sc("status-pending").getAttribute("aria-pressed")).toBe("true");
     expect(chip("pending").getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelector("[data-testid='apv5-count']")?.textContent).toBe("1");
-    expect(text()).toContain("已显示 1 条「待处理」记录");
+    expect(countText()).toBe("已加载 1 条，非全量");
     // R83: 风险档已升级为本地筛选轨（apv-risk-*，五钮带计数与范围句）；
     // 时间窗 select 仍按 R44 口径 disabled+实测原因，不假过滤。
     expect(document.querySelector("[data-testid='apv5-filter-risk']"), "stale risk select gone").toBeNull();
@@ -261,7 +263,7 @@ describe("the eight states", () => {
     await mount(undefined, "/approvals?tab=history&status=superseded");
     expect(urls()[0]).toBe("/agent-api/api/approvals?status=superseded&limit=50");
     expect(text()).toContain("被新单替代的发布");
-    expect(text()).toContain("已显示 1 条「已被新单替代」记录");
+    expect(countText()).toBe("已加载 1 条，非全量");
   });
 
   it("keeps an unknown state verbatim in the request and says it is not one of the eight", async () => {
@@ -301,7 +303,7 @@ describe("history whole-panel states", () => {
     await act(async () => {
       (Array.from(document.querySelectorAll("button")).find((b) => (b.textContent ?? "").includes("重试")) as HTMLButtonElement).click();
     });
-    await waitFor(() => asked === 1 && (document.body.textContent ?? "").includes("已显示 8 条"), "retry loaded");
+    await waitFor(() => asked === 1 && countText() === "已加载 8 条，非全量", "retry loaded");
   });
 
   it("403 and 404 read the same and draw nothing else", async () => {
