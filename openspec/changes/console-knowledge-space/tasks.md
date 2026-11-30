@@ -66,8 +66,16 @@
 
 ## 3. 两档验收
 
-- [ ] 3.1 1440 与 375 两档各拍一次：四块可见、状态文案正确、库明细容器内滚动、
+- [x] 3.1 1440 与 375 两档各拍一次：四块可见、状态文案正确、库明细容器内滚动、
   文档级无横向溢出（S，依赖第 2 节）
+  - 证据 `evidence-3-1.md`；脚本 `docs/_artifacts/knowledge-space/_probe-shots-3-1.mjs` → `readout-3-1-shots.json` **ok:true / fails:[]**。
+  - 读图：`kn-space-{1440,375}-blocks.png`（视口）、`kn-space-{1440,375}-blocks-full.png`（块区整图）、`kn-space-{1440,375}-lib-scrolled.png`（库明细滚到底）。
+  - 四块状态（两档同）：spaces/docs `ok`（已接入，真数据 3 空间 / 1 文档）、grants/memory `unwired`（缺读口）；`data-block-count=4`；页面 1440=1440、375=375（无横向溢出）；块区 1176=1176 / 353=353。
+  - 库明细容器内滚动：每张表独立 `knw5-lib-scroll-<group>`（`data-scroll=x`、`overflow-x:auto`、`min-width:420px`），clientW 251(1440)/295(375) vs scrollW 420，交互腿 0→169 / 0→125，分组标题 left 不随表滚（549→549 / 40→40）；权限表包 `knw5-grant-scroll`（`min-width:360px`）。
+  - 记忆条目：四列表头 + 单行「未接入」+ 计数说明；「当前范围」独占一行（补挂 `knw5-memory-scope` 后 `flex-basis:100%` 生效，元素宽=容器宽）。
+  - 视觉复核三轮（@observer）：修 1 真缺陷（列宽压碎致逐字符折行）+ 1 类 375 撑宽（权限表）+ 1 类样式未命中（范围行类名缺失）+ 1 处滚动范围过大（收窄到表）。
+  - 自验：`tsc -p tsconfig.app.json` exit 0（root 0）；`vitest run src/modules/knowledge` **81 files / 333 passed**；build entry **`assets/index-DLn62vee.js`** + css `assets/index-lsZO16Vn.css`（00:39），9122 root/entry/css 均 200。
+  - 诚实登记：两档取自不同次拉数（asOf 不同、375 有同名空间两枚 chip），不作跨档逐字比对；表格右侧列在容器右缘被裁是预期形态，可滚由滚到底图与 `scrollLeft` 读数证。
 - [ ] 3.2 断网/5xx 各模拟一次，确认故障态与真零可区分、块位不消失（S，依赖第 2 节）
 
 ## 4. 收尾

@@ -2188,6 +2188,40 @@
   color: var(--color-warning-ls, var(--color-text-muted));
 }
 
+/* 3.1：库明细每张表在自己的容器内横向滚动，长表名/长状态不把整页撑宽；
+   滚动容器只包表格，分组标题与「空库」说明不随表左滚被裁。 */
+.knw5-lib-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+/* 3.1 视觉复核修：四列块位下每块仅约 275px，表格若继续 width:100% 会把「名称」压到 40px、
+   文件名逐字符折 7 行。给表格最小宽 + 首列不换行，超出的部分交给上面的容器横向滚动。 */
+.knw5-lib-table {
+  min-width: 420px;
+}
+
+.knw5-grant-table {
+  min-width: 360px;
+}
+
+.knw5-grant-scroll[data-scroll="x"] {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.knw5-lib-table td:first-child,
+.knw5-grant-table td:first-child {
+  white-space: nowrap;
+}
+
+/* 375 下 chips 与「当前范围」挤在一行：范围另起一行。 */
+.knw5-memory-scope {
+  flex-basis: 100%;
+}
+
 .knw5-lib-group {
   display: flex;
   min-width: 0;

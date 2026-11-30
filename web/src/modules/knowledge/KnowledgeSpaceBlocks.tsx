@@ -310,7 +310,14 @@ function LibraryDetail({ rows, tiles }: { rows: LibraryRow[] | null; tiles: Spac
             <span data-testid={`knw5-lib-group-name-${group.key}`}>{group.label}</span>
             <span className="knw5-block-muted">{group.rows.length} 条</span>
           </div>
-          <table className="knw5-lib-table">
+          <div
+            className="knw5-lib-scroll"
+            data-testid={`knw5-lib-scroll-${group.key}`}
+            data-scroll="x"
+            tabIndex={0}
+            aria-label={`${group.label} 库明细表格（容器内横向滚动，分组标题与说明不随表滚动）`}
+          >
+            <table className="knw5-lib-table">
             <thead>
               <tr>
                 {LIB_COLUMNS.map((column) => (
@@ -341,8 +348,9 @@ function LibraryDetail({ rows, tiles }: { rows: LibraryRow[] | null; tiles: Spac
                   </tr>
                 );
               })}
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          </div>
         </section>
       ))}
       {empties.map((tile) => (
@@ -383,6 +391,12 @@ function PermissionBoundary({ tiles }: { tiles: SpaceTile[] | null }): ReactNode
     );
   }
   return (
+    <div
+      className="knw5-grant-scroll"
+      data-scroll="x"
+      tabIndex={0}
+      aria-label="权限边界（容器内横向滚动，不撑破页面）"
+    >
     <table className="knw5-grant-table" data-testid="knw5-grant-table" data-auth="unwired">
       <thead>
         <tr>
@@ -411,6 +425,7 @@ function PermissionBoundary({ tiles }: { tiles: SpaceTile[] | null }): ReactNode
         })}
       </tbody>
     </table>
+    </div>
   );
 }
 
@@ -463,7 +478,7 @@ function MemoryEntries({ tiles }: { tiles: SpaceTile[] | null }): ReactNode {
             空间台账里还没有可用空间：筛选项不凭想象补。
           </span>
         ) : null}
-        <span className="knw5-block-muted" data-testid="knw5-memory-scope">
+        <span className="knw5-block-muted knw5-memory-scope" data-testid="knw5-memory-scope">
           {scopeLabel ? `当前范围：${scopeLabel}` : "当前范围：全部空间"}
         </span>
       </div>
