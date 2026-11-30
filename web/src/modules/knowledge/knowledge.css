@@ -2208,7 +2208,8 @@
   font-weight: 400;
 }
 
-.knw5-lib-table {
+.knw5-lib-table,
+.knw5-grant-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 11px;
@@ -2216,14 +2217,17 @@
 }
 
 .knw5-lib-table th,
-.knw5-lib-table td {
+.knw5-lib-table td,
+.knw5-grant-table th,
+.knw5-grant-table td {
   padding: 2px 6px;
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
-.knw5-lib-table th {
+.knw5-lib-table th,
+.knw5-grant-table th {
   font-weight: 500;
   color: var(--color-text-faint-ls, var(--color-text-muted));
   white-space: nowrap;

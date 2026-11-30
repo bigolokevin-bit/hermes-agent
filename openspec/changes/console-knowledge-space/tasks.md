@@ -49,8 +49,13 @@
   - 空库与读失败分陈：空间台账有而文档 0 行 → `knw5-lib-empty-<空间>`「空库（不是读取失败）」`data-row-count=0`；整条读失败 → 不渲染组、块位走 `error` 态写原因；形状读不出行 → `knw5-lib-unreadable`「不当作空库」；读成功 0 行 → 块位 `empty` + 按台账列空库组。
   - 测试 `knowledge.space-blocks.test.tsx` +4 例（归组与五列/缺字段/空库/形状读不出/读失败不落空库）。
   - 自验：tsc(app) exit 0（root 亦 0）；vitest `src/modules/knowledge` **81 files / 327 passed**；build entry `assets/index-CBwtIK7L.js`（23:25），9122 root/entry 均 200。本环境 documents 404（Bisheng 登录态缺失）故实时只见「缺读口」，五列真值由台账注入单测覆盖；375 档留 3.1。证据 `evidence-2-2.md`。
-- [ ] 2.3 权限边界：每空间列可读/可写主体与读取时刻；授权读口未接时声明缺读口，
+- [x] 2.3 权限边界：每空间列可读/可写主体与读取时刻；授权读口未接时声明缺读口，
   禁止「全员可见」默认（M，依赖 1.1、授权读口）
+  - 落地：`PermissionBoundary`（KnowledgeSpaceBlocks.tsx）挂在「权限边界」块体内；有真实空间台账时逐空间渲染 `knw5-grant-table`（`data-auth="unwired"`），四列 **空间 / 可读主体 / 可写主体 / 读取时刻**，后三列一律「未接入」（理由只进 title）；台账未读或形状认不出 → 不列表，写 `knw5-grant-nospaces`「不凭想象补空间」。
+  - 纪律：任何分支都不写「全员可见」默认放行（块体那句是否定式说明）；`knw5-block-grants[data-state]` 恒 `unwired`，不冒充「已接入」。
+  - 现测：`/api/knowledge/grants` 与上游同族仍 404 `console.unknown_route`（0.1 已归因，BFF 无路由）；接真授权属跨仓跨 lane，本 change 不做，接后只换数据源、表头与兜底不变。
+  - 测试 `knowledge.space-blocks.test.tsx` +3 例（逐空间三列「未接入」/ 台账未读不补空间 / 形状认不出同口径）。
+  - 自验：tsc(app) exit 0（root 亦 0）；vitest `src/modules/knowledge` **81 files / 330 passed**；build entry `assets/index-BLV8yvUU.js`（23:41），9122 root/entry 均 200。证据 `evidence-2-3.md`。
 - [ ] 2.4 记忆条目：摘要 / 归属员工 / 来源会话 / 写入时刻，可按空间过滤；
   计数与回包一致，不展开正文（M，依赖 1.1、记忆条目读口）
 

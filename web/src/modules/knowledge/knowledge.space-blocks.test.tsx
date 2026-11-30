@@ -334,3 +334,54 @@ describe("知识空间 2.2 库明细（按空间归组 · 五列 · 空库与读
     expect(text("knw5-block-body-docs")).not.toContain("空库");
   });
 });
+
+describe("知识空间 2.3 权限边界（逐空间列主体，缺读口不写全员可见）", () => {
+  const SPACES_BODY = {
+    asOf: "2026-11-30T10:00:00.000Z",
+    items: [
+      { id: "1", name: "产品空间", status: "ready" },
+      { id: "2", name: "合同空间", status: "ready" },
+    ],
+  };
+
+  it("有空间台账时逐空间列可读/可写主体与读取时刻，三列一律「未接入」", () => {
+    act(() => {
+      settleKnwOk("spaces", SPACES_URL, SPACES_BODY);
+    });
+    draw();
+
+    expect(attr("knw5-grant-table", "data-auth")).toBe("unwired");
+    expect(attr("knw5-grant-row-1", "data-auth")).toBe("unwired");
+    expect(text("knw5-grant-space-1")).toBe("产品空间");
+    expect(text("knw5-grant-read-1")).toBe("未接入");
+    expect(text("knw5-grant-write-1")).toBe("未接入");
+    expect(text("knw5-grant-at-1")).toBe("未接入");
+    expect(attr("knw5-grant-row-2", "data-auth")).toBe("unwired");
+
+    const head = container.querySelector('[data-testid="knw5-grant-table"] thead') as HTMLElement;
+    expect(head.textContent).toContain("空间");
+    expect(head.textContent).toContain("可读主体");
+    expect(head.textContent).toContain("可写主体");
+    expect(head.textContent).toContain("读取时刻");
+
+    // 权限块本身仍是缺读口态，不是「已接入」
+    expect(attr("knw5-block-grants", "data-state")).toBe("unwired");
+  });
+
+  it("空间台账未读时不凭想象补空间，只声明缺读口", () => {
+    draw();
+    expect(container.querySelector('[data-testid="knw5-grant-table"]')).toBeNull();
+    expect(text("knw5-grant-nospaces")).toContain("不凭想象补空间");
+    expect(attr("knw5-block-grants", "data-state")).toBe("unwired");
+  });
+
+  it("空间回包形状认不出时同样不列表，改不了「不知道谁有权」的结论", () => {
+    act(() => {
+      settleKnwOk("spaces", SPACES_URL, { asOf: "2026-11-30T10:00:00.000Z", meta: { note: "shape changed" } });
+    });
+    draw();
+    expect(container.querySelector('[data-testid="knw5-grant-table"]')).toBeNull();
+    expect(text("knw5-grant-nospaces")).toContain("无法列出权限边界");
+    expect(attr("knw5-block-grants", "data-state")).toBe("unwired");
+  });
+});

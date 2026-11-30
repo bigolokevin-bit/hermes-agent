@@ -364,6 +364,56 @@ function LibraryDetail({ rows, tiles }: { rows: LibraryRow[] | null; tiles: Spac
   );
 }
 
+const GRANT_COLUMNS = ["空间", "可读主体", "可写主体", "读取时刻"] as const;
+
+/**
+ * knowledge-space 2.3 — 权限边界：逐个已登记的空间列出可读 / 可写主体与读取时刻。
+ *
+ * 授权读口在控制台根本没有路由（0.1 契约实测 404），所以三列一律写「未接入」，
+ * 只在有真实空间台账时才列出空间行（不然就是凭空造空间）。**任何情况下都不写
+ * 「全员可见」或其它默认放行结论**：缺读口的正确表达是「不知道谁有权」，
+ * 不是「所有人都有权」。
+ */
+function PermissionBoundary({ tiles }: { tiles: SpaceTile[] | null }): ReactNode {
+  if (tiles === null || tiles.length === 0) {
+    return (
+      <p className="knw5-block-muted" data-testid="knw5-grant-nospaces">
+        空间台账也还没有可用的空间行，无法列出权限边界；本块不凭想象补空间。
+      </p>
+    );
+  }
+  return (
+    <table className="knw5-grant-table" data-testid="knw5-grant-table" data-auth="unwired">
+      <thead>
+        <tr>
+          {GRANT_COLUMNS.map((column) => (
+            <th key={column}>{column}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {tiles.map((tile) => {
+          const key = tile.id || `na-${tile.name}`;
+          return (
+            <tr key={key} data-testid={`knw5-grant-row-${key}`} data-auth="unwired">
+              <td data-testid={`knw5-grant-space-${key}`}>{tile.name}</td>
+              <td data-testid={`knw5-grant-read-${key}`} title="授权读口未接入：不知道谁能读，不等于所有人能读。">
+                未接入
+              </td>
+              <td data-testid={`knw5-grant-write-${key}`} title="授权读口未接入：不知道谁能写，不等于所有人能写。">
+                未接入
+              </td>
+              <td data-testid={`knw5-grant-at-${key}`} title="授权读口未接入：没有读取时刻可取。">
+                未接入
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
 export function KnowledgeSpaceBlocks(): ReactNode {
   const { rows } = useKnwSources();
   const [pending, setPending] = useState<null | SpaceBlockKey>(null);
@@ -428,6 +478,7 @@ export function KnowledgeSpaceBlocks(): ReactNode {
         state={{ kind: "unwired", reason: STATIC_UNWIRED.grants.reason }}
       >
         {STATIC_UNWIRED.grants.reason}
+        <PermissionBoundary tiles={spacesRow?.spaceTiles ?? null} />
       </Block>
       <Block
         blockKey="memory"
