@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// 覆盖规格 Scenario: 回包带执行步数 / Scenario: 回包缺执行步数
 // 5.2a · 行为用例（总控 @2933 裁定：5.2 拆开，5.2a 只覆盖三件事，5.2 保持未勾）
 //   ① 进度缺总步数时不绘制进度条（无 progress / role=progressbar，也无「已完成 N%」）
 //   ② 缺号写「上游未提供执行步数」，不写 0 步

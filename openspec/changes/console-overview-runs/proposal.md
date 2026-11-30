@@ -42,6 +42,15 @@
 
 ## 未纳入本次变更（转出）
 
+- **派人建议的四种结论（1.1）**：原 delta 的「任务可派 / 任务不可派」两支写
+  「THEN 卡片显示建议派发对象与该建议依据」「THEN 卡片写明具体原因（无合适员工 / 预算不足）」，
+  但任务读口（`task_models.py` 的 `Task`）只有 `assignee/dueAt/status` 等字段，
+  **没有可派人候选、没有预算、没有排期时刻**，四支结论全部没有取证方式。
+  - 现状：已交付「能力边界声明」分支——看板页常驻写明本视图不提供派人建议及原因，
+    见 spec 的「看板卡声明派人建议的能力边界」；1.1 保持 BLOCKED。
+  - 解阻条件：任务读口补候选与预算判定字段（如 `suggestedAssignee{candidates,reason}`、
+    `budget`、`scheduledAt`），届时另立 change 补四支结论。
+
 - **「第 N/M 步」与进度条（2.1）**：原 delta 的「Scenario: 任务有多步执行进度」写
   「回传当前步骤与总步骤数 → 显示第 N/M 步与对应进度条」，但运行读口只回
   `lastEventSeq` 与事件流，**没有总步骤数 M**，进度条没有分母。
@@ -49,3 +58,14 @@
     见 spec 的「进行中运行只报已执行步数」。
   - 解阻条件：运行读口回传 `progress{current,total}` 或步骤计划，届时另立 change
     补 N/M 与进度条。
+
+## 归档前自检（机械闸）
+
+- `node scripts/check-scenario-evidence.mjs console-overview-runs`：对本 change 的每条
+  `#### Scenario:` 在 `web/src/**/*.test.tsx` 与 `docs/_artifacts/**` 里找同名引用，
+  找不到即非零退出并打印「Scenario 无证据」。本 change 当前读数：
+  `OK：1 个 change、11 条 Scenario 均有证据引用。`
+- 全仓扫描（不带参数）当前读数：77 条 Scenario、53 条无证据（集中在 shell-navigation /
+  knowledge-connectors / employee-live-config / employee-soul / release-rollback）。
+  本闸按 change 逐个启用：归档哪条 change 就必须该条 OK，其它 change 的欠账在各自归档时补，
+  不在本 change 里顺手改。

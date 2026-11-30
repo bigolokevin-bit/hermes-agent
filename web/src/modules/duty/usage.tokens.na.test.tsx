@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// 覆盖规格 Scenario: token 读口 degraded / Scenario: 回包缺 token 字段
 // 4.1 — 用量三项：degraded / 缺项 / 读取失败三种沉默分开说，且都不写 0。
 // 判据（总控口径）：
 //  ① mock usage ok 且 tokens 有值 → 三格真值、无「未接入」；

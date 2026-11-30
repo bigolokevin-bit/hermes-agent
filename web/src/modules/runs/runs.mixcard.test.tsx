@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// 覆盖规格 Scenario: 窗口内有运行 / Scenario: 窗口内无运行 / Scenario: 样本不足 / Scenario: 读取失败
 /**
  * console-overview-runs 3.1：运行构成卡的五条口径。
  * 断言的是「屏幕上的说法」：p95 不许被读成平均值、缺项不补 0、

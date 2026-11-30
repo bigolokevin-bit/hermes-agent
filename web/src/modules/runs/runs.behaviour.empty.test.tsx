@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// 覆盖规格 Scenario: 窗口内无运行 / Scenario: 读取失败（空窗口与读取失败互斥）
 /**
  * console-overview-runs 5.1：空窗口时构成块还在，而且「空得对」。
  *

@@ -121,3 +121,8 @@
 
 - [ ] 6.1 `openspec archive console-overview-runs`，把 `overview-runs` 并入主 specs
   （S，依赖 1–5 完成）
+  - **归档前自检（2026-12-01 起为硬步骤）**：
+    1. `node scripts/check-scenario-evidence.mjs console-overview-runs` 必须 OK —— 当前读数
+       `OK：1 个 change、11 条 Scenario 均有证据引用。`（exit 0）；
+    2. `openspec validate --strict console-overview-runs` 必须 valid（当前 valid）；
+    3. 回执问「准予归档？」，等总控回准予再执行 `openspec archive`。
