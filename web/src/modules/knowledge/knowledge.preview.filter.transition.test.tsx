@@ -26,6 +26,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
+import { must } from "@/test/must";
 
 const fetchMock = vi.fn();
 vi.mock("@/modules/models/fetchJson", () => ({
@@ -78,7 +79,7 @@ const click = (testid: string) => clickNode(document.querySelector(`[data-testid
 
 const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
 const txt = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
-const loc = () => (q("loc")?.textContent ?? "") as string;
+const loc = () => (must(q("loc"), "loc").textContent ?? "") as string;
 const params = () => new URLSearchParams(loc());
 const urls = () => fetchMock.mock.calls.map((c: unknown[]) => String(c[0]));
 const rowNames = () =>

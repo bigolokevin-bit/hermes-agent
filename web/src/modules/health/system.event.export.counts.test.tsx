@@ -49,6 +49,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -129,7 +130,7 @@ function ridButtons(): number {
 }
 const q = <T extends Element>(testId: string): T | null =>
   document.querySelector<T>(`[data-testid='${testId}']`);
-const textOf = (testId: string): string => q(testId)?.textContent?.trim() ?? "";
+const textOf = (testId: string): string => must(q(testId), testId).textContent?.trim() ?? "";
 /** 读数条里的第一个「N 条」；没有数字（错误句）返回 -1。 */
 function shownOf(testId: string): number {
   const match = textOf(testId).match(/(\d+)\s*条/);
@@ -410,7 +411,8 @@ describe("R259 - 翻页后变宽回 30d，与翻车用换窗逃生", () => {
     const widened = lastListRead();
     expect(cursorsOf(widened), "换窗丢游标").toEqual([]);
     expect(windowHours(widened)).toBe(720);
-    expect(textOf("aud01-error-request-id"), "失败锚随面板一起退休，一个字都不剩").toBe("");
+    // 5.5：改为断言节点缺席（原写法在节点缺失时恒真，等于什么都没验）。
+    expect(q("aud01-error-request-id"), "失败锚随面板一起退休，一个字都不剩").toBeNull();
     const rows = paintedRows();
     expect(rows, "落在宽窗自己的第 1 页").toEqual([A, B]);
     expect(textOf("aud2-page")).toContain("第 1 页");

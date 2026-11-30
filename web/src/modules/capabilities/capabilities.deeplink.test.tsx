@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJsonStrict: vi.fn() }));
 vi.mock("@/modules/models/fetchJson", () => ({
@@ -115,7 +116,7 @@ const q = <T extends HTMLElement = HTMLElement>(testid: string): T | null =>
 const rows = (): Element[] => [...document.querySelectorAll("[data-testid='tol5-row']")];
 const toolNames = (): string[] =>
   rows().map((row) => row.querySelector("[data-testid='tl3-name']")?.textContent?.trim() ?? "");
-const searchOf = (): string => q("cap8-location")?.textContent ?? "";
+const searchOf = (): string => must(q("cap8-location"), "cap8-location").textContent ?? "";
 const paramsOf = (): Record<string, string> => Object.fromEntries(new URLSearchParams(searchOf()).entries());
 /** Real page reads only: the spy is also invoked without arguments during teardown. */
 const reads = (): string[] =>

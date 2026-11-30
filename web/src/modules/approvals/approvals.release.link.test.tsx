@@ -5,6 +5,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -19,7 +20,7 @@ const NAME = "王芳";
 let root: Root | null = null;
 
 const q = (id: string) => document.querySelector(`[data-testid="${id}"]`);
-const text = (id: string) => (q(id)?.textContent ?? "").trim();
+const text = (id: string) => (must(q(id), id).textContent ?? "").trim();
 const attr = (id: string, name: string) => q(id)?.getAttribute(name) ?? null;
 
 async function open(path: string): Promise<void> {

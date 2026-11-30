@@ -26,6 +26,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -94,7 +95,7 @@ const auditReads = (): number => urls().filter((url) => /^\/agent-api\/api\/audi
 
 const q = <T extends HTMLElement = HTMLElement>(testid: string): T | null => container.querySelector<T>(`[data-testid='${testid}']`);
 const countAll = (selector: string): number => container.querySelectorAll(selector).length;
-const textOf = (testid: string): string => q(testid)?.textContent?.trim() ?? "";
+const textOf = (testid: string): string => must(q(testid), testid).textContent?.trim() ?? "";
 const rowIds = (): string[] => [...container.querySelectorAll("[data-testid^='sys6-row-']")].map((el) => (el.getAttribute("data-testid") ?? "").slice("sys6-row-".length));
 const paintedRows = (): string[] => [...container.querySelectorAll("[data-testid^='aud01-row-']")].map((node) => node.getAttribute("data-testid")!.replace("aud01-row-", ""));
 /** 读数句里第一个「N 条」；错误句（无数字）如实返回 -1。 */

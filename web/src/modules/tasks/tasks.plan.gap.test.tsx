@@ -6,6 +6,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const fetchJSON = vi.fn();
 vi.mock("@/lib/api", () => ({
@@ -30,7 +31,7 @@ afterEach(() => {
 });
 
 const q = (id: string) => container.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
-const text = (id: string) => q(id)?.textContent?.trim() ?? "";
+const text = (id: string) => must(q(id), id).textContent?.trim() ?? "";
 
 function serve(rows: Record<string, unknown[]>) {
   fetchJSON.mockImplementation((url: string) => {

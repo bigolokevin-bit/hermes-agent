@@ -10,6 +10,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -48,7 +49,7 @@ async function render(entry: string): Promise<void> {
 
 const node = (testid: string): HTMLElement | null =>
   document.querySelector(`[data-testid='${testid}']`) as HTMLElement | null;
-const text = (testid: string): string => node(testid)?.textContent ?? "";
+const text = (testid: string): string => must(node(testid), testid).textContent ?? "";
 
 const RUN_ID = "rn_behaviour_000000000000001";
 const DEEP_LINK = `/runs?run=${encodeURIComponent(RUN_ID)}`;

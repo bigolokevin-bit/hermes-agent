@@ -19,6 +19,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -105,7 +106,7 @@ const lastListRead = (): string =>
   [...urls()].reverse().find((url) => url.startsWith("/agent-api/api/audit?")) ?? "";
 const paramOf = (url: string, key: string): string | null =>
   new URL(url, "http://console.test").searchParams.get(key);
-const address = (): string => node("probe-location")?.textContent ?? "";
+const address = (): string => must(node("probe-location"), "probe-location").textContent ?? "";
 
 interface PageBody {
   items: Record<string, unknown>[];

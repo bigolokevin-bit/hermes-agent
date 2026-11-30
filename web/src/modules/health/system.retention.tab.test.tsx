@@ -53,6 +53,7 @@ import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation, useNavigate, useSearchParams } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -109,9 +110,9 @@ function SystemLike() {
 
 const q = (testId: string): HTMLElement | null =>
   document.querySelector(`[data-testid='${testId}']`);
-const address = (): string => q("probe-location")?.textContent ?? "";
-const textOf = (testId: string): string => q(testId)?.textContent?.trim() ?? "";
-const pageText = (): string => q("ret4-page")?.textContent ?? "";
+const address = (): string => must(q("probe-location"), "probe-location").textContent ?? "";
+const textOf = (testId: string): string => must(q(testId), testId).textContent?.trim() ?? "";
+const pageText = (): string => must(q("ret4-page"), "ret4-page").textContent ?? "";
 const countAll = (selector: string): number => document.querySelectorAll(selector).length;
 const urls = (): string[] =>
   api.fetchJSON.mock.calls.map((call) => String(call[0])).filter((url) => url !== "undefined");

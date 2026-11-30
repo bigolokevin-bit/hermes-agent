@@ -10,6 +10,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CapToolsPane } from "./ToolsPane";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -72,7 +73,7 @@ async function mount() {
 }
 
 const q = (id: string) => container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const text = (id: string) => (q(id)?.textContent ?? "").trim();
+const text = (id: string) => (must(q(id), id).textContent ?? "").trim();
 const click = async (id: string) => {
   const node = q(id);
   if (!node) throw new Error(`未找到 ${id}`);

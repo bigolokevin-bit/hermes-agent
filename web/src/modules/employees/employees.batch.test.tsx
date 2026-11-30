@@ -24,6 +24,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 vi.mock("@nous-research/ui", () => ({
   Badge: (props: Record<string, unknown>) => <span {...drop(props, ["className", "tone"])} />,
@@ -158,7 +159,7 @@ function check(el: Element | null, label: string, value: boolean) {
   });
 }
 
-const selectedRead = () => q("emp-batch-count")?.textContent ?? "";
+const selectedRead = () => must(q("emp-batch-count"), "emp-batch-count").textContent ?? "";
 
 describe("PE-09 ① selection model", () => {
   it("every loaded row carries a checkbox; ticking updates the count and sends nothing", async () => {

@@ -43,6 +43,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -91,7 +92,7 @@ const detailReads = (): number => urls().filter((url) => url.includes("/api/run-
 const rows = (): number => document.querySelectorAll("[data-testid^='run5-row-'][data-status]").length;
 const node = (testid: string): HTMLElement | null =>
   document.querySelector(`[data-testid='${testid}']`) as HTMLElement | null;
-const cell = (index: number, field: string): string => node(`run5-row-${index}-${field}`)?.textContent ?? "";
+const cell = (index: number, field: string): string => must(node(`run5-row-${index}-${field}`), `run5-row-${index}-${field}`).textContent ?? "";
 const preview = (index: number, field: string): string =>
   node(`run-row-preview-${index}-${field}`)?.querySelector("dd")?.textContent ?? "";
 

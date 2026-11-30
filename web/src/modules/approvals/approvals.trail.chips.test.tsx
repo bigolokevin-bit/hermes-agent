@@ -8,6 +8,7 @@ import { act, useEffect, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -20,7 +21,7 @@ let root: Root | null = null;
 let currentPath = "";
 
 const q = (id: string) => document.querySelector(`[data-testid="${id}"]`);
-const text = (id: string) => (q(id)?.textContent ?? "").trim();
+const text = (id: string) => (must(q(id), id).textContent ?? "").trim();
 const attr = (id: string, name: string) => q(id)?.getAttribute(name) ?? null;
 
 // MemoryRouter 不改 window.location；用 useLocation + effect 把当前查询串读出来。

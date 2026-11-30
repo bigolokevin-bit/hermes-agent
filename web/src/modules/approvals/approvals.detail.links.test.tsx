@@ -24,6 +24,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { shortRef } from "@/modules/tasks/tasksBoard";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -91,7 +92,7 @@ async function render(entry = "/approvals?tab=history"): Promise<void> {
 }
 
 const q = (id: string): Element | null => document.querySelector(`[data-testid="${id}"]`);
-const text = (id: string): string => q(id)?.textContent ?? "";
+const text = (id: string): string => must(q(id), id).textContent ?? "";
 const clicks = (): number => api.fetchJSON.mock.calls.length;
 
 const clickTestId = async (id: string): Promise<void> => {

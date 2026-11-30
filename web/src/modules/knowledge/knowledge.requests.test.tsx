@@ -21,6 +21,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
+import { must } from "@/test/must";
 
 const fetchMock = vi.fn();
 vi.mock("@/modules/models/fetchJson", () => ({
@@ -76,7 +77,7 @@ const click = (testid: string) => clickNode(document.querySelector(`[data-testid
 const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
 const urls = () => fetchMock.mock.calls.map((c: unknown[]) => String(c[0]));
 const visibleRows = () => document.querySelectorAll('[data-testid="kn3-docs-row"]').length;
-const capText = () => (q("kn3-page-cap")?.textContent ?? "").replace(/\s+/g, " ").trim();
+const capText = () => (must(q("kn3-page-cap"), "kn3-page-cap").textContent ?? "").replace(/\s+/g, " ").trim();
 const rowWith = (name: string) =>
   [...document.querySelectorAll('[data-testid="kn3-docs-row"]')].find((r) => (r.textContent ?? "").includes(name)) ?? null;
 

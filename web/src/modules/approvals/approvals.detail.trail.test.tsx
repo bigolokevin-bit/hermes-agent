@@ -32,6 +32,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement, ReactNode } from "react";
+import { must } from "@/test/must";
 
 vi.mock("@/lib/api", () => ({ fetchJSON: vi.fn() }));
 
@@ -113,7 +114,7 @@ const render = (entry = "/approvals?tab=history") =>
   renderInto(entry, <ApprovalsHistoryModulePage />);
 
 const q = (id: string): Element | null => document.querySelector(`[data-testid="${id}"]`);
-const text = (id: string): string => q(id)?.textContent ?? "";
+const text = (id: string): string => must(q(id), id).textContent ?? "";
 const attr = (id: string, name: string): string => q(id)?.getAttribute(name) ?? "";
 const urls = (): string[] => mock.mock.calls.map((call) => String(call[0]));
 const auditCalls = (): string[] => urls().filter((u) => u.includes("/api/audit"));

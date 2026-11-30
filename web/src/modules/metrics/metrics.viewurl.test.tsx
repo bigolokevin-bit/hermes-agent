@@ -10,6 +10,7 @@ import { MemoryRouter, useLocation, useNavigationType } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api-error';
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJsonStrict: vi.fn() }));
 vi.mock('@/modules/models/fetchJson', () => ({ fetchJsonStrict: api.fetchJsonStrict }));
@@ -195,7 +196,7 @@ const lastUsageDays = (...batches: string[][]): string[] => {
 const pressedFrom = (ids: string[]): string[] => ids.filter((id) => q(id)?.getAttribute('aria-pressed') === 'true');
 const headerFirstColumn = (): string => q('met6-table')?.querySelector('th')?.textContent ?? '';
 const bodyRows = (): number => document.querySelectorAll('[data-testid^="met6-row-"]').length;
-const loc = (): string => q('r119-loc')?.textContent ?? '';
+const loc = (): string => must(q('r119-loc'), 'r119-loc').textContent ?? '';
 const pairs = (search: string): string[] => sorted(new URLSearchParams(search).toString().split('&').filter(Boolean));
 const perEndpoint = (list: string[]): Record<string, number> => {
   const counts: Record<string, number> = {};

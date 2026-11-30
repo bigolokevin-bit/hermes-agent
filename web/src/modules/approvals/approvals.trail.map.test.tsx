@@ -7,6 +7,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApprovalTrail, auditIndexUrl, indexDecidedEvents } from "./ApprovalTrail";
+import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -14,7 +15,7 @@ let root: Root | null = null;
 let container: HTMLDivElement | null = null;
 
 const q = (id: string) => document.querySelector(`[data-testid="${id}"]`);
-const text = (id: string) => (q(id)?.textContent ?? "").trim();
+const text = (id: string) => (must(q(id), id).textContent ?? "").trim();
 const attr = (id: string, name: string) => q(id)?.getAttribute(name) ?? null;
 
 const fetchMock = vi.fn();

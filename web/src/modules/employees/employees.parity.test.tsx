@@ -18,6 +18,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement, ReactNode } from "react";
+import { must } from "@/test/must";
 
 vi.mock("@/lib/api", () => ({ fetchJSON: vi.fn() }));
 
@@ -167,9 +168,9 @@ const rowCell = (id: string, label: "部门" | "最近活跃") =>
     ?.textContent ?? "";
 const rowName = (id: string) =>
   document.querySelector(`[data-testid="emp-l-name-link-${id}"] span span`)?.textContent ?? "";
-const rowCode = (id: string) => q(`employees-code-${id}`)?.textContent ?? "";
+const rowCode = (id: string) => must(q(`employees-code-${id}`), `employees-code-${id}`).textContent ?? "";
 /** 状态格=独立「可上岗」格子（骨架八列里的第三列）。 */
-const rowState = (id: string) => q(`emp-life-${id}`)?.textContent ?? "";
+const rowState = (id: string) => must(q(`emp-life-${id}`), `emp-life-${id}`).textContent ?? "";
 
 /** 第四轮：chevron 列已删，行内预览入口 = 行链接上的 Enter。 */
 const openPreview = async (id: string) => {

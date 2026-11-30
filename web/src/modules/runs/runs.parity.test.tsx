@@ -24,6 +24,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -92,7 +93,7 @@ const okList = (items: unknown[], nextCursor: string | null = null) => async (ur
 };
 
 /** The list row's own cell text (`-start`, not `-started`: the column ids). */
-const cell = (index: number, field: string): string => node(`run5-row-${index}-${field}`)?.textContent ?? "";
+const cell = (index: number, field: string): string => must(node(`run5-row-${index}-${field}`), `run5-row-${index}-${field}`).textContent ?? "";
 /** The expand region's `<dd>` for the same row. */
 const preview = (index: number, field: string): string =>
   node(`run-row-preview-${index}-${field}`)?.querySelector("dd")?.textContent ?? "";

@@ -19,6 +19,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -118,7 +119,7 @@ async function render(entry: string): Promise<void> {
 const node = (testId: string): Element | null =>
   document.querySelector(`[data-testid='${testId}']`);
 
-const textOf = (testId: string): string => node(testId)?.textContent?.trim() ?? "";
+const textOf = (testId: string): string => must(node(testId), testId).textContent?.trim() ?? "";
 
 const urls = (): string[] => api.fetchJSON.mock.calls.map((call) => String(call[0]));
 const listReads = (): number =>

@@ -9,6 +9,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -55,7 +56,7 @@ async function mount(main: unknown): Promise<void> {
 }
 
 const el = (testId: string): Element | null => document.querySelector(`[data-testid='${testId}']`);
-const cellText = (testId: string): string => el(testId)?.textContent ?? "";
+const cellText = (testId: string): string => must(el(testId), testId).textContent ?? "";
 const text = (): string => document.body.textContent ?? "";
 
 const week = beijingDayWindow(7);

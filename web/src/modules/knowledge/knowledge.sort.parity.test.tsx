@@ -24,6 +24,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
+import { must } from "@/test/must";
 
 const fetchMock = vi.fn();
 vi.mock("@/modules/models/fetchJson", () => ({
@@ -83,7 +84,7 @@ const hitNames = () =>
   [...document.querySelectorAll('[data-testid="kn6-search-row"] [data-testid="kn6-search-name"]')].map((n) =>
     (n.textContent ?? "").replace(/\s+/g, " ").trim(),
   );
-const capText = () => (q("kn3-page-cap")?.textContent ?? "").replace(/\s+/g, " ").trim();
+const capText = () => (must(q("kn3-page-cap"), "kn3-page-cap").textContent ?? "").replace(/\s+/g, " ").trim();
 /** 复制文本的数据行第 1 列（表头后、尾换行前）。 */
 async function copyFirstColumn(testid: string, writes: ReturnType<typeof vi.fn>) {
   writes.mockClear();

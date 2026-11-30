@@ -11,6 +11,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement, ReactNode } from "react";
+import { must } from "@/test/must";
 
 vi.mock("@/lib/api", () => ({ fetchJSON: vi.fn() }));
 
@@ -114,7 +115,7 @@ async function render(node: ReactElement = <EmployeesModulePage />, entry = "/em
 }
 
 const q = (id: string) => document.querySelector(`[data-testid="${id}"]`);
-const text = (id: string) => q(id)?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+const text = (id: string) => must(q(id), id).textContent?.replace(/\s+/g, " ").trim() ?? "";
 
 async function waitFor(cond: () => boolean, label: string): Promise<void> {
   const start = Date.now();

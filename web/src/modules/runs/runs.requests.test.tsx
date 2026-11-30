@@ -35,6 +35,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { ApiError } from "@/lib/api-error";
 import { RunsModulePage } from "./RunsModulePage";
 import { PAGE_LIMIT, runCode, statusLabel } from "./runs";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 const clip = vi.hoisted(() => ({ copyTextToClipboard: vi.fn() }));
@@ -179,7 +180,7 @@ async function waitFor(cond: () => boolean, label: string): Promise<void> {
 
 const node = (id: string): HTMLElement | null =>
   document.querySelector(`[data-testid="${id}"]`);
-const textOf = (id: string): string => node(id)?.textContent ?? "";
+const textOf = (id: string): string => must(node(id), id).textContent ?? "";
 const urls = (): string[] =>
   api.fetchJSON.mock.calls.map((call) => String(call[0] as unknown));
 const countReads = (needle: string): number =>

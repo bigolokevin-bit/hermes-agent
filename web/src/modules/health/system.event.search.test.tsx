@@ -25,6 +25,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 const clipboard = vi.hoisted(() => ({ copyTextToClipboard: vi.fn() }));
@@ -88,7 +89,7 @@ function LocationProbe() {
 function q<T extends HTMLElement = HTMLElement>(testid: string): T | null {
   return container.querySelector<T>(`[data-testid='${testid}']`);
 }
-const textOf = (testid: string): string => q(testid)?.textContent?.trim() ?? "";
+const textOf = (testid: string): string => must(q(testid), testid).textContent?.trim() ?? "";
 // q() 只吃精确 testid；属性前缀选择器走这里（本项目没有 jest-dom，也没有 startsWith 断言）。
 const all = (selector: string): HTMLElement[] => [...container.querySelectorAll<HTMLElement>(selector)];
 const countAll = (selector: string): number => all(selector).length;

@@ -27,6 +27,7 @@ import type { ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -95,7 +96,7 @@ async function render(entry = "/approvals?tab=history"): Promise<void> {
 }
 
 const q = (id: string): Element | null => document.querySelector(`[data-testid="${id}"]`);
-const text = (id: string): string => q(id)?.textContent ?? "";
+const text = (id: string): string => must(q(id), id).textContent ?? "";
 const rowIds = (): string[] =>
   Array.from(document.querySelectorAll('[data-testid^="apr5-row-ap_"]'))
     .filter((el) => !String(el.getAttribute("data-testid")).includes("-details-"))

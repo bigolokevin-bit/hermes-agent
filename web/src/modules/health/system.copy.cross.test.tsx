@@ -27,6 +27,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 const clipboard = vi.hoisted(() => ({ copyTextToClipboard: vi.fn() }));
@@ -134,7 +135,7 @@ const address = (): string => textOf("probe-location");
 function q<T extends HTMLElement = HTMLElement>(testid: string): T | null {
   return container.querySelector<T>(`[data-testid='${testid}']`);
 }
-const textOf = (testid: string): string => q(testid)?.textContent?.trim() ?? "";
+const textOf = (testid: string): string => must(q(testid), testid).textContent?.trim() ?? "";
 // 本项目没有 jest-dom，chai 没有 startsWith；按长度截前缀再比。
 const headOf = (text: string, lead: string): string => text.slice(0, lead.length);
 // q() 只吃精确 testid；前缀/属性选择器走这里。

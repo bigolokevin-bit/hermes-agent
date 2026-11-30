@@ -13,6 +13,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CapToolsPane } from "./ToolsPane";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -89,7 +90,7 @@ async function mount() {
 }
 
 const q = (sel: string) => container.querySelector<HTMLElement>(sel);
-const text = (sel: string) => (q(sel)?.textContent ?? "").trim();
+const text = (sel: string) => (must(q(sel), sel).textContent ?? "").trim();
 const value = (sel: string) => (q(sel) as HTMLInputElement | null)?.value ?? "";
 
 async function type(sel: string, next: string) {

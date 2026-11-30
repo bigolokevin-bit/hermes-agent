@@ -8,6 +8,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -47,7 +48,7 @@ async function render(entry: string): Promise<void> {
 
 const node = (testid: string): HTMLElement | null =>
   document.querySelector(`[data-testid='${testid}']`) as HTMLElement | null;
-const text = (testid: string): string => node(testid)?.textContent ?? "";
+const text = (testid: string): string => must(node(testid), testid).textContent ?? "";
 
 const RUN_ID = "rn_trace_0000000000000000001";
 const DEEP_LINK = `/runs?run=${encodeURIComponent(RUN_ID)}`;
@@ -184,6 +185,7 @@ describe("trace strip and step details", () => {
     await render(DEEP_LINK);
     await waitFor(() => text("run5-detail") !== "", "detail pane");
     expect(node("run6-trace")).toBeNull();
-    expect(text("run5-timeline")).toBe("");
+    // 5.5：这条曾靠「取不到节点就返回空串」空过——现在直接断言节点不存在。
+    expect(document.querySelector('[data-testid="run5-timeline"]'), "没有事件时整条时间线不该存在").toBeNull();
   });
 });

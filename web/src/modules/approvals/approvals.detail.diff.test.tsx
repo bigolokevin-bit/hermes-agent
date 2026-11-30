@@ -33,6 +33,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement, ReactNode } from "react";
+import { must } from "@/test/must";
 
 vi.mock("@/lib/api", () => ({ fetchJSON: vi.fn() }));
 
@@ -114,7 +115,7 @@ async function renderInto(entry: string, node: ReactElement): Promise<void> {
 }
 
 const q = (id: string): Element | null => document.querySelector(`[data-testid="${id}"]`);
-const text = (id: string): string => q(id)?.textContent ?? "";
+const text = (id: string): string => must(q(id), id).textContent ?? "";
 
 // ── 金标准原文（结构逐字照 evidence/，时间戳等冗长字段裁剪不影响形制） ──
 

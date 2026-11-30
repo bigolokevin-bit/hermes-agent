@@ -53,6 +53,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -92,7 +93,7 @@ function LocationProbe() {
 }
 const q = <T extends Element>(testId: string): T | null =>
   document.querySelector<T>(`[data-testid='${testId}']`);
-const address = (): string => q("probe-location")?.textContent ?? "";
+const address = (): string => must(q("probe-location"), "probe-location").textContent ?? "";
 const paramOf = (url: string, key: string): string | null =>
   new URL(url, "http://console.test").searchParams.get(key);
 const cursorsOf = (url: string): string[] =>
@@ -123,7 +124,7 @@ function absentKeys(): string[] {
       .replace("-request-value-absent", ""),
   );
 }
-const textOf = (testId: string): string => q(testId)?.textContent?.trim() ?? "";
+const textOf = (testId: string): string => must(q(testId), testId).textContent?.trim() ?? "";
 /** 值列屏上的那一句：`CopyValue` 外层是 testid 节点，内层 mono span 才是屏上形。 */
 function screenRid(key: string): string {
   const cell = q(`aud01-cell-${key}-request-value`);

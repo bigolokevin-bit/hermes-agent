@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { must } from "@/test/must";
 
 const fetchJSON = vi.fn();
 vi.mock("@/lib/api", () => ({ fetchJSON: (...args: unknown[]) => fetchJSON(...args) }));
@@ -25,7 +26,7 @@ afterEach(() => {
 });
 
 const q = (id: string) => container.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
-const text = (id: string) => (q(id)?.textContent ?? "").trim();
+const text = (id: string) => (must(q(id), id).textContent ?? "").trim();
 
 async function flush(times = 8) {
   for (let i = 0; i < times; i += 1) {

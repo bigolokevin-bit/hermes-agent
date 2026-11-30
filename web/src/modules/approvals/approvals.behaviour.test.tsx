@@ -12,6 +12,7 @@ import { act, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -27,7 +28,7 @@ let container: HTMLDivElement | null = null;
 let currentPath = "";
 
 const q = (id: string) => document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
-const text = (id: string) => (q(id)?.textContent ?? "").replace(/\s+/g, " ").trim();
+const text = (id: string) => (must(q(id), id).textContent ?? "").replace(/\s+/g, " ").trim();
 const body = () => (document.body.textContent ?? "").replace(/\s+/g, " ");
 
 function LocationProbe(): null {

@@ -9,6 +9,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CapChannelsPane, splitPlatforms, type CatalogRow } from "./ChannelsPane";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -54,7 +55,7 @@ afterEach(() => {
 });
 
 const q = (id: string) => container.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
-const text = (id: string) => (q(id)?.textContent ?? "").trim();
+const text = (id: string) => (must(q(id), id).textContent ?? "").trim();
 
 async function render() {
   await act(async () => {

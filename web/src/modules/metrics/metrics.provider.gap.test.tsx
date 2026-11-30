@@ -12,6 +12,7 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api-error';
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJsonStrict: vi.fn() }));
 vi.mock('@/modules/models/fetchJson', () => ({ fetchJsonStrict: api.fetchJsonStrict }));
@@ -50,7 +51,7 @@ const q = (id: string): HTMLElement | null => document.querySelector(`[data-test
 const text = (): string => document.body.textContent ?? '';
 const urls = (): string[] => api.fetchJsonStrict.mock.calls.map((call) => String(call[0]));
 const settled = (): boolean => document.querySelector('.met5-skeleton') === null;
-const loc = (): string => q('met02-loc')?.textContent ?? '';
+const loc = (): string => must(q('met02-loc'), 'met02-loc').textContent ?? '';
 /** 地址里的分组维与明细视图维：禁钮一下，这两项都不许动。 */
 const paramOf = (search: string, key: string): string | null =>
   new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get(key);

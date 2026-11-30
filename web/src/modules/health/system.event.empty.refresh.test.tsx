@@ -52,6 +52,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -93,7 +94,7 @@ const address = (): string => container?.querySelector("[data-testid='probe-loca
 const q = <T extends Element>(testId: string): T | null =>
   (container?.querySelector(`[data-testid='${testId}']`) ?? null) as T | null;
 const all = (selector: string): Element[] => Array.from(container?.querySelectorAll(selector) ?? []);
-const textOf = (testId: string): string => q(testId)?.textContent?.trim() ?? "";
+const textOf = (testId: string): string => must(q(testId), testId).textContent?.trim() ?? "";
 const paramOf = (url: string, key: string): string | null =>
   new URL(url, "http://console.test").searchParams.get(key);
 const cursorsOf = (url: string): string[] =>
@@ -398,7 +399,8 @@ describe("R261 - 空卡动作行的普查与那颗刷新的契约，加上失败
     expect(shownOf("aud01-status"), "三值同源：状态读数").toBe(1);
     expect(shownOf("aud5-export-count"), "三值同源：导出读数").toBe(1);
     expect(textOf("aud5-export-count"), "读数逐字").toBe("将导出 1 条");
-    expect(textOf("aud01-error-request-id"), "失败锚随面板退休，一个字都不剩").toBe("");
+    // 5.5：改为断言节点缺席（原写法在节点缺失时恒真）。
+    expect(q("aud01-error-request-id"), "失败锚随面板退休，一个字都不剩").toBeNull();
     captureDownload();
     const baseAfterRetry = urls().length;
     await clickTestId("aud01-export", "CSV 门");

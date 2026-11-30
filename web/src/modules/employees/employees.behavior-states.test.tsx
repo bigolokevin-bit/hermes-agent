@@ -11,6 +11,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
+import { must } from "@/test/must";
 
 vi.mock("@/lib/api", () => ({ fetchJSON: vi.fn() }));
 
@@ -126,7 +127,7 @@ async function render(): Promise<void> {
 }
 
 const q = (id: string) => container.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
-const cellText = (id: string) => q(id)?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+const cellText = (id: string) => must(q(id), id).textContent?.replace(/\s+/g, " ").trim() ?? "";
 
 describe("员工列表 · 三态行为用例（4.1）", () => {
   it("缺读口写「未接入」：主模型恒无员工域读口，矩阵腿断时技能列点名 /api/matrix", async () => {

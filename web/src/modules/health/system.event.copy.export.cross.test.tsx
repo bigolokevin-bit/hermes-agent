@@ -36,6 +36,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -129,7 +130,7 @@ const auditReads = (): number => urls().filter((url) => /^\/agent-api\/api\/audi
 const q = <T extends HTMLElement = HTMLElement>(testid: string): T | null => container.querySelector<T>(`[data-testid='${testid}']`);
 /** 属性选择器要用这个助手：q 会把选择器包成 [data-testid='...']。 */
 const all = (selector: string): HTMLElement[] => [...container.querySelectorAll<HTMLElement>(selector)];
-const textOf = (testid: string): string => q(testid)?.textContent?.trim() ?? "";
+const textOf = (testid: string): string => must(q(testid), testid).textContent?.trim() ?? "";
 /** sys3 的耗时来自 payload、不逐读抖动，所以整行文字可以逐字比（矩阵 sys6 那族才要折叠 \d+ ms）。 */
 const rowsOf = (prefix: string): Record<string, string> => Object.fromEntries(all(`[data-testid^='${prefix}']`).map((node) => [node.getAttribute("data-testid")!, node.textContent?.trim() ?? ""]));
 const paintedRows = (): string[] => all("[data-testid^='aud01-row-']").map((node) => node.getAttribute("data-testid")!.replace("aud01-row-", ""));

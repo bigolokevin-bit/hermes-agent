@@ -49,6 +49,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -109,7 +110,7 @@ let urlCalls: number;
 const q = <T extends HTMLElement = HTMLElement>(testid: string): T | null =>
   document.querySelector<T>(`[data-testid='${testid}']`);
 const all = (selector: string): Element[] => [...document.querySelectorAll(selector)];
-const textOf = (testid: string): string => q(testid)?.textContent?.trim() ?? "";
+const textOf = (testid: string): string => must(q(testid), testid).textContent?.trim() ?? "";
 /** Field 类单元格把标签和值放在一起，取值要读 dd，否则拿到「时间（北京时间）…」。 */
 function cellValue(testid: string): string {
   const node = q(testid);
@@ -386,7 +387,8 @@ describe("R221 ④ — 空集不交文件（在带 tab 的组合地址上复核 
     expect(captured).toBe("");
     expect(capturedName).toBe("");
     expect(urls()).toHaveLength(before);
-    expect(textOf("aud01-export-status")).toBe("");
+    // 5.5：改为断言节点缺席（空集时这个状态位根本不该画）。
+    expect(q("aud01-export-status")).toBeNull();
   });
 });
 

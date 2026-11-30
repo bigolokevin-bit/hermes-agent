@@ -25,6 +25,7 @@ import { act, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 vi.mock("@/lib/api", () => ({ fetchJSON: vi.fn() }));
 
@@ -132,7 +133,7 @@ function closeOne(container: HTMLDivElement): void {
 
 const q = (id: string, scope: ParentNode): Element | null =>
   scope.querySelector(`[data-testid="${id}"]`);
-const text = (id: string, scope: ParentNode): string => q(id, scope)?.textContent ?? "";
+const text = (id: string, scope: ParentNode): string => must(q(id, scope), id).textContent ?? "";
 const urls = (): string[] => mock.mock.calls.map((call) => String(call[0]));
 const detailUrls = (empId: string): string[] =>
   urls().filter((u) => u.includes(`/api/employees/${encodeURIComponent(empId)}`) || u.includes(`/api/employees/${empId}`));

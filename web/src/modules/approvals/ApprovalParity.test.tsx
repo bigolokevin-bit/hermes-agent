@@ -11,6 +11,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement, ReactNode } from "react";
+import { must } from "@/test/must";
 
 vi.mock("@/lib/api", () => ({ fetchJSON: vi.fn() }));
 
@@ -92,7 +93,7 @@ function serve(items: unknown[]) {
 }
 
 const q = (id: string): Element | null => document.querySelector(`[data-testid="${id}"]`);
-const text = (id: string): string => q(id)?.textContent ?? "";
+const text = (id: string): string => must(q(id), id).textContent ?? "";
 const title = (id: string): string => q(id)?.getAttribute("title") ?? "";
 
 describe("R78 approval parity (ed8 zone vs apv queue)", () => {

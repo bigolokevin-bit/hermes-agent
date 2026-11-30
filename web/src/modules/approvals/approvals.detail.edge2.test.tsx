@@ -24,6 +24,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement, ReactNode } from "react";
+import { must } from "@/test/must";
 
 vi.mock("@/lib/api", () => ({ fetchJSON: vi.fn() }));
 
@@ -104,7 +105,7 @@ async function renderInto(entry: string, node: ReactElement): Promise<void> {
 const render = (entry = "/approvals?tab=history") => renderInto(entry, <ApprovalsHistoryModulePage />);
 
 const q = (id: string): Element | null => document.querySelector(`[data-testid="${id}"]`);
-const text = (id: string): string => q(id)?.textContent ?? "";
+const text = (id: string): string => must(q(id), id).textContent ?? "";
 
 function stubClipboard(written: string[]): void {
   Object.defineProperty(navigator, "clipboard", {

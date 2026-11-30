@@ -12,6 +12,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -57,7 +58,7 @@ async function render(entry: string): Promise<void> {
 }
 
 const q = (id: string): HTMLElement | null => document.querySelector(`[data-testid="${id}"]`);
-const text = (id: string): string => (q(id)?.textContent ?? "").trim();
+const text = (id: string): string => (must(q(id), id).textContent ?? "").trim();
 const urls = (): string[] => api.fetchJSON.mock.calls.map((call) => String(call[0]));
 const listReads = (): number => urls().filter((url) => url.startsWith("/agent-api/api/audit?")).length;
 const detailReads = (): number => urls().filter((url) => url.startsWith("/agent-api/api/audit-detail")).length;

@@ -44,6 +44,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -86,7 +87,7 @@ const address = (): string => container?.querySelector("[data-testid='probe-loca
 const q = <T extends Element>(testId: string): T | null =>
   (container?.querySelector(`[data-testid='${testId}']`) ?? null) as T | null;
 const all = (selector: string): Element[] => Array.from(container?.querySelectorAll(selector) ?? []);
-const textOf = (testId: string): string => q(testId)?.textContent?.trim() ?? "";
+const textOf = (testId: string): string => must(q(testId), testId).textContent?.trim() ?? "";
 const paramOf = (url: string, key: string): string | null =>
   new URL(url, "http://console.test").searchParams.get(key);
 const cursorsOf = (url: string): string[] =>

@@ -11,6 +11,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { useEffect } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -44,7 +45,7 @@ function PathProbe(): null {
 let container: HTMLDivElement | null = null;
 
 const q = (id: string) => document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
-const text = (id: string) => (q(id)?.textContent ?? "").replace(/\s+/g, " ").trim();
+const text = (id: string) => (must(q(id), id).textContent ?? "").replace(/\s+/g, " ").trim();
 
 const HIT = "ap_hit_52";
 const MISSING = "ev_DEADBEEF52A1B2C3"; // 形制合法（ev_ + 十六进制），但服务端没有这条
