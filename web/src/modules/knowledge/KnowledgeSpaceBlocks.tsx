@@ -36,6 +36,7 @@ type BlockState =
   | { kind: "ok"; asOf: string | null; count: number | null }
   | { kind: "empty"; asOf: string | null }
   | { kind: "unwired"; reason: string }
+  | { kind: "auth"; reason: string }
   | { kind: "error"; message: string; reason: string | null };
 
 const STATUS_LABEL: Record<BlockState["kind"], string> = {
@@ -44,6 +45,7 @@ const STATUS_LABEL: Record<BlockState["kind"], string> = {
   ok: "已接入",
   empty: "真空集",
   unwired: "缺读口",
+  auth: "需重新登录",
   error: "故障",
 };
 
@@ -62,6 +64,13 @@ function stateOf(row: KnmRow | undefined): BlockState {
       return { kind: "ok", asOf: row.asOf, count: row.rowCount };
     case "unwired":
       return { kind: "unwired", reason: "这条读口没有接通：页面不拿 0 或样例顶替。" };
+    case "needs-auth":
+      return {
+        kind: "auth",
+        reason:
+          row.statusReason ??
+          "知识服务的登录态已失效：重新登录后刷新即可读取，不需要等研发补读口。",
+      };
     case "failed":
       return {
         kind: "error",
@@ -174,6 +183,9 @@ function bodyOf(state: BlockState, idleNote: string): ReactNode {
         : "读口已接通，本次回包 0 条——真空集（不是缺读口，也不是故障）。";
     case "unwired":
       return state.reason;
+    case "auth":
+      // 不给「重试」按钮：登录态失效时点重试只会再失败一次，会让人以为是服务坏了。
+      return `${state.reason}恢复办法：退出后重新登录控制台（或让管理员刷新知识服务的登录凭据），再回到本页。`;
     case "error":
       return state.reason ? `${state.message} 原因：${state.reason}` : state.message;
   }

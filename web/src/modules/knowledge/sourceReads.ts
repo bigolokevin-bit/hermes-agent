@@ -26,7 +26,16 @@ import {
 
 export type KnmId = "spaces" | "space-docs" | "doc-search";
 
-export type KnmStatus = "idle" | "loading" | "ok" | "degraded" | "unwired" | "failed";
+export type KnmStatus =
+  | "idle"
+  | "loading"
+  | "ok"
+  | "degraded"
+  | "unwired"
+  // 2026-12-01：登录态失效必须单列。以前它和「缺读口」共用 404 一档，
+  // 界面写成「这条读口没有接通」，管理员会去找研发补读口，其实重新登录就好。
+  | "needs-auth"
+  | "failed";
 
 export const KNM_STATUS_LABEL: Record<KnmStatus, string> = {
   idle: "未读取",
@@ -34,6 +43,7 @@ export const KNM_STATUS_LABEL: Record<KnmStatus, string> = {
   ok: "正常",
   degraded: "降级",
   unwired: "读口未接入",
+  "needs-auth": "需重新登录",
   failed: "读不到",
 };
 
@@ -167,13 +177,19 @@ export function settleKnwOk(id: KnmId, path: string, body: unknown): void {
 /** 读取失败：403 与 404 共用同一句人话（反枚举），其它状态归「读不到」；原文只进 title。 */
 export function settleKnwFail(id: KnmId, path: string, cause: unknown): void {
   const api = cause instanceof ApiError ? cause : null;
+  const authLost = api?.body?.includes("knowledge.upstream_unauthorized") === true;
+  const upstreamDown = api?.body?.includes("knowledge.upstream_unreachable") === true;
   const unwired = api?.status === 403 || api?.status === 404;
   patch(id, {
     path,
-    status: unwired ? "unwired" : "failed",
-    statusReason: unwired
-      ? "这个读口未接入或没有权限，新鲜度读不到；数据面的状态见上方主面板。"
-      : "这次读取没有成功，新鲜度读不到；数据面的状态见上方主面板。",
+    status: authLost ? "needs-auth" : unwired ? "unwired" : "failed",
+    statusReason: authLost
+      ? "知识服务的登录态已失效：重新登录后刷新即可读取，不需要等研发补读口。"
+      : upstreamDown
+        ? "上游知识服务这次没有答上来（不是缺读口）：登录态失效或服务不可达，重试前先确认上游在跑。"
+      : unwired
+        ? "这个读口未接入或没有权限，新鲜度读不到；数据面的状态见上方主面板。"
+        : "这次读取没有成功，新鲜度读不到；数据面的状态见上方主面板。",
     statusDetail: api?.message ?? null,
     requestId: api?.requestId ?? null,
     asOf: null,
