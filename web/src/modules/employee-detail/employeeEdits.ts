@@ -1062,6 +1062,130 @@ export function versionFailure(err: unknown, latestLabel: string | null): Versio
 }
 
 /* ------------------------------------------------------------------ *
+ * 实时配置写口：budget / knowledgeScopes（PATCH /api/employee?id=）
+ *
+ * 契约（BFF 2026-11-30，与身份写口同一封装）：
+ *  - 体里可含 knowledgeScopes: string[] 与 budget: object；If-Match 仍是
+ *    裸 revision，另带幂等键与 CSRF 双提交。
+ *  - 读口 GET /api/effective-config?id= 新增 liveConfig: object|null 与
+ *    overrides: string[]（被实时层覆盖的字段名）。
+ *  - 保存即生效，不再需要发版；版本记录只作历史快照，改动记录归审计。
+ * 纪律：缺 revision 不发写；失败原样交给界面，不造「成功」。
+ * ------------------------------------------------------------------ */
+
+export type EffectiveLive = {
+  /** 实时层覆盖值；回包没有该键或不是对象时为 null。 */
+  liveConfig: Rec | null;
+  /** 被实时层覆盖的字段名（原始拼写）；不是数组就当空集。 */
+  overrides: string[];
+  /** 生效版本号；没有就 null（界面绝不补 0）。 */
+  versionNo: number | null;
+};
+
+export function readEffectiveLive(body: unknown): EffectiveLive {
+  const rec = body && typeof body === "object" && !Array.isArray(body) ? (body as Rec) : {};
+  const live = rec.liveConfig;
+  const version = rec.version && typeof rec.version === "object" && !Array.isArray(rec.version)
+    ? (rec.version as Rec)
+    : {};
+  return {
+    liveConfig: live && typeof live === "object" && !Array.isArray(live) ? (live as Rec) : null,
+    overrides: Array.isArray(rec.overrides)
+      ? (rec.overrides as unknown[]).filter((x): x is string => typeof x === "string")
+      : [],
+    versionNo:
+      typeof version.versionNo === "number" && Number.isFinite(version.versionNo)
+        ? version.versionNo
+        : null,
+  };
+}
+
+export function isOverridden(live: EffectiveLive, field: string): boolean {
+  return live.overrides.includes(field);
+}
+
+/**
+ * 月度预算上限在既有 budget 对象里的字段名。
+ * 租户内所有读口（能力矩阵 / 侧栏配额 / 员工卡）都用 budget.monthlyCostUsd
+ * 表示「月配额」，这里沿用同一拼写，不新造字段。
+ */
+export const BUDGET_LIMIT_KEY = "monthlyCostUsd";
+
+export function readBudgetObject(rec: Rec | null | undefined): Rec | null {
+  if (!rec) return null;
+  const raw = rec.budget;
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Rec) : null;
+}
+
+export function budgetLimitOf(budget: Rec | null): number | null {
+  if (!budget) return null;
+  const raw = budget[BUDGET_LIMIT_KEY];
+  return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
+}
+
+export type CurrentBudget = { budget: Rec | null; limit: number | null; from: "live" | "archive" | null };
+
+/**
+ * 当前生效的预算对象：实时层优先（overrides 里有 budget 或 liveConfig 明写
+ * 了 budget 键），否则取员工档案。两边都没有 = 未设置上限（null），不是 0。
+ */
+export function currentBudget(emp: Rec | null | undefined, live: EffectiveLive | null): CurrentBudget {
+  const liveBudget = live?.liveConfig && Object.prototype.hasOwnProperty.call(live.liveConfig, "budget")
+    ? readBudgetObject(live.liveConfig as Rec)
+    : null;
+  if (liveBudget) return { budget: liveBudget, limit: budgetLimitOf(liveBudget), from: "live" };
+  if (live && isOverridden(live, "budget")) {
+    // 实时层覆盖成空 = 该字段在实时层被清空，不能回落到档案旧值。
+    return { budget: null, limit: null, from: "live" };
+  }
+  const archive = readBudgetObject(emp);
+  return { budget: archive, limit: budgetLimitOf(archive), from: archive ? "archive" : null };
+}
+
+/** 数字输入 → 上限；空 = 未设置上限（null）。负数/非数字在本地拦下。 */
+export function parseBudgetLimitInput(text: string): { value: number | null; error: string | null } {
+  const trimmed = text.trim();
+  if (!trimmed) return { value: null, error: null };
+  const value = Number(trimmed);
+  if (!Number.isFinite(value)) return { value: null, error: "预算上限要填数字，例如 100。" };
+  if (value < 0) return { value: null, error: "预算上限不能是负数；要清空请留空。" };
+  return { value, error: null };
+}
+
+/** 保留 budget 里其它键，只改写月度上限；空值发 null（清空上限）。 */
+export function buildBudgetPatch(budget: Rec | null, limit: number | null): Rec {
+  return { ...(budget ?? {}), [BUDGET_LIMIT_KEY]: limit };
+}
+
+async function patchEmployeeProfile(empId: string, revision: number, patch: Rec): Promise<Rec> {
+  const body = await fetchJSON<unknown>(`${EMPLOYEE_PATCH_URL}?id=${encodeURIComponent(empId)}`, {
+    method: "PATCH",
+    headers: writeHeaders({ "If-Match": String(revision) }),
+    body: JSON.stringify(patch),
+  });
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new Error("后台说保存成功，但回包不是员工档案；请刷新页面核对。");
+  }
+  return body as Rec;
+}
+
+export async function saveEmployeeBudget(
+  empId: string,
+  revision: number,
+  budget: Rec,
+): Promise<Rec> {
+  return patchEmployeeProfile(empId, revision, { budget });
+}
+
+export async function saveEmployeeKnowledgeScopes(
+  empId: string,
+  revision: number,
+  scopes: string[],
+): Promise<Rec> {
+  return patchEmployeeProfile(empId, revision, { knowledgeScopes: scopes });
+}
+
+/* ------------------------------------------------------------------ *
  * 表单取值（与既有读口同一拼写宽容度）
  * ------------------------------------------------------------------ */
 

@@ -256,11 +256,7 @@
   color: var(--fg);
 }
 
-/* 「经版本」：不是没有写口，而是只经版本发布写（预算上限 / 知识范围）。 */
-.edw-nav-tag--via {
-  border-style: dashed;
-  color: var(--fg-2, var(--fg));
-}
+/* 「经版本」标签已随 2026-11-30 的实时配置口径移除：预算与知识范围都是「可改」。 */
 
 /* 四门判定行：门号+门名+判定一行，证据源一行截断，375 不横溢。 */
 .edw-gate-list {
@@ -571,10 +567,9 @@
 }
 
 /* ------------------------------------------------------------------ *
- * 保存反馈四态（saving / published / localOnly / failed）
- * 左边一道色条先给结论，小签写人话，右边才是这句话本身。
- * 「已写档 · 未发版」是最容易被误读的一档，所以它用 warn 色而不是绿：
- * 档案改了，但正在跑的会话还是旧的。
+ * 保存反馈三态（saving / localOnly / failed）
+ * 2026-11-30 用户拍板配置实时生效：成功档写「已保存 · 立即生效」，用 ok 色；
+ * 版本只作历史快照，改动记录去审计查。
  * ------------------------------------------------------------------ */
 
 .edw-save {
@@ -593,12 +588,8 @@
   border-left-color: var(--info, #7fb3c8);
 }
 
-.edw-save--published {
-  border-left-color: var(--ok, #4ade80);
-}
-
 .edw-save--localOnly {
-  border-left-color: var(--warn, #ffbd38);
+  border-left-color: var(--ok, #4ade80);
 }
 
 .edw-save--failed {
@@ -617,14 +608,9 @@
   white-space: nowrap;
 }
 
-.edw-save--published .edw-save-chip {
+.edw-save--localOnly .edw-save-chip {
   border-color: var(--ok, #4ade80);
   color: var(--ok, #4ade80);
-}
-
-.edw-save--localOnly .edw-save-chip {
-  border-color: var(--warn, #ffbd38);
-  color: var(--warn, #ffbd38);
 }
 
 .edw-save--failed .edw-save-chip {
@@ -637,16 +623,17 @@
   flex: 1 1 auto;
 }
 
+/* 「已立即生效」那句附注：与主句同色，只降一档视觉权重。 */
+.edw-save-live {
+  display: block;
+  color: var(--fg-3);
+}
+
 /* 反馈条自己带内边距，里面的句子就不再重复 16px 缩进。 */
 .edw-save-body > .edw-write-ok,
 .edw-save-body > .edw-write-error,
 .edw-save-body > .edw-write-note {
   padding: 0;
-}
-
-.edw-save-must {
-  display: block;
-  color: var(--warn, #ffbd38);
 }
 
 .edw-inline-btn {
@@ -807,4 +794,53 @@
 
 .edw-access-add .edw-input {
   flex: 1 1 12rem;
+}
+
+/* ------------------------------------------------------------------ *
+ * 知识范围多选（分区勾选）
+ * 每行一个分区：名称可截断、编号等宽可在窄屏换行；375 不横向溢出。
+ * ------------------------------------------------------------------ */
+
+.edw-check-list {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.edw-check-row {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--panel-2);
+}
+
+.edw-check-label {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 12rem;
+  align-items: baseline;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.edw-check {
+  flex: 0 0 auto;
+  margin: 2px 0 0;
+  accent-color: var(--fg-3, #9aa49e);
+}
+
+.edw-check-note {
+  flex: none;
+  font-size: 10px;
+  color: var(--fg-3);
 }

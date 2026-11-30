@@ -91,25 +91,24 @@ import {
   addAccessMember,
   buildIdentityPatch,
   buildGrantBody,
+  buildBudgetPatch,
   createGrant,
+  currentBudget,
   defaultExpiryLocal,
   diffVersionFields,
   failureLine,
   fetchAccessMembers,
-  newGrantIds,
-  newIdempotencyKey,
-  parseListText,
+  isOverridden,
+  budgetLimitOf,
+  parseBudgetLimitInput,
   patchIsEmpty,
   postTransition,
-  publishVersion,
   readAccessMode,
-  readVersionDraft,
+  readEffectiveLive,
+  saveEmployeeBudget,
+  saveEmployeeKnowledgeScopes,
   removeAccessMember,
   saveEmployeeAccessMode,
-  validateVersionDraft,
-  versionFailure,
-  versionScopeUnchecked,
-  VERSION_SCOPE_UNCHECKED,
   readHandoverCandidates,
   readIdentityDraft,
   readRevision,
@@ -122,6 +121,7 @@ import {
   writeFailure,
   type AccessMember,
   type AccessMode,
+  type EffectiveLive,
   type GrantDraft,
   type GrantIssue,
   type GrantSource,
@@ -130,9 +130,6 @@ import {
   type ScopeType,
   type TransitionOption,
   type VersionDiffRow,
-  type VersionDraft,
-  type VersionFieldIssue,
-  type VersionScope,
 } from "./employeeEdits";
 import "./employee-detail.css";
 
@@ -590,22 +587,20 @@ type ZoneKey = "workbench" | "config" | "tasks" | "runs" | "evidence";
 type ConfigSub = "identity" | "lifecycle" | "permission" | "capability" | "tools" | "budget" | "versions" | "knowledge" | "model";
 type EvidenceSub = "approvals" | "audit" | "sessions";
 
-/** 配置左竖栏八节（飞书设置式：一列文字分类 + 右侧对应内容）。 */
+/** 配置左竖栏九节（飞书设置式：一列文字分类 + 右侧对应内容）。 */
 // writable 是这个分类在当前代次**有没有写口**（不是「该不该能改」）。
-// 2026-11-26 复核：capability(技能开关)/tools(工具组开关)/model(人格正文) 已接真写口，
-// 与控件一致；knowledge/budget 仍只有读口，保持 false。
+// 2026-11-30 用户拍板：配置一律实时生效，彻底弱化版本概念；改动记录归审计。
+// 预算与知识范围接上实时写口后全部「可改」；版本节只作历史快照与对比（只读）。
 // 左栏直接标出来，管理员一眼知道点进去是能改还是只能看，不用逐节试。
-// via:"version" 表示「这一节不是没有写口，而是只经版本写」——预算上限与知识范围
-// 都随生效版本走，改它们 = 发一个新版本（历史版本必须可追，不能原地改）。
-const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boolean; via?: "version" }> = [
+const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boolean }> = [
   { id: "identity", label: "身份与组织", writable: true },
   { id: "lifecycle", label: "生命周期", writable: true },
   { id: "permission", label: "权限与授权", writable: true },
   { id: "capability", label: "能力与技能", writable: true },
   { id: "tools", label: "工具与 MCP", writable: true },
-  { id: "budget", label: "预算与成本", writable: false, via: "version" },
-  { id: "versions", label: "版本与变更", writable: true },
-  { id: "knowledge", label: "知识与范围", writable: false, via: "version" },
+  { id: "budget", label: "预算与成本", writable: true },
+  { id: "versions", label: "历史版本与对比", writable: false },
+  { id: "knowledge", label: "知识与范围", writable: true },
   { id: "model", label: "模型与提示词", writable: true },
 ];
 
@@ -801,7 +796,7 @@ function RailGrid<A extends string>({
 }: {
   navLabel: string;
   testid: string;
-  items: ReadonlyArray<{ id: A; label: string; writable?: boolean; via?: "version" }>;
+  items: ReadonlyArray<{ id: A; label: string; writable?: boolean }>;
   active: A;
   onSelect: (id: A) => void;
   children: ReactNode;
@@ -820,19 +815,11 @@ function RailGrid<A extends string>({
             className={`edw-nav-item${it.id === active ? " edw-nav-item--active" : ""}`}
           >
             <span className="min-w-0 truncate">{it.label}</span>
-            {it.via === "version" ? (
-              <span
-                className="edw-nav-tag edw-nav-tag--via"
-                data-testid={`${testid}-tag-${it.id}`}
-                title="本节内容随生效版本走：改它等于发一个新版本，历史版本不被改写"
-              >
-                经版本
-              </span>
-            ) : it.writable === undefined ? null : (
+            {it.writable === undefined ? null : (
               <span
                 className={it.writable ? "edw-nav-tag edw-nav-tag--yes" : "edw-nav-tag"}
                 data-testid={`${testid}-tag-${it.id}`}
-                title={it.writable ? "本节有写口，改动立即生效" : "本节当前只有读口，改动需先接写口"}
+                title={it.writable ? "本节有写口，改动保存后立即生效" : "本节只读：只能查看，不在本页改动"}
               >
                 {it.writable ? "可改" : "只读"}
               </span>
@@ -861,33 +848,29 @@ function RailGrid<A extends string>({
  * ------------------------------------------------------------------ */
 
 /**
- * 保存反馈四态。`idle` 不是一种反馈，是「还没点过保存」，因此不渲染任何一行。
+ * 保存反馈三态。`idle` 不是一种反馈，是「还没点过保存」，因此不渲染任何一行。
  *
- *   saving    —— 请求在途。
- *   published —— 这一次请求本身就是发版（POST /api/employee-versions），带回版本号。
- *   localOnly —— 只写进了档案（身份 / 生命周期 / 授权 / 人格）：档案是新的，
- *                但正在运行的会话还没拿到它，必须发一版才生效。
- *   failed    —— 上游文案与请求编号原样带上。
+ *   saving   —— 请求在途。
+ *   saved    —— 已写入并立即生效（身份 / 生命周期 / 授权 / 人格 / 预算 / 知识范围）。
+ *                2026-11-30 用户拍板：配置一律实时生效，版本只作历史快照；
+ *                机器可读的状态值沿用 `localOnly`（旧契约名），文案不再提「未发版」。
+ *   failed   —— 上游文案与请求编号原样带上。
  *
- * 不做猜测式判定：保存成功后不去拿版本列表的 effectiveFrom/versionNo 和本次改动
- * 时间相比来猜「这算不算已经发布了」。版本链的生效时间是域侧排期字段，回包时序、
- * 时钟偏移和「排期在今天之后」都会让那种比较给出看似精确、其实错误的结论。
- * 规则只有一条 —— 只有发版请求本身能置 published，其余写档类保存一律 localOnly。
+ * 不做猜测式判定：回包只说档案写成功，界面就只说写成功 + 立即生效，
+ * 不去拿版本链的时间戳猜「算不算发布了」。
  */
 type SaveState =
   | { k: "idle" }
   | { k: "saving" }
-  | { k: "published"; versionNo: string | number | null; text: string }
   | { k: "localOnly"; text: string }
   | { k: "failed"; text: string; requestId: string | null; readOnly?: boolean };
 
-/** localOnly 必须说清的那句话：档案改了 ≠ 会话换了人格/权限。 */
-const LOCAL_ONLY_ACTION = "对正在运行的会话尚未生效，需发布新版本。";
+/** 立即生效说清的一句话：改动已生效，历史在版本快照与审计里查。 */
+const LIVE_CONFIG_NOTE = "改动已立即生效；历史版本只作快照对比，改动记录见「证据 → 审计」。";
 
-const SAVE_KIND_CHIP: Record<"saving" | "published" | "localOnly" | "failed", string> = {
+const SAVE_KIND_CHIP: Record<"saving" | "localOnly" | "failed", string> = {
   saving: "保存中",
-  published: "已发版",
-  localOnly: "已写档 · 未发版",
+  localOnly: "已保存 · 立即生效",
   failed: "未保存",
 };
 
@@ -913,8 +896,7 @@ function SaveFeedback({
 }) {
   if (state.k === "idle") return null;
   const kind = state.k;
-  // 发版档把小签直接写成「已发版 vN」：版本号是这一档唯一要让人记住的信息。
-  const chip = kind === "published" && state.versionNo !== null ? `已发版 v${state.versionNo}` : SAVE_KIND_CHIP[kind];
+  const chip = SAVE_KIND_CHIP[kind];
   return (
     <div className={`edw-save edw-save--${kind}`} data-testid={scopeTestid} data-kind={kind}>
       <span className="edw-save-kind sr-only" data-testid={`${scopeTestid}-kind`} data-kind={kind}>
@@ -925,13 +907,10 @@ function SaveFeedback({
         {kind === "saving" ? (
           <p className="edw-write-note" role="status" data-testid={statusTestid}>{savingText}</p>
         ) : null}
-        {kind === "published" ? (
-          <p className="edw-write-ok" role="status" data-testid={statusTestid}>{state.text}</p>
-        ) : null}
         {kind === "localOnly" ? (
-          <p className="edw-write-note" role="status" data-testid={statusTestid}>
+          <p className="edw-write-ok" role="status" data-testid={statusTestid}>
             {state.text}
-            <span className="edw-save-must">{LOCAL_ONLY_ACTION}</span>
+            <span className="edw-save-live">{LIVE_CONFIG_NOTE}</span>
           </p>
         ) : null}
         {kind === "failed" ? (
@@ -1030,14 +1009,9 @@ function IdentityEditor({
       onSaved(body);
       setDraft(readIdentityDraft(body));
       const nextRev = readRevision(body) ?? rev + 1;
-      // 写档类保存：档案更新了，但正在跑的会话沿用旧配置 —— 只有发版才算生效。
       setState({
         k: "localOnly",
-        text: `已写入档案（revision ${nextRev}）。${
-          version
-            ? `当前生效版本仍是 v${shortCode(version)}，本次保存不生成新版本。`
-            : "该员工当前没有生效版本，发布后才会形成版本。"
-        }`,
+        text: `已写入档案（revision ${nextRev}）。`,
       });
     } catch (err: unknown) {
       const e = writeErrorText(err, "保存没有成功：");
@@ -1918,9 +1892,8 @@ function AccessEditor({
  * 授权面板：列出 effective-config.grants[]（唯一读口），每条可撤销；
  * 下方「新增授权」写 POST /api/employee-grants。
  *
- * 可见性必须如实说：域侧没有 grant 列表读口，新建的 grant 不会立刻出现在
- * grants[] 里 —— 它要随下一次发版（grantIds）才可见。页面不把「已创建」演成
- * 「已生效」，也不在本地把新行塞进有效授权列表充数。
+ * 可见性必须如实说：有效授权只取 effective-config.grants[] 的最近一次读取，
+ * 新建/撤销后若读口还没反映，就提示重读，不在本地把新行塞进列表充数。
  */
 function GrantPanel({ empId, grants }: { empId: string; grants: Rec[] }) {
   const [revoked, setRevoked] = useState<Record<string, string | null>>({});
@@ -1977,12 +1950,12 @@ function GrantPanel({ empId, grants }: { empId: string; grants: Rec[] }) {
       // 成功一次就回到干净表单（保留范围/有效期），校验红字随之收起。
       setDraft((prev) => ({ ...prev, source: "role", actions: "", approvalRef: "" }));
       setAttempted(false);
-      // grant 写进了档案，但有效授权要等下一版解析才更新 —— 写档类保存，不发版。
+      // 新建授权写进档案；有效授权由后端解析刷新，就绪后重读本节即可见。
       setFormState({
         k: "localOnly",
         text: grant.id
-          ? `已创建（${grant.id}），需随下一版发布才会出现在有效授权中。`
-          : "后台确认已创建，但回包没有 grant 编号；需随下一版发布后在有效授权中核对。",
+          ? `已创建（${grant.id}）；有效授权以最近一次读取为准，若尚未出现请重读本节。`
+          : "后台确认已创建，但回包没有 grant 编号；请重读本节，在有效授权里核对。",
       });
     } catch (err: unknown) {
       const e = writeErrorText(err, "新增授权没有成功：");
@@ -2199,7 +2172,7 @@ function GrantPanel({ empId, grants }: { empId: string; grants: Rec[] }) {
           </p>
         ) : null}
         <p className="edw-write-note" data-testid="edcfg-perm-grant-visibility">
-          说明：新建或撤销的授权不会立刻改上面这份「有效授权」——它只在下一次发版（grantIds）解析后才会出现或消失。
+          说明：上面「有效授权」以最近一次读取为准；新建或撤销后若尚未变化，请重读本节（或到「证据 → 审计」核对改动记录）。
         </p>
       </div>
     </>
@@ -2489,6 +2462,179 @@ function ToolsSection({ empId }: { empId: string }) {
   );
 }
 
+/** 预算上限的读法：实时层优先，其次档案；两边都没有 = 未设置上限（不是 0）。 */
+function budgetLimitText(limit: number | null): string {
+  return limit === null ? "未设置上限" : money(limit);
+}
+
+/**
+ * 月度预算上限：单字段实时写口。
+ *
+ * 保存走既有 PATCH /api/employee（体里只带 budget），If-Match 用当前
+ * revision；成功即生效，不再需要发版。上限来源优先实时层（effective-config
+ * 的 liveConfig/overrides），其次员工档案；两边都没有就说「未设置上限」，
+ * 绝不把缺值显示成 $0.00。写失败原样上屏并可重试，不做假装成功。
+ */
+function BudgetLimitCard({ empId }: { empId: string }) {
+  const enc = encodeURIComponent(empId);
+  const [emp, empRetry, replaceEmp, reloadEmp] = useOne(`/agent-api/api/employee?id=${enc}`, (b) => (isRecord(b) ? b : {}));
+  const [liveRes, liveRetry, , reloadLive] = useOne(`/agent-api/api/effective-config?id=${enc}`, readEffectiveLive);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [state, setState] = useState<SaveState>({ k: "idle" });
+  const [readOnly, setReadOnly] = useState(false);
+  // 刚保存成功的那份 budget：本地基线，保证「原地显示新值」，
+  // 不因为实时层重读慢一拍就把屏幕退回旧值（重读仍会进行）。
+  const [savedBudget, setSavedBudget] = useState<Rec | null | undefined>(undefined);
+
+  const empReady = emp.phase === "ready";
+  const live: EffectiveLive | null = liveRes.phase === "ready" ? liveRes.data : null;
+  const remote = currentBudget(empReady ? emp.data : null, live);
+  const current = savedBudget === undefined
+    ? remote
+    : { budget: savedBudget, limit: budgetLimitOf(savedBudget), from: "live" as const };
+  const rev = empReady ? readRevision(emp.data) : null;
+  const saving = state.k === "saving";
+
+  const inputValue = draft ?? (current.limit === null ? "" : String(current.limit));
+  const parsed = parseBudgetLimitInput(inputValue);
+  const dirty = parsed.value !== current.limit;
+  const overrideBudget = live !== null && isOverridden(live, "budget");
+  const overrideNote = overrideBudget
+    ? live?.versionNo === null || live?.versionNo === undefined
+      ? "已覆盖历史版本的预算（版本编号未回传）"
+      : `已覆盖版本 v${live.versionNo} 的预算`
+    : null;
+
+  const fill = (value: string) => {
+    setDraft(value);
+    if (state.k === "failed") setState({ k: "idle" });
+  };
+
+  async function submit() {
+    if (saving || readOnly) return;
+    if (parsed.error) {
+      setState({ k: "failed", text: parsed.error, requestId: null });
+      return;
+    }
+    if (!dirty) return;
+    if (!empReady || rev === null) {
+      setState({
+        k: "failed",
+        text: "员工档案没有回传 revision，无法安全保存（缺 If-Match 会被服务端 428 拒）。请重读后再试。",
+        requestId: null,
+      });
+      return;
+    }
+    setState({ k: "saving" });
+    try {
+      const nextBudget = buildBudgetPatch(current.budget, parsed.value);
+      const body = await saveEmployeeBudget(empId, rev, nextBudget);
+      replaceEmp(body);
+      setSavedBudget(nextBudget);
+      setDraft(null);
+      setState({ k: "localOnly", text: `月度预算上限已保存：${budgetLimitText(parsed.value)}。` });
+      reloadLive();
+    } catch (err: unknown) {
+      const e = writeErrorText(err, "预算上限没有保存成功：");
+      if (e.readOnly) setReadOnly(true);
+      setState({ k: "failed", text: e.text, requestId: e.requestId, readOnly: e.readOnly });
+      if (e.stale) reloadEmp();
+    }
+  }
+
+  const empFailure = emp.phase === "denied" || emp.phase === "error" ? emp : null;
+  // 实时层读不到就无法确认「覆盖与否」：保存可能写进档案却不生效，
+  // 所以宁可先降级说明并给重试，也不在未知状态上宣布「已立即生效」。
+  const liveFailure = liveRes.phase === "denied" || liveRes.phase === "error" ? liveRes : null;
+  const readFailure = empFailure ?? liveFailure;
+
+  return (
+    <Card data-testid="edcfg-budget-limit">
+      <CardContent className="p-0">
+        <div className="ui-c-head">
+          <h3 className="ui-c-head-title">月度预算上限</h3>
+          <span className="text-[11px] text-white/45" data-testid="edcfg-budget-limit-current">
+            {emp.phase === "loading" ? "读取中…" : `当前：${budgetLimitText(current.limit)}`}
+          </span>
+        </div>
+        {readFailure ? (
+          <div className="edw-write-note" data-testid="edcfg-budget-limit-read-error">
+            <span>
+              {empFailure ? "员工档案读口不可用" : "实时配置读口不可用，无法确认预算是否被实时层覆盖"}：{readFailure.message}
+            </span>
+            <button
+              type="button"
+              className="ml-2 underline underline-offset-2"
+              onClick={() => { empRetry(); liveRetry(); }}
+              data-testid="edcfg-budget-limit-retry"
+            >
+              重试
+            </button>
+          </div>
+        ) : (
+          <div className="edw-form">
+            <div className="edw-form-grid">
+              <label className="edw-form-field">
+                <span className="edw-form-label">每月上限（美元，留空 = 不设上限）</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  className="edw-input"
+                  data-testid="edcfg-budget-limit-input"
+                  value={inputValue}
+                  onChange={(e) => fill(e.target.value)}
+                  placeholder="例如 100"
+                  disabled={saving || readOnly || !empReady}
+                  aria-invalid={parsed.error ? "true" : undefined}
+                />
+                {parsed.error ? (
+                  <span className="edw-field-error" data-testid="edcfg-budget-limit-issue">{parsed.error}</span>
+                ) : null}
+              </label>
+            </div>
+            {overrideNote ? (
+              <p className="edw-write-note" data-testid="edcfg-budget-limit-override">{overrideNote}</p>
+            ) : null}
+            <div className="edw-form-actions">
+              <Button
+                size="sm"
+                onClick={() => void submit()}
+                disabled={saving || readOnly || !empReady || !dirty || parsed.error !== null}
+                aria-disabled={saving || readOnly || !empReady || !dirty || parsed.error !== null ? "true" : undefined}
+                data-testid="edcfg-budget-limit-save"
+              >
+                {saving ? "保存中…" : "保存上限"}
+              </Button>
+              {dirty && !saving ? (
+                <span className="text-[11px] text-white/60" data-testid="edcfg-budget-limit-dirty">未保存改动</span>
+              ) : null}
+              {state.k === "failed" ? (
+                <button type="button" className="edw-inline-btn" onClick={() => void submit()} data-testid="edcfg-budget-limit-retry">
+                  重试
+                </button>
+              ) : null}
+            </div>
+            {readOnly ? (
+              <p className="edw-write-note" data-testid="edcfg-budget-limit-readonly">
+                写口未接：本环境的后端没有接预算保存接口，本节已降级为只读。
+              </p>
+            ) : null}
+            <SaveFeedback
+              state={state}
+              savingText="正在保存月度预算上限…"
+              statusTestid="edcfg-budget-limit-status"
+              errorTestid="edcfg-budget-limit-error"
+            />
+          </div>
+        )}
+        <SourceLine source="员工档案" at={emp.phase === "ready" ? emp.at : null} testid="edcfg-source-budget-limit" />
+      </CardContent>
+    </Card>
+  );
+}
+
 function BudgetSection({ empId }: { empId: string }) {
   const enc = encodeURIComponent(empId);
   // 月档必须显式 periodKind=month（缺 periodKind 走日档形制；缺 period 400）。
@@ -2502,6 +2648,7 @@ function BudgetSection({ empId }: { empId: string }) {
 
   return (
     <>
+      <BudgetLimitCard empId={empId} />
       <SectionState
         resource={usage}
         retry={usageRetry}
@@ -2613,71 +2760,29 @@ function effectiveVersionIndex(rows: Rec[]): number | null {
 
 function VersionsSection({ empId }: { empId: string }) {
   const enc = encodeURIComponent(empId);
-  const [versions, retry, refreshVersions] = useList(`/agent-api/api/employee-versions?id=${enc}`, (b) => itemsOf(b));
-  const [publishing, setPublishing] = useState(false);
-  // 「以此为底稿」：从历史版本起草新版本。域侧没有原地回滚的写口，也不该有——
-  // 回滚等于改写历史版本的语义，历史必须可追溯。所以这里做的是「复制旧版 → 发布新版」，
-  // 与 agent-pilot 的 rollback 在结果上等价（当前生效配置回到旧值），但留下完整版本链。
-  const [seed, setSeed] = useState<Rec | null>(null);
+  const [versions, retry] = useList(`/agent-api/api/employee-versions?id=${enc}`, (b) => itemsOf(b));
+  // 2026-11-30 用户拍板：版本不再承担编辑/生效职责，本节只作历史快照与对比（只读）。
   // 对比面板只开一格：再点另一行就切过去，点同一行收起。全部是已在内存里的
   // 版本行做本地比较，不触发任何请求（对比是纯读）。
   const [diffIndex, setDiffIndex] = useState<number | null>(null);
   if (versions.phase === "loading") return <ZoneLoading testid="edcfg-vers-loading" />;
-  if (versions.phase === "denied") return <ZoneDenied title="版本与变更" message={versions.message} requestId={versions.requestId} onRetry={retry} testid="edcfg-vers-denied" />;
-  if (versions.phase === "error") return <ZoneError title="版本与变更" message={versions.message} requestId={versions.requestId} onRetry={retry} testid="edcfg-vers-error" />;
+  if (versions.phase === "denied") return <ZoneDenied title="历史版本与对比" message={versions.message} requestId={versions.requestId} onRetry={retry} testid="edcfg-vers-denied" />;
+  if (versions.phase === "error") return <ZoneError title="历史版本与对比" message={versions.message} requestId={versions.requestId} onRetry={retry} testid="edcfg-vers-error" />;
   if (versions.phase === "empty") {
-    return <ZoneEmpty testid="edcfg-vers-empty" title="该员工暂无版本记录" hint="版本读口按员工 id 查询，空集是服务端的真实回答；没有基础版本时域侧会拒绝首版发布，需先由管理员建档。" />;
+    return <ZoneEmpty testid="edcfg-vers-empty" title="该员工暂无版本记录" hint="版本读口按员工 id 查询，空集是服务端的真实回答；配置改动本身不需要版本，改动记录在「证据 → 审计」。" />;
   }
-  const latest = latestVersionRow(versions.data);
   const effectiveIndex = effectiveVersionIndex(versions.data);
   const effective = effectiveIndex === null ? null : versions.data[effectiveIndex] ?? null;
   return (
     <Card data-testid="edcfg-vers">
       <CardContent className="p-0">
         <div className="ui-c-head">
-          <h3 className="ui-c-head-title">版本与变更</h3>
-          <div className="ui-c-head-actions">
-            <Button
-              size="sm"
-              outlined
-              aria-expanded={publishing ? "true" : "false"}
-              onClick={() => setPublishing((v) => !v)}
-              data-testid="edcfg-vers-publish-toggle"
-            >
-              {publishing ? "收起发布表单" : "发布新版本"}
-            </Button>
-          </div>
+          <h3 className="ui-c-head-title">历史版本与对比</h3>
         </div>
-        {publishing && seed ? (
-          <p className="px-4 py-2 text-[11px] text-white/55" data-testid="edcfg-vers-seed-note">
-            正在以 v{pickString(seed.versionNo) ?? pickNumber(seed.versionNo) ?? "?"} 为底稿起草：
-            发布后生成<strong>新版本</strong>，历史版本不被改写。
-            <button
-              type="button"
-              className="ml-2 underline underline-offset-2 hover:text-white"
-              onClick={() => setSeed(null)}
-              data-testid="edcfg-vers-seed-clear"
-            >
-              改回用最近一版
-            </button>
-          </p>
-        ) : null}
-        {publishing ? (
-          <PublishVersionPanel
-            key={seed ? `seed-${pickString(seed.id) ?? pickNumber(seed.versionNo) ?? "x"}` : "latest"}
-            empId={empId}
-            latest={seed ?? latest}
-            onPublished={() => {
-              setSeed(null);
-              refreshVersions();
-            }}
-          />
-        ) : (
-          <p className="px-4 py-2 text-[11px] text-white/45" data-testid="edcfg-vers-publish-hint">
-            新建的授权要随一次发版写进 grantIds 才会进入有效授权；点右上「发布新版本」，表单按最近一版的真字段起草。
-            要把当前生效配置退回某个历史版本，点该行的「以此为底稿」，它会复制那一版再发一次新版本。
-          </p>
-        )}
+        <p className="px-4 py-2 text-[11px] text-white/45" data-testid="edcfg-vers-readonly-note">
+          本节只读：历史快照与逐字段对比。配置在各自分节保存后立即生效，不经过发版；
+          谁在何时改了什么，去「证据 → 审计」查看。
+        </p>
         <div className="console-divider" />
         <ul className="divide-y divide-white/5" data-testid="edcfg-vers-list">
           {versions.data.map((v, i) => {
@@ -2711,18 +2816,6 @@ function VersionsSection({ empId }: { empId: string }) {
                     >
                       {open ? "收起对比" : "与生效版对比"}
                     </Button>
-                    <Button
-                      size="sm"
-                      outlined
-                      onClick={() => {
-                        setSeed(v);
-                        setPublishing(true);
-                      }}
-                      data-testid={`edcfg-vers-seed-${i}`}
-                      title="复制这一版的字段到发布表单；发布后是新版本，历史不改写"
-                    >
-                      以此为底稿
-                    </Button>
                   </div>
                 </div>
                 {open && effective !== null ? (
@@ -2739,7 +2832,7 @@ function VersionsSection({ empId }: { empId: string }) {
           })}
         </ul>
         <SourceLine source="版本链" at={versions.at} testid="edcfg-source-versions" />
-        <p className="px-4 py-2 text-[11px] text-white/45">只读版本链；发布在上方「发布新版本」，回滚不在本页进行。</p>
+        <p className="px-4 py-2 text-[11px] text-white/45">只读历史快照，本节不提供回滚入口。</p>
       </CardContent>
     </Card>
   );
@@ -2846,398 +2939,244 @@ function diffValueText(row: VersionDiffRow, text: string | null): string {
   return text;
 }
 
-/** 字段级报错：外层 `data-testid="edcfg-field-error-<field>"` 是定位契约，
- *  内层保留发版区原有的 `edcfg-vers-issue-*` 名字（两处读同一句，不重复渲染）。 */
-function FieldIssue({ field, message, legacy }: { field: string; message: string | null; legacy: string }) {
-  if (!message) return null;
-  return (
-    <span className="edw-field-error" data-testid={`edcfg-field-error-${field}`}>
-      <span data-testid={legacy}>{message}</span>
-    </span>
-  );
+/** `knowledgeScopes` 取值：非数组一律 null（缺字段 ≠ 空集）。 */
+function knowledgeScopesOf(value: unknown): string[] | null {
+  return Array.isArray(value) ? value.filter((x): x is string => typeof x === "string") : null;
+}
+
+/** 集合相等：选中顺序不重要，重排不算改动。 */
+function sameScopeSet(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  const set = new Set(a);
+  return b.every((x) => set.has(x));
 }
 
 /**
- * 发布新版本表单。
+ * 本员工可访问的知识范围：分区多选 + 实时保存（PATCH 体里只带 knowledgeScopes）。
  *
- * 预填纪律：全部初值来自最近一版真回包（readVersionDraft），缺哪个键就留空
- * 并标「上一版无此字段」。授权 ID 可多行填写：从 effective-config.grants[]
- * 里点选补入是「已生效」的候选，管理员自己新建的 gr_… 直接粘进来；提交前
- * 实时显示「本次新增 N 条」——提权分支会让域侧 409 要审批引用，界面在原
- * 地提示，不假装成功。
+ * 当前值优先实时层（effective-config.liveConfig），其次员工档案，最后生效版本；
+ * 三者都没有 = 未设范围，不把缺值画成「空集已生效」以外的东西。
+ * 分区选项来自 /knowledge/spaces；当前值里存在但分区列表没有的条目仍要能看见、
+ * 能取消，不因为列表不同步就把已生效的范围悄悄丢掉。
+ * 保存即生效；版本只作历史快照，改动记录在审计。
  */
-function PublishVersionPanel({
+function KnowledgeScopesCard({
   empId,
-  latest,
-  onPublished,
+  spaces,
+  spacesRetry,
 }: {
   empId: string;
-  latest: Rec | null;
-  onPublished: () => void;
+  spaces: Resource<Rec[]>;
+  spacesRetry: () => void;
 }) {
   const enc = encodeURIComponent(empId);
-  const prefill = readVersionDraft(latest);
-  const [draft, setDraft] = useState<VersionDraft>(prefill.draft);
+  const [emp, empRetry, replaceEmp, reloadEmp] = useOne(`/agent-api/api/employee?id=${enc}`, (b) => (isRecord(b) ? b : {}));
+  const [cfg, cfgRetry, , reloadCfg] = useOne(`/agent-api/api/effective-config?id=${enc}`, (b) => (isRecord(b) ? b : {}));
+  const [draft, setDraft] = useState<string[] | null>(null);
   const [state, setState] = useState<SaveState>({ k: "idle" });
   const [readOnly, setReadOnly] = useState(false);
-  // 幂等键按「一次发布意图」走：失败重试复用同一条（避免重复发版），
-  // 成功后再换一条，免得第二次发布被后端当成同一次请求的缓存回包。
-  const [idemKey, setIdemKey] = useState(() => newIdempotencyKey());
-  const [cfg, , , cfgRefresh] = useOne(`/agent-api/api/effective-config?id=${enc}`, (b) => (isRecord(b) ? b : {}));
-  // 存在性校验的两个清单：技能按「这位员工」的档案读（同能力节同一条读口），
-  // 有效授权取 effective-config.grants[]。任一清单没就绪就跳过存在性校验。
-  const profileName = employeeProfileName(empId) ?? "";
-  const profileQuery = profileName ? `?profile=${encodeURIComponent(profileName)}` : "";
-  const [skills] = useList(`/api/skills${profileQuery}`, (b) => (Array.isArray(b) ? (b as Rec[]) : []));
+  // 刚保存成功的那份范围：本地基线，保证「原地显示新值」，同时不让实时层
+  // 重读慢一拍时把勾选退回旧集合（重读仍会进行，刷新页面以服务端为准）。
+  const [savedScopes, setSavedScopes] = useState<string[] | null>(null);
 
-  const previousGrantIds = Array.isArray(latest?.grantIds)
-    ? (latest!.grantIds as unknown[]).filter((x): x is string => typeof x === "string")
-    : [];
-  const selectedGrants = parseListText(draft.grantIdsText);
-  const addedGrants = newGrantIds(selectedGrants, previousGrantIds);
-  const effectiveGrants =
-    cfg.phase === "ready"
-      ? itemsOf({ items: cfg.data.grants })
-          .map((g) => pickString(g.id))
-          .filter((id): id is string => Boolean(id))
-      : [];
-  const grantCandidates = effectiveGrants.filter((id) => !selectedGrants.includes(id));
-
-  // 空集也算「没就绪」：一页零条候选时拿它当白名单，会把用户手抄的每一条
-  // 都报成不存在，那是误报，不是校验。
-  const skillNames =
-    skills.phase === "ready"
-      ? skills.data.map((row) => pickString(row.name)).filter((name): name is string => Boolean(name))
-      : [];
-  const scope: VersionScope = {
-    skillNames: skillNames.length > 0 ? skillNames : null,
-    grantIds: effectiveGrants.length > 0 ? effectiveGrants : null,
-  };
-  const scopeUnchecked = versionScopeUnchecked(scope);
-
-  const issues = validateVersionDraft(draft, prefill.sourceEffectiveFrom, scope);
-  // 报错实时显示：提交按钮在有问题时是禁用的，不能指望点一次才把红字翻出来。
-  const issueOf = (field: VersionFieldIssue["field"]) => issues.find((i) => i.field === field)?.message ?? null;
+  const empReady = emp.phase === "ready";
+  const cfgBody = cfg.phase === "ready" ? cfg.data : null;
+  const live = cfgBody ? readEffectiveLive(cfgBody) : null;
+  const liveScopes = live?.liveConfig ? knowledgeScopesOf(live.liveConfig.knowledgeScopes) : null;
+  const empScopes = empReady ? knowledgeScopesOf(emp.data.knowledgeScopes) : null;
+  const versionScopes = cfgBody && isRecord(cfgBody.version) ? knowledgeScopesOf(cfgBody.version.knowledgeScopes) : null;
+  const currentScopes = savedScopes ?? liveScopes ?? empScopes ?? versionScopes ?? [];
+  const rev = empReady ? readRevision(emp.data) : null;
   const saving = state.k === "saving";
-  const blocked = saving || readOnly || issues.length > 0;
-  const latestLabel =
-    prefill.sourceEffectiveFrom === null
-      ? null
-      : prefill.sourceVersionNo !== null
-        ? `v${prefill.sourceVersionNo} · ${beijing(prefill.sourceEffectiveFrom)}`
-        : beijing(prefill.sourceEffectiveFrom);
+  const selected = draft ?? currentScopes;
+  const dirty = draft !== null && !sameScopeSet(currentScopes, selected);
 
-  const fill = <K extends keyof VersionDraft>(field: K) => (value: VersionDraft[K]) => {
-    setDraft((prev) => ({ ...prev, [field]: value }));
-    if (state.k === "failed") setState({ k: "idle" });
-  };
+  const options: Array<{ id: string; name: string; known: boolean }> = (() => {
+    const out: Array<{ id: string; name: string; known: boolean }> = [];
+    const seen = new Set<string>();
+    const rows = spaces.phase === "ready" ? spaces.data : [];
+    for (const sp of rows) {
+      const id = pickString(sp.space_id, sp.id);
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      out.push({ id, name: pickString(sp.name) ?? id, known: true });
+    }
+    for (const sc of currentScopes) {
+      if (seen.has(sc)) continue;
+      seen.add(sc);
+      out.push({ id: sc, name: sc, known: false });
+    }
+    return out;
+  })();
 
-  function addGrantId(id: string) {
-    setDraft((prev) => ({ ...prev, grantIdsText: [...parseListText(prev.grantIdsText), id].join("\n") }));
+  const overrideKnowledge = live !== null && isOverridden(live, "knowledgeScopes");
+  const overrideNote = overrideKnowledge
+    ? live?.versionNo === null || live?.versionNo === undefined
+      ? "已覆盖历史版本的知识范围（版本编号未回传）"
+      : `已覆盖版本 v${live.versionNo} 的知识范围`
+    : null;
+
+  function toggle(id: string, on: boolean) {
+    const base = selected;
+    const next = on ? [...base.filter((x) => x !== id), id] : base.filter((x) => x !== id);
+    setDraft(next);
     if (state.k === "failed") setState({ k: "idle" });
   }
 
   async function submit() {
-    // 有字段错（按钮 disabled）就不该走到这里；这一行是给键盘/程序化点击兜底。
-    if (blocked) return;
-    if (!latest) {
+    if (saving || readOnly) return;
+    if (!dirty) return;
+    if (!empReady || rev === null) {
       setState({
         k: "failed",
-        text: "还没有基础版本，域侧会拒绝第一版发布；请先让管理员建一版基础版本。",
+        text: "员工档案没有回传 revision，无法安全保存（缺 If-Match 会被服务端 428 拒）。请重读后再试。",
         requestId: null,
       });
       return;
     }
     setState({ k: "saving" });
     try {
-      const pub = await publishVersion(empId, draft, idemKey);
-      setIdemKey(newIdempotencyKey());
-      // 成功后刷新版本链与有效配置：刚纳入的 grant 才会出现在有效授权里。
-      onPublished();
-      cfgRefresh();
-      const head = pub.id
-        ? `已发布${pub.versionNo === null ? "" : ` v${pub.versionNo}`}（${pub.id}）`
-        : "后台确认已发布，但回包没有版本编号；请在下方版本列表核对。";
-      // 只有这条路径能置 published：请求本身就是发版，回包带回版本号。
+      const body = await saveEmployeeKnowledgeScopes(empId, rev, selected);
+      replaceEmp(body);
+      setSavedScopes(selected);
+      setDraft(null);
       setState({
-        k: "published",
-        versionNo: pub.versionNo ?? null,
-        text: `${head}${pub.effectiveFrom ? ` · 生效 ${beijing(pub.effectiveFrom)}` : ""} · 本次新增 ${addedGrants.length} 条授权`,
+        k: "localOnly",
+        text: selected.length === 0
+          ? "知识范围已保存：当前不引用任何分区。"
+          : `知识范围已保存：${selected.length} 个分区。`,
       });
+      reloadCfg();
     } catch (err: unknown) {
-      const e = versionFailure(err, latestLabel);
+      const e = writeErrorText(err, "知识范围没有保存成功：");
       if (e.readOnly) setReadOnly(true);
       setState({ k: "failed", text: e.text, requestId: e.requestId, readOnly: e.readOnly });
+      if (e.stale) reloadEmp();
     }
   }
 
-  const missing = (key: string) => (prefill.missing.includes(key) ? "（上一版无此字段）" : "");
-  const src = prefill.sourceVersionNo === null ? "无基础版本" : `v${prefill.sourceVersionNo}`;
+  const readFailure = emp.phase === "denied" || emp.phase === "error"
+    ? emp
+    : cfg.phase === "denied" || cfg.phase === "error"
+      ? cfg
+      : null;
+  const loading = emp.phase === "loading" || cfg.phase === "loading";
 
   return (
-    <div className="edw-form" data-testid="edcfg-vers-publish">
-      <h4 className="edw-form-title" data-testid="edcfg-vers-publish-src">
-        发布新版本 · 初值来自 {src}
-        {prefill.sourceEffectiveFrom ? `（生效 ${beijing(prefill.sourceEffectiveFrom)}）` : ""}
-      </h4>
-      <div className="edw-form-grid">
-        <label className="edw-form-field edw-form-field--wide">
-          <span className="edw-form-label">岗位职责（10–4000 字）{missing("jobDescription")}</span>
-          <textarea
-            className="edw-input edw-textarea"
-            data-testid="edcfg-vers-f-job"
-            value={draft.jobDescription}
-            onChange={(e) => fill("jobDescription")(e.target.value)}
-            rows={3}
-            disabled={saving || readOnly}
-            aria-invalid={issueOf("jobDescription") ? "true" : undefined}
-          />
-          {issueOf("jobDescription") ? (
-            <FieldIssue field="jobDescription" legacy="edcfg-vers-issue-job" message={issueOf("jobDescription")} />
-          ) : null}
-        </label>
-        <label className="edw-form-field">
-          <span className="edw-form-label">知识范围（一行一个）{missing("knowledgeScopes")}</span>
-          <textarea
-            className="edw-input edw-textarea"
-            data-testid="edcfg-vers-f-scopes"
-            value={draft.knowledgeScopesText}
-            onChange={(e) => fill("knowledgeScopesText")(e.target.value)}
-            rows={3}
-            placeholder="例如 product_assistant"
-            disabled={saving || readOnly}
-          />
-        </label>
-        <label className="edw-form-field">
-          <span className="edw-form-label">技能引用（一行一个，须在当前技能目录里）{missing("skillRefs")}</span>
-          <textarea
-            className="edw-input edw-textarea"
-            data-testid="edcfg-vers-f-skills"
-            value={draft.skillRefsText}
-            onChange={(e) => fill("skillRefsText")(e.target.value)}
-            rows={3}
-            placeholder="没有就留空"
-            disabled={saving || readOnly}
-            aria-invalid={issueOf("skillRefs") ? "true" : undefined}
-          />
-          <FieldIssue field="skillRefs" legacy="edcfg-vers-issue-skills" message={issueOf("skillRefs")} />
-        </label>
-        <label className="edw-form-field edw-form-field--wide">
-          <span className="edw-form-label">
-            授权 ID（一行一个，形如 gr_ + 至少 6 位十六进制）{missing("grantIds")} · 本次新增 {addedGrants.length} 条
+    <Card data-testid="edcfg-knowledge-scopes">
+      <CardContent className="p-0">
+        <div className="ui-c-head">
+          <h3 className="ui-c-head-title">本员工可访问的知识范围</h3>
+          <span className="text-[11px] text-white/45" data-testid="edcfg-knowledge-scopes-count">
+            {loading ? "读取中…" : `已选 ${selected.length} 个分区`}
           </span>
-          <textarea
-            className="edw-input edw-textarea"
-            data-testid="edcfg-vers-f-grants"
-            value={draft.grantIdsText}
-            onChange={(e) => fill("grantIdsText")(e.target.value)}
-            rows={4}
-            placeholder="gr_…（新建的授权在「权限与授权」节创建后把编号粘到这里）"
-            disabled={saving || readOnly}
-            aria-invalid={issueOf("grantIds") ? "true" : undefined}
-          />
-          <FieldIssue field="grantIds" legacy="edcfg-vers-issue-grants" message={issueOf("grantIds")} />
-          <span className="text-[11px] text-white/45" data-testid="edcfg-vers-added">
-            {addedGrants.length === 0
-              ? `相对 ${src} 没有新增授权（不构成提权）。`
-              : `相对 ${src} 新增 ${addedGrants.length} 条授权：${addedGrants.join("、")}——提权发布需要审批引用。`}
-          </span>
-          {grantCandidates.length > 0 ? (
-            <span className="edw-form-actions" data-testid="edcfg-vers-grant-candidates">
-              <span className="text-[11px] text-white/45">有效授权里还没写进本表的：</span>
-              {grantCandidates.map((id) => (
-                <button
-                  key={id}
-                  type="button"
-                  className="edw-inline-btn"
-                  disabled={saving || readOnly}
-                  aria-disabled={saving || readOnly ? "true" : undefined}
-                  data-testid={`edcfg-vers-add-grant-${id}`}
-                  onClick={() => addGrantId(id)}
-                >
-                  ＋{shortCode(id)}
-                </button>
-              ))}
-            </span>
-          ) : null}
-        </label>
-        <label className="edw-form-field">
-          <span className="edw-form-label">回复策略（JSON 对象）{missing("responsePolicy")}</span>
-          <textarea
-            className="edw-input edw-textarea"
-            data-testid="edcfg-vers-f-policy"
-            value={draft.responsePolicyText}
-            onChange={(e) => fill("responsePolicyText")(e.target.value)}
-            rows={6}
-            disabled={saving || readOnly}
-            aria-invalid={issueOf("responsePolicyText") ? "true" : undefined}
-          />
-          {issueOf("responsePolicyText") ? (
-            <FieldIssue field="responsePolicy" legacy="edcfg-vers-issue-policy" message={issueOf("responsePolicyText")} />
-          ) : null}
-        </label>
-        <label className="edw-form-field">
-          <span className="edw-form-label">记忆范围（JSON 对象）{missing("memoryScope")}</span>
-          <textarea
-            className="edw-input edw-textarea"
-            data-testid="edcfg-vers-f-memory"
-            value={draft.memoryScopeText}
-            onChange={(e) => fill("memoryScopeText")(e.target.value)}
-            rows={6}
-            disabled={saving || readOnly}
-            aria-invalid={issueOf("memoryScopeText") ? "true" : undefined}
-          />
-          {issueOf("memoryScopeText") ? (
-            <FieldIssue field="memoryScope" legacy="edcfg-vers-issue-memory" message={issueOf("memoryScopeText")} />
-          ) : null}
-        </label>
-        <label className="edw-form-field">
-          <span className="edw-form-label">预算（JSON 对象，留空取默认预算）{missing("budget")}</span>
-          <textarea
-            className="edw-input edw-textarea"
-            data-testid="edcfg-vers-f-budget"
-            value={draft.budgetText}
-            onChange={(e) => fill("budgetText")(e.target.value)}
-            rows={3}
-            placeholder="留空 = 后端默认预算"
-            disabled={saving || readOnly}
-            aria-invalid={issueOf("budgetText") ? "true" : undefined}
-          />
-          {issueOf("budgetText") ? (
-            <FieldIssue field="budget" legacy="edcfg-vers-issue-budget" message={issueOf("budgetText")} />
-          ) : null}
-        </label>
-        <label className="edw-form-field">
-          <span className="edw-form-label">生效时间（不得早于上一版，留空取现在）</span>
-          <input
-            type="datetime-local"
-            className="edw-input"
-            data-testid="edcfg-vers-f-effective"
-            value={draft.effectiveFrom}
-            onChange={(e) => fill("effectiveFrom")(e.target.value)}
-            disabled={saving || readOnly}
-            aria-invalid={issueOf("effectiveFrom") ? "true" : undefined}
-          />
-          {issueOf("effectiveFrom") ? (
-            <FieldIssue field="effectiveFrom" legacy="edcfg-vers-issue-effective" message={issueOf("effectiveFrom")} />
-          ) : null}
-        </label>
-        <label className="edw-form-field edw-form-field--wide">
-          <span className="edw-form-label">变更说明</span>
-          <input
-            className="edw-input"
-            data-testid="edcfg-vers-f-note"
-            value={draft.changeNote}
-            onChange={(e) => fill("changeNote")(e.target.value)}
-            placeholder="一句话说明这一版改了什么"
-            disabled={saving || readOnly}
-          />
-        </label>
-      </div>
-      <div className="edw-form-actions">
-        <Button
-          size="sm"
-          onClick={() => void submit()}
-          disabled={blocked}
-          aria-disabled={blocked ? "true" : undefined}
-          data-testid="edcfg-vers-submit"
-          title={issues.length > 0 ? `先改掉 ${issues.length} 处问题才能发布` : undefined}
-        >
-          {saving ? "发布中…" : "发布新版本"}
-        </Button>
-        {issues.length > 0 ? (
-          <span className="edw-field-error" data-testid="edcfg-vers-issues-count">
-            还有 {issues.length} 处需要修改，改完才能发布。
-          </span>
+        </div>
+        {readFailure ? (
+          <div className="edw-write-note" data-testid="edcfg-knowledge-scopes-error">
+            <span>读取员工配置失败，无法确认可访问范围。原因：{readFailure.message}</span>
+            <button
+              type="button"
+              className="ml-2 underline underline-offset-2"
+              onClick={() => { empRetry(); cfgRetry(); }}
+              data-testid="edcfg-knowledge-scopes-retry"
+            >
+              重试
+            </button>
+          </div>
+        ) : loading ? (
+          <p className="px-4 py-3 text-sm text-white/60">正在读取员工配置…</p>
         ) : (
-          <span className="text-[11px] text-white/45">
-            发布后版本链会多一条；新增的授权随这一版进入有效授权。
-          </span>
+          <div className="edw-form">
+            {options.length === 0 ? (
+              <p className="edw-write-note" data-testid="edcfg-knowledge-scopes-empty">
+                本租户暂无知识分区，当前也未设任何范围。
+              </p>
+            ) : (
+              <ul className="edw-check-list" data-testid="edcfg-knowledge-scopes-list">
+                {options.map((opt, i) => (
+                  <li key={opt.id} className="edw-check-row" data-testid={`edcfg-knowledge-scope-${i}`}>
+                    <label className="edw-check-label" title={opt.id}>
+                      <input
+                        type="checkbox"
+                        className="edw-check"
+                        checked={selected.includes(opt.id)}
+                        onChange={(e) => toggle(opt.id, e.target.checked)}
+                        disabled={saving || readOnly}
+                        data-testid={`edcfg-knowledge-scope-toggle-${i}`}
+                      />
+                      <span className="min-w-0 truncate">{opt.name}</span>
+                    </label>
+                    {opt.known ? null : (
+                      <span className="edw-check-note" title="分区列表里没有这个条目，但当前范围包含它；取消勾选即可移除。">
+                        分区列表未收录
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {spaces.phase === "denied" || spaces.phase === "error" ? (
+              <p className="edw-write-note" data-testid="edcfg-knowledge-spaces-error">
+                分区读口不可用，无法新增可选分区：{spaces.message}
+                <button type="button" className="ml-2 underline underline-offset-2" onClick={spacesRetry}>重试</button>
+              </p>
+            ) : null}
+            {overrideNote ? (
+              <p className="edw-write-note" data-testid="edcfg-knowledge-scopes-override">{overrideNote}</p>
+            ) : null}
+            <div className="edw-form-actions">
+              <Button
+                size="sm"
+                onClick={() => void submit()}
+                disabled={saving || readOnly || !dirty}
+                aria-disabled={saving || readOnly || !dirty ? "true" : undefined}
+                data-testid="edcfg-knowledge-scopes-save"
+              >
+                {saving ? "保存中…" : "保存知识范围"}
+              </Button>
+              {dirty && !saving ? (
+                <span className="text-[11px] text-white/60" data-testid="edcfg-knowledge-scopes-dirty">未保存改动</span>
+              ) : null}
+            </div>
+            {readOnly ? (
+              <p className="edw-write-note" data-testid="edcfg-knowledge-scopes-readonly">
+                写口未接：本环境的后端没有接知识范围保存接口，本节已降级为只读。
+              </p>
+            ) : null}
+            <SaveFeedback
+              state={state}
+              savingText="正在保存知识范围…"
+              statusTestid="edcfg-knowledge-scopes-status"
+              errorTestid="edcfg-knowledge-scopes-save-error"
+            />
+            {state.k === "failed" ? (
+              <div className="edw-form-actions">
+                <button type="button" className="edw-inline-btn" onClick={() => void submit()} data-testid="edcfg-knowledge-scopes-save-retry">
+                  重试
+                </button>
+              </div>
+            ) : null}
+            <p className="edw-write-note">
+              保存后立即生效；历史版本只作快照对比，改动记录见「证据 → 审计」。
+            </p>
+          </div>
         )}
-      </div>
-      {scopeUnchecked ? (
-        <p className="text-[11px] text-white/45" data-testid="edcfg-vers-scope-note">
-          {VERSION_SCOPE_UNCHECKED}：技能与有效授权还没读回来（或本就没有候选），本次只校验形态，不判断存在性。
-        </p>
-      ) : null}
-      <SaveFeedback
-        state={state}
-        savingText="正在发布新版本…"
-        statusTestid="edcfg-vers-status"
-        errorTestid="edcfg-vers-error"
-      />
-      {readOnly ? (
-        <p className="edw-write-note" data-testid="edcfg-vers-readonly">
-          写口未接：本环境的后端没有接版本发布接口，本节已降级为只读；下方版本链仍按真实读口显示。
-        </p>
-      ) : null}
-      <p className="edw-write-note">
-        说明：新增授权写进 grantIds 属于提权，域侧要求审批引用才放行；没有审批引用时发布会 409，界面会如实提示。
-      </p>
-    </div>
+        <SourceLine source="员工档案" at={emp.phase === "ready" ? emp.at : null} testid="edcfg-source-knowledge-scopes" />
+      </CardContent>
+    </Card>
   );
 }
 
 function KnowledgeSection({ empId }: { empId: string }) {
-  // 本员工「可访问哪些知识」由生效版本声明（knowledgeScopes），不是平台分区列表。
-  // 这里只读真值：改范围 = 发新版本，故左栏标「经版本」而不是「只读」。
-  const enc = encodeURIComponent(empId);
-  const [versions, versionsRetry] = useList(
-    `/agent-api/api/employee-versions?id=${enc}`,
-    (b) => itemsOf(b),
-  );
   const [spaces, spacesRetry] = useOne(`/agent-api/api/knowledge/spaces`, (b) => listAt(b, "spaces"));
   const [docs, docsRetry] = useOne(`/agent-api/api/knowledge/documents`, (b) => ({
     rows: listAt(b, "documents"),
     count: isRecord(b) ? pickNumber(b.count) : null,
     asOf: isRecord(b) ? pickString(b.asOf) : null,
   }));
-  // 取「已生效的最新一版」：按 effectiveFrom 取 <= 现在的最大者；没有生效时间就取列表首行。
-  const nowIso = new Date().toISOString();
-  const effective = (() => {
-    if (versions.phase !== "ready") return null;
-    const rows = versions.data;
-    const dated = rows.filter((v) => {
-      const at = pickString(v.effectiveFrom);
-      return at !== null && at <= nowIso;
-    });
-    const pool = dated.length > 0 ? dated : rows;
-    return pool.length > 0 ? pool[0] : null;
-  })();
-  const scopes = effective && Array.isArray(effective.knowledgeScopes)
-    ? (effective.knowledgeScopes as unknown[]).filter((x): x is string => typeof x === "string")
-    : [];
   return (
     <>
-      <Card data-testid="edcfg-knowledge-scopes">
-        <CardContent className="p-0">
-          <div className="ui-c-head">
-            <h3 className="ui-c-head-title">本员工可访问的知识范围</h3>
-          </div>
-          {versions.phase === "loading" ? (
-            <p className="px-4 py-3 text-sm text-white/60">正在读取生效版本…</p>
-          ) : versions.phase === "error" ? (
-            <p className="px-4 py-3 text-sm text-white/60" data-testid="edcfg-knowledge-scopes-error">
-              读取生效版本失败，无法确认可访问范围。原因：{versions.message}
-              <button type="button" className="ml-2 underline" onClick={versionsRetry}>重试</button>
-            </p>
-          ) : scopes.length === 0 ? (
-            <p className="px-4 py-3 text-sm text-white/60" data-testid="edcfg-knowledge-scopes-empty">
-              生效版本没有声明知识范围：这位员工当前不引用任何知识分区。
-            </p>
-          ) : (
-            <ul className="flex min-w-0 flex-wrap gap-2 px-4 py-3" data-testid="edcfg-knowledge-scopes-list">
-              {scopes.map((sc, i) => (
-                <li key={sc} className="edw-chip" data-testid={`edcfg-knowledge-scope-${i}`}>{sc}</li>
-              ))}
-            </ul>
-          )}
-          <p className="px-4 pb-3 text-xs text-white/50">
-            范围随生效版本发布{effective ? `（当前 v${pickString(effective.versionNo) ?? "?"}）` : ""}；
-            要改范围，去「版本与变更」用「以此为底稿」起草并发布新版本。
-          </p>
-        </CardContent>
-      </Card>
+      <KnowledgeScopesCard empId={empId} spaces={spaces} spacesRetry={spacesRetry} />
       <SectionState
         resource={spaces}
         retry={spacesRetry}
@@ -3361,7 +3300,7 @@ function ModelSection({ empId }: { empId: string }) {
       replaceSoul({ content: text, exists: true });
       setDraft(null);
       profilesRefresh();
-      // 人格正文写进档案：新会话才会读到，正在跑的会话仍用旧人格 —— 要生效得发版。
+      // 人格正文写进档案：新会话才会读到，正在跑的会话沿用旧人格（运行时事实，不是版本问题）。
       setState({ k: "localOnly", text: "已写入档案。" });
     } catch (err: unknown) {
       const e = writeErrorText(err, "身份正文没有保存成功：");
@@ -3466,10 +3405,11 @@ function ConfigZone({ empId, initial }: { empId: string; initial: ConfigSub }) {
   return (
     <RailGrid navLabel="配置分类" testid="edcfg-rail" items={CONFIG_SUBS} active={sub} onSelect={setSub}>
       {/* 保存语义先讲清楚：本页没有「草稿 → 发布」两步，保存即生效。
-          用户此前反复问「保存了为什么版本没变」，根因是这层没说。 */}
+          用户此前反复问「保存了为什么版本没变」，根因是这层没说；2026-11-30
+          用户拍板彻底弱化版本：改动记录归审计，版本只作历史快照。 */}
       <p className="edw-write-note" data-testid="edcfg-save-semantics">
-        本页的保存是<strong>立即生效</strong>，没有「草稿 → 发布」两步，也不会自动生成新版本；
-        需要留版或回滚，请到「版本与变更」发布一次。
+        本页每节保存都是<strong>立即生效</strong>，没有「草稿 → 发布」两步；
+        版本记录只作历史快照与对比，谁在何时改了什么，去「证据 → 审计」查看。
       </p>
       {sub === "identity" ? <IdentitySection empId={empId} /> : null}
       {sub === "lifecycle" ? <LifecycleSection empId={empId} /> : null}

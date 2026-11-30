@@ -1615,7 +1615,7 @@ describe("EmployeeDetailModulePage — 配置写口（身份 / 生命周期 / �
     expect(qid("edcfg-perm-grants")?.textContent).toContain("execute");
   });
 
-  it("授权：创建返回 200 的 gr_ 编号，如实说明要随下一版发布才进入有效授权；本次新建可直接撤销", async () => {
+  it("授权：创建返回 200 的 gr_ 编号，如实说明以最近一次读取为准；本次新建可直接撤销", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     const posts: Call[] = [];
     const deletes: Call[] = [];
@@ -1647,11 +1647,12 @@ describe("EmployeeDetailModulePage — 配置写口（身份 / 生命周期 / �
     expect("scopeId" in body).toBe(false);
 
     expect(qid("edcfg-perm-grant-status")?.textContent).toContain("已创建（gr_NEW）");
-    expect(qid("edcfg-perm-grant-status")?.textContent).toContain("需随下一版发布");
+    expect(qid("edcfg-perm-grant-status")?.textContent).toContain("以最近一次读取为准");
     expect(qid("edcfg-perm-grant-created-list")?.textContent).toContain("gr_NEW");
     // 可见性纪律：新建行不本地塞进「有效授权」列表充数。
     expect(qid("edcfg-perm-grants")?.textContent).not.toContain("gr_NEW");
-    expect(qid("edcfg-perm-grant-visibility")?.textContent).toContain("下一次发版");
+    expect(qid("edcfg-perm-grant-visibility")?.textContent).toContain("以最近一次读取为准");
+    expect(qid("edcfg-perm-grant-visibility")?.textContent).toContain("审计");
 
     // 新建行不在有效授权列表，但本次会话可以直接撤销（撤销口只认 grantId）。
     await press("edcfg-perm-created-revoke-0");
@@ -2050,7 +2051,7 @@ describe("EmployeeDetailModulePage — 保存反馈四态", () => {
     document.cookie = "console_csrf=; path=/; max-age=0";
   });
 
-  it("(a) 改名成功 → localOnly：档案写了，但说清「对正在运行的会话尚未生效」", async () => {
+  it("(a) 改名成功 → localOnly：档案写了并说清「保存即生效」", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     serve((_url, init) => {
       if (init?.method === "PATCH") return Promise.resolve({ ...EMPLOYEE, title: "资深产品助理", revision: 6 });
@@ -2068,40 +2069,32 @@ describe("EmployeeDetailModulePage — 保存反馈四态", () => {
     expect(qid("edcfg-save-state")?.getAttribute("data-kind")).toBe("localOnly");
     const line = qid("edcfg-id-status")?.textContent ?? "";
     expect(line).toContain("已写入档案（revision 6）");
-    expect(line).toContain("尚未生效");
-    expect(line).toContain("需发布新版本");
-    // 不能把「写档」说成「已发版」。
-    expect(line).not.toContain("已发布 v");
+    expect(line).toContain("改动已立即生效");
+    expect(line).toContain("审计");
+    // 不再把发版当成改配置的必经路径。
+    expect(line).not.toContain("需发布新版本");
+    expect(line).not.toContain("尚未生效");
   });
 
-  it("(b) 发版成功 → published，上一版预填字段带上新版本号", async () => {
+  it("(b) 版本节只读：没有发布/底稿入口，引导去审计", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
-    serve((url, init) => {
-      if (init?.method === "POST") {
-        return Promise.resolve({
-          id: "empv_7",
-          employeeId: EMP,
-          versionNo: 7,
-          effectiveFrom: "2026-11-26T04:30:00.000Z",
-          grantIds: ["gr_A"],
-        });
-      }
+    serve((url) => {
       if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V5] });
-      if (url.includes("/api/employee")) return Promise.resolve(EMPLOYEE);
-      return Promise.resolve({});
+      return Promise.resolve(EMPLOYEE);
     });
     await renderAt(page, at("config"));
     await press("edcfg-rail-item-versions");
-    await press("edcfg-vers-publish-toggle");
-    await press("edcfg-vers-submit");
 
-    expect(kindOf()).toBe("published");
-    expect(qid("edcfg-save-state")?.getAttribute("data-kind")).toBe("published");
-    const line = qid("edcfg-vers-status")?.textContent ?? "";
-    expect(line).toContain("已发布 v7");
-    expect(line).toContain("empv_7");
-    // 发版这一档说的是「已发布」，不是「已写档待发版」。
-    expect(line).not.toContain("尚未生效");
+    expect(qid("edcfg-vers-publish-toggle")).toBeNull();
+    expect(qid("edcfg-vers-seed-0")).toBeNull();
+    expect(qid("edcfg-vers-readonly-note")?.textContent).toContain("只读");
+    expect(qid("edcfg-vers-readonly-note")?.textContent).toContain("审计");
+    expect(qid("edcfg-vers-row-0")?.textContent).toContain("v5");
+    // 只读档不会产生任何写请求。
+    expect(fetchJSON).not.toHaveBeenCalledWith(
+      "/agent-api/api/employee-versions",
+      expect.objectContaining({ method: "POST" }),
+    );
   });
 
   it("(c) 保存失败 → failed，原样带原因与请求编号", async () => {
@@ -2134,7 +2127,7 @@ describe("EmployeeDetailModulePage — 保存反馈四态", () => {
   });
 });
 
-describe("EmployeeDetailModulePage — 版本发布（版本与变更节）", () => {
+describe("EmployeeDetailModulePage — 历史版本与对比（只读）", () => {
   const qid = (id: string) => container.querySelector(`[data-testid="${id}"]`);
   const V5 = {
     id: "empv_5",
@@ -2142,38 +2135,29 @@ describe("EmployeeDetailModulePage — 版本发布（版本与变更节）", ()
     versionNo: 5,
     effectiveFrom: "2026-11-21T18:39:20.008Z",
     jobDescription: "负责产品助理工作：整理需求与会议要点。",
-    knowledgeScopes: ["product_assistant", "nist-ai-rmf-100-1"],
+    knowledgeScopes: ["product_assistant"],
     skillRefs: [] as string[],
-    grantIds: ["gr_A1B2C3", "gr_B2C3D4"],
-    responsePolicy: { triggers: ["mention", "dm"], mode: "realtime" },
+    grantIds: ["gr_A1B2C3"],
+    responsePolicy: { triggers: ["mention"], mode: "realtime" },
     memoryScope: { employeeScope: true, retentionDays: 30 },
-    budget: { dailyTokens: 2000000 },
+    budget: { monthlyCostUsd: 100 },
     changeNote: "v5 收尾",
   };
   const V4 = {
     ...V5,
     id: "empv_4",
     versionNo: 4,
-    effectiveFrom: "2026-11-20T10:00:00.000Z",
-    knowledgeScopes: ["product_assistant"],
-    changeNote: "v4 旧版",
+    effectiveFrom: "2026-11-20T18:39:20.008Z",
+    jobDescription: "负责产品助理的日常整理。",
+    knowledgeScopes: ["product_assistant", "nist-ai-rmf-100-1"],
+    grantIds: ["gr_A1B2C3", "gr_B2C3D4"],
+    changeNote: "v4 底稿",
   };
 
   type Call = { url: string; init?: RequestInit };
 
   function serve(handler: (url: string, init?: RequestInit) => Promise<unknown>) {
     vi.mocked(fetchJSON).mockImplementation(((url: string, init?: RequestInit) => handler(url, init)) as never);
-  }
-
-  async function typeInto(testid: string, value: string) {
-    const el = container.querySelector(`[data-testid="${testid}"]`) as HTMLInputElement | HTMLTextAreaElement | null;
-    expect(el, testid).toBeTruthy();
-    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-    const setter = Object.getOwnPropertyDescriptor(proto, "value")!.set!;
-    await act(async () => {
-      setter.call(el!, value);
-      el!.dispatchEvent(new Event("input", { bubbles: true }));
-    });
   }
 
   async function press(testid: string) {
@@ -2190,386 +2174,33 @@ describe("EmployeeDetailModulePage — 版本发布（版本与变更节）", ()
     await press("edcfg-rail-item-versions");
   }
 
-  afterEach(() => {
-    document.cookie = "console_csrf=; path=/; max-age=0";
-  });
-
-  it("折叠态只读版本链，点「发布新版本」展开表单；初值全部来自最新一版真回包", async () => {
-    document.cookie = "console_csrf=csrf-test; path=/";
-    // 故意把 v4 排在前面：最新一版按 effectiveFrom 取，不靠返回顺序。
-    serve((url) => {
-      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V4, V5] });
-      return Promise.resolve({});
-    });
-    await openVersions();
-
-    expect(qid("edcfg-vers-publish")).toBeNull();
-    expect(qid("edcfg-vers-publish-hint")?.textContent).toContain("发布新版本");
-    expect(qid("edcfg-vers-row-0")?.textContent).toContain("v4");
-
-    await press("edcfg-vers-publish-toggle");
-    expect(qid("edcfg-vers-publish-toggle")?.getAttribute("aria-expanded")).toBe("true");
-    expect(qid("edcfg-vers-publish-src")?.textContent).toContain("初值来自 v5");
-
-    expect((qid("edcfg-vers-f-job") as HTMLTextAreaElement).value).toBe(V5.jobDescription);
-    expect((qid("edcfg-vers-f-scopes") as HTMLTextAreaElement).value).toBe("product_assistant\nnist-ai-rmf-100-1");
-    expect((qid("edcfg-vers-f-skills") as HTMLTextAreaElement).value).toBe("");
-    expect((qid("edcfg-vers-f-grants") as HTMLTextAreaElement).value).toBe("gr_A1B2C3\ngr_B2C3D4");
-    expect(JSON.parse((qid("edcfg-vers-f-policy") as HTMLTextAreaElement).value)).toEqual(V5.responsePolicy);
-    expect(JSON.parse((qid("edcfg-vers-f-memory") as HTMLTextAreaElement).value)).toEqual(V5.memoryScope);
-    expect(JSON.parse((qid("edcfg-vers-f-budget") as HTMLTextAreaElement).value)).toEqual(V5.budget);
-    // 默认生效时间 = 最新版 + 1 秒（本机时区），避开 409。
-    expect((qid("edcfg-vers-f-effective") as HTMLInputElement).value).not.toBe("");
-    expect(qid("edcfg-vers-added")?.textContent).toContain("没有新增授权");
-
-    // 再点一次收起，表单卸载。
-    await press("edcfg-vers-publish-toggle");
-    expect(qid("edcfg-vers-publish")).toBeNull();
-  });
-
-  it("「以此为底稿」按选中版起草：发的是新版本，历史行逐字不变", async () => {
-    document.cookie = "console_csrf=csrf-test; path=/";
-    const calls: Call[] = [];
+  it("只读版本链：没有发布/底稿入口，逐字段对比仍在，且一个写请求都不发", async () => {
+    const writes: Call[] = [];
     serve((url, init) => {
-      if (init?.method) calls.push({ url, init });
-      if (init?.method === "POST" && url.includes("/api/employee-versions")) {
-        return Promise.resolve({ id: "empv_NEW" });
-      }
+      if (init?.method) writes.push({ url, init });
       if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V4, V5] });
       return Promise.resolve({});
     });
     await openVersions();
 
-    // 以 v4（较旧那版）为底稿。
-    await press("edcfg-vers-seed-0");
-    expect(qid("edcfg-vers-seed-note")?.textContent).toContain("v4");
-    expect(qid("edcfg-vers-seed-note")?.textContent).toContain("历史版本不被改写");
-    expect((qid("edcfg-vers-f-job") as HTMLTextAreaElement).value).toBe(V4.jobDescription);
-
-    await press("edcfg-vers-submit");
-
-    // 只发一条 POST（追加新版本）；没有 PATCH/PUT/DELETE 去改历史。
-    const writes = calls.filter((c) => (c.init?.method ?? "GET").toUpperCase() !== "GET");
-    expect(writes).toHaveLength(1);
-    expect((writes[0].init!.method ?? "").toUpperCase()).toBe("POST");
-    const body = JSON.parse(String(writes[0].init!.body));
-    expect(body.jobDescription).toBe(V4.jobDescription);
-
-    // 列表仍是原来两行（v4/v5），没有就地改写。
+    expect(qid("edcfg-vers-publish-toggle")).toBeNull();
+    expect(qid("edcfg-vers-seed-0")).toBeNull();
+    expect(qid("edcfg-vers-seed-1")).toBeNull();
+    expect(qid("edcfg-vers-readonly-note")?.textContent).toContain("只读");
+    expect(qid("edcfg-vers-readonly-note")?.textContent).toContain("审计");
     expect(qid("edcfg-vers-row-0")?.textContent).toContain("v4");
     expect(qid("edcfg-vers-row-1")?.textContent).toContain("v5");
+
+    await press("edcfg-vers-diff-0");
+    expect(qid("edcfg-vers-diff-panel")).toBeTruthy();
+    expect(writes).toHaveLength(0);
   });
 
-  it("最近一版缺字段时留空并标「上一版无此字段」，不编造值", async () => {
-    document.cookie = "console_csrf=csrf-test; path=/";
-    const sparse = { ...V5, jobDescription: undefined, memoryScope: undefined };
-    serve((url) => {
-      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [sparse] });
-      return Promise.resolve({});
-    });
+  it("空集：服务端真实回答，并指向审计而不是发布", async () => {
+    serve((url) => (url.includes("/api/employee-versions") ? Promise.resolve({ items: [] }) : Promise.resolve({})));
     await openVersions();
-    await press("edcfg-vers-publish-toggle");
-
-    expect((qid("edcfg-vers-f-job") as HTMLTextAreaElement).value).toBe("");
-    expect(qid("edcfg-vers-publish")?.textContent).toContain("（上一版无此字段）");
-    expect((qid("edcfg-vers-f-memory") as HTMLTextAreaElement).value).toBe("");
-  });
-
-  it("生效时间早于上一版：本地拦住，不发请求，错误句点名上一版时间", async () => {
-    document.cookie = "console_csrf=csrf-test; path=/";
-    const posts: Call[] = [];
-    serve((url, init) => {
-      if (init?.method === "POST") {
-        posts.push({ url, init });
-        return Promise.resolve({ id: "empv_SHOULD_NOT_EXIST" });
-      }
-      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V5] });
-      return Promise.resolve({});
-    });
-    await openVersions();
-    await press("edcfg-vers-publish-toggle");
-
-    await typeInto("edcfg-vers-f-effective", "2020-01-01T00:00");
-
-    // 报错实时贴在该字段下，提交按钮同步禁用；点不动也就不发请求。
-    expect(qid("edcfg-field-error-effectiveFrom")?.textContent).toContain("不得早于上一版");
-    expect(qid("edcfg-vers-issue-effective")?.textContent).toContain("不得早于上一版");
-    await press("edcfg-vers-submit");
-    expect(posts).toHaveLength(0);
-    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(true);
-    expect(qid("edcfg-vers-submit")?.getAttribute("aria-disabled")).toBe("true");
-    expect(qid("edcfg-vers-error")).toBeNull();
-    expect(qid("edcfg-vers-status")).toBeNull();
-  });
-
-  it("新增授权 = 提权：请求体带上新 grantIds，409 requires_approval 如实提示需要审批引用", async () => {
-    document.cookie = "console_csrf=csrf-test; path=/";
-    const posts: Call[] = [];
-    serve((url, init) => {
-      if (init?.method === "POST") {
-        posts.push({ url, init });
-        return Promise.reject(
-          new ApiError("privilege escalation requires approvalRef", {
-            status: 409,
-            body: JSON.stringify({ code: "employee.version_requires_approval", message: "privilege escalation requires approvalRef" }),
-            url,
-            requestId: "req-approve",
-          }),
-        );
-      }
-      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V5] });
-      return Promise.resolve({});
-    });
-    await openVersions();
-    await press("edcfg-vers-publish-toggle");
-
-    // 有效授权里的 gr_C 可一键补入（多行输入 + 显式填写新建的 gr_…）。
-    await typeInto("edcfg-vers-f-grants", "gr_A1B2C3\ngr_B2C3D4\ngr_D4E5F6");
-    expect(qid("edcfg-vers-added")?.textContent).toContain("新增 1 条授权");
-    expect(qid("edcfg-vers-added")?.textContent).toContain("gr_D4E5F6");
-
-    await press("edcfg-vers-submit");
-
-    expect(posts).toHaveLength(1);
-    expect(posts[0]!.url).toBe("/agent-api/api/employee-versions");
-    const headers = posts[0]!.init!.headers as Record<string, string>;
-    expect(headers["X-Console-CSRF"]).toBe("csrf-test");
-    expect(headers["Idempotency-Key"]).toBeTruthy();
-    const body = JSON.parse(String(posts[0]!.init!.body));
-    expect(body.employeeId).toBe(EMP);
-    expect(body.grantIds).toEqual(["gr_A1B2C3", "gr_B2C3D4", "gr_D4E5F6"]);
-    expect(body.jobDescription).toBe(V5.jobDescription);
-    expect(body.responsePolicy).toEqual(V5.responsePolicy);
-    expect(body.memoryScope).toEqual(V5.memoryScope);
-    expect(body.changeNote).toBeUndefined();
-
-    expect(qid("edcfg-vers-error")?.textContent).toContain("审批引用");
-    expect(qid("edcfg-vers-status")).toBeNull();
-  });
-
-  it("发布成功：回执带版本 id / 生效时间 / 新增 N 条，并刷新版本链与有效配置", async () => {
-    document.cookie = "console_csrf=csrf-test; path=/";
-    const reads: string[] = [];
-    const posts: Call[] = [];
-    let versHits = 0;
-    let cfgHits = 0;
-    serve((url, init) => {
-      if (init?.method === "POST") {
-        posts.push({ url, init });
-        return Promise.resolve({
-          id: "empv_6",
-          employeeId: EMP,
-          versionNo: 6,
-          effectiveFrom: "2026-11-26T04:30:00.000Z",
-          jobDescription: V5.jobDescription,
-          grantIds: ["gr_A1B2C3", "gr_B2C3D4", "gr_C3D4E5"],
-        });
-      }
-      reads.push(url);
-      if (url.includes("/api/employee-versions")) {
-        versHits += 1;
-        return Promise.resolve({ items: versHits === 1 ? [V5] : [{ ...V5, id: "empv_6", versionNo: 6, effectiveFrom: "2026-11-26T04:30:00.000Z" }, V5] });
-      }
-      if (url.includes("/api/effective-config")) {
-        cfgHits += 1;
-        return Promise.resolve({
-          employee: { id: EMP },
-          version: { versionNo: 5 },
-          grants: [
-            { id: "gr_A1B2C3", scopeType: "channel", actions: ["send"], source: "role" },
-            { id: "gr_B2C3D4", scopeType: "channel", actions: ["send"], source: "role" },
-            { id: "gr_C3D4E5", scopeType: "tool", actions: ["invoke"], source: "role" },
-          ],
-        });
-      }
-      return Promise.resolve({});
-    });
-    await openVersions();
-    await press("edcfg-vers-publish-toggle");
-
-    // 有效授权里 gr_C 不在本表 → 给一键补入；点它写进 grantIds。
-    expect(qid("edcfg-vers-add-grant-gr_C3D4E5")).toBeTruthy();
-    await press("edcfg-vers-add-grant-gr_C3D4E5");
-    expect((qid("edcfg-vers-f-grants") as HTMLTextAreaElement).value).toBe("gr_A1B2C3\ngr_B2C3D4\ngr_C3D4E5");
-    expect(qid("edcfg-vers-added")?.textContent).toContain("新增 1 条授权");
-
-    await typeInto("edcfg-vers-f-note", "v4-console 发版表单验证");
-    await press("edcfg-vers-submit");
-
-    expect(posts).toHaveLength(1);
-    const body = JSON.parse(String(posts[0]!.init!.body));
-    expect(body.grantIds).toEqual(["gr_A1B2C3", "gr_B2C3D4", "gr_C3D4E5"]);
-    expect(body.changeNote).toBe("v4-console 发版表单验证");
-    expect(Number.isFinite(Date.parse(body.effectiveFrom))).toBe(true);
-    // 生效时间必须是 draft 里那个值（晚于 v5），不是硬编码。
-    expect(Date.parse(body.effectiveFrom)).toBeGreaterThan(Date.parse(V5.effectiveFrom));
-
-    const ok = qid("edcfg-vers-status")?.textContent ?? "";
-    expect(ok).toContain("已发布 v6");
-    expect(ok).toContain("empv_6");
-    expect(ok).toContain("本次新增 1 条授权");
-    expect(ok).toContain("生效 2026-11-26 12:30");
-
-    // 发布后：版本链重读（5→6 条），有效配置也重读。
-    expect(versHits).toBe(2);
-    expect(cfgHits).toBe(2);
-    expect(qid("edcfg-vers-row-0")?.textContent).toContain("v6");
-  });
-
-  it("写口 405：表单降级只读，不给假成功", async () => {
-    document.cookie = "console_csrf=csrf-test; path=/";
-    serve((url, init) => {
-      if (init?.method === "POST") {
-        return Promise.reject(
-          new ApiError("该操作当前只读", {
-            status: 405,
-            body: JSON.stringify({ code: "console.read_only", message: "read only" }),
-            url,
-          }),
-        );
-      }
-      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V5] });
-      return Promise.resolve({});
-    });
-    await openVersions();
-    await press("edcfg-vers-publish-toggle");
-    await press("edcfg-vers-submit");
-
-    expect(qid("edcfg-vers-readonly")?.textContent).toContain("写口未接");
-    expect(qid("edcfg-vers-status")).toBeNull();
-    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(true);
-  });
-
-  it("岗位职责不足 10 字：贴在该字段下、提交禁用、已填内容不被清空", async () => {
-    document.cookie = "console_csrf=csrf-test; path=/";
-    const posts: Call[] = [];
-    serve((url, init) => {
-      if (init?.method === "POST") {
-        posts.push({ url, init });
-        return Promise.resolve({ id: "empv_SHOULD_NOT_EXIST" });
-      }
-      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V5] });
-      return Promise.resolve({});
-    });
-    await openVersions();
-    await press("edcfg-vers-publish-toggle");
-
-    await typeInto("edcfg-vers-f-grants", "gr_A1B2C3\ngr_B2C3D4\ngr_D4E5F6");
-    await typeInto("edcfg-vers-f-job", "太短");
-
-    expect(qid("edcfg-field-error-jobDescription")?.textContent).toContain("岗位职责需 10–4000 字");
-    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(true);
-    expect(qid("edcfg-vers-submit")?.getAttribute("aria-disabled")).toBe("true");
-
-    await press("edcfg-vers-submit");
-    expect(posts).toHaveLength(0);
-    // 校验失败不清空任何已填内容。
-    expect((qid("edcfg-vers-f-job") as HTMLTextAreaElement).value).toBe("太短");
-    expect((qid("edcfg-vers-f-grants") as HTMLTextAreaElement).value).toBe("gr_A1B2C3\ngr_B2C3D4\ngr_D4E5F6");
-
-    // 补够字数后错误消失、按钮恢复可用。
-    await typeInto("edcfg-vers-f-job", "负责产品助理的日常整理与会议纪要。");
-    expect(qid("edcfg-field-error-jobDescription")).toBeNull();
-    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(false);
-  });
-
-  it("岗位职责超过 4000 字：同一句字段错，提交禁用", async () => {
-    document.cookie = "console_csrf=csrf-test; path=/";
-    const posts: Call[] = [];
-    serve((url, init) => {
-      if (init?.method === "POST") {
-        posts.push({ url, init });
-        return Promise.resolve({ id: "empv_SHOULD_NOT_EXIST" });
-      }
-      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V5] });
-      return Promise.resolve({});
-    });
-    await openVersions();
-    await press("edcfg-vers-publish-toggle");
-
-    await typeInto("edcfg-vers-f-job", "字".repeat(4001));
-
-    expect(qid("edcfg-field-error-jobDescription")?.textContent).toContain("岗位职责需 10–4000 字");
-    await press("edcfg-vers-submit");
-    expect(posts).toHaveLength(0);
-
-    // 4000 字整好卡在边界内。
-    await typeInto("edcfg-vers-f-job", "字".repeat(4000));
-    expect(qid("edcfg-field-error-jobDescription")).toBeNull();
-  });
-
-  it("授权 ID 形态不对：点名那一行，提交禁用", async () => {
-    document.cookie = "console_csrf=csrf-test; path=/";
-    const posts: Call[] = [];
-    serve((url, init) => {
-      if (init?.method === "POST") {
-        posts.push({ url, init });
-        return Promise.resolve({ id: "empv_SHOULD_NOT_EXIST" });
-      }
-      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V5] });
-      return Promise.resolve({});
-    });
-    await openVersions();
-    await press("edcfg-vers-publish-toggle");
-
-    await typeInto("edcfg-vers-f-grants", "gr_A1B2C3\ngr_ZZ");
-
-    expect(qid("edcfg-field-error-grantIds")?.textContent).toContain("授权 ID 形态不对：gr_ZZ");
-    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(true);
-    await press("edcfg-vers-submit");
-    expect(posts).toHaveLength(0);
-
-    await typeInto("edcfg-vers-f-grants", "gr_A1B2C3\ngr_D4E5F6");
-    expect(qid("edcfg-field-error-grantIds")).toBeNull();
-    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(false);
-  });
-
-  it("技能不在已加载目录里：存在性报错点名该技能；目录里有的不报", async () => {
-    document.cookie = "console_csrf=csrf-test; path=/";
-    const posts: Call[] = [];
-    serve((url, init) => {
-      if (init?.method === "POST") {
-        posts.push({ url, init });
-        return Promise.resolve({ id: "empv_SHOULD_NOT_EXIST" });
-      }
-      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V5] });
-      if (url.includes("/api/skills")) return Promise.resolve([{ name: "skill_query" }, { name: "skill_summary" }]);
-      return Promise.resolve({});
-    });
-    await openVersions();
-    await press("edcfg-vers-publish-toggle");
-
-    await typeInto("edcfg-vers-f-skills", "skill_missing");
-    expect(qid("edcfg-field-error-skillRefs")?.textContent).toContain("该技能/授权不在当前可用范围内：skill_missing");
-    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(true);
-    await press("edcfg-vers-submit");
-    expect(posts).toHaveLength(0);
-
-    await typeInto("edcfg-vers-f-skills", "skill_query\nskill_summary");
-    expect(qid("edcfg-field-error-skillRefs")).toBeNull();
-    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(false);
-  });
-
-  it("清单未就绪：不把填写的技能/授权误报成不存在，并注明「存在性未校验」", async () => {
-    document.cookie = "console_csrf=csrf-test; path=/";
-    serve((url, init) => {
-      if (init?.method === "POST") return Promise.resolve({ id: "empv_NO" });
-      if (url.includes("/api/employee-versions")) return Promise.resolve({ items: [V5] });
-      if (url.includes("/api/skills")) return silent502(url, "req-skills-down");
-      if (url.includes("/api/effective-config")) return silent502(url, "req-cfg-down");
-      return Promise.resolve({});
-    });
-    await openVersions();
-    await press("edcfg-vers-publish-toggle");
-
-    await typeInto("edcfg-vers-f-skills", "skill_whatever");
-    await typeInto("edcfg-vers-f-grants", "gr_A1B2C3\ngr_FFFFFF");
-
-    // 只校验形态，不判存在性：两条都不报。
-    expect(qid("edcfg-field-error-skillRefs")).toBeNull();
-    expect(qid("edcfg-field-error-grantIds")).toBeNull();
-    expect(qid("edcfg-vers-scope-note")?.textContent).toContain("存在性未校验（列表未就绪）");
-    expect((qid("edcfg-vers-submit") as HTMLButtonElement).disabled).toBe(false);
+    expect(qid("edcfg-vers-empty")?.textContent).toContain("暂无版本记录");
+    expect(qid("edcfg-vers-empty")?.textContent).toContain("审计");
   });
 });
 
@@ -2796,5 +2427,246 @@ describe("EmployeeDetailModulePage — 配置块的数据来源与读取时刻",
       expect(txt, b.block).not.toContain("emp-");
       expect(txt, b.block).not.toContain("localhost");
     }
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * 实时配置写口：预算上限 / 知识范围（2026-11-30 单字段保存即生效）
+ * ------------------------------------------------------------------ */
+
+describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范围）", () => {
+  const qid = (id: string) => container.querySelector(`[data-testid="${id}"]`);
+  const EMPLOYEE = {
+    id: EMP,
+    name: "AgentOS 产品助理",
+    title: "产品助理",
+    department: "产品部",
+    lifecycleState: "active",
+    revision: 5,
+  };
+
+  type Call = { url: string; init?: RequestInit };
+
+  function serve(handler: (url: string, init?: RequestInit) => Promise<unknown>) {
+    vi.mocked(fetchJSON).mockImplementation(((url: string, init?: RequestInit) => handler(url, init)) as never);
+  }
+
+  async function typeInto(testid: string, value: string) {
+    const el = container.querySelector(`[data-testid="${testid}"]`) as HTMLInputElement | null;
+    expect(el, testid).toBeTruthy();
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    await act(async () => {
+      setter.call(el!, value);
+      el!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+
+  async function press(testid: string) {
+    const el = container.querySelector(`[data-testid="${testid}"]`) as HTMLElement | null;
+    expect(el, testid).toBeTruthy();
+    await act(async () => {
+      el!.click();
+    });
+    for (let i = 0; i < 4; i += 1) await act(async () => {});
+  }
+
+  async function openSub(sub: "budget" | "knowledge") {
+    await renderAt(page, at("config"));
+    await press(`edcfg-rail-item-${sub}`);
+  }
+
+  afterEach(() => {
+    document.cookie = "console_csrf=; path=/; max-age=0";
+  });
+
+  it("预算上限：缺值显示「未设置上限」而不是 0；保存写 budget，带 If-Match 与 CSRF，提示立即生效", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    const calls: Call[] = [];
+    serve((url, init) => {
+      calls.push({ url, init });
+      if (init?.method === "PATCH") {
+        return Promise.resolve({ ...EMPLOYEE, revision: 6, budget: { monthlyCostUsd: 250 } });
+      }
+      if (url.includes("/api/employee?id=")) return Promise.resolve({ ...EMPLOYEE, budget: null });
+      if (url.includes("/api/effective-config")) {
+        return Promise.resolve({ version: { versionNo: 3 }, liveConfig: null, overrides: [] });
+      }
+      return Promise.resolve({});
+    });
+    await openSub("budget");
+
+    expect(qid("edcfg-budget-limit-current")?.textContent).toBe("当前：未设置上限");
+    expect((qid("edcfg-budget-limit-input") as HTMLInputElement).value).toBe("");
+    expect((qid("edcfg-budget-limit-save") as HTMLButtonElement).disabled).toBe(true);
+
+    await typeInto("edcfg-budget-limit-input", "250");
+    await press("edcfg-budget-limit-save");
+
+    const patch = calls.find((c) => c.init?.method === "PATCH");
+    expect(patch?.url).toBe(`/agent-api/api/employee?id=${encodeURIComponent(EMP)}`);
+    const headers = patch!.init!.headers as Record<string, string>;
+    expect(headers["If-Match"]).toBe("5");
+    expect(headers["X-Console-CSRF"]).toBe("csrf-test");
+    expect(headers["Idempotency-Key"]).toBeTruthy();
+    expect(JSON.parse(String(patch!.init!.body))).toEqual({ budget: { monthlyCostUsd: 250 } });
+
+    expect(qid("edcfg-budget-limit-current")?.textContent).toBe("当前：$250.00");
+    const status = qid("edcfg-budget-limit-status")?.textContent ?? "";
+    expect(status).toContain("已保存");
+    expect(status).toContain("已立即生效");
+    expect(status).toContain("审计");
+    expect(status).not.toContain("需发布新版本");
+  });
+
+  it("预算被实时层覆盖：上限取 liveConfig，卡上标「已覆盖版本 v3 的预算」", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    serve((url) => {
+      if (url.includes("/api/employee?id=")) return Promise.resolve({ ...EMPLOYEE, budget: { monthlyCostUsd: 10 } });
+      if (url.includes("/api/effective-config")) {
+        return Promise.resolve({
+          version: { versionNo: 3 },
+          liveConfig: { budget: { monthlyCostUsd: 80 } },
+          overrides: ["budget"],
+        });
+      }
+      return Promise.resolve({});
+    });
+    await openSub("budget");
+
+    expect(qid("edcfg-budget-limit-current")?.textContent).toBe("当前：$80.00");
+    expect(qid("edcfg-budget-limit-override")?.textContent).toBe("已覆盖版本 v3 的预算");
+  });
+
+  it("预算写失败：上游码与原文上屏并可重试，不画假成功", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    let patches = 0;
+    serve((url, init) => {
+      if (init?.method === "PATCH") {
+        patches += 1;
+        return Promise.reject(
+          new ApiError("权限不足", {
+            status: 403,
+            body: JSON.stringify({ code: "auth.forbidden", message: "只有责任人能改预算" }),
+            url,
+            requestId: "rid-budget-403",
+          }),
+        );
+      }
+      if (url.includes("/api/employee?id=")) return Promise.resolve({ ...EMPLOYEE, budget: null });
+      if (url.includes("/api/effective-config")) return Promise.resolve({ version: { versionNo: 3 }, liveConfig: null, overrides: [] });
+      return Promise.resolve({});
+    });
+    await openSub("budget");
+
+    await typeInto("edcfg-budget-limit-input", "50");
+    await press("edcfg-budget-limit-save");
+
+    const err = qid("edcfg-budget-limit-error")?.textContent ?? "";
+    expect(err).toContain("auth.forbidden");
+    expect(err).toContain("权限不足");
+    expect(err).toContain("rid-budget-403");
+    expect(qid("edcfg-budget-limit-status")).toBeNull();
+    expect(qid("edcfg-budget-limit-current")?.textContent).toBe("当前：未设置上限");
+
+    await press("edcfg-budget-limit-retry");
+    expect(patches).toBe(2);
+  });
+
+  it("知识范围：分区多选保存写 knowledgeScopes，提示立即生效，并标实时覆盖版本", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    const calls: Call[] = [];
+    serve((url, init) => {
+      calls.push({ url, init });
+      if (init?.method === "PATCH") {
+        return Promise.resolve({ ...EMPLOYEE, revision: 6, knowledgeScopes: ["sp_a", "sp_b"] });
+      }
+      if (url.includes("/api/employee?id=")) return Promise.resolve({ ...EMPLOYEE });
+      if (url.includes("/api/effective-config")) {
+        return Promise.resolve({
+          version: { versionNo: 3, knowledgeScopes: ["sp_a"] },
+          liveConfig: { knowledgeScopes: ["sp_a"] },
+          overrides: ["knowledgeScopes"],
+        });
+      }
+      if (url.includes("/api/knowledge/spaces")) {
+        return Promise.resolve({
+          spaces: [
+            { space_id: "sp_a", name: "产品知识库" },
+            { space_id: "sp_b", name: "财务知识库" },
+          ],
+        });
+      }
+      return Promise.resolve({});
+    });
+    await openSub("knowledge");
+
+    expect(qid("edcfg-knowledge-scopes-count")?.textContent).toBe("已选 1 个分区");
+    expect((qid("edcfg-knowledge-scope-toggle-0") as HTMLInputElement).checked).toBe(true);
+    expect((qid("edcfg-knowledge-scope-toggle-1") as HTMLInputElement).checked).toBe(false);
+    expect(qid("edcfg-knowledge-scopes-override")?.textContent).toBe("已覆盖版本 v3 的知识范围");
+
+    await press("edcfg-knowledge-scope-toggle-1");
+    expect(qid("edcfg-knowledge-scopes-count")?.textContent).toBe("已选 2 个分区");
+    await press("edcfg-knowledge-scopes-save");
+
+    const patch = calls.find((c) => c.init?.method === "PATCH");
+    expect(patch?.url).toBe(`/agent-api/api/employee?id=${encodeURIComponent(EMP)}`);
+    const headers = patch!.init!.headers as Record<string, string>;
+    expect(headers["If-Match"]).toBe("5");
+    expect(headers["X-Console-CSRF"]).toBe("csrf-test");
+    expect(JSON.parse(String(patch!.init!.body))).toEqual({ knowledgeScopes: ["sp_a", "sp_b"] });
+
+    const status = qid("edcfg-knowledge-scopes-status")?.textContent ?? "";
+    expect(status).toContain("知识范围已保存");
+    expect(status).toContain("已立即生效");
+    expect(status).toContain("审计");
+  });
+
+  it("当前范围里有分区列表未收录的条目：仍显示且可取消", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    const calls: Call[] = [];
+    serve((url, init) => {
+      calls.push({ url, init });
+      if (init?.method === "PATCH") return Promise.resolve({ ...EMPLOYEE, revision: 6 });
+      if (url.includes("/api/employee?id=")) return Promise.resolve({ ...EMPLOYEE });
+      if (url.includes("/api/effective-config")) {
+        return Promise.resolve({
+          version: { versionNo: 3, knowledgeScopes: ["sp_a", "legacy_sp"] },
+          liveConfig: { knowledgeScopes: ["sp_a", "legacy_sp"] },
+          overrides: ["knowledgeScopes"],
+        });
+      }
+      if (url.includes("/api/knowledge/spaces")) {
+        return Promise.resolve({ spaces: [{ space_id: "sp_a", name: "产品知识库" }] });
+      }
+      return Promise.resolve({});
+    });
+    await openSub("knowledge");
+
+    expect((qid("edcfg-knowledge-scope-toggle-1") as HTMLInputElement).checked).toBe(true);
+    expect(qid("edcfg-knowledge-scope-1")?.textContent).toContain("分区列表未收录");
+
+    await press("edcfg-knowledge-scope-toggle-1");
+    await press("edcfg-knowledge-scopes-save");
+
+    const patch = calls.find((c) => c.init?.method === "PATCH");
+    expect(JSON.parse(String(patch!.init!.body))).toEqual({ knowledgeScopes: ["sp_a"] });
+  });
+
+  it("知识范围读失败：原样显示原因并可重试，不画假范围", async () => {
+    serve((url) => {
+      if (url.includes("/api/employee?id=")) {
+        return Promise.reject(
+          new ApiError("服务暂时不可用。", { status: 502, body: "", url, requestId: "rid-know-502" }),
+        );
+      }
+      return Promise.resolve({ spaces: [] });
+    });
+    await openSub("knowledge");
+
+    const err = qid("edcfg-knowledge-scopes-error")?.textContent ?? "";
+    expect(err).toContain("服务暂时不可用");
+    expect(qid("edcfg-knowledge-scopes-retry")).toBeTruthy();
+    expect(qid("edcfg-knowledge-scope-toggle-0")).toBeNull();
   });
 });

@@ -2,12 +2,17 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildBudgetPatch,
   buildGrantBody,
   buildIdentityPatch,
+  budgetLimitOf,
+  currentBudget,
   diffVersionFields,
   isoToLocalInput,
   parseActions,
+  parseBudgetLimitInput,
   readCreatedGrant,
+  readEffectiveLive,
   readHandoverCandidates,
   selectorHasWildcard,
   transitionOptions,
@@ -230,5 +235,61 @@ describe("employeeEdits — 发版草稿校验（字段级）", () => {
     expect(check({ skillRefsText: "skill_missing", grantIdsText: "gr_FFFFFF" }, { skillNames: null, grantIds: null })).toEqual([]);
     expect(versionScopeUnchecked(scope)).toBe(false);
     expect(versionScopeUnchecked({})).toBe(true);
+  });
+});
+
+describe("employeeEdits — 实时配置（budget / knowledgeScopes）", () => {
+  it("effective-config 的 liveConfig/overrides 只按真实回包读取，缺键不补默认值", () => {
+    expect(readEffectiveLive(null)).toEqual({ liveConfig: null, overrides: [], versionNo: null });
+    expect(readEffectiveLive({ version: { versionNo: "3" }, overrides: "budget" })).toEqual({
+      liveConfig: null,
+      overrides: [],
+      versionNo: null,
+    });
+    expect(
+      readEffectiveLive({
+        version: { versionNo: 3 },
+        liveConfig: { budget: { monthlyCostUsd: 80 } },
+        overrides: ["budget", 7],
+      }),
+    ).toEqual({
+      liveConfig: { budget: { monthlyCostUsd: 80 } },
+      overrides: ["budget"],
+      versionNo: 3,
+    });
+  });
+
+  it("预算上限优先实时层；实时层覆盖成空 = 未设置，不回落到档案旧值", () => {
+    const archive = { budget: { monthlyCostUsd: 10, dailyTokens: 1000 } };
+    const live = readEffectiveLive({
+      version: { versionNo: 4 },
+      liveConfig: { budget: { monthlyCostUsd: 80 } },
+      overrides: ["budget"],
+    });
+    expect(currentBudget(archive, live)).toMatchObject({ limit: 80, from: "live" });
+
+    const cleared = readEffectiveLive({ liveConfig: {}, overrides: ["budget"] });
+    expect(currentBudget(archive, cleared)).toEqual({ budget: null, limit: null, from: "live" });
+
+    expect(currentBudget(archive, null)).toMatchObject({ limit: 10, from: "archive" });
+    expect(currentBudget({}, null)).toEqual({ budget: null, limit: null, from: null });
+  });
+
+  it("预算输入：空 = 未设置上限；负数与非数字在本地拦下；0 是合法的零上限", () => {
+    expect(parseBudgetLimitInput("")).toEqual({ value: null, error: null });
+    expect(parseBudgetLimitInput("   ")).toEqual({ value: null, error: null });
+    expect(parseBudgetLimitInput("12.5")).toEqual({ value: 12.5, error: null });
+    expect(parseBudgetLimitInput("0")).toEqual({ value: 0, error: null });
+    expect(parseBudgetLimitInput("-1").error).toContain("不能是负数");
+    expect(parseBudgetLimitInput("abc").error).toContain("要填数字");
+  });
+
+  it("写 budget 时保留其它键，只改写月度上限；清空发 null", () => {
+    const base = { dailyTokens: 1000, monthlyCostUsd: 10, perRunMaxUsd: 1 };
+    expect(buildBudgetPatch(base, 250)).toEqual({ dailyTokens: 1000, monthlyCostUsd: 250, perRunMaxUsd: 1 });
+    expect(buildBudgetPatch(base, null)).toEqual({ dailyTokens: 1000, monthlyCostUsd: null, perRunMaxUsd: 1 });
+    expect(buildBudgetPatch(null, 5)).toEqual({ monthlyCostUsd: 5 });
+    expect(budgetLimitOf({ monthlyCostUsd: 0 })).toBe(0);
+    expect(budgetLimitOf({})).toBeNull();
   });
 });
