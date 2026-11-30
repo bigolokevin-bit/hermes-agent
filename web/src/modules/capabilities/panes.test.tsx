@@ -297,7 +297,8 @@ describe("能力与接入 · 工具与 MCP", () => {
 
     expect(q(".cap-sub")!.textContent).toBe("2 个内置工具 · 1 个 MCP 服务器 · — 个已授权工具");
     expect(headers(0)).toEqual(["工具", "作用", "风险", "默认"]);
-    expect(headers(1)).toEqual(["名称", "传输", "工具", "状态"]);
+    // 5.2：服务器卡加了「操作」列（移除），表头随之多一列。
+    expect(headers(1)).toEqual(["名称", "传输", "工具", "状态", "操作"]);
     const toolRow = Array.from(
       all('[data-testid="cap-tool-row"]')[0]!.querySelectorAll("td"),
     ).map((td) => td.textContent?.trim());
@@ -305,7 +306,7 @@ describe("能力与接入 · 工具与 MCP", () => {
     const serverRow = Array.from(
       all('[data-testid="cap-server-row"]')[0]!.querySelectorAll("td"),
     ).map((td) => td.textContent?.trim());
-    expect(serverRow).toEqual(["notion-mcp", "stdio", "1", "已连接"]);
+    expect(serverRow).toEqual(["notion-mcp", "stdio", "1", "已连接", "移除"]);
     shapeGuards();
   });
 });

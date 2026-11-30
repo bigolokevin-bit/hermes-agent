@@ -3,6 +3,7 @@
 // 骨架 4 块：内置工具 / 服务器 / 接入待授权 / 工具命名冲突。四块都在。
 // 两个真读口：工具登记（工具或工具集行）与 MCP 服务器清单。上游此刻不可达时照实写
 // 缺读口：没有读口的列（沙箱、7 天调用、出站、授权状态）整列不画，不摆示例工具名。
+import { useState } from "react";
 import { Pill, type PillTone } from "@/components/console/Pill";
 import { CardFoot, CardHead, GapNote, PaneHead } from "./PaneBits";
 import { DASH, asOfLabel, count, gapText, listOf, recordOf, textOf, usePort } from "./paneApi";
@@ -15,6 +16,41 @@ type ToolRow = {
   sandbox: string | null;
   isDefault: "开" | "关" | null;
 };
+
+type WriteNote = { phase: "busy" | "ok" | "fail"; text: string; requestId: string | null };
+
+/** MCP 服务器写口（与读口同源，裸 /api/*，由仪表盘 54458 承接）。
+ *  形状按上游 Pydantic 模型 MCPServerCreate：name 必填，url 与 command 二选一；
+ *  重名 409、被插件占用 409、被安全校验拒绝 400、不存在 404。 */
+const SERVER_WRITE_URL = "/api/mcp/servers";
+
+async function serverWrite(
+  method: "POST" | "DELETE",
+  name: string,
+  body?: Record<string, unknown>,
+): Promise<{ ok: boolean; message: string; requestId: string | null }> {
+  const url = method === "DELETE" ? `${SERVER_WRITE_URL}/${encodeURIComponent(name)}` : SERVER_WRITE_URL;
+  const res = await fetch(url, {
+    method,
+    credentials: "same-origin",
+    headers: method === "POST" ? { "content-type": "application/json" } : undefined,
+    body: method === "POST" ? JSON.stringify(body ?? {}) : undefined,
+  });
+  const requestId = res.headers.get("x-request-id") ?? res.headers.get("x-console-request-id");
+  // 先取文本再解析：非 JSON 的错误体（网关页/空体）不该把真实状态码丢掉，
+  // 也不该让 detail 解析失败退化成「HTTP 409」。
+  let payload: unknown = null;
+  try {
+    const raw = await res.text();
+    payload = raw.trim() === "" ? null : JSON.parse(raw);
+  } catch {
+    payload = null;
+  }
+  if (res.ok) return { ok: true, message: "", requestId };
+  const rec = recordOf(payload);
+  const message = textOf(rec.detail) ?? textOf(rec.message) ?? textOf(rec.code) ?? `HTTP ${res.status}`;
+  return { ok: false, message, requestId };
+}
 
 type ServerRow = {
   key: string;
@@ -93,6 +129,75 @@ export function CapToolsPane() {
   // 不再经 BFF 的探测腿 —— 那条腿的上游地址一失效就会把「有数据」显示成「空集」。
   const tools = usePort("/api/tools/toolsets", parseTools, (rows) => rows.length === 0);
   const servers = usePort("/api/mcp/servers", parseServers, (rows) => rows.length === 0);
+  // 5.2：服务器增删走真写口。表单不取数，只在提交时写；写后按服务端重读清单。
+  const [addName, setAddName] = useState("");
+  const [addKind, setAddKind] = useState<"stdio" | "url">("stdio");
+  const [addTarget, setAddTarget] = useState("");
+  const [addBusy, setAddBusy] = useState(false);
+  const [addNote, setAddNote] = useState<WriteNote | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [rowNotes, setRowNotes] = useState<Record<string, WriteNote>>({});
+
+  const addReady = addName.trim() !== "" && addTarget.trim() !== "" && !addBusy;
+  const addBlockedReason =
+    addName.trim() === ""
+      ? "名称必填"
+      : addTarget.trim() === ""
+        ? addKind === "stdio"
+          ? "本地命令必填"
+          : "远程地址必填"
+        : null;
+
+  const submitAdd = async () => {
+    const name = addName.trim();
+    const target = addTarget.trim();
+    if (name === "" || target === "" || addBusy) return;
+    setAddBusy(true);
+    setAddNote({ phase: "busy", text: `正在添加 ${name}…`, requestId: null });
+    const body = addKind === "stdio" ? { name, command: target } : { name, url: target };
+    const result = await serverWrite("POST", name, body);
+    setAddBusy(false);
+    if (result.ok) {
+      setAddNote({
+        phase: "ok",
+        text: `已添加：${name}（服务端已接受，随后按服务端重读清单）`,
+        requestId: result.requestId,
+      });
+      setAddName("");
+      setAddTarget("");
+      servers.reload();
+      return;
+    }
+    setAddNote({
+      phase: "fail",
+      text: `没有添加成功：${result.message}。清单未变，不当作已添加。`,
+      requestId: result.requestId,
+    });
+  };
+
+  const removeServer = async (row: ServerRow) => {
+    const name = row.name ?? "";
+    setConfirming(null);
+    if (name === "") return;
+    setRowNotes((prev) => ({ ...prev, [row.key]: { phase: "busy", text: `正在移除 ${name}…`, requestId: null } }));
+    const result = await serverWrite("DELETE", name);
+    if (result.ok) {
+      setRowNotes((prev) => ({
+        ...prev,
+        [row.key]: { phase: "ok", text: `已移除：${name}（服务端已接受，随后按服务端重读清单）`, requestId: result.requestId },
+      }));
+      servers.reload();
+      return;
+    }
+    setRowNotes((prev) => ({
+      ...prev,
+      [row.key]: {
+        phase: "fail",
+        text: `没有移除成功：${result.message}。清单未变，不当作已删除。`,
+        requestId: result.requestId,
+      },
+    }));
+  };
 
   const toolRows = tools.read.k === "ready" ? tools.read.data : [];
   const serverRows = servers.read.k === "ready" ? servers.read.data : [];
@@ -109,6 +214,8 @@ export function CapToolsPane() {
   const showToolCount = serverRows.some((row) => row.tools !== null);
   const showOutbound = serverRows.some((row) => row.outbound !== null);
   const showServerState = serverRows.some((row) => row.status !== null);
+  const serverCols =
+    1 + (showTransport ? 1 : 0) + (showToolCount ? 1 : 0) + (showOutbound ? 1 : 0) + (showServerState ? 1 : 0) + 1;
 
   return (
     <div className="cap-pane" data-testid="cap-tools">
@@ -183,6 +290,61 @@ export function CapToolsPane() {
       {/* 2 服务器 */}
       <div className="console-card">
         <CardHead title="服务器" action="MCP 连接" />
+        {/* 5.2：新增服务器（真写口 POST /api/mcp/servers）。表单不自取数；
+            提交按钮旁复述将写入什么，空名称/空目标禁用并写明原因。 */}
+        <div className="console-card__body">
+          <div className="cap-filters" data-testid="cap-server-add">
+            <input
+              className="cap-input"
+              data-testid="cap-server-add-name"
+              aria-label="服务器名称"
+              placeholder="服务器名称（必填）"
+              value={addName}
+              onChange={(event) => setAddName(event.target.value)}
+            />
+            <select
+              className="cap-input"
+              data-testid="cap-server-add-transport"
+              aria-label="传输方式"
+              value={addKind}
+              onChange={(event) => setAddKind(event.target.value === "url" ? "url" : "stdio")}
+            >
+              <option value="stdio">stdio（本地命令）</option>
+              <option value="url">http / sse（远程地址）</option>
+            </select>
+            <input
+              className="cap-input"
+              data-testid="cap-server-add-target"
+              aria-label={addKind === "stdio" ? "本地命令" : "远程地址"}
+              placeholder={addKind === "stdio" ? "本地命令，例如 npx -y @scope/server" : "远程地址，例如 https://host/mcp"}
+              value={addTarget}
+              onChange={(event) => setAddTarget(event.target.value)}
+            />
+            <button
+              type="button"
+              className="cap-btn cap-btn--primary"
+              data-testid="cap-server-add-submit"
+              disabled={!addReady}
+              aria-disabled={!addReady}
+              data-available={addReady ? "1" : "0"}
+              title={addBlockedReason ?? "把这条服务器写进配置后按服务端重读清单"}
+              onClick={() => void submitAdd()}
+            >
+              添加服务器
+            </button>
+            <span className="cap-mut cap-micro" data-testid="cap-server-add-hint">
+              将添加：{addName.trim() === "" ? "（未填名称）" : addName.trim()}（
+              {addKind === "stdio" ? "stdio 本地命令" : "http / sse 远程地址"}）
+              {addBlockedReason === null ? "" : ` · 还不能提交：${addBlockedReason}`}
+            </span>
+          </div>
+          {addNote ? (
+            <p className="cap-mut cap-micro" data-testid="cap-server-add-note" data-phase={addNote.phase}>
+              {addNote.text}
+              {addNote.requestId === null ? "" : ` 请求编号 ${addNote.requestId}`}
+            </p>
+          ) : null}
+        </div>
         {serverRows.length > 0 ? (
           <div className="cap-tw">
             <table className="cap-t">
@@ -193,10 +355,13 @@ export function CapToolsPane() {
                   {showToolCount ? <th className="cap-num">工具</th> : null}
                   {showOutbound ? <th className="cap-sm-hide">出站</th> : null}
                   {showServerState ? <th>状态</th> : null}
+                  <th className="cap-num">操作</th>
                 </tr>
               </thead>
               <tbody>
-                {serverRows.map((row) => (
+                {serverRows.map((row) => {
+                  const note = rowNotes[row.key];
+                  return [
                   <tr key={row.key} data-testid="cap-server-row">
                     <td className="cap-mono">{row.name ?? DASH}</td>
                     {showTransport ? <td className="cap-mut">{row.transport ?? DASH}</td> : null}
@@ -215,8 +380,62 @@ export function CapToolsPane() {
                         )}
                       </td>
                     ) : null}
-                  </tr>
-                ))}
+                    <td className="cap-num">
+                      <button
+                        type="button"
+                        className="cap-btn"
+                        data-testid={`cap-server-remove-${row.key}`}
+                        onClick={() => setConfirming(row.key)}
+                      >
+                        移除
+                      </button>
+                    </td>
+                  </tr>,
+                  confirming === row.key ? (
+                    <tr key={`confirm-${row.key}`} data-testid={`cap-server-confirm-${row.key}`}>
+                      <td colSpan={serverCols}>
+                        <div className="cap-filters">
+                          <span className="cap-mut cap-micro" data-testid={`cap-server-confirm-text-${row.key}`}>
+                            {`确认移除 ${row.name ?? "（上游未回名称）"}（当前状态：${
+                              row.status?.label ?? "服务端未回状态"
+                            }）？移除后这个服务器的工具在员工侧立即不可见。`}
+                          </span>
+                          <button
+                            type="button"
+                            className="cap-btn cap-btn--danger"
+                            data-testid={`cap-server-confirm-yes-${row.key}`}
+                            onClick={() => void removeServer(row)}
+                          >
+                            确认移除
+                          </button>
+                          <button
+                            type="button"
+                            className="cap-btn"
+                            data-testid={`cap-server-confirm-no-${row.key}`}
+                            onClick={() => setConfirming(null)}
+                          >
+                            取消
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : null,
+                  note ? (
+                    <tr key={`result-${row.key}`} data-testid={`cap-server-result-${row.key}`}>
+                      <td colSpan={serverCols}>
+                        <span
+                          className="cap-mut cap-micro"
+                          data-testid={`cap-server-result-note-${row.key}`}
+                          data-phase={note.phase}
+                        >
+                          {note.text}
+                          {note.requestId === null ? "" : ` 请求编号 ${note.requestId}`}
+                        </span>
+                      </td>
+                    </tr>
+                  ) : null,
+                  ];
+                })}
               </tbody>
             </table>
           </div>

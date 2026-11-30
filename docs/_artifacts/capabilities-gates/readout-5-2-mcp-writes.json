@@ -1,0 +1,73 @@
+{
+  "base": "http://127.0.0.1:9122",
+  "fails": [],
+  "legs": {
+    "live": {
+      "hasForm": true,
+      "hasName": true,
+      "hasTransport": true,
+      "hasTarget": true,
+      "submitDisabled": true,
+      "submitAvailable": "0",
+      "hint": "将添加：（未填名称）（stdio 本地命令） · 还不能提交：名称必填",
+      "notePhase": null,
+      "noteText": "",
+      "docW": 1440,
+      "innerW": 1440,
+      "writes": []
+    },
+    "syntheticReady": {
+      "submitDisabled": false,
+      "hint": "将添加：probe-mcp（stdio 本地命令）"
+    },
+    "syntheticOk": {
+      "hasForm": true,
+      "hasName": true,
+      "hasTransport": true,
+      "hasTarget": true,
+      "submitDisabled": true,
+      "submitAvailable": "0",
+      "hint": "将添加：（未填名称）（stdio 本地命令） · 还不能提交：名称必填",
+      "notePhase": "ok",
+      "noteText": "已添加：probe-mcp（服务端已接受，随后按服务端重读清单）",
+      "docW": 1440,
+      "innerW": 1440,
+      "writes": [
+        "POST /api/mcp/servers"
+      ]
+    },
+    "syntheticFail": {
+      "hasForm": true,
+      "hasName": true,
+      "hasTransport": true,
+      "hasTarget": true,
+      "submitDisabled": false,
+      "submitAvailable": "1",
+      "hint": "将添加：probe-mcp（http / sse 远程地址）",
+      "notePhase": "fail",
+      "noteText": "没有添加成功：Server 'probe-mcp' already exists。清单未变，不当作已添加。 请求编号 rid-409-probe",
+      "docW": 1440,
+      "innerW": 1440,
+      "writes": [
+        "POST /api/mcp/servers",
+        "POST /api/mcp/servers"
+      ],
+      "hasAddedWording": false
+    },
+    "confirm": {
+      "confirmText": "确认移除 probe-srv（当前状态：已连接）？移除后这个服务器的工具在员工侧立即不可见。"
+    },
+    "deleteFail": {
+      "phase": "fail",
+      "text": "没有移除成功：Server 'probe-srv' not found。清单未变，不当作已删除。",
+      "rows": 1,
+      "pageText": false,
+      "writes": [
+        "POST /api/mcp/servers",
+        "POST /api/mcp/servers",
+        "DELETE /api/mcp/servers/probe-srv"
+      ]
+    }
+  },
+  "ok": true
+}

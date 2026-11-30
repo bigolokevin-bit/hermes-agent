@@ -126,6 +126,8 @@
     不是默默不给链接；解阻后只需把该卡换成真对照内容，不动声明位置。
 - [ ] 4.3 审核动作成功后按服务端状态刷新行，失败显示原因与请求编号、不乐观改状态
   （M，依赖 4.1、4.2）
+  - **4.3a 已随 4.1 落地**：成功后按服务端返回状态重读列表、失败不改状态并给请求编号（单测 `capabilities.proposals.actions.test.tsx` 用例②③覆盖）。
+  - **4.3 保持未勾**：剩余分支（详情内联对照）依赖 4.2 的提案详情端点，4.2 解阻时一并收；不新开 change、不拿一半实现顶整条验收（同 release-surface A3、approvals-trail 引用门两次的教训）。
 
 ## 5. 工具与 MCP 治理列
 
@@ -134,7 +136,15 @@
   - **BLOCKED（2026-12-01 勘查）**：治理三列在上游不存在 —— `GET /api/tools/toolsets` 行字段只有
     `name/label/description/platform/platform_label/enabled/available/configured/tools`，没有 risk/sandbox/default；
     `GET /api/tools` 本身 404。按「有则画、无则整列不画」的口径，本 change 只能整列不画 + 声明，不能补列。
-- [ ] 5.2 MCP 服务器区补「添加服务器」入口，未接线时禁用 + 计划中说明（S，依赖：无）
+- [x] 5.2 MCP 服务器区补「添加服务器」入口，未接线时禁用 + 计划中说明（S，依赖：无）
+  - **先核清写口**：写口是通的（`POST /api/mcp/servers`、`DELETE /api/mcp/servers/{name}`，源码 `hermes_cli/web_routers/mcp.py`；形状 `MCPServerCreate`：name 必填、url 与 command 二选一，重名 409、插件占用 409、安全校验 400、删除不存在 404），故按真写口交付而非禁用 + 计划中说明。
+  - **表单**：`cap-server-add` 三项（`-name` / `-transport` stdio|http-sse / `-target` 命令或地址）；按钮旁复述「将添加：<名称>（<stdio 本地命令 | http / sse 远程地址>）」；空名称/空目标 `disabled` + `aria-disabled` + `data-available="0"` + 原因（名称必填 / 本地命令必填 / 远程地址必填）。请求体按选择给 `{name,command}` 或 `{name,url}`。
+  - **删除二次确认**：行内「移除」只展开确认行 `cap-server-confirm-<key>`，文案带名称与服务端当前状态（「确认移除 probe-srv（当前状态：已连接）？移除后这个服务器的工具在员工侧立即不可见。」），确认才发 DELETE，取消零请求。
+  - **写后按服务端重读**（`servers.reload()`，不乐观改行）；失败行内写服务端原因 + 请求编号 + 「清单未变，不当作已添加 / 已删除」，输入保留便于改名重试。
+  - **不做真写探测**：live 腿只读（页面写请求 0），成功/409/404 三腿全用 `page.route` 合成回包；契约形状来自源码与 Pydantic 模型。
+  - 单测 `capabilities.server-writes.test.tsx` 6 例；变异（删 `servers.reload()`）⇒ 1 failed / 5 passed，还原 6 passed；`panes.test.tsx` 服务器表头加「操作」、首行末位加「移除」；`vitest run src/modules/capabilities` **197 passed**。
+  - 实机 `readout-5-2-mcp-writes.json` `ok:true`：live 表单四项齐、空名称禁用、hint 带原因、**写请求 0**、doc 1440=1440；synthetic 成功回执「已添加：probe-mcp…按服务端重读清单」；409 回执含服务端原因与「清单未变，不当作已添加」；删除确认文案带名称与状态；DELETE 404 后行仍在、无「已移除：」。图 `cg-mcp-add-live-1440x900.png` / `cg-mcp-writes-synthetic-1440x900.png`。
+  - 证据：`openspec/changes/console-capabilities-gates/evidence-5.2.md`；自验 `tsc -p tsconfig.app.json` **0**、`npm run build` → entry **`assets/index-BvgXXp69.js`**（9122 root/entry 均 200）。
 - [ ] 5.3 服务器行可展开工具清单形制落地（当前 0 服务器，先交付展开态与真零口径）
   （S，依赖 5.2）
 
