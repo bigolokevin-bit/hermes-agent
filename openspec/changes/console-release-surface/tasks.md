@@ -52,6 +52,7 @@
   - 证据 `evidence-2.3.md`（闸位置与状态机、五项取证表、409 端到端、诚实登记：身份绑定无读口 / 审批无闸 / LEGAL 镜像维护责任）。
   - 自验：tsc(app)=0；`vitest run src/modules/approvals/approvals.release` 4 files / 15 passed（precheck 3 例含「读不到不冒充通过」）；build 与 9122 entry 对账见回执。
 - [ ] 2.4a 对外上线回滚：回到上一生效版本并留痕（BLOCKED —— 无写口，按总控 2026-12-01 裁定拆半）
+  - **转出（2026-12-01，总控裁定）**：delta 原 A3「上线动作可回滚」已从 `specs/release-surface/spec.md` 移除（否则归档会把未实现的 SHALL 并入主 specs），改由新 change `console-release-rollback` 承接（其 0.1 即 BLOCKED，写明需先有回滚写口或改由员工域承接）。本 change 只在发布面如实写「当前不可回滚 + 原因」，零按钮。
   - **BLOCKED 理由**：2.1 契约已取证「没有对外上线的回滚写口，也没有『上一生效版本』指针」（`docs/contracts/release-surface-observable-fields.md` 不可观察字段节）。没有写口就无法「回到上一生效版本」，更谈不上留痕；写口需产品侧另定（自建上线服务或改由员工域承接），不在本 change 内。
   - 界面义务（已落地）：页内「回滚 → 对外上线回滚」块写明「当前不可回滚 + 原因」，**不放按钮**（点了没反应的按钮等于假装能回滚）。
   - 保持未勾，等写口拍板后另起一拍。

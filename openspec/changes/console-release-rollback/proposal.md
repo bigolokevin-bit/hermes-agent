@@ -1,0 +1,28 @@
+# console-release-rollback
+
+## 背景
+
+`console-release-surface`（对外上线面）在归档前自查发现：其 delta 里含 A3「上线动作可回滚」，
+措辞是 `The system SHALL 允许回滚最近一次上线`；但实现侧在 2.4a 被标记 BLOCKED，
+理由是上游与域侧都没有对外上线的回滚写口，也没有「上一生效版本」指针。
+
+若照原样归档，这条从未实现的 SHALL 会并入主 specs，等于对外宣称具备一个并不存在的能力。
+因此 A3 从该 change 转出，由本 change 承接，主 spec 里不留未实现的 SHALL。
+
+## 依据
+
+`docs/contracts/release-surface-observable-fields.md` 的「不可观察字段」节：
+
+- **回滚基线（上一生效版本）**：版本读口只给 `currentVersionId` 与历史列表，
+  没有「上一生效版本」指针；也没有对外上线的回滚写口。
+- `employee.version.rolled_back` 是**员工版本**回滚，与对外上线回滚不是同一语义。
+
+## 本 change 只做一件事
+
+在拿到回滚写口（或产品侧拍板改由员工域承接）之后，把「对外上线回滚」做成可执行、可观察、
+可反例验证的动作。**在此之前不新增读口、不造历史行、不在界面上放假按钮。**
+
+## 非目标
+
+- 不改 `console-release-surface` 已交付的部分（上线面四块、上线前检查、配置回滚）。
+- 不改其它 change 的写域。

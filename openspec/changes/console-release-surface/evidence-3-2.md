@@ -72,3 +72,28 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9122/   # 200
 - 2.4a（对外上线回滚）保持未勾：没有写口就没有「回到上一生效版本」，页面只声明「当前不可回滚 + 原因」且不放按钮。
 - 3.2 只做校验与证据补齐，零源码改动，未重建 dist（9122 仍引 `assets/index-ClRexotC.js`）。
 - 归档需总控准予，本拍不执行 `openspec archive`。
+
+## 补充（归档前修正，2026-12-01 总控裁定）
+
+**发现问题**：`specs/release-surface/spec.md` 原含 A3「上线动作可回滚」，措辞为
+`The system SHALL 允许回滚最近一次上线`；但 2.4a 为 BLOCKED（无回滚写口、无「上一生效版本」指针）。
+若归档，这条从未实现的 SHALL 会并入主 specs。
+
+**处置**：
+1. `specs/release-surface/spec.md` 移除 A3 整条；Purpose 与条款说明同步去掉「可回滚」的宣称，
+   并指向 `proposal.md` 的「未纳入本次变更（转出）」节。
+2. `proposal.md` 新增「未纳入本次变更（转出）」：A3 转由 `console-release-rollback` 承接，
+   依据为 `docs/contracts/release-surface-observable-fields.md` 的「不可观察字段」节。
+3. 新建 `openspec/changes/console-release-rollback/`（proposal / tasks / `specs/release-surface/spec.md`），
+   其 0.1 即 BLOCKED，解阻需二选一：新增对外回滚写口，或产品侧拍板改由员工域承接。
+
+**校验读数**（原始输出）：
+
+```
+$ openspec validate --strict console-release-surface
+Change 'console-release-surface' is valid
+$ openspec validate --strict console-release-rollback
+Change 'console-release-rollback' is valid
+$ openspec validate --all
+Totals: 17 passed, 0 failed (17 items)
+```
