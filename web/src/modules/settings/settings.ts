@@ -339,12 +339,10 @@ export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts): Block
       id: "keys",
       label: "密钥库",
       meta: "只写不读",
-      fields: [
-        noRead("key-providers", "已配置供应商", "input"),
-        noRead("key-store", "密钥库", "select", "AES-256 加密存储"),
-        noRead("key-last", "最近轮换", "input"),
-        noRead("key-cycle", "轮换周期", "input", "建议 90 天"),
-      ],
+      // console-capabilities-gates 2.3：四行 kv 占位（已配置供应商 / 密钥库 /
+      // 最近轮换 / 轮换周期）已删除，改由 ProviderKeyTable（供应商与默认项）
+      // 与 ConfigGapNotes（密钥库元数据、轮换记录）分块说明缺哪个读口。
+      fields: [],
       availability: [{ label: "供应商与密钥状态", reason: "密钥只写不读，本页不显示明文、长度或指纹" }],
       note: "只读：密钥只写不读；任何「查看明文」的请求都会被拒绝，这是设计，不是权限不足。",
     },
@@ -352,12 +350,9 @@ export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts): Block
       id: "checkpoints",
       label: "检查点",
       meta: "每 2 小时自动",
-      fields: [
-        noRead("cp-keep", "保留数量", "input", "保留最近 20 个，超出自动清理"),
-        noRead("cp-auto", "自动检查点", "switch", "每 2 小时自动"),
-        noRead("cp-last", "最近检查点", "input"),
-        noRead("cp-size", "占用容量", "input"),
-      ],
+      // 2.3：四行 kv 占位（保留数量 / 自动检查点 / 最近检查点 / 占用容量）已删除，
+      // 策略值由 CheckpointTable 逐字段给出，快照清单由 ConfigGapNotes 声明缺读口。
+      fields: [],
       availability: [{ label: "检查点列表与占用", reason: "检查点当前不可读，不显示快照数量、大小与耗时" }],
       note: "只读：本版本写入口未开放；检查点不含会话与运行日志。",
     },

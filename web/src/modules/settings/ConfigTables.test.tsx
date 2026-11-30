@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fetchJSON = vi.fn();
 vi.mock("@/lib/api", () => ({ fetchJSON: (...args: unknown[]) => fetchJSON(...args) }));
-import { CheckpointTable, RotationNote, readCheckpointRows } from "./ConfigTables";
+import { CheckpointTable, readCheckpointRows } from "./ConfigTables";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -84,14 +84,6 @@ describe("检查点策略表 + 最近轮换声明 2.2", () => {
     expect(text("set5-checkpoint-value-checkpoints.retention_days")).toBe("上游无此字段");
   });
 
-  it("最近轮换只出块级声明，没有任何表（空表会被读成「轮换过但没记录」）", async () => {
-    await render(<RotationNote />);
-    expect(q("set5-rotation")?.getAttribute("data-state")).toBe("absent");
-    expect(text("set5-rotation-declaration")).toContain("上游没有密钥轮换记录读口");
-    expect(text("set5-rotation-notice")).toContain("因此本页不提供轮换历史");
-    expect(container.querySelector("table")).toBeNull();
-    expect(fetchJSON).not.toHaveBeenCalled();
-  });
 
   it("解析层：缺 checkpoints 返回 absent，形状不认识返回 null", () => {
     expect(readCheckpointRows({})).toBe("absent");

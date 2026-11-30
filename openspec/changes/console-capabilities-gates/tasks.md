@@ -54,7 +54,14 @@
   - 实机 `readout-2-2-config-tables.json` `ok:true / fails:[]`：1440 检查点 7 行全有值/字段、轮换 `tables=0`；375 检查点 7 行、容器可横滚、页面 375=375。图 `cg-settings-tables-1440x900.png` / `cg-settings-tables-375x812.png`；探针 `_probe-2-1-2-2-config-tables.mjs`（由 2.1 探针扩写）。
   - 证据：`openspec/changes/console-capabilities-gates/evidence-2-2.md`（读口辨别 / 四条口径对位 / 形制 / 两档读数 / 诚实登记 / 自验）。
   - 自验：`tsc -p tsconfig.app.json` **0**；`npm run build` → entry **`assets/index-BpT6XTOv.js`**，9122 root/entry 均 200。
-- [ ] 2.3 删除三块现有的 kv 占位呈现，补「未接入 + 原因」文案（S，依赖 2.1、2.2）
+- [x] 2.3 删除三块现有的 kv 占位呈现，补「未接入 + 原因」文案（S，依赖 2.1、2.2）
+  - **不是删，是换**：删 8 行 kv 占位（密钥库 4 行：已配置供应商 / 密钥库 / 最近轮换 / 轮换周期；检查点 4 行：保留数量 / 自动检查点 / 最近检查点 / 占用容量），换成 `ConfigGaps.tsx` 的三块声明（`set5-gap-keystore` / `-rotation` / `-snapshots`），每块都点名读口路径与字段形状（`set5-gap-port-*` / `set5-gap-needs-*`），不写「暂未支持」：密钥库需逐 provider 的 `key_alg` / `key_created_at`（`/api/providers`、`/api/credentials` 实测 404）；轮换需 `last_rotated_at` / `rotation_period_days` 或轮换事件流；快照清单需 `checkpoints.snapshots[]`（`id` / `created_at` / `size_mb`）。
+  - **三态分陈**：段在但空写真 0（本环境 `providers: {}` ⇒ 密钥库/轮换 `zero`「没有配置任何 provider」）、没段写 `missing`（`checkpoints` 段在但无 `snapshots`）、请求失败写 `failed` + 原因；三态零 table（空表会被读成「轮换过但没有记录」）。原 2.2 的静态 `RotationNote` 被取代——旧文案无法被事实推翻。
+  - **可证伪回归**：解析层按字段存在性判定，回包带 `key_alg` / `last_rotated_at` / `snapshots[]` ⇒ 三块 `provided`、`set5-gap-port-rotation` 与 `-needs-rotation` 消失、改出真值行（`AES-256` / `2026-11-20` / `12.5 MB`）。现网 `provided` 无真样本，只由单测覆盖，不伪造。
+  - 页面级不变量同步：`SettingsPage.test.tsx`「每块 2–5 行」对 `set5-card-keys` / `set5-card-checkpoints` 改为「0 行」，其余块不变；`ConfigTables.test.tsx` 删掉 `RotationNote` 那条用例。
+  - 页高对照（同脚本两代产物，`_probe-2-3-heights.mjs`）：kv 行 54 → 46；内层滚动容器 scrollHeight 1440 **5072 → 5240（+168）**、375 **6570 → 6529（−41）**；密钥库卡 517→498（1440）/ 725→581（375），检查点卡 412→599 / 526→631（块级说明比占位行信息量高，净变化不写成阈值）；两档 `docScrollWidth == innerWidth`（1440/1440、375/375）。
+  - 证据：`openspec/changes/console-capabilities-gates/evidence-2-3.md`（四条口径对位 / 删加清单 / 单测 / 页高表 / 诚实登记 / 自验）。
+  - 自验：`tsc -p tsconfig.app.json` **0**；`vitest run src/modules/settings` **4 files / 22 passed**；`npm run build` → entry **`assets/index-pie9cg45.js`**，9122 root/entry 均 200。
 - [ ] 2.4 配置读口开放后接真数据并核对行数（M，依赖：配置读写接口排期）
 
   - **BLOCKED（2026-12-01 勘查）**：没有按行的配置读口 —— `/api/config` 只给全局默认值与

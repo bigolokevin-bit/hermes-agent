@@ -152,3 +152,76 @@
 .set5-ftable td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
 .set5-ftable th { font-weight: 500; color: var(--color-text-muted); white-space: nowrap; }
 .set5-ctable-mono { font-family: var(--font-mono, ui-monospace, monospace); white-space: nowrap; }
+
+/* console-capabilities-gates 2.3：kv 占位行删除后的块级声明（未接入 / 真 0 /
+   已接入 / 读取失败四态，都带「需要的读口」与「需要什么才能接」两行）。 */
+.set5-gaps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.set5-gap {
+  border: 1px dashed var(--color-border, rgba(0, 0, 0, 0.12));
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.set5-gap[data-state="provided"] {
+  border-style: solid;
+}
+
+.set5-gap[data-state="failed"] {
+  border-color: var(--color-danger, #b42318);
+}
+
+.set5-gap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.set5-gap-title {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.set5-gap-tag {
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.12));
+  border-radius: 999px;
+  padding: 0 6px;
+}
+
+.set5-gap-detail,
+.set5-gap-port,
+.set5-gap-needs {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.set5-gap-rows {
+  margin: 6px 0 0;
+  padding-left: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.set5-gap-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.set5-gap-row-label {
+  font-weight: 600;
+}
+
+.set5-gap-row-value {
+  overflow-wrap: anywhere;
+}

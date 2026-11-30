@@ -12,7 +12,8 @@ import {
   type RuntimeFacts,
   type SourcesFacts,
 } from "./settings";
-import { CheckpointTable, RotationNote } from "./ConfigTables";
+import { CheckpointTable } from "./ConfigTables";
+import { ConfigGapNotes } from "./ConfigGaps";
 import { ProviderKeyTable } from "./ProviderKeyTable";
 import "./settings.css";
 
@@ -106,15 +107,21 @@ function BlockCard({ block }: { block: BlockSpec }) {
           <FieldRow key={field.key} field={field} />
         ))}
       </div>
-      {/* console-capabilities-gates 2.1：Provider 密钥改表形制（读 /api/config 的 providers）。
-          原来的 kv 只读行随 2.3 一起撤掉，此拍先把表立起来。 */}
+      {/* console-capabilities-gates 2.1 / 2.2 / 2.3：默认设置三块改表形制，
+          原来的 kv 只读行已删除；读不到的维度由 ConfigGapNotes 逐块声明
+          「未接入 + 为什么 + 需要什么字段」，且声明跟着回包走（字段出现即让位给真值）。 */}
       {block.id === "keys" ? (
         <>
           <ProviderKeyTable />
-          <RotationNote />
+          <ConfigGapNotes scope="keys" />
         </>
       ) : null}
-      {block.id === "checkpoints" ? <CheckpointTable /> : null}
+      {block.id === "checkpoints" ? (
+        <>
+          <CheckpointTable />
+          <ConfigGapNotes scope="checkpoints" />
+        </>
+      ) : null}
     </ConsoleCard>
   );
 }

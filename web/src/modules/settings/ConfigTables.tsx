@@ -160,20 +160,3 @@ export function CheckpointTable() {
 /**
  * 最近轮换：上游没有轮换记录读口 ⇒ 只出块级声明，不建空表。
  */
-export function RotationNote() {
-  return (
-    <section className="set5-ctable" data-testid="set5-rotation" data-state="absent">
-      <div className="set5-ctable-head">
-        <h3 className="set5-ctable-title" data-testid="set5-rotation-title">
-          最近轮换
-        </h3>
-      </div>
-      <p className="set5-ctable-note" data-testid="set5-rotation-declaration">
-        上游没有密钥轮换记录读口（/api/providers、/api/credentials 不可达，配置里也没有轮换历史）。
-      </p>
-      <p className="set5-ctable-note" data-testid="set5-rotation-notice">
-        因此本页不提供轮换历史：这里不放一张永远空的表，空表会被读成「轮换过但没有记录」。
-      </p>
-    </section>
-  );
-}

@@ -72,9 +72,14 @@ describe("SettingsPage", () => {
     expect(cards.length).toBeGreaterThanOrEqual(10);
     expect(container.querySelector('[data-testid="set5-save"]')).toHaveProperty("disabled", true);
     expect(container.querySelector('[data-testid="set5-reset"]')).toHaveProperty("disabled", true);
-    // 每个块 2–5 行。
+    // 每个块 2–5 行；密钥库与检查点自 2.3 起不再有 kv 占位行，改用表 + 缺口声明。
     for (const card of cards) {
+      const id = card.getAttribute("data-testid") ?? "";
       const rows = card.querySelectorAll(".set5-field");
+      if (id === "set5-card-keys" || id === "set5-card-checkpoints") {
+        expect(rows.length).toBe(0);
+        continue;
+      }
       expect(rows.length).toBeGreaterThanOrEqual(2);
       expect(rows.length).toBeLessThanOrEqual(5);
     }

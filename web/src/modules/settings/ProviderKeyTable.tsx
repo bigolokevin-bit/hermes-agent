@@ -177,7 +177,7 @@ export function ProviderKeyTable() {
         <>
           {phase.rows.length === 0 ? (
             <p className="set5-provkeys-note" data-testid="set5-provkeys-zero">
-              本环境没有配置任何 provider —— 这是读取成功的真零，不是读取失败。
+              本环境没有配置任何 provider。这是读取成功的真零，不是读取失败。
             </p>
           ) : null}
           <div className="set5-provkeys-scroll" data-testid="set5-provkeys-scroll" tabIndex={0}>
