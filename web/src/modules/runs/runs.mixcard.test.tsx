@@ -206,3 +206,29 @@ describe("运行构成卡 3.2：空窗口与读取失败必须一眼区分", () 
     expect(after).toBeGreaterThan(before);
   });
 });
+
+describe("运行构成卡 3.3：样本不足只标注，失败主因不自行归类", () => {
+  it("样本 12 条：P95 保留数值并标「不足 30 条，P95 仅供参考」", async () => {
+    serve(totalsOf({ sampleCount: 12, p95: 37 }));
+    await render();
+    expect(text("run6-mix-p95")).toContain("37 ms");
+    expect(text("run6-mix-p95-note")).toContain("样本 12 条，不足 30 条，P95 仅供参考");
+    // 保留数值、不删；也不把 P95 说成平均值
+    expect(document.body.textContent ?? "").toContain("95 分位耗时（不是平均耗时）");
+  });
+
+  it("样本充足时不加「仅供参考」这句，免得被读成区间值", async () => {
+    serve(totalsOf({ sampleCount: 85, p95: 25 }));
+    await render();
+    expect(text("run6-mix-p95")).toContain("25 ms");
+    expect(document.querySelector('[data-testid="run6-mix-p95-note"]')).toBeNull();
+  });
+
+  it("失败主因写「上游未提供分类字段，本卡不归因」，不按失败行文案聚类", async () => {
+    serve(totalsOf({ failed: 3, sampleCount: 85 }));
+    await render();
+    expect(text("run6-mix-reason-gap")).toBe("失败主因：上游未提供分类字段，本卡不归因。");
+    expect(cardText()).not.toContain("本页无失败");
+    expect(cardText()).not.toContain("失败 3 ");
+  });
+});

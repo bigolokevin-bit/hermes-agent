@@ -57,8 +57,14 @@
   - 实机 `readout-3-2-empty-vs-fail.json` ok:true / fails:[]（两档 × 空窗口 / 500 两腿）；图 `or-32-{empty,fail}-{1440x900,375x812}.png`。
   - 诚实登记：空窗口为真样本；失败腿为 route 合成 500；重试行为只由单测覆盖；列表自身 error/denied 时不出卡。
   - 自验：tsc(app)=0、`vitest run src/modules/runs` 20 files / 235 passed、entry `assets/index-Dl1yLShC.js` 与 9122 对账 200。
-- [ ] 3.3 样本不足时 P95 位置写样本数不给分位值；失败主因取最高频失败类，分类缺读口
+- [x] 3.3 样本不足时 P95 位置写样本数不给分位值；失败主因取最高频失败类，分类缺读口
   时写未接入（M，依赖 3.1 与失败分类字段）
+  - 落地（2026-12-01，总控 @2915 裁定后改写为两条腿）：
+    - 样本不足（`SAMPLE_FLOOR=30`）：`p95` **保留数值**，其后追加「样本 N 条，不足 30 条，P95 仅供参考。」（`run6-mix-p95-note`）；样本充足或无样本数时不出这句，免得把确定的分位值读成区间。
+    - 失败主因：上游统计无分类字段 ⇒ 卡内固定写「失败主因：上游未提供分类字段，本卡不归因。」（`run6-mix-reason-gap`）；原「按失败行文案聚类取前二」整段删除（前端措辞不等分类），`RunMixCard` 不再接 `rows`。
+  - 单测 `runs.mixcard.test.tsx` 8→11 例（低样本标注、充足不标注、不归因）；变异 `< SAMPLE_FLOOR` → `< 0` ⇒ 1 failed/10 passed，还原 238 passed。
+  - 实机 `readout-3-3-samples.json` ok:true：live 两档样本 85 / p95 35 ms / 无仅供参考句 / 归因声明在 / 宽 1440 与 375；synthetic 样本 12 / p95 37 ms / 仅供参考句逐字。图 `or-33-{live-1440x900,live-375x812,synthetic-low-1440x900}.png`。
+  - 证据 `evidence-3.3.md`；自验 tsc(app)=0、runs 20 files/238 passed、entry `assets/index-Dpgv0Uzc.js`。
 
 ## 4. 用量页三项诚实标注
 

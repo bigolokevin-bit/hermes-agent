@@ -1093,13 +1093,14 @@ function RunFailureCard({
 }
 
 /** 运行构成：/api/run-stats 的合计与今日分桶；读不到就留「—」。 */
+/** 3.3：样本低于这个数时 P95 只作参考，不当作稳定分位值。 */
+const SAMPLE_FLOOR = 30;
+
 function RunMixCard({
   stats,
-  rows,
   sinceKey,
 }: {
   stats: ReturnType<typeof useRunStats>;
-  rows: RunRow[];
   sinceKey: SinceKey;
 }): ReactNode {
   const totals = stats.totals;
@@ -1115,20 +1116,15 @@ function RunMixCard({
     : [];
   const total = totals?.runs ?? 0;
   const emptyWindow = totals !== null && totals.runs === 0;
-  const failedRows = rows.filter((row) => row.status === "failed");
-  const reasons = (() => {
-    if (failedRows.length === 0) return "本页无失败";
-    const counts = new Map<string, number>();
-    for (const row of failedRows) {
-      const label = failureSummary(row).text;
-      counts.set(label, (counts.get(label) ?? 0) + 1);
-    }
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 2)
-      .map(([label, count]) => `${label} ${count}`)
-      .join(" · ");
-  })();
+  // 3.3：失败主因不再由前端「按失败行文案聚类」推出——上游统计没有失败分类字段，
+  // 前端自行归类等于编类目（同一个原因换个措辞就被算成两类，读者还以为那是读数）。
+  // 这里只陈述能力边界，逐行失败原因仍在列表里按行给出。
+  // 3.3：P95 在样本不足时保留数值但标注样本数；样本充足时不加这句，
+  // 免得把「37 ms」读成「大约 37 ms 上下」。
+  const p95Note =
+    totals !== null && totals.p95 !== null && totals.sampleCount !== null && totals.sampleCount < SAMPLE_FLOOR
+      ? `样本 ${totals.sampleCount} 条，不足 ${SAMPLE_FLOOR} 条，P95 仅供参考。`
+      : null;
   // 3.1：成功率只在样本数 > 0 时报百分比，并把分子/分母原文一并给出；
   // 样本数为 0 写「—（窗口内无样本）」，绝不写 0%（0% 会被读成「全都失败」）。
   const rate = ((): string => {
@@ -1200,13 +1196,21 @@ function RunMixCard({
             <dt data-testid="run6-mix-p95-label">95 分位耗时（不是平均耗时）</dt>
             <dd className="console-mono" data-testid="run6-mix-p95" title="统计读口的 p95，单位毫秒；上游不提供平均值">
               {totals.p95 === null ? "—" : `${totals.p95} ms`}
+              {p95Note === null ? null : (
+                <span className="console-sub" data-testid="run6-mix-p95-note">
+                  {" "}
+                  {p95Note}
+                </span>
+              )}
             </dd>
             <dt>今日成本</dt>
             <dd className="console-mono" title="今日成本取统计的今日分桶；没有分桶就留空号">
               {stats.todayCostUsd === null ? "—" : usd(stats.todayCostUsd)}
             </dd>
             <dt>失败主因</dt>
-            <dd title="按本页已加载的失败行统计，不是全量">{reasons}</dd>
+            <dd data-testid="run6-mix-reason-gap" title="上游统计没有失败分类字段；逐行失败原因仍列在下方的运行行里">
+              失败主因：上游未提供分类字段，本卡不归因。
+            </dd>
           </dl>
           <p className="console-sub mt-2" data-testid="run6-mix-no-avg">
             上游不提供平均耗时字段：本卡不显示平均值，也不拿 P95 顶替。
@@ -1916,7 +1920,7 @@ export function RunsModulePage() {
               </ConsoleCard>
             )}
           </div>
-          <RunMixCard stats={stats} rows={rows} sinceKey={sinceKey} />
+          <RunMixCard stats={stats} sinceKey={sinceKey} />
         </div>
       ) : null}
       {/* 3.2：空窗口也要保留运行构成卡——整卡消失会让人以为这页没有这个能力。
@@ -1928,7 +1932,7 @@ export function RunsModulePage() {
               <p className="console-sub">窗口内没有运行记录，也就没有可归因的失败。</p>
             </ConsoleCard>
           </div>
-          <RunMixCard stats={stats} rows={rows} sinceKey={sinceKey} />
+          <RunMixCard stats={stats} sinceKey={sinceKey} />
         </div>
       ) : null}
 

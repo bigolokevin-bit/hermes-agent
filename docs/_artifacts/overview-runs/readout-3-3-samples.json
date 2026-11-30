@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "fails": [],
+  "legs": {
+    "live-1440x900": {
+      "p95": "35 ms",
+      "p95Note": "",
+      "hasP95Note": false,
+      "reasonGap": "失败主因：上游未提供分类字段，本卡不归因。",
+      "samples": "85",
+      "docW": 1440,
+      "innerW": 1440
+    },
+    "live-375x812": {
+      "p95": "35 ms",
+      "p95Note": "",
+      "hasP95Note": false,
+      "reasonGap": "失败主因：上游未提供分类字段，本卡不归因。",
+      "samples": "85",
+      "docW": 375,
+      "innerW": 375
+    },
+    "synthetic-low-1440x900": {
+      "p95": "37 ms 样本 12 条，不足 30 条，P95 仅供参考。",
+      "p95Note": "样本 12 条，不足 30 条，P95 仅供参考。",
+      "hasP95Note": true,
+      "reasonGap": "失败主因：上游未提供分类字段，本卡不归因。",
+      "samples": "12",
+      "docW": 1440,
+      "innerW": 1440
+    }
+  }
+}
