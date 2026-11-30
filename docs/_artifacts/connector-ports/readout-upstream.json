@@ -1,0 +1,390 @@
+{
+  "at": "2026-11-30T17:20:15.265Z",
+  "upstream": "http://127.0.0.1:7860",
+  "openapi": {
+    "paths": 728,
+    "families": {
+      "connectorPath": [],
+      "sourcePath": [
+        "/api/v1/dsh/work/publications/{kind}/{resource_id}",
+        "/api/v1/group/manage/resources",
+        "/api/v1/channel/manager/list_sources",
+        "/api/v1/channel/manager/search_sources",
+        "/api/v1/channel/manager/add_website_source",
+        "/api/v1/channel/manager/add_wechat_source",
+        "/api/v1/permissions/resources/{resource_type}/{resource_id}/grantable-models",
+        "/api/v1/permissions/resources/{resource_type}/{resource_id}/context",
+        "/api/v1/permissions/resources/{resource_type}/{resource_id}/grants",
+        "/api/v1/permissions/resources/{resource_type}/{resource_id}/my-permissions",
+        "/api/v1/permissions/resources/{resource_type}/{resource_id}/grants:mutate",
+        "/api/v1/permissions/resources/{resource_type}/{resource_id}/mode-drafts",
+        "/api/v1/permissions/resources/{resource_type}/{resource_id}/mode-drafts/{draft_id}/apply",
+        "/api/v1/permissions/resources/{resource_type}/{resource_id}/grant-subjects/users",
+        "/api/v1/permissions/resources/{resource_type}/{resource_id}/grant-subjects/user-groups",
+        "/api/v1/permissions/resources/{resource_type}/{resource_id}/grant-subjects/departments/children",
+        "/api/v1/permissions/resources/{resource_type}/{resource_id}/grant-subjects/departments/search",
+        "/api/v1/permissions/resources/{resource_type}/{resource_id}/grant-subjects/departments/{dept_id}/path-tree",
+        "/api/v1/guest-link/{resource_type}/{resource_id}",
+        "/api/v1/tenants/{child_id}/resources/migrate-from-root",
+        "/api/v1/service-accounts/{service_account_id}/resource-grants",
+        "/api/v1/service-accounts/{service_account_id}/grantable-resources",
+        "/api/v1/service-accounts/{service_account_id}/resource-grants:mutate",
+        "/api/v1/internal/app-runtime/v2/resources",
+        "/api/v1/internal/app-runtime/v2/resources/{resource_ref}",
+        "/api/v1/internal/app-runtime/v2/resources/{resource_ref}/observations",
+        "/api/v1/internal/app-runtime/v2/admission/plans/{resource_ref}",
+        "/api/v1/resource-tiers",
+        "/api/v1/resource-tiers/{tier_code}",
+        "/api/department-limit/resources"
+      ],
+      "probePath": [],
+      "syncPath": [],
+      "reauthorizePath": [
+        "/api/v1/internal/departments/relink",
+        "/api/v1/internal/departments/relink/resolve-conflict"
+      ],
+      "disablePath": [],
+      "ingestPath": [
+        "/api/v1/knowledge/preview/status",
+        "/api/v1/knowledge/process",
+        "/api/v1/knowledge/process/rebuild",
+        "/api/v1/knowledge/qa/status_switch",
+        "/api/v1/knowledge/status"
+      ]
+    }
+  },
+  "probes": [
+    {
+      "method": "GET",
+      "path": "/api/v1/knowledge/status",
+      "http": 200,
+      "contentType": "application/json",
+      "statusCode": 200,
+      "statusMessage": "SUCCESS",
+      "detail": null,
+      "keys": [
+        "status_code",
+        "status_message",
+        "data"
+      ],
+      "shape": {
+        "status_code": "number",
+        "status_message": "string",
+        "data": {
+          "status": "string"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/knowledge/space/mine",
+      "http": 200,
+      "contentType": "application/json",
+      "statusCode": 200,
+      "statusMessage": "SUCCESS",
+      "detail": null,
+      "keys": [
+        "status_code",
+        "status_message",
+        "data"
+      ],
+      "shape": {
+        "status_code": "number",
+        "status_message": "string",
+        "data": "[]"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/knowledge/space/1/info",
+      "http": 200,
+      "contentType": "application/json",
+      "statusCode": 200,
+      "statusMessage": "SUCCESS",
+      "detail": null,
+      "keys": [
+        "status_code",
+        "status_message",
+        "data"
+      ],
+      "shape": {
+        "status_code": "number",
+        "status_message": "string",
+        "data": {
+          "user_id": "number",
+          "tenant_id": "number",
+          "name": "string",
+          "type": "number",
+          "description": "string",
+          "model": "null",
+          "collection_name": "null",
+          "index_name": "null",
+          "state": "null",
+          "is_released": "boolean",
+          "auth_type": "string",
+          "is_shared": "boolean",
+          "auto_tag_enabled": "boolean",
+          "auto_tag_library_id": "null",
+          "metadata_fields": "null",
+          "create_time": "string",
+          "update_time": "string",
+          "id": "number",
+          "is_pinned": "boolean",
+          "user_name": "string",
+          "actions": [
+            "string"
+          ],
+          "avatar": "null",
+          "follower_num": "number",
+          "file_num": "number"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/knowledge/file_list/4?page=1&page_size=1",
+      "http": 200,
+      "contentType": "application/json",
+      "statusCode": 200,
+      "statusMessage": "SUCCESS",
+      "detail": null,
+      "keys": [
+        "status_code",
+        "status_message",
+        "data"
+      ],
+      "shape": {
+        "status_code": "number",
+        "status_message": "string",
+        "data": {
+          "data": [
+            "{…}"
+          ],
+          "total": "number",
+          "writeable": "boolean"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/channel/manager/list_sources?business_type=website&page=1&page_size=5",
+      "http": 200,
+      "contentType": "application/json",
+      "statusCode": 19002,
+      "statusMessage": "Failed to list information sources: 500 - {}",
+      "detail": null,
+      "keys": [
+        "status_code",
+        "status_message",
+        "data"
+      ],
+      "shape": {
+        "status_code": "number",
+        "status_message": "string",
+        "data": {
+          "exception": "string"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/channel/manager/list_sources?business_type=wechat&page=1&page_size=5",
+      "http": 200,
+      "contentType": "application/json",
+      "statusCode": 19002,
+      "statusMessage": "Failed to list information sources: 500 - {}",
+      "detail": null,
+      "keys": [
+        "status_code",
+        "status_message",
+        "data"
+      ],
+      "shape": {
+        "status_code": "number",
+        "status_message": "string",
+        "data": {
+          "exception": "string"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/channel/manager/search_sources?keyword=test&page=1&page_size=5",
+      "http": 200,
+      "contentType": "application/json",
+      "statusCode": 19002,
+      "statusMessage": "Failed to search information sources: 500 - {}",
+      "detail": null,
+      "keys": [
+        "status_code",
+        "status_message",
+        "data"
+      ],
+      "shape": {
+        "status_code": "number",
+        "status_message": "string",
+        "data": {
+          "exception": "string"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/connectors",
+      "http": 404,
+      "contentType": "application/json",
+      "statusCode": null,
+      "statusMessage": null,
+      "detail": "Not Found",
+      "keys": [
+        "detail"
+      ],
+      "shape": {
+        "detail": "string"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/connector",
+      "http": 404,
+      "contentType": "application/json",
+      "statusCode": null,
+      "statusMessage": null,
+      "detail": "Not Found",
+      "keys": [
+        "detail"
+      ],
+      "shape": {
+        "detail": "string"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/knowledge/sources",
+      "http": 404,
+      "contentType": "application/json",
+      "statusCode": null,
+      "statusMessage": null,
+      "detail": "Not Found",
+      "keys": [
+        "detail"
+      ],
+      "shape": {
+        "detail": "string"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/knowledge/connectors",
+      "http": 404,
+      "contentType": "application/json",
+      "statusCode": null,
+      "statusMessage": null,
+      "detail": "Not Found",
+      "keys": [
+        "detail"
+      ],
+      "shape": {
+        "detail": "string"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/knowledge/ingest-status",
+      "http": 404,
+      "contentType": "application/json",
+      "statusCode": null,
+      "statusMessage": null,
+      "detail": "Not Found",
+      "keys": [
+        "detail"
+      ],
+      "shape": {
+        "detail": "string"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/connectors/c1/probe",
+      "http": 404,
+      "contentType": "application/json",
+      "statusCode": null,
+      "statusMessage": null,
+      "detail": "Not Found",
+      "keys": [
+        "detail"
+      ],
+      "shape": {
+        "detail": "string"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/knowledge/sources/c1/probe",
+      "http": 404,
+      "contentType": "application/json",
+      "statusCode": null,
+      "statusMessage": null,
+      "detail": "Not Found",
+      "keys": [
+        "detail"
+      ],
+      "shape": {
+        "detail": "string"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/connectors/c1/sync",
+      "http": 404,
+      "contentType": "application/json",
+      "statusCode": null,
+      "statusMessage": null,
+      "detail": "Not Found",
+      "keys": [
+        "detail"
+      ],
+      "shape": {
+        "detail": "string"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/connectors/c1/disable",
+      "http": 404,
+      "contentType": "application/json",
+      "statusCode": null,
+      "statusMessage": null,
+      "detail": "Not Found",
+      "keys": [
+        "detail"
+      ],
+      "shape": {
+        "detail": "string"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/connectors/c1/reauthorize",
+      "http": 404,
+      "contentType": "application/json",
+      "statusCode": null,
+      "statusMessage": null,
+      "detail": "Not Found",
+      "keys": [
+        "detail"
+      ],
+      "shape": {
+        "detail": "string"
+      }
+    }
+  ],
+  "verdict": {
+    "connectorFamilyExistsUpstream": false,
+    "probeEndpointExists": false,
+    "syncEndpointExists": false,
+    "disableEndpointExists": false,
+    "reauthorizeEndpointExists": true,
+    "channelSourcesFamilyExists": true
+  }
+}

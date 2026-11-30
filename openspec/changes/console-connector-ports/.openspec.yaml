@@ -1,0 +1,4 @@
+schema: spec-driven
+skip_specs: true
+# 本 change 停在勘查：上游不存在「连接器」能力族，故无规格增量可写。
+# 1.x–4.x 全部阻塞在产品侧拍板（见 proposal.md），不新增任何 capability spec。

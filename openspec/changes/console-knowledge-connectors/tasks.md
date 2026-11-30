@@ -12,7 +12,7 @@
   - 自验：零源码改动，`tsc -p tsconfig.app.json` exit 0；未重建 dist，9122 仍引 `assets/index-DkaS0XD_.js`。
 - [ ] 0.2 确认探测腿是真实握手（读远端/校验凭据），不是读配置里的 enabled 字段；
   以一次「声明已启用但探测失败」的实跑截图作证（S，依赖 0.1）
-  - **BLOCKED（2026-12-01，总控准予改序）**：`/api/connectors/{id}/probe`、`/api/knowledge/sources/{id}/probe` 实测 404 `console.unknown_route`，上游 8101/8103 同族亦 404 ⇒ 无探测腿就没有真实握手可跑，任何截图只能靠伪造请求，不构成证据。等 BFF 补 `/probe` 路由后另起一拍执行；阻塞期判据由 4.2 合成反例覆盖（见 `evidence-1-1-1-2-4-2.md` 第一节）。
+  - **BLOCKED（2026-12-01，总控准予改序）**：`/api/connectors/{id}/probe`、`/api/knowledge/sources/{id}/probe` 实测 404 `console.unknown_route`，上游 8101/8103 同族亦 404 ⇒ 无探测腿就没有真实握手可跑，任何截图只能靠伪造请求，不构成证据。等 BFF 补 `/probe` 路由后另起一拍执行；阻塞期判据由 4.2 合成反例覆盖（见 `evidence-1-1-1-2-4-2.md` 第一节）。**阻塞理由升级（2026-12-01，`console-connector-ports` 0.1 勘查）**：Bisheng 上游不存在连接器能力族（openapi 728 条路径里含 `connector`/`probe` 均为 0 条），故不是「BFF 没补路由」而是「上游没有该能力」，解阻需先由产品侧拍板自建连接器服务或改由员工域承接。
 
 ## 1. 清单与状态
 

@@ -1,0 +1,67 @@
+# Proposal: 连接器读口（console-connector-ports）
+
+## 背景
+
+控制台「知识与数据 → 数据源」页的连接器块与摄入状态块当前都接在
+`/api/knowledge/sources` 与 `/api/knowledge/ingest-status` 上：两者在 BFF 里是
+fail-closed（`knowledge.not_wired` / `knowledge.read_not_wired`），而「探测 / 同步 /
+停用 / 重新授权」一族的路径根本不存在（`console.unknown_route`，见
+`console-knowledge-connectors` 0.1 实测）。
+
+原计划是在 BFF + 域侧补这六条真实路由。开工前按总控要求先做上游勘查，用当前有效
+Bisheng cookie 直打 7860，并把 `openapi.json` 全量扫了一遍（728 条路径）。
+
+## 勘查结论（决定性）
+
+**Bisheng 上游不存在「连接器」这一能力族。**
+
+| 族 | 命中 |
+|---|---|
+| 路径含 `connector` | 0 |
+| 路径含 `probe` | 0 |
+| `sync` 且 knowledge/source/channel | 0 |
+| `disable` 且 knowledge/source/channel | 0 |
+| `reauthor/relink` | 2 条，均为 `/api/v1/internal/departments/relink*`（部门同步，与本主题无关） |
+
+定向实打全部 404：`/api/v1/connectors`、`/api/v1/connector`、`/api/v1/knowledge/sources`、
+`/api/v1/knowledge/connectors`、`/api/v1/knowledge/ingest-status`、
+`POST /api/v1/connectors/c1/{probe,sync,disable,reauthorize}`、
+`POST /api/v1/knowledge/sources/c1/probe`。
+
+上游仅有的沾边面：
+
+1. **channel 信息源**（`/api/v1/channel/manager/{list_sources,search_sources,add_website_source,add_wechat_source}`）：
+   只有「列 / 搜 / 加」，没有探测、同步、停用、重新授权；且 `list_sources` 现在返回业务码
+   **19002**（上游自身依赖 500），拿不到可用读数；`add_*` 的请求体只有 `{url}`。
+2. **空间内文件列表**（`GET /api/v1/knowledge/file_list/{space_id}`）：回包有
+   `file_name / file_source / status(数值码) / parse_type / file_size / create_time /
+   update_time / user_name`，即**摄入状态只能文件级派生**，没有「连接器级任务」概念。
+3. `GET /api/v1/knowledge/status` 只回 `{status:"success"}`；`/api/v1/knowledge/space/1/info`
+   的空间信息里没有「连接器 / 目标库 / 负责人」字段。
+
+## 决定（本 change 停在勘查，不建路由）
+
+按总控硬线：**不造只有我们两仓认识的假路由**。因此：
+
+- 本 change 的 1.x（清单）、2.x（摄入状态）、3.x（探测/同步/停用/重授权写口）**全部阻塞**，
+  阻塞原因是「上游不存在该能力」，不是「没来得及做」。
+- 不新增任何 BFF 路由、不改 `bff-v4-serve`、不改 `l2-dataplane`。
+- 前端不需要改：`console-knowledge-connectors` 已把这几块做成「缺读口」诚实态
+  （1.1/1.2/1.3/4.2 已交付），在能力不存在时它们显示的是事实。
+
+## 需要产品侧决定的两条路（择一或都否）
+
+1. **自建连接器服务**：由我方维护一张连接器台账（名称 / 类型 / 目标空间 / 负责人 /
+   凭证引用 / 探测时刻与结果），同步动作落到自建服务再调用 Bisheng 的
+   `channel/manager` 或 `file_list` 侧接口。代价：多一个需要运维的常驻服务，
+   且「探测」的真实含义要自己定义（网络可达 ≠ 授权有效）。
+2. **改由员工域承接**：把「员工能读哪些知识空间」当作唯一的连接语义，连接器页面
+   退化为「空间 × 员工授权」视图，不再有独立连接器实体。代价：失去第三方源（网页 /
+   微信）的接入叙事。
+
+在第 1 条被批准前，任何实现都只能靠合成数据，按本项目纪律不构成交付。
+
+## 影响
+
+- `console-knowledge-connectors` 的 0.2 阻塞原因由本条勘查坐实（原文只写「无探测读口」）。
+- 期望「连接器页能列真实源」的验收项，应改判为「诚实缺读口态可验收」。
