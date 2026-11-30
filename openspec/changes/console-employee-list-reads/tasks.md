@@ -40,7 +40,13 @@
   - 裁定：**不新增前端腿**——页面取的正是同窗同口径聚合，再加 `run-stats` 只增往返不增信息；`run-stats` 登记为对账口（供 3.2 复用）。
   - `knowledge/citations`：8101 直连 **404**、BFF `_KNOWLEDGE_NOT_WIRED_ROUTES` fail-closed；列表页八列**无引用列**，对本页无字段可填，**不阻塞**（消费面在能力页/知识页，各自 change）。
   - 零源码改动；`tsc -p tsconfig.app.json` exit 0，未重建 dist（9122 仍引 `index-wbY3UcfI.js`）。
-- [ ] 2.4 今日预算读口：接通成本/预算统计口；区分「未设预算」与「读不到」｜工量 M｜依赖 1.1
+- [x] 2.4 今日预算读口：接通成本/预算统计口；区分「未设预算」与「读不到」｜工量 M｜依赖 1.1
+  - 证据 `evidence-2-4.md`：今日已用仍取运行读口 `costToday`（单请求、与近 7 天同窗）；预算档取**同一条矩阵腿**的 `budget`（月成本上限/单次上限/日 token 上限，悬停可见），不新增请求。
+  - 三态 `data-budget-state`：`set`（有预算档）/ `unset`（budget 对象在但字段全空 → 后缀「未设预算」）/ `unknown`（矩阵腿失败、无该员工行、无 budget 对象 → 后缀「预算读不到」），互不冒充；运行腿失败整格仍「未接入」。
+  - 台账口 `POST /v1/policy/budget/ledger/query` 是 per-employee 批量查询（单传 employeeId 得 `request.invalid_body`），列表页 N 人会放大成 N 次请求 ⇒ **登记为对账口**供 3.2 抽样；实测日窗 `2026-11-30` 三人全 `missingEmployeeIds`（今日无台账行），月窗 emp_86A8 `1.260305`、emp_0166 `0.011498`。
+  - **今日美元上限不存在**（只有 dailyTokens，不折算美元）。
+  - 实机：`_probe-na.mjs FORCE=0 TAG=budget` → `readout-budget.json` + `list-1440-budget.png`；emp_217A 今日预算「无」+ `data-budget-state=set` + title 含「月成本上限 $10.00」。
+  - 自验：tsc(app) 0（root 亦 0）、vitest `src/modules/employees` **21 files / 175 passed**、build entry `assets/index-CKJ_fXi-.js`（20:47）与 9122 对账 root/entry 均 200。
 
 ## 3. 四列真值上屏
 

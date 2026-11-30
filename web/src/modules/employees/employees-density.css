@@ -339,6 +339,9 @@
 
 /* 真空集：读口成功、该员工确实为空。与「未接入」（读口缺失/失败）和「—」（窗口未取全/加载中）三态分开。 */
 .emp-zero { color: var(--color-text-faint-ls); font-size: 11px; }
+/* 预算档两态（2.4）：「未设预算」= 读口通但该员工没配预算；「预算读不到」= 矩阵腿失败或回包无该员工行。 */
+.emp-budget-unset { color: var(--color-text-faint-ls); font-size: 10px; margin-left: 4px; }
+.emp-budget-unknown { color: var(--color-warning-ls); font-size: 10px; margin-left: 4px; }
 .emp-warn { color: var(--color-warning-ls); }
 
 .emp-list { list-style: none; margin: 0; padding: 0; min-width: 0; }

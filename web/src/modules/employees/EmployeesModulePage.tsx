@@ -336,10 +336,42 @@ type MatrixFacts = {
   monthlyCostUsd: number | null;
   perRunMaxUsd: number | null;
   dailyTokens: number | null;
+  /** 回包是否带 budget 对象：缺对象＝读口没给预算档（读不到），带对象但字段全空＝未设预算。 */
+  hasBudgetObject: boolean;
 };
 
 /** 运行读口一条：窗口内次数、成功/失败计数、今日已花成本。 */
 type RunFacts = { runs: number; completed: number; failed: number; costToday: number };
+
+/**
+ * 预算状态的三种情形（2.4）：`set` 有预算档、`unset` 读口通但该员工未设预算、
+ * `unknown` 读不到（矩阵腿失败或矩阵回包没有该员工行）。
+ * 三者不可互冒充——「未设预算」是自己没配，「读不到」是读口没给。
+ */
+type BudgetState = "set" | "unset" | "unknown";
+
+function budgetStateOf(mp: MatrixFacts | null, matrixFailed: boolean): BudgetState {
+  if (matrixFailed || mp === null) return "unknown";
+  if (!mp.hasBudgetObject) return "unknown";
+  const configured =
+    mp.monthlyCostUsd !== null || mp.perRunMaxUsd !== null || mp.dailyTokens !== null;
+  return configured ? "set" : "unset";
+}
+
+function budgetTitleOf(mp: MatrixFacts | null, state: BudgetState): string {
+  if (state === "set" && mp) {
+    const caps = [
+      mp.monthlyCostUsd !== null ? `月成本上限 ${money(mp.monthlyCostUsd)}` : null,
+      mp.perRunMaxUsd !== null ? `单次上限 ${money(mp.perRunMaxUsd)}` : null,
+      mp.dailyTokens !== null ? `日 token 上限 ${mp.dailyTokens}` : null,
+    ].filter((part): part is string => part !== null);
+    return ` 该员工预算：${caps.join(" · ")}（GET /api/matrix budget）。`;
+  }
+  if (state === "unset") {
+    return " 该员工未设预算（/api/matrix budget 三字段皆空）—— 读口已通，不是读不到；格内只显示今日已花。";
+  }
+  return " 预算读口 /api/matrix 读不到该员工的预算（读不到）—— 不冒充「未设预算」。";
+}
 
 const RUNS_WINDOW_DAYS = 7;
 const RUNS_LIMIT = 100;
@@ -374,6 +406,7 @@ function readMatrixFacts(body: unknown): Map<string, MatrixFacts> {
       monthlyCostUsd: budget ? pickNumber(budget.monthlyCostUsd) : null,
       perRunMaxUsd: budget ? pickNumber(budget.perRunMaxUsd) : null,
       dailyTokens: budget ? pickNumber(budget.dailyTokens) : null,
+      hasBudgetObject: budget !== null,
     });
   }
   return map;
@@ -1685,7 +1718,7 @@ return (
           {
             label: "今日预算上限",
             reason:
-              "运行读口只回 costUsd（已花），没有按员工的日美元上限；格内只写已用金额，不拿 token 档折算美元。",
+              "运行读口只回 costUsd（已花），没有按员工的日美元上限；预算档（月成本上限 / 单次上限 / 日 token 上限）取 /api/matrix budget，悬停格可见。格内只写已用金额，不拿 token 档折算美元；未设预算与读不到分标签（「未设预算」/「预算读不到」），不互相冒充。",
           },
         ]}
         flush
@@ -1954,6 +1987,9 @@ return (
                     // 窗口未取全（游标未完）时不能断言零，留「—」。
                     const costCovered = runsReady && !enrichment.runsPartial;
                     const todayCost = run ? run.costToday : costCovered ? 0 : null;
+                    // 2.4 预算读口：预算档取同一条矩阵腿（budget 三字段），
+                    // 不新增按员工查询——预算台账口是 per-employee 查询，N 人会放大成 N 次请求。
+                    const budgetState = budgetStateOf(mp, matrixFailed);
                     return (
                       <li key={empId} data-testid={`employees-row-${empId}`} className="emp-rowwrap">
                         <div className="emp-row">
@@ -2088,12 +2124,15 @@ return (
                             <span
                               className="emp-num emp-col-cost mono"
                               data-testid={`emp-cost-${empId}`}
+                              data-budget-state={budgetState}
                               title={
                                 runsFailed
                                   ? "未接入：运行读口 /api/runs 没取到，今日已花无读数（不是 $0）。"
-                                  : costCovered && todayCost === 0
-                                    ? "今日（北京日）窗口内该员工没有真实扣费记录 —— 真空集（$0），不是未接入。"
-                                    : `${enrichment.budgetNote}${costCovered ? " 今天没有该员工的运行记录即真零。" : " 运行窗口未取全，缺行时留「—」。"}`
+                                  : `${
+                                      costCovered && todayCost === 0
+                                        ? "今日（北京日）窗口内该员工没有真实扣费记录 —— 真空集（$0），不是未接入。"
+                                        : `${enrichment.budgetNote}${costCovered ? " 今天没有该员工的运行记录即真零。" : " 运行窗口未取全，缺行时留「—」。"}`
+                                    }${budgetTitleOf(mp, budgetState)}`
                               }
                             >
                               {runsFailed ? (
@@ -2104,6 +2143,17 @@ return (
                                 <span className="emp-zero">无</span>
                               ) : (
                                 money(todayCost)
+                              )}
+                              {runsFailed || todayCost === null ? null : budgetState === "set" ? null : (
+                                <span
+                                  className={
+                                    budgetState === "unset" ? "emp-budget-unset" : "emp-budget-unknown"
+                                  }
+                                  data-testid={`emp-budget-state-${empId}`}
+                                  title={budgetTitleOf(mp, budgetState)}
+                                >
+                                  {budgetState === "unset" ? "未设预算" : "预算读不到"}
+                                </span>
                               )}
                             </span>
                             <span

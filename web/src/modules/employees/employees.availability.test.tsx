@@ -310,10 +310,13 @@ describe("第五轮 · 列结构与说明带补到骨架同级", () => {
   it("读口成功但该员工确实为空时写「无」并说明真空集，与「未接入」可区分（列表读口对账 1.3）", async () => {
     serve();
     await render();
-    await waitFor(() => text(`emp-cost-${OK_ID}`) === "无", "true-zero settled");
+    await waitFor(() => !!q(`emp-cost-${OK_ID}`)?.querySelector(".emp-zero"), "true-zero settled");
 
     // 真空集：技能 0 项、今日 0 元、近 7 天 0 条、无成功/失败样本 ⇒ 一律「无」。
-    for (const id of [`emp-skills-${LIMITED_ID}`, `emp-cost-${OK_ID}`, `emp-runs-${OK_ID}`, `emp-rate-${OK_ID}`]) {
+    // 今日预算格另有 2.4 的预算档标签（本夹具矩阵行不带 budget ⇒「预算读不到」），
+    // 故该格断言「无」徽标存在，其余三格断言整格文本。
+    expect(q(`emp-cost-${OK_ID}`)?.querySelector(".emp-zero")?.textContent?.trim()).toBe("无");
+    for (const id of [`emp-skills-${LIMITED_ID}`, `emp-runs-${OK_ID}`, `emp-rate-${OK_ID}`]) {
       expect(text(id)).toBe("无");
       expect((q(id) as HTMLElement).getAttribute("title") ?? "").toContain("真空集");
       expect((q(id) as HTMLElement).querySelector(".emp-na")).toBeNull();
