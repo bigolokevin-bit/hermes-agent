@@ -39,8 +39,17 @@
 
 ## 3. 运行构成汇总块
 
-- [ ] 3.1 运行 tab 常驻「运行构成」卡：成功/失败/待审批分布条 + 平均耗时 / P95 /
+- [x] 3.1 运行 tab 常驻「运行构成」卡：成功/失败/待审批分布条 + 平均耗时 / P95 /
   失败主因 kv（M，依赖：无；先交付结构）
+  - 落地：`RunMixCard` 六条分状态计数（`run6-mix-count-*`，缺项「上游未提供」不补 0）、样本数 `run6-mix-samples`、
+    成功率 `run6-mix-rate`（仅样本>0 报百分比 + 分子/分母原文；样本 0 写「—（窗口内无样本）」）、
+    p95 标签改「95 分位耗时（不是平均耗时）」+ 常显 `run6-mix-no-avg`「上游不提供平均耗时字段」、
+    跨域声明 `run6-mix-approvals-note`「待审批属审批域，本页不取。」、空窗口 `run6-mix-empty`「该窗口没有运行记录」。
+  - 顺带修真缺陷：`?window=all` 时 `sinceIso` 取纪元起点，读口 day 分桶上限 90 天回 400 `run.stats_range_too_large` ⇒
+    整卡失败；改为请求时收窄到近 90 天并在卡内常显 `run6-mix-range-note` 说明（列表窗口语义不变）。
+  - 单测 `runs.mixcard.test.tsx` 6 例；变异（样本 0 分支短路）→ 1 failed/4 passed，还原 6 passed。
+  - 实机 `readout-3-1-mixcard.json` ok:true（两档 p95 35 ms、样本 85、`100%（成功 85 / 样本 85）`、宽 1440/375 无溢出）。
+  - 证据 `evidence-3.1.md`；自验 tsc(app)=0、runs 233 passed、entry `assets/index-BLz_txzU.js`。
 - [ ] 3.2 空窗口时保留卡并写「窗口内无运行」；与「读取失败」文案分开（S，依赖 3.1）
 - [ ] 3.3 样本不足时 P95 位置写样本数不给分位值；失败主因取最高频失败类，分类缺读口
   时写未接入（M，依赖 3.1 与失败分类字段）

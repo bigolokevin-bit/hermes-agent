@@ -12,14 +12,20 @@ import { useEffect, useState } from "react";
 import { fetchJSON } from "@/lib/api";
 import { sinceIso, type SinceKey } from "./runs";
 
+/**
+ * 3.1 起分状态计数改成可空：`totals` 里缺哪一项就是「上游未提供」，
+ * 不能补 0（补 0 会把「没给」读成「一个都没有」）。
+ */
 export interface RunStatsTotals {
-  runs: number;
-  succeeded: number;
-  failed: number;
-  cancelled: number;
-  interrupted: number;
-  running: number;
-  pending: number;
+  runs: number | null;
+  succeeded: number | null;
+  failed: number | null;
+  cancelled: number | null;
+  interrupted: number | null;
+  running: number | null;
+  pending: number | null;
+  /** 成功率的可用样本数；它决定百分比能不能报。 */
+  sampleCount: number | null;
   costUsd: number | null;
   p95: number | null;
   successRate: number | null;
@@ -32,9 +38,14 @@ export interface RunStatsData {
   todayCostUsd: number | null;
   /** 读不到时的原因句，直接上屏。 */
   reason: string | null;
+  /**
+   * 统计窗口被读口上限收窄时的说明句（3.1 实测：day bucket 超过 90 天
+   * 上游回 400 `run.stats_range_too_large`）。为 null 表示没有收窄。
+   */
+  rangeNote: string | null;
 }
 
-const EMPTY: RunStatsData = { phase: "loading", totals: null, todayCostUsd: null, reason: null };
+const EMPTY: RunStatsData = { phase: "loading", totals: null, todayCostUsd: null, reason: null, rangeNote: null };
 
 /** 复现腿的静态读数：不发请求，首次渲染就是这句。 */
 const DISABLED: RunStatsData = {
@@ -42,7 +53,11 @@ const DISABLED: RunStatsData = {
   totals: null,
   todayCostUsd: null,
   reason: "复现腿不发起真实请求，这里不给统计读数。",
+  rangeNote: null,
 };
+
+/** 读口的 day 分桶上限（实测 90 天，超过回 400 `run.stats_range_too_large`）。 */
+const MAX_STATS_DAYS = 90;
 
 function record(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -70,13 +85,14 @@ export function parseRunStats(
   const raw = record(body.totals) ? body.totals : null;
   if (raw === null) return null;
   const totals: RunStatsTotals = {
-    runs: num(raw.runs) ?? 0,
-    succeeded: num(raw.succeeded) ?? 0,
-    failed: num(raw.failed) ?? 0,
-    cancelled: num(raw.cancelled) ?? 0,
-    interrupted: num(raw.interrupted) ?? 0,
-    running: num(raw.running) ?? 0,
-    pending: num(raw.pending) ?? 0,
+    runs: num(raw.runs),
+    succeeded: num(raw.succeeded),
+    failed: num(raw.failed),
+    cancelled: num(raw.cancelled),
+    interrupted: num(raw.interrupted),
+    running: num(raw.running),
+    pending: num(raw.pending),
+    sampleCount: num(raw.sampleCount),
     costUsd: num(raw.costUsd),
     p95: num(raw.p95),
     successRate: num(raw.successRate),
@@ -101,7 +117,13 @@ export function useRunStats(sinceKey: SinceKey, enabled: boolean): RunStatsData 
     if (!enabled) return;
     let alive = true;
     const to = new Date();
-    const from = new Date(sinceIso(sinceKey));
+    const requested = new Date(sinceIso(sinceKey));
+    const floor = new Date(to.getTime() - MAX_STATS_DAYS * 86400_000);
+    const clamped = requested.getTime() < floor.getTime();
+    const from = clamped ? floor : requested;
+    const rangeNote = clamped
+      ? `统计读口单次最多 ${MAX_STATS_DAYS} 天：本卡按近 ${MAX_STATS_DAYS} 天统计，上面的列表窗口仍按所选范围。`
+      : null;
     const qs = new URLSearchParams({
       from: from.toISOString(),
       to: to.toISOString(),
@@ -118,10 +140,11 @@ export function useRunStats(sinceKey: SinceKey, enabled: boolean): RunStatsData 
             totals: null,
             todayCostUsd: null,
             reason: "这次读到的运行统计形状不完整，数字留空。",
+            rangeNote,
           });
           return;
         }
-        setState({ phase: "ready", ...parsed, reason: null });
+        setState({ phase: "ready", ...parsed, reason: null, rangeNote });
       })
       .catch(() => {
         if (!alive) return;
@@ -130,6 +153,7 @@ export function useRunStats(sinceKey: SinceKey, enabled: boolean): RunStatsData 
           totals: null,
           todayCostUsd: null,
           reason: "运行统计这次没读到，数字留空，不按 0 算。",
+          rangeNote,
         });
       });
     return () => {

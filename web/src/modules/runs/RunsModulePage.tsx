@@ -1103,15 +1103,18 @@ function RunMixCard({
   sinceKey: SinceKey;
 }): ReactNode {
   const totals = stats.totals;
-  const total = totals?.runs ?? 0;
-  const bars = totals
+  const counts: { key: string; label: string; value: number | null; tone: string }[] = totals
     ? [
-        { label: "成功", value: totals.succeeded, tone: "ok" },
-        { label: "失败", value: totals.failed, tone: "bad" },
-        { label: "运行中", value: totals.running, tone: "info" },
-        { label: "待运行", value: totals.pending, tone: "mut" },
+        { key: "succeeded", label: "成功", value: totals.succeeded, tone: "ok" },
+        { key: "failed", label: "失败", value: totals.failed, tone: "bad" },
+        { key: "running", label: "运行中", value: totals.running, tone: "info" },
+        { key: "pending", label: "待运行", value: totals.pending, tone: "mut" },
+        { key: "cancelled", label: "已取消", value: totals.cancelled, tone: "mut" },
+        { key: "interrupted", label: "已中断", value: totals.interrupted, tone: "mut" },
       ]
     : [];
+  const total = totals?.runs ?? 0;
+  const emptyWindow = totals !== null && totals.runs === 0;
   const failedRows = rows.filter((row) => row.status === "failed");
   const reasons = (() => {
     if (failedRows.length === 0) return "本页无失败";
@@ -1126,6 +1129,15 @@ function RunMixCard({
       .map(([label, count]) => `${label} ${count}`)
       .join(" · ");
   })();
+  // 3.1：成功率只在样本数 > 0 时报百分比，并把分子/分母原文一并给出；
+  // 样本数为 0 写「—（窗口内无样本）」，绝不写 0%（0% 会被读成「全都失败」）。
+  const rate = ((): string => {
+    if (totals === null) return "—";
+    if (totals.sampleCount === null) return "上游未提供样本数";
+    if (totals.sampleCount === 0) return "—（窗口内无样本）";
+    const pct = totals.successRate === null ? "—" : `${Math.round(totals.successRate * 100)}%`;
+    return `${pct}（成功 ${totals.succeeded ?? "—"} / 样本 ${totals.sampleCount}）`;
+  })();
 
   return (
     <ConsoleCard
@@ -1139,29 +1151,39 @@ function RunMixCard({
         <p className="console-sub">{stats.reason ?? "运行统计这次没有读数。"}</p>
       ) : (
         <>
+          {emptyWindow ? (
+            <p className="console-sub" data-testid="run6-mix-empty">
+              该窗口没有运行记录。
+            </p>
+          ) : null}
           <div className="console-bars">
-            {bars.map((bar) => (
-              <div className="console-bar" key={bar.label}>
-                <span>{bar.label}</span>
+            {counts.map((row) => (
+              <div className="console-bar" key={row.key}>
+                <span>{row.label}</span>
                 <span className="console-bar__track">
                   <i
-                    className={`tone-${bar.tone}`}
-                    style={{ width: `${total > 0 ? (bar.value / total) * 100 : 0}%` }}
+                    className={`tone-${row.tone}`}
+                    style={{ width: `${total > 0 && row.value !== null ? (row.value / total) * 100 : 0}%` }}
                   />
                 </span>
-                <span className="console-bar__value">{bar.value}</span>
+                <span className="console-bar__value" data-testid={`run6-mix-count-${row.key}`}>
+                  {row.value === null ? "上游未提供" : row.value}
+                </span>
               </div>
             ))}
           </div>
-          {total === 0 ? <p className="console-sub mt-2">这个窗口没有运行。</p> : null}
           <div className="console-divider" />
           <dl className="console-kv">
-            <dt>成功率</dt>
-            <dd className="console-mono" title="统计读口没有回成功率时留空号，不把读不到当成 0">
-              {totals.successRate === null ? "—" : `${Math.round(totals.successRate * 100)}%`}
+            <dt>样本数</dt>
+            <dd className="console-mono" data-testid="run6-mix-samples" title="成功率的可用样本数；样本为 0 时不报百分比">
+              {totals.sampleCount === null ? "上游未提供样本数" : totals.sampleCount}
             </dd>
-            <dt>P95 耗时</dt>
-            <dd className="console-mono" title="统计读口的 p95，单位毫秒">
+            <dt>成功率</dt>
+            <dd className="console-mono" data-testid="run6-mix-rate" title="只在样本数大于 0 时报百分比，并给出分子/分母原文">
+              {rate}
+            </dd>
+            <dt data-testid="run6-mix-p95-label">95 分位耗时（不是平均耗时）</dt>
+            <dd className="console-mono" data-testid="run6-mix-p95" title="统计读口的 p95，单位毫秒；上游不提供平均值">
               {totals.p95 === null ? "—" : `${totals.p95} ms`}
             </dd>
             <dt>今日成本</dt>
@@ -1171,6 +1193,17 @@ function RunMixCard({
             <dt>失败主因</dt>
             <dd title="按本页已加载的失败行统计，不是全量">{reasons}</dd>
           </dl>
+          <p className="console-sub mt-2" data-testid="run6-mix-no-avg">
+            上游不提供平均耗时字段：本卡不显示平均值，也不拿 P95 顶替。
+          </p>
+          <p className="console-sub" data-testid="run6-mix-approvals-note">
+            待审批属审批域，本页不取。
+          </p>
+          {stats.rangeNote === null ? null : (
+            <p className="console-sub" data-testid="run6-mix-range-note">
+              {stats.rangeNote}
+            </p>
+          )}
         </>
       )}
     </ConsoleCard>

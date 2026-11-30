@@ -1,0 +1,58 @@
+{
+  "at": "2026-11-30T22:15:34.941Z",
+  "base": "http://127.0.0.1:9122",
+  "viewports": [
+    "1440x900",
+    "375x812"
+  ],
+  "reads": {
+    "1440x900": {
+      "p95Label": "95 分位耗时（不是平均耗时）",
+      "p95": "35 ms",
+      "noAvg": "上游不提供平均耗时字段：本卡不显示平均值，也不拿 P95 顶替。",
+      "samples": "85",
+      "rate": "100%（成功 85 / 样本 85）",
+      "counts": {
+        "succeeded": "85",
+        "failed": "0",
+        "running": "1",
+        "pending": "0",
+        "cancelled": "0",
+        "interrupted": "0"
+      },
+      "empty": null,
+      "approvalsNote": "待审批属审批域，本页不取。",
+      "rangeNote": "统计读口单次最多 90 天：本卡按近 90 天统计，上面的列表窗口仍按所选范围。",
+      "hasAvgNumber": false,
+      "hasZeroPercent": false,
+      "docWidth": 1440,
+      "bodyWidth": 1440,
+      "innerWidth": 1440
+    },
+    "375x812": {
+      "p95Label": "95 分位耗时（不是平均耗时）",
+      "p95": "35 ms",
+      "noAvg": "上游不提供平均耗时字段：本卡不显示平均值，也不拿 P95 顶替。",
+      "samples": "85",
+      "rate": "100%（成功 85 / 样本 85）",
+      "counts": {
+        "succeeded": "85",
+        "failed": "0",
+        "running": "1",
+        "pending": "0",
+        "cancelled": "0",
+        "interrupted": "0"
+      },
+      "empty": null,
+      "approvalsNote": "待审批属审批域，本页不取。",
+      "rangeNote": "统计读口单次最多 90 天：本卡按近 90 天统计，上面的列表窗口仍按所选范围。",
+      "hasAvgNumber": false,
+      "hasZeroPercent": false,
+      "docWidth": 375,
+      "bodyWidth": 375,
+      "innerWidth": 375
+    }
+  },
+  "fails": [],
+  "ok": true
+}
