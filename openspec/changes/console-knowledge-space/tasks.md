@@ -21,8 +21,13 @@
 
 ## 1. 块位与状态分层
 
-- [ ] 1.1 知识空间页建立四块常驻块位（空间 / 库明细 / 权限边界 / 记忆条目），
+- [x] 1.1 知识空间页建立四块常驻块位（空间 / 库明细 / 权限边界 / 记忆条目），
   每块自带状态区，读口未接时不是隐藏而是声明（M）
+  - 落地：新增 `web/src/modules/knowledge/KnowledgeSpaceBlocks.tsx`，挂在 spaces 分组列表视图（空间表之前），`knw5-blocks` + `data-block-count=4`；四块分别 `knw5-block-{spaces,docs,grants,memory}`，各带 `knw5-block-status-*`/`knw5-block-port-*`（`data-port` 带真实路径，可见文案不出现路径/状态码/英文路由名，遵既有「无工程话术」契约）。
+  - 块位不自己请求：spaces / doc-search 状态取自 R61 读取台账 `useKnwSources`（一次读取多处引用）；本页既有的「零额外请求」回归断言全绿可作机器证据。台账 `idle/loading/ok|degraded/unwired/failed` → 块 `未读取/读取中/已接入/缺读口/故障`，三态不互相冒充。
+  - 权限边界与记忆条目在控制台无路由（0.1 契约：404 `console.unknown_route`）⇒ 恒「缺读口」声明，明写不写「全员可见」默认、不列条目。
+  - 测试：新增 `knowledge.space-blocks.test.tsx` 3 例（四块齐+逐块分陈 / spaces 404 / docs 5xx）；`vitest run src/modules/knowledge` = 81 files / 317 passed。
+  - 自验：tsc app exit 0、root exit 0；build → entry `assets/index-D9v7rc2H.js`（index.html 1250B，22:27），9122 `/` 200 引同一 entry、entry 200。证据 `evidence-1-1.md`；块内容接入属 2.1–2.4，375 档留 3.1。
 - [ ] 1.2 三态文案落地：真零 / 缺读口 / 故障互不冒充，故障态带原因与重试（S，依赖 1.1）
 
 ## 2. 四块数据

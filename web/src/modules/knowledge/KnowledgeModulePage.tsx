@@ -122,6 +122,7 @@ import {
   type SurfaceKey,
   type SurfaceValue,
 } from "./knowledge";
+import { KnowledgeSpaceBlocks } from "./KnowledgeSpaceBlocks";
 import "./knowledge.css";
 
 const SESSION_SCAN_LIMIT = 10;
@@ -4523,15 +4524,18 @@ function containerQuery(key: string): HTMLElement | null {
               {tab === "spaces" ? (
                 <>
                   {spaceId === "" ? (
-                    <SpacesSurface
-                      nonce={nonce}
-                      spaceLink={spaceLink}
-                      keyword={query}
-                      onCommitKeyword={commitKeyword}
-                      onClearKeyword={clearKeyword}
-                      sdocOpen={openSearchDoc !== ""}
-                      onCloseSdoc={closeSdocQuietly}
-                    />
+                    <>
+                      <KnowledgeSpaceBlocks />
+                      <SpacesSurface
+                        nonce={nonce}
+                        spaceLink={spaceLink}
+                        keyword={query}
+                        onCommitKeyword={commitKeyword}
+                        onClearKeyword={clearKeyword}
+                        sdocOpen={openSearchDoc !== ""}
+                        onCloseSdoc={closeSdocQuietly}
+                      />
+                    </>
                   ) : (
                     <SpaceDetailSurface
                       nonce={nonce}

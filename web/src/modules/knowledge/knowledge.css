@@ -2051,3 +2051,76 @@
     grid-column: auto;
   }
 }
+
+/* knowledge-space 1.1 — 四块常驻块位：读口没接时块位仍在屏上并写明缺什么。 */
+.knw5-blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.knw5-block {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md, 8px);
+  background: var(--color-surface-raised, transparent);
+}
+
+.knw5-block[data-state="unwired"] {
+  border-style: dashed;
+}
+
+.knw5-block-head {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.knw5-block-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.knw5-block-status {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--color-text-faint-ls, var(--color-text-muted));
+}
+
+.knw5-block[data-state="unwired"] .knw5-block-status,
+.knw5-block[data-state="error"] .knw5-block-status {
+  color: var(--color-warning-ls, var(--color-text-muted));
+}
+
+.knw5-block-port {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--color-text-faint-ls, var(--color-text-muted));
+}
+
+.knw5-block-body {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.knw5-block-muted {
+  color: var(--color-text-faint-ls, var(--color-text-muted));
+}
+
+.knw5-block-retry {
+  align-self: flex-start;
+  margin-top: var(--space-1);
+  font-size: 11px;
+  text-decoration: underline;
+  color: var(--color-text-link, inherit);
+}
