@@ -1203,6 +1203,16 @@ function RunMixCard({
                 </span>
               )}
             </dd>
+            {/* 5.1：平均值位显式落「—」，并注明这一位不落数字——否则读者会把「没有这一行」
+                当成「忘了显示」，或把 P95 当成平均值。 */}
+            <dt>平均耗时</dt>
+            <dd
+              className="console-mono"
+              data-testid="run6-mix-average"
+              title="上游不提供平均值：这一位不落数字，也不拿 P95 顶替"
+            >
+              —
+            </dd>
             <dt>今日成本</dt>
             <dd className="console-mono" title="今日成本取统计的今日分桶；没有分桶就留空号">
               {stats.todayCostUsd === null ? "—" : usd(stats.todayCostUsd)}

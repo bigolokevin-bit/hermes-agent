@@ -86,7 +86,13 @@
 
 ## 5. 测试与证据
 
-- [ ] 5.1 行为用例：空窗口运行构成块存在且无 0 均值/0 P95（M，依赖 3.2）
+- [x] 5.1 行为用例：空窗口运行构成块存在且无 0 均值/0 P95（M，依赖 3.2）
+  - 落点 `web/src/modules/runs/runs.behaviour.empty.test.tsx`（3 例）：①空窗口六条计数文本 `"0"`、样本 `"0"`、p95 与平均值位 `"—"`、卡内无 `0 毫秒|0ms|NaN|Infinity`（整页另查 NaN/Infinity）②空窗口腿卡内无「读取失败」、`run6-mix-fail`/`run6-mix-retry` 均 null ③失败腿有失败块与重试、卡内无「窗口内没有运行记录」、六条计数节点不出现（不拿 0 顶）。
+  - 配套源码改动：构成卡新增显式「平均耗时 —」行（`run6-mix-average`），此前只有卡底一句声明、没有可断言的「平均值位」。
+  - 顺带修测试自身缺陷：`ConsoleCard` 渲染成 `div.console-card` 而非 `<section>`，3.1〜3.3 的 `cardText()` 用 `closest("section")` 导致否定断言恒空过；已改 `.closest(".console-card")`，改后 runs 22 files / **244 passed**（结论仍成立，只是此前没被真正检验）。
+  - 变异三条各打红自己那条（p95 空值写 `0 ms` / 空窗口放重试 / 失败壳掺空窗口句），均还原后 3 passed，源码 diff 为空。
+  - 真页面腿由 3.2 `readout-3-2-empty-vs-fail.json` 承担；两档截图不在本拍重拍（源码有改动，旧图会缺新行），归 5.4 按新 entry 重拍。
+  - 证据 `openspec/changes/console-overview-runs/evidence-5.1.md`；自验 tsc(app)=0、runs 244 passed、build entry `assets/index-BWHMIcNr.js` 与 9122 对账 200。
 - [x] 5.2a 行为用例：进度缺总步数时不绘制进度条（含缺号与失败不改状态）（S，依赖 2.2）
   - 落地：`web/src/modules/runs/runs.behaviour.steps.test.tsx` 3 例 ——「① 有执行步数：报告 N 步，且详情块里没有任何进度条形制」「② 缺号：写「上游未提供执行步数」，不写 0 步，也不画进度条」「③ 详情读失败：运行状态不被改写，且给出请求编号」。
   - 判据只判目标块（详情块内 `progress` / `role=progressbar` / 百分比形制；`run5-row-0` 的 `data-status` 与 `aria-label`），不扫整页（3.2 教训）。

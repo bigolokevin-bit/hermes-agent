@@ -72,10 +72,14 @@ function serve(
   });
 }
 
-/** 卡内正文：从任一 run6-mix-* 节点往上找最近的 section，避免被页面别处的同名文案干扰。 */
+/**
+ * 卡内正文：从任一 run6-mix-* 节点往上找最近的 `.console-card`。
+ * 注意：ConsoleCard 渲染成 `div.console-card`，不是 `<section>`；用 closest("section")
+ * 会恒得空串，让「卡内不含某句」这类否定断言空过（5.1 复核时发现并修正）。
+ */
 function cardText(): string {
   const node = document.querySelector('[data-testid^="run6-mix-"]');
-  return (node?.closest("section")?.textContent ?? "").trim();
+  return (node?.closest(".console-card")?.textContent ?? "").trim();
 }
 
 function text(testid: string): string {
