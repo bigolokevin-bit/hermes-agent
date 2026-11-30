@@ -1,0 +1,166 @@
+{
+  "ok": true,
+  "fails": [],
+  "reads": [
+    {
+      "page": "events",
+      "viewport": "1440x900",
+      "file": "cg-6-4-events-1440x900.png",
+      "docWidth": 1440,
+      "bodyWidth": 1440,
+      "innerWidth": 1440,
+      "docHeight": 900,
+      "detail": {
+        "classification": "missing",
+        "declaration": "本环境没有异常分类能力",
+        "denominator": "分母：本次读取到 36 条有 outcome 的调用",
+        "anomalies": "异常 8 条",
+        "rows": 8
+      }
+    },
+    {
+      "page": "defaults",
+      "viewport": "1440x900",
+      "file": "cg-6-4-defaults-1440x900.png",
+      "docWidth": 1440,
+      "bodyWidth": 1440,
+      "innerWidth": 1440,
+      "docHeight": 900,
+      "detail": {
+        "provkeysState": "ready",
+        "checkpointPhase": "ready",
+        "gaps": [
+          {
+            "id": "keystore",
+            "present": true,
+            "state": "zero"
+          },
+          {
+            "id": "rotation",
+            "present": true,
+            "state": "zero"
+          },
+          {
+            "id": "snapshots",
+            "present": true,
+            "state": "missing"
+          }
+        ],
+        "tables": 2
+      }
+    },
+    {
+      "page": "channels",
+      "viewport": "1440x900",
+      "file": "cg-6-4-channels-1440x900.png",
+      "docWidth": 1440,
+      "bodyWidth": 1440,
+      "innerWidth": 1440,
+      "docHeight": 900,
+      "detail": {
+        "authority": "gateway",
+        "conflicts": "0",
+        "connectableCount": "29 个可接入",
+        "sendGate": "missing",
+        "breaker": "missing",
+        "recentBlocks": "missing"
+      }
+    },
+    {
+      "page": "tools",
+      "viewport": "1440x900",
+      "file": "cg-6-4-tools-1440x900.png",
+      "docWidth": 1440,
+      "bodyWidth": 1440,
+      "innerWidth": 1440,
+      "docHeight": 900,
+      "detail": {
+        "addBlockPresent": true,
+        "nameInputPresent": true,
+        "submitDisabled": true,
+        "rows": 0,
+        "toolsNone": "没有服务器，就没有可展开的工具清单。"
+      }
+    },
+    {
+      "page": "events",
+      "viewport": "375x812",
+      "file": "cg-6-4-events-375x812.png",
+      "docWidth": 375,
+      "bodyWidth": 375,
+      "innerWidth": 375,
+      "docHeight": 812,
+      "detail": {
+        "classification": "missing",
+        "declaration": "本环境没有异常分类能力",
+        "denominator": "分母：本次读取到 36 条有 outcome 的调用",
+        "anomalies": "异常 8 条",
+        "rows": 8
+      }
+    },
+    {
+      "page": "defaults",
+      "viewport": "375x812",
+      "file": "cg-6-4-defaults-375x812.png",
+      "docWidth": 375,
+      "bodyWidth": 375,
+      "innerWidth": 375,
+      "docHeight": 812,
+      "detail": {
+        "provkeysState": "ready",
+        "checkpointPhase": "ready",
+        "gaps": [
+          {
+            "id": "keystore",
+            "present": true,
+            "state": "zero"
+          },
+          {
+            "id": "rotation",
+            "present": true,
+            "state": "zero"
+          },
+          {
+            "id": "snapshots",
+            "present": true,
+            "state": "missing"
+          }
+        ],
+        "tables": 2
+      }
+    },
+    {
+      "page": "channels",
+      "viewport": "375x812",
+      "file": "cg-6-4-channels-375x812.png",
+      "docWidth": 375,
+      "bodyWidth": 375,
+      "innerWidth": 375,
+      "docHeight": 812,
+      "detail": {
+        "authority": "gateway",
+        "conflicts": "0",
+        "connectableCount": "29 个可接入",
+        "sendGate": "missing",
+        "breaker": "missing",
+        "recentBlocks": "missing"
+      }
+    },
+    {
+      "page": "tools",
+      "viewport": "375x812",
+      "file": "cg-6-4-tools-375x812.png",
+      "docWidth": 375,
+      "bodyWidth": 375,
+      "innerWidth": 375,
+      "docHeight": 812,
+      "detail": {
+        "addBlockPresent": true,
+        "nameInputPresent": true,
+        "submitDisabled": true,
+        "rows": 0,
+        "toolsNone": "没有服务器，就没有可展开的工具清单。"
+      }
+    }
+  ]
+}

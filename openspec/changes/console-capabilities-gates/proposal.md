@@ -47,3 +47,23 @@
 - 提案审核动作依赖提案详情读口（8104 目前只有列表与 approve/reject，无详情端点）；
 - 风险：把缺读口区域填成 kv 占位或「—」会让管理员以为表里本来就是这些字段；
   本 change 以「表形制保留 + 未接入声明」替代，宁缺不假。
+
+## 未纳入本次变更（转出）
+
+以下三支 Scenario 在 delta 里没有实现、也没有取证方式（对应任务 BLOCKED），按照「主 spec 不得含
+未实现的 SHALL」的纪律，从 delta 删除、不随归档进主 spec；解阻后另开 change 接入：
+
+1. **异常分类分支**（原第 1 条 Requirement 下「切到异常视图且有分类数据」）——对应 **1.2 BLOCKED**：
+   上游 `/api/audit` 事件只有 `outcome`/`decision`，没有 category/severity 字段或过滤参数，按分类取数
+   无读口。解阻：上游补分类字段（跨 lane）后，异常视图按分类取数并核对计数与行数。
+2. **网关账读数分支**（原第 4 条 Requirement 下「读口可用」）——对应 **3.4 BLOCKED**：
+   `/api/messaging/{gate,status,queue,events}`、`/api/gateway{,/status}` 全 404，`hermes-summary` 只有
+   `gateway.metrics_today{requests,messages,tokens}` 与 `platforms`，没有放行/拦截/超时计数。解阻：
+   上游提供发送门账读口后，按回包渲染计数与触发条件并附读取时刻。
+3. **治理字段分支**（原第 6 条 Requirement 下「工具清单含治理字段」）——对应 **5.1 BLOCKED**：
+   `/api/tools/toolsets` 行字段只有 `name/label/description/platform/platform_label/enabled/available/
+   configured/tools`，没有 risk/sandbox/default。解阻：上游补这三列后，按真值渲染并核对行数。
+
+另有三条 Scenario 与已交付实现不一致，本次按实现改写（不是转出、不丢能力）：密钥表一行只承诺
+供应商/已配置/默认/末四位（轮换与操作因无写口禁用）、提案三条动作按真实写口与 403 失败路径描述、
+MCP 添加入口按已实现表单与二次确认描述（原「未接线时禁用并说明」已过时）。

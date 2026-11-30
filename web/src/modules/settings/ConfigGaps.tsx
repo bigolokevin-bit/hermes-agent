@@ -34,7 +34,10 @@ type Gap = {
   rows: GapRow[];
 };
 
-const CONFIG_URL = "/agent-api/api/config";
+// 6.4 实机取证发现的真缺陷（2026-12-02）：这里原写 `/agent-api/api/config`，而 9122 只把
+// `/api/config` 直通 Hermes 54458（`/agent-api/*` 走 BFF，BFF 没有这条路由 ⇒ 404），
+// 于是设置页三块永远显示「读取失败」，与同页 Provider 表、检查点表（都读 /api/config）互相矛盾。
+const CONFIG_URL = "/api/config";
 
 /** 逐 provider 的「加密方式 / 密钥建立时刻」候选字段名。 */
 const KEY_ALG_FIELDS = ["key_alg", "keyAlg", "key_encryption", "keyEncryption", "cipher", "encryption"];

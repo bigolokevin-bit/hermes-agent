@@ -48,3 +48,10 @@ testid 形制：块 `set5-provkeys[data-phase]`、表 `-table`、行 `-row-<prov
 ## 六、补记（2026-12-01，2.2 扩写探针）
 
 2.2 把本拍探针 `_probe-2-1-provkeys.mjs` 扩写为 `_probe-2-1-2-2-config-tables.mjs`（同一次会话同时读三块：Provider 密钥表 / 检查点策略表 / 最近轮换声明，两档）。本拍（2.1）的读数仍以 `readout-2-1-provkeys.json` 与 `cg-provkeys-{1440x900,375x812}.png` 为准，未重跑覆盖；2.2 的读数在 `readout-2-2-config-tables.json`。
+
+
+## 六、真数据腿覆盖情况（6.4 复核补记，2026-12-02）
+
+本环境 `/api/config` 的 `providers` 为 `{}`（真零），因此「密钥表有配置行」这一分支**没有真机样本**：
+它的行渲染、末四位掩码与轮换/操作禁用只由 `ProviderKeyTable.test.tsx` 的单测覆盖，6.4 的两档实机图拍到的是
+真零文案（`set5-provkeys-zero`）。这一点在归档评估时按「未覆盖分支」对待，不当作已验收的真数据腿。

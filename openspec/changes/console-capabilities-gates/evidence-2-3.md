@@ -69,3 +69,10 @@
 - `vitest run src/modules/settings` → **4 files / 22 passed**。
 - `npm run build` → `hermes_cli/web_dist/index.html`，entry **`assets/index-pie9cg45.js`**；9122 `/` = 200 且引同一 entry、entry = 200。
 - 页高探针：现役 `readout-2-3-heights-current.json`、旧包 `readout-2-3-heights-old.json`，均两档、均记录卡片级行数/高度。
+
+
+## 七、6.4 复核修正（2026-12-02）
+
+`ConfigGaps.tsx` 的读口常量原为 `/agent-api/api/config`（BFF 无此路由 ⇒ 404），导致三块声明在实机上一律落
+`failed`，与同页 Provider 表 / 检查点表的 `ready` 自相矛盾。已改为 `/api/config`；修后实机三块为
+`keystore=zero` / `rotation=zero` / `snapshots=missing`。详见 `evidence-6.md` 第五节。

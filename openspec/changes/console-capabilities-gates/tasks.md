@@ -156,12 +156,23 @@
 
 ## 6. 测试与证据
 
-- [ ] 6.1 行为用例：三表在无读口时保留列头且不出现 kv 占位（M，依赖 2.x）
-- [ ] 6.2 行为用例：飞书不在可接入清单重复出现；发送门无读口时不渲染 0 拦截
+- [x] 6.1 行为用例：三表在无读口时保留列头且不出现 kv 占位（M，依赖 2.x）
+  - 证据指针：`web/src/modules/settings/settings.behaviour.gaps.test.tsx` → 「配置读口不可用时三块各自声明，且页面上没有任何 kv 占位行与 0 行计数」（无读口时三块声明、无 kv 容器/`dl`/表、无「0 行」）、「配置读口给出检查点策略时保留固定列头，行数与策略项一致」（列头逐字 `项/值/来源字段`，7 行）。
+  - 形制判据说明：kv 不能按词表判（「最近轮换」「保留数量」也是检查点行名），故按无 kv 容器、无 `dl`、无表判。
+  - 自验：`vitest run src/modules/settings` **5 files / 24 passed**。
+- [x] 6.2 行为用例：飞书不在可接入清单重复出现；发送门无读口时不渲染 0 拦截
   （M，依赖 3.x）
-- [ ] 6.3 行为用例：异常视图在分类缺失时不出 0 且不列全量事件（M，依赖 1.x）
-- [ ] 6.4 9122 实机 1440 / 375 两档截图与 DOM 读数，覆盖 events / defaults / channels /
+  - 证据指针：`web/src/modules/capabilities/capabilities.behaviour.manifest.test.tsx` → 「飞书已连接时只出现在已连接侧，可接入清单里没有第二次」（`cap-channel-connectable-feishu` 为 null、可接入 2 项）、「发送门等三块无读口时只出声明，不出现 0 拦截或假绿结论」（三块 `missing` 且点名读口；全页不匹配 `拦截 0 次`/`0 次拦截`，不含「全部放行」「熔断未触发」及承诺词）。
+  - 自验：`vitest run src/modules/capabilities` **32 files / 204 passed**。
+- [x] 6.3 行为用例：异常视图在分类缺失时不出 0 且不列全量事件（M，依赖 1.x）
+  - 证据指针：`web/src/modules/audit/audit.anomaly.behaviour.test.tsx` → 「五条事件里两条 denied：只列这两条，声明分类缺失，且不出现「0 条异常」」（`data-classification=missing`、声明逐字、分母 5/异常 2、清单 2 行、`employee.updated` 不在清单、全页不匹配 `异常 0 条`）。
+  - 自验：`vitest run src/modules/audit` **99 files / 773 passed**。
+- [x] 6.4 9122 实机 1440 / 375 两档截图与 DOM 读数，覆盖 events / defaults / channels /
   tools 四页（M，依赖 1–5）
+  - 图（8 张视口图，`fullPage:false`，外壳锁页）：`docs/_artifacts/capabilities-gates/cg-6-4-{events,defaults,channels,tools}-{1440x900,375x812}.png`；读数 `readout-6-4-shots.json`（`ok:true, fails:[], count:8`，逐张带 `docWidth/bodyWidth/innerWidth/docHeight`）。
+  - 两档读数：8/8 `docWidth==bodyWidth==innerWidth`（1440/1440、375/375），页高 900 / 812。events 分类 missing + 分母 36/异常 8；defaults 两表 ready、三块声明 `zero/zero/missing`；channels `authority=gateway`、conflicts 0、可接入 29、三块 `missing`；tools 添加表单在、空名称提交禁用、0 服务器真零句在。
+  - **实机抓到真缺陷并修**：`ConfigGaps.tsx` 原读 `/agent-api/api/config`（BFF 无此路由 ⇒ 404），三块永远显示「读取失败」，与同页两表 `ready` 矛盾；改为 `/api/config` 后落 `zero/zero/missing`。详见 `evidence-6.md` 第五节。
+  - 自验：`tsc -p tsconfig.app.json` 0；`npm run build` → entry **`assets/index-DHgKr8ZQ.js`**，9122 root/引用/entry 均 200。
 
 ## 7. 收尾
 
