@@ -34,7 +34,7 @@
 import "./audit-375-a11y.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
-import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ArrowLeft, Download, ReceiptText, RefreshCw, ShieldCheck } from "lucide-react";
 
 import { Button } from "@nous-research/ui/ui/components/button";
@@ -395,6 +395,36 @@ function AuditFilterScope({
           ? "操作者这一条由服务端在整个时间窗里筛（实测生效）；本环境没有真名操作者目录，下拉里的选项来自本页读到的操作者。"
           : `资源这一条只在本页已加载的 ${loaded} 条里本地匹配，筛出 ${matched} 条——服务端的资源筛选效果本环境没有单独实测过，所以这里不做整窗保证。`}
     </p>
+  );
+}
+
+/**
+ * console-approvals-trail 3.2：`/audit?detail=<ev_id>` 查无此事件时的整块答复。
+ *
+ * 审批台的「审计编号」列只会给出 `/audit?detail=<eventId>` 这一种入口，且编号是
+ * 从审计读口原样取回的，所以走到这里只剩一种结论：审计侧没有这条事件。
+ * 这块必须同时说清三件事——结论、原编号（原样回显，方便人核对是否漏字/多字）、
+ * 回审批台的出口；**不给重试键**：编号不对时重试同一个编号只会再得同一个答复。
+ */
+/** 审计读口自己产的编号形制：`ev_` + 十六进制串（审批台「审计编号」列逐字取回的值）。 */
+const APPROVAL_TRAIL_EVENT_ID = /^ev_[0-9A-Fa-f]{8,}$/;
+
+function NoSuchEvent({ eventId }: { eventId: string }): ReactNode {
+  return (
+    <Card className="border-border bg-card" data-testid="aud10-no-event" role="alert">
+      <CardContent className="flex min-w-0 flex-col gap-2 px-4 py-6">
+        <p className="max-w-prose break-words text-sm font-medium">审计侧无此事件</p>
+        <p className="max-w-prose break-words text-xs text-muted-foreground">
+          编号：<code className="break-all font-mono" data-testid="aud10-event-id">{eventId}</code>
+        </p>
+        <p className="max-w-prose break-words text-xs text-muted-foreground" data-testid="aud10-checked">
+          已核对：窗口内 + 编号直查。两处都没有这条编号的记录，可能是编号抄漏了一位，或这条记录已经离开当前可读范围。
+        </p>
+        <Link className="self-start text-xs underline underline-offset-2" to="/approvals?tab=history" data-testid="aud10-back-to-approvals">
+          返回审批台
+        </Link>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -1414,6 +1444,16 @@ function AuditEventsSurface(): ReactNode {
       return <LoadingPanel testId="aud02-detail-loading" slot="detail" />;
     }
     if (detail.phase === "denied") {
+      // console-approvals-trail 3.2：带 `?detail=<ev_id>` 进来、而这条编号又不在
+      // 本页已取的窗口里，403/404 就只剩「审计侧无此事件」这一种结论：编号原样回显 +
+      // 已核对（窗口内 + 编号直查）+ 回审批台的出口，不给重试键。
+      // 从列表点开的记录不在本页时不在此列，仍走下面的通用面板。
+      // 只对审计编号形制（`ev_` + 十六进制）这样答：这类编号只由审计读口产出，
+      // 不会是人随手敲的探测串；其它形制仍走通用面板，免得把「权限受限」与
+      // 「没有这条记录」说成同一件事（枚举探测也因此拿不到差别）。
+      if (selected !== null && APPROVAL_TRAIL_EVENT_ID.test(selected) && !listedRows.some((row) => row.rawId === selected)) {
+        return <NoSuchEvent eventId={selected} />;
+      }
       // audS: this leg carried no face mark, so 「三面同体」 was really two faces
       // and a guess. Same panel, same slot as its loading/error neighbours.
       return <DeniedPanel failure={detail.failure} testId="aud02-detail-denied" slot="detail" />;

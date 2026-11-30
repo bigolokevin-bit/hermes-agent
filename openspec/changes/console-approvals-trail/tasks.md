@@ -66,7 +66,12 @@
     决策、首行命中 `ev_954362D9A8FF4DB8AA5430F9E2`；synthetic 命中/空窗/503 三腿）。
   - 证据：`evidence-3.1.md`。自验：tsc(app)=0；模块 584 passed + 3 既存红；build entry
     `assets/index-DUrViv9W.js` 与 9122 root/entry 均 200。
-- [ ] 3.2 审计页按编号定位唯一事件；查无时显示「审计侧无此事件」+ 编号 + 返回审批台
+- [x] 3.2 审计页按编号定位唯一事件；查无时显示「审计侧无此事件」+ 编号 + 返回审批台
+  - 落地：`AuditEventsModulePage.tsx` 新增 `NoSuchEvent`（`aud10-no-event`：结论「审计侧无此事件」+ `aud10-event-id` 原编号逐字回显 + `aud10-checked`「已核对：窗口内 + 编号直查」+ `aud10-back-to-approvals` → `/approvals?tab=history`，块内零 button 不给重试键）；`detail.phase==="denied"` 分支只对审计编号形制 `/^ev_[0-9A-Fa-f]{8,}$/` 且不在本页窗口时渲染该块，其它形制与列表点开的记录仍走通用 `aud02-detail-denied`（403/404 在审计读口合流，这样既不把权限受限说成不存在，也不给枚举探测留差别）。
+  - 入口只认 `/audit?detail=`，读口 `GET /api/audit-detail?id=` 按 id 取一条无搜索参数；`closeDetail` 只删 `detail`/`id`，窗口与类型筛选原样保留。
+  - 单测 `audit.detail.approvals.test.tsx` 3 例（命中 / 查无三件事+0 button+列表1次直查1次 / 本页窗口 404 走通用面板）；`vitest run src/modules/audit` 97 files / 763 passed（既有「403 与 404 同体」用例保持绿）。
+  - 实机 `readout-3-2-audit-detail.json` `ok:true/fails:[]`：live 真编号展开；注入 404 的 `ev_` 编号出三件事+回链；带 `window=30d&type=task.created` 进入三参数同时在、目标不被过滤；三腿 1440=1440。图 `3-2-audit-{live,missing,filtered}.png`。
+  - 自验：tsc(app)=0；`npm run build` → entry `assets/index-r_aTcT56.js`，9122 root/entry 均 200。证据 `openspec/changes/console-approvals-trail/evidence-3.2.md`。
   入口，不回落审计首页（M，依赖 3.1）
 - [ ] 3.3 历史表写出「已加载 N 条，非全量」口径，续读不重复计数（S，依赖 3.1；
   可与历史列表既有游标逻辑合并）

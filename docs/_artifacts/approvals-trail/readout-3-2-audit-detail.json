@@ -1,0 +1,43 @@
+{
+  "live": {
+    "url": "/audit?detail=ev_954362D9A8FF4DB8AA5430F9E2",
+    "hasDetail": true,
+    "hasNoEvent": false,
+    "noEventText": "",
+    "eventId": "",
+    "checked": "",
+    "backHref": null,
+    "buttonsInBlock": -1,
+    "hasDenied": false,
+    "scrollW": 1440,
+    "innerW": 1440
+  },
+  "missing": {
+    "url": "/audit?detail=ev_000000000000000000000000",
+    "hasDetail": false,
+    "hasNoEvent": true,
+    "noEventText": "审计侧无此事件编号：ev_000000000000000000000000已核对：窗口内 + 编号直查。两处都没有这条编号的记录，可能是编号抄漏了一位，或这条记录已经离开当前可读范围。返回审批台",
+    "eventId": "ev_000000000000000000000000",
+    "checked": "已核对：窗口内 + 编号直查。两处都没有这条编号的记录，可能是编号抄漏了一位，或这条记录已经离开当前可读范围。",
+    "backHref": "/approvals?tab=history",
+    "buttonsInBlock": 0,
+    "hasDenied": false,
+    "scrollW": 1440,
+    "innerW": 1440
+  },
+  "filtered": {
+    "url": "/audit?window=30d&type=task.created&detail=ev_954362D9A8FF4DB8AA5430F9E2",
+    "hasDetail": true,
+    "hasNoEvent": false,
+    "noEventText": "",
+    "eventId": "",
+    "checked": "",
+    "backHref": null,
+    "buttonsInBlock": -1,
+    "hasDenied": false,
+    "scrollW": 1440,
+    "innerW": 1440
+  },
+  "ok": true,
+  "fails": []
+}
