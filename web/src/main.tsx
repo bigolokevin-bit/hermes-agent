@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import "./index.css";
 import App from "./App";
+import LoginPage from "./pages/LoginPage";
 import { ProfileProvider } from "./contexts/ProfileProvider";
 import { SystemActionsProvider } from "./contexts/SystemActions";
 import { I18nProvider } from "./i18n";
@@ -18,6 +19,20 @@ if (import.meta.env.PROD) startChunkLoadRecovery();
 // can access React, components, etc. immediately.
 exposePluginSDK();
 
+// 2026-11-30：登录页只渲染登录页。原先 /login 也会挂上整棵控制台外壳，
+// 外壳里的 ProfileProvider/主题/状态轮询在匿名态全部 401，插件脚本又 404，
+// 这些失败会把页面拖进自我重载（实测每秒十余次），验证码根本输不进去。
+const onLoginRoute = /\/login\/?$/.test(window.location.pathname);
+
+if (onLoginRoute) {
+  createRoot(document.getElementById("root")!).render(
+    <BrowserRouter basename={HERMES_BASE_PATH || undefined}>
+      <I18nProvider>
+        <LoginPage />
+      </I18nProvider>
+    </BrowserRouter>,
+  );
+} else {
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter basename={HERMES_BASE_PATH || undefined}>
     <I18nProvider>
@@ -32,3 +47,4 @@ createRoot(document.getElementById("root")!).render(
     </I18nProvider>
   </BrowserRouter>,
 );
+}
