@@ -1,0 +1,94 @@
+{
+  "at": "2026-11-30T17:01:41.569Z",
+  "base": "http://127.0.0.1:9122",
+  "rows": [
+    {
+      "alias": "connector-list",
+      "path": "/agent-api/api/knowledge/sources?limit=5",
+      "status": 404,
+      "code": "knowledge.not_wired",
+      "routeExists": true,
+      "snippet": "{\"code\": \"knowledge.not_wired\", \"message\": \"本环境未接入知识库读口\", \"asOf\": \"2026-11-30T17:01:41Z\", \"rid\": \"20afd331\"}"
+    },
+    {
+      "alias": "connector-list-alt",
+      "path": "/agent-api/api/connectors?limit=5",
+      "status": 404,
+      "code": "console.unknown_route",
+      "routeExists": false,
+      "snippet": "{\"code\": \"console.unknown_route\", \"message\": \"unknown console API route\"}"
+    },
+    {
+      "alias": "connector-list-alt2",
+      "path": "/agent-api/api/knowledge/connectors?limit=5",
+      "status": 404,
+      "code": "console.unknown_route",
+      "routeExists": false,
+      "snippet": "{\"code\": \"console.unknown_route\", \"message\": \"unknown console API route\"}"
+    },
+    {
+      "alias": "ingest-tasks",
+      "path": "/agent-api/api/knowledge/ingest-status?limit=5",
+      "status": 404,
+      "code": "knowledge.read_not_wired",
+      "routeExists": true,
+      "snippet": "{\"code\": \"knowledge.read_not_wired\", \"message\": \"该读口尚未接入：知识库摄取状态无可用上游端点，归 L0/BFF 读口\", \"asOf\": \"2026-11-30T17:01:41Z\", \"asOfSource\": \"bff-read-time\", \"rid\": \"7fa08f56\"}"
+    },
+    {
+      "alias": "ingest-tasks-alt",
+      "path": "/agent-api/api/knowledge/ingest/tasks?limit=5",
+      "status": 404,
+      "code": "console.unknown_route",
+      "routeExists": false,
+      "snippet": "{\"code\": \"console.unknown_route\", \"message\": \"unknown console API route\"}"
+    },
+    {
+      "alias": "probe-leg",
+      "path": "/agent-api/api/connectors/c1/probe",
+      "status": 404,
+      "code": "console.unknown_route",
+      "routeExists": false,
+      "snippet": "{\"code\": \"console.unknown_route\", \"message\": \"unknown console API route\"}"
+    },
+    {
+      "alias": "probe-leg-alt",
+      "path": "/agent-api/api/knowledge/sources/c1/probe",
+      "status": 404,
+      "code": "console.unknown_route",
+      "routeExists": false,
+      "snippet": "{\"code\": \"console.unknown_route\", \"message\": \"unknown console API route\"}"
+    },
+    {
+      "alias": "sync-leg",
+      "path": "/agent-api/api/connectors/c1/sync",
+      "status": 404,
+      "code": "console.unknown_route",
+      "routeExists": false,
+      "snippet": "{\"code\": \"console.unknown_route\", \"message\": \"unknown console API route\"}"
+    },
+    {
+      "alias": "sync-leg-alt",
+      "path": "/agent-api/api/knowledge/sources/c1/sync",
+      "status": 404,
+      "code": "console.unknown_route",
+      "routeExists": false,
+      "snippet": "{\"code\": \"console.unknown_route\", \"message\": \"unknown console API route\"}"
+    },
+    {
+      "alias": "write-disable",
+      "path": "/agent-api/api/connectors/c1/disable",
+      "status": 404,
+      "code": "console.unknown_route",
+      "routeExists": false,
+      "snippet": "{\"code\": \"console.unknown_route\", \"message\": \"unknown console API route\"}"
+    },
+    {
+      "alias": "write-reauth",
+      "path": "/agent-api/api/connectors/c1/reauthorize",
+      "status": 404,
+      "code": "console.unknown_route",
+      "routeExists": false,
+      "snippet": "{\"code\": \"console.unknown_route\", \"message\": \"unknown console API route\"}"
+    }
+  ]
+}

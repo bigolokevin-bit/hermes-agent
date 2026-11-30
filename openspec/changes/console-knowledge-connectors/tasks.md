@@ -4,8 +4,12 @@
 
 ## 0. 前置：读口与写口契约
 
-- [ ] 0.1 连接器清单读口、探测腿、写口（新建/停用/重新授权）、同步触发口、摄入任务读口
+- [x] 0.1 连接器清单读口、探测腿、写口（新建/停用/重新授权）、同步触发口、摄入任务读口
   逐条落成 `docs/contracts/` 契约，标明方法、请求形制、回包字段（M，无阻塞）
+  - 落地：`docs/contracts/knowledge-connectors-ports.md`（五节：清单读 / 探测腿 / 写口族 / 同步触发 / 摄入任务读，各带目标方法·请求形制·回包字段 · 跨 change 依赖 · 复现命令）。
+  - 实测（`docs/_artifacts/knowledge-connectors/readout-0-1-ports.json`，经 9122→BFF）：清单 `GET /api/knowledge/sources` 404 `knowledge.not_wired`（路由在场 fail-closed）；摄入任务 `GET /api/knowledge/ingest-status` 404 `knowledge.read_not_wired`（同上）；探测腿 / 同步 / 停用 / 重新授权 及 `/api/connectors`、`/api/knowledge/connectors`、`/api/knowledge/ingest/tasks` 均 404 `console.unknown_route`（**路由不存在**）。上游 8101/8103 同族路径全部 404 `{"detail":"Not Found"}`。
+  - 结论：五口无一可用（2 个 fail-closed + 3 个无路由）；`readTasks` 已认的字段别名写进契约供 1.1/3.1 复用；**行形缺「目标库」「负责人」字段**，1.1 须先裁定；**0.2 被阻塞**（无探测腿 ⇒ 无真实握手可跑），到拍先报阻塞改做 1.1/1.2 与 4.2 反例。
+  - 自验：零源码改动，`tsc -p tsconfig.app.json` exit 0；未重建 dist，9122 仍引 `assets/index-DkaS0XD_.js`。
 - [ ] 0.2 确认探测腿是真实握手（读远端/校验凭据），不是读配置里的 enabled 字段；
   以一次「声明已启用但探测失败」的实跑截图作证（S，依赖 0.1）
 
