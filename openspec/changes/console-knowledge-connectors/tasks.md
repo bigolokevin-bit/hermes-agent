@@ -24,7 +24,13 @@
 - [x] 1.2 状态列与探测时刻绑定：无时刻即「未探测」；配置与探测冲突时以探测为准并标注（M，依赖 1.1、0.2）
   - 落地：新增 `ConnectorConnection`——只认 `lastProbeAt/probedAt/probeAt/…` 与 `lastProbeResult/probeOk`，不拿 `lastSyncAt`、配置 `enabled` 或 `status:"active"` 顶：无时刻 ⇒ 「未探测」；有时刻+成功 ⇒ 「已连接 · 探测于 …」；有时刻+失败 ⇒ 「探测失败 · 探测于 … · 原因」。配置 enabled 与探测不一致时写冲突句，一律以探测为准（不写「已连接」）。
   - 0.2 阻塞不挡本条：页面行为由合成回包钉死（延迟到 BFF 补 `/probe` 再做真实握手取证，见 0.2 行）。
-- [ ] 1.3 三态文案分层：真零 / 缺读口 / 故障（含探测失败原因与重试）（S，依赖 1.1）
+- [x] 1.3 三态文案分层：真零 / 缺读口 / 故障（含探测失败原因与重试）（S，依赖 1.1）
+  - 落地（零源码改）：`Surface` 已按 `state.kind` 分支——`unwired`（403/404）→「数据源接入读口未接入」+ 重试 + 申请开通；`error`（5xx/网络）→「这次没能读到知识数据」+ 上游人话原因 + 请求编号 + 重试；`ready 且 rows.length===0` → 「接口已响应，但没有给出接入中的数据源；这不等于一个源都没有，也不显示 0 个。」三条分支互斥，故本拍只加判据不改文案。
+  - 单测 +3（`knowledge.connectors.test.tsx` describe「三态分层 1.3」）：404 ⇒ `data-state=unwired` + `-unwired` + `-retry`、无 `-empty`；502 ⇒ `data-state=error` + `-error` 含原因 + `-retry`、无 `-unwired`；`{items:[]}` ⇒ `data-state=ready` + `data-len=0` + `-empty` 含「不等于一个源都没有」。**判据不扫正文**（文案自带「不写「0 个源」」否定句，扫词表会假红）。
+  - 实机三腿 `docs/_artifacts/knowledge-connectors/_probe-1-3-three-states.mjs` → `readout-1-3-three-states.json` **`ok:true, fails:[]`**：unwired（真 404）/ error（502）/ empty（200 空集合）三腿 `data-state` 两两不同、`distinctStates:true`；三图 `kn-connectors-1-3-{unwired,error,empty}.png`；三腿页面宽 1440=1440。
+  - 诚实登记：现网只有「缺读口」真实可得，故障与真零由 route 合成，只证分层不证上游健康；写口仍无路由，本拍只做读侧。
+  - 自验：`tsc --noEmit -p tsconfig.app.json` **0**（root 0）；`vitest run src/modules/knowledge` **82 files / 343 passed**；零源码改未重建 dist，9122 `/` 200 仍引 `assets/index-B1q-Edv6.js`。
+  - 证据：`openspec/changes/console-knowledge-connectors/evidence-1-3.md`。
 
 ## 2. 写操作
 

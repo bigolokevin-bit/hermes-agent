@@ -7,6 +7,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
+import { ApiError } from "@/lib/api-error";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fetchMock = vi.fn();
@@ -134,5 +135,64 @@ describe("连接状态 1.2：只认探测时刻与探测结果", () => {
     expect(node("knw5-ingest-tasks-conn-note")?.textContent ?? "").toContain("按探测为准，不写「已连接」");
     // 反例判据：状态标签不是「已连接」——按标签判，不扫正文（note 里的否定句会误伤词表扫描）
     expect(node("knw5-ingest-tasks-conn-label")?.textContent?.trim()).not.toBe("已连接");
+  });
+});
+
+// 1.3 三态文案分层：真零 / 缺读口 / 故障互不冒充，故障态带原因与重试。
+// 判据只认状态机（data-state）与各自的块，不做正文词表扫描（否定句会误伤）。
+describe("三态分层 1.3：真零 / 缺读口 / 故障", () => {
+  const INGEST = "/agent-api/api/knowledge/ingest-status?limit=20";
+
+  async function renderWith(impl: (url: string) => Promise<unknown>) {
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(impl);
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={["/knowledge?tab=ingest"]}>
+          <KnowledgeModulePage />
+        </MemoryRouter>,
+      );
+    });
+    for (let flush = 0; flush < 4; flush += 1) {
+      await act(async () => {});
+    }
+  }
+
+  it("读口 404 ⇒ 缺读口：点名读口 + 重试，不显示空表也不写 0 个源", async () => {
+    await renderWith((url) =>
+      Promise.reject(new ApiError("数据源接入读口未接入", { status: 404, body: "knowledge.not_wired", url })),
+    );
+    const card = node("knw5-ingest-tasks");
+    expect(card?.getAttribute("data-state")).toBe("unwired");
+    expect(node("knw5-ingest-tasks-unwired")?.textContent ?? "").toContain("数据源接入读口未接入");
+    expect(node("knw5-ingest-tasks-retry")).not.toBeNull();
+    expect(node("knw5-ingest-tasks-empty")).toBeNull();
+    expect(node("knw5-ingest-tasks-error")).toBeNull();
+    expect(node("knw5-ingest-status")?.getAttribute("data-state")).toBe("unwired");
+    expect(INGEST).toContain("ingest-status");
+  });
+
+  it("读口 5xx ⇒ 故障：带原因与重试，不冒充缺读口", async () => {
+    await renderWith((url) =>
+      Promise.reject(
+        new ApiError("数据源服务暂时没有响应，请稍后重试。", { status: 502, body: "upstream down", url }),
+      ),
+    );
+    const card = node("knw5-ingest-tasks");
+    expect(card?.getAttribute("data-state")).toBe("error");
+    expect(node("knw5-ingest-tasks-error")?.textContent ?? "").toContain("数据源服务暂时没有响应");
+    expect(node("knw5-ingest-tasks-retry")).not.toBeNull();
+    expect(node("knw5-ingest-tasks-unwired")).toBeNull();
+  });
+
+  it("读口成功但回包为空 ⇒ 真零：说明是真空集，不是缺读口也不是故障", async () => {
+    await renderWith(() => Promise.resolve({ items: [], asOf: "2026-12-01T02:00:00.000Z" }));
+    const card = node("knw5-ingest-tasks");
+    expect(card?.getAttribute("data-state")).toBe("ready");
+    expect(card?.getAttribute("data-len")).toBe("0");
+    const emptyNote = node("knw5-ingest-tasks-empty")?.textContent ?? "";
+    expect(emptyNote).toContain("不等于一个源都没有");
+    expect(node("knw5-ingest-tasks-unwired")).toBeNull();
+    expect(node("knw5-ingest-tasks-error")).toBeNull();
   });
 });

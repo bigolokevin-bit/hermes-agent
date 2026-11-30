@@ -1,0 +1,84 @@
+{
+  "at": "2026-11-30T17:16:09.054Z",
+  "base": "http://127.0.0.1:9122",
+  "ok": true,
+  "fails": [],
+  "distinctStates": true,
+  "reads": {
+    "unwired": {
+      "label": "缺读口（真读口 404）",
+      "card": {
+        "state": "unwired",
+        "len": "0"
+      },
+      "blocks": {
+        "unwired": "数据源接入读口未接入数据源的接入状态接口尚未接入本控制台，或当前账号没有查看它的权限。接入或开通后，这里会按源逐行列出最近同步、同步状态与条目数；在此之前不展示样例，也不写「0 个源」。请求编号：9b773eb75cdc4053b4db38",
+        "error": "",
+        "empty": ""
+      },
+      "present": {
+        "retry": true,
+        "unwired": true,
+        "error": false,
+        "empty": false
+      },
+      "ingest": {
+        "state": "unwired"
+      },
+      "page": {
+        "scrollW": 1440,
+        "innerW": 1440
+      }
+    },
+    "error": {
+      "label": "故障（读口 5xx）",
+      "card": {
+        "state": "error",
+        "len": "0"
+      },
+      "blocks": {
+        "unwired": "",
+        "error": "这次没能读到知识数据数据服务暂时没有响应，请稍后重试。本次回答没有带请求编号重试",
+        "empty": ""
+      },
+      "present": {
+        "retry": true,
+        "unwired": false,
+        "error": true,
+        "empty": false
+      },
+      "ingest": {
+        "state": "error"
+      },
+      "page": {
+        "scrollW": 1440,
+        "innerW": 1440
+      }
+    },
+    "empty": {
+      "label": "真零（读口成功但为空）",
+      "card": {
+        "state": "ready",
+        "len": "0"
+      },
+      "blocks": {
+        "unwired": "",
+        "error": "",
+        "empty": "接口已响应，但没有给出接入中的数据源；这不等于一个源都没有，也不显示 0 个。"
+      },
+      "present": {
+        "retry": false,
+        "unwired": false,
+        "error": false,
+        "empty": true
+      },
+      "ingest": {
+        "state": "ready"
+      },
+      "page": {
+        "scrollW": 1440,
+        "innerW": 1440
+      }
+    }
+  }
+}
