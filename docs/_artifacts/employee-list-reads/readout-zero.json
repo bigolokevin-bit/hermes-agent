@@ -1,0 +1,23 @@
+{
+  "id": "emp_217A91BA995044DFBB3E2E940B",
+  "model": {
+    "text": "未接入",
+    "title": "未接入：员工域读口（/api/matrix、/api/employees/{id}、/api/employee-versions）都不回传主模型字段；档案级 /api/profiles 只按 Hermes 档案给模型、不按员工区分。"
+  },
+  "skills": {
+    "text": "无",
+    "title": "该员工未挂载技能 —— 真空集（0 项），不是未接入。"
+  },
+  "cost": {
+    "text": "无",
+    "title": "今日（北京日）窗口内该员工没有真实扣费记录 —— 真空集（$0），不是未接入。"
+  },
+  "runs": {
+    "text": "无",
+    "title": "近 7 天该员工没有运行记录 —— 真空集（0 条），不是未接入。"
+  },
+  "rate": {
+    "text": "无",
+    "title": "近 7 天该员工没有成功/失败样本 —— 真空集，不是未接入；不补 0%。"
+  }
+}

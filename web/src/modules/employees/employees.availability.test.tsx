@@ -207,7 +207,7 @@ describe("第四轮 · 清上屏脏字符串", () => {
 });
 
 describe("第四轮 · 技能芯片与「更多」面板", () => {
-  it("有引用就出最多 3 枚 chip + N，0 个就写 — 并带「未挂载技能」", async () => {
+  it("有引用就出最多 3 枚 chip + N，0 个就写「无」并说明真空集", async () => {
     serve();
     await render();
     await waitFor(() => !!q(`emp-skills-${OK_ID}`), "rows");
@@ -218,8 +218,8 @@ describe("第四轮 · 技能芯片与「更多」面板", () => {
     expect(cells.querySelector(".emp-chip")?.textContent).toBe("检索");
 
     const empty = q(`emp-skills-${LIMITED_ID}`) as HTMLElement;
-    expect(empty.textContent?.trim()).toBe("—");
-    expect(empty.getAttribute("title")).toContain("该员工未挂载技能");
+    expect(empty.textContent?.trim()).toBe("无");
+    expect(empty.getAttribute("title")).toContain("真空集");
   });
 
   it("表内没有勾选/chevron/铅笔；这些控件只在「更多」面板里，面板默认不出现", async () => {
@@ -305,6 +305,22 @@ describe("第五轮 · 列结构与说明带补到骨架同级", () => {
       expect((q(id) as HTMLElement).getAttribute("title") ?? "").toContain("未接入");
     }
     expect(text(`emp-model-${OK_ID}`)).toBe("未接入");
+  });
+
+  it("读口成功但该员工确实为空时写「无」并说明真空集，与「未接入」可区分（列表读口对账 1.3）", async () => {
+    serve();
+    await render();
+    await waitFor(() => text(`emp-cost-${OK_ID}`) === "无", "true-zero settled");
+
+    // 真空集：技能 0 项、今日 0 元、近 7 天 0 条、无成功/失败样本 ⇒ 一律「无」。
+    for (const id of [`emp-skills-${LIMITED_ID}`, `emp-cost-${OK_ID}`, `emp-runs-${OK_ID}`, `emp-rate-${OK_ID}`]) {
+      expect(text(id)).toBe("无");
+      expect((q(id) as HTMLElement).getAttribute("title") ?? "").toContain("真空集");
+      expect((q(id) as HTMLElement).querySelector(".emp-na")).toBeNull();
+    }
+    // 同一页里「未接入」仍只给缺读口的主模型列 —— 两种文案不可互换。
+    expect(text(`emp-model-${OK_ID}`)).toBe("未接入");
+    expect((q(`emp-model-${OK_ID}`) as HTMLElement).getAttribute("title") ?? "").toContain("员工域读口");
   });
 
   it("缺读口只声明一次：卡底可用性块点名主模型与日预算上限，正文不再铺散文", async () => {

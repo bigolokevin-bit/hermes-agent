@@ -14,8 +14,12 @@
   - 落地：`enrichment` 增 `matrixPhase`（矩阵腿失败过去只把 Map 置空，无法与「回包无此行」区分）；四列按腿分陈——主模型恒 `未接入`（员工域读口 `/api/matrix`、`/api/employees/{id}`、`/api/employee-versions` 均无 model，档案级 `/api/profiles` 不按员工区分）；技能 `matrixPhase==="failed"` 写 `未接入`，口通但无此行仍 `—`；今日预算/近 7 天/成功率 `runsPhase==="failed"` 写 `未接入`（标题分别点名「不是 $0 / 不是 0 / 不是 0%」），`runsPartial` 仍带 `≥`，`rate===null`（无样本）仍 `—`。新增 `.emp-na` 与 `.emp-dim` 分色。卡底可用性块主模型项改述「整列写未接入并点名缺的口」。
   - 实机读数（`docs/_artifacts/employee-list-reads/_probe-na.mjs`，拦截 `/agent-api/api/matrix` 与 `/api/runs?**` 返回 502）：`readout-na.json` 五格全 `未接入` 且 title 逐条点名读口；`readout-healthy.json` 无拦截时技能 `—`（该员工未挂载技能）、今日 `$0.00`（真零文案待 1.3）、近 7 天 `0`、成功率 `—`；两态各一张截图 `list-1440-na.png` / `list-1440-healthy.png`。
   - 自验：`tsc -p tsconfig.app.json` exit 0；`vitest run src/modules/employees` **20 files / 169 tests passed**（新增「两腿失败四列写未接入」用例）；`npm run build` → entry `assets/index-CDIfhQkK.js`，`/` 与 entry 均 200，`.emp-na` 落在 `EmployeesModulePage-Cvm8sQSR.css`。
-- [ ] 1.3 真 0 文案落地：读口成功但该员工确实为空时写「无」并说明是真空集，
+- [x] 1.3 真 0 文案落地：读口成功但该员工确实为空时写「无」并说明是真空集，
   与「未接入/失败」用可区分文案｜工量 S｜依赖 1.2
+  - 三态口径（`openspec/changes/console-employee-list-reads/evidence-1-3.md`）：真空集写「无」+title 必含「真空集」+`.emp-zero`；读口缺失/失败写「未接入」+`.emp-na`；加载中或窗口未取全留「—」+`.emp-dim`。技能 0 项与矩阵回包无该行、今日 0 扣费、近 7 天 0 条、无成功失败样本，四处均由 `—`/`0`/`$0.00` 改「无」；成功率额外把「加载中」（原先也渲染 `—` 但 title 说「没有样本」）分开写。
+  - 测试：原「0 个写 —」用例改「0 个写「无」并说明真空集」；新增「一页之内真空集与未接入可区分」用例（四格 `无` 且无 `.emp-na` 节点，主模型仍 `未接入`）。
+  - 实机读数（`FORCE=0 TAG=-zero` 真读口）：`readout-zero.json` + `list-1440-zero.png`——员工 `emp_217A91BA995044DFBB3E2E940B` 主模型 `未接入`、技能/今日/近7天/成功率全 `无`，title 逐条写「真空集…不是未接入」。1.2 的 `readout-healthy.json` 保留作前后对照（当时真零还写 `$0.00`/`0`/`—`）。
+  - 自验：`tsc -p tsconfig.app.json` exit 0；`vitest run src/modules/employees` **20 files / 170 tests passed**；`npm run build` → entry `assets/index-wbY3UcfI.js`（index.html 1250 bytes，19:22），9122 `/` 与 entry 均 200，`.emp-zero` 落在 `EmployeesModulePage-CDE_ssLB.css`。
 
 ## 2. 读口补齐（每项独立，按 1.1 结论取舍）
 

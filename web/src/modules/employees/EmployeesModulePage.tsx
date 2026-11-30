@@ -2058,18 +2058,18 @@ return (
                                 matrixFailed
                                   ? "未接入：矩阵读口 /api/matrix 没取到，技能列无读数（不是 0）。"
                                   : mp === null
-                                    ? "矩阵读口没回传该员工的技能：不补 0。"
+                                    ? "矩阵读口已回传，但回包里没有该员工的技能行 —— 真空集，不是未接入。"
                                     : mp.skillRefs.length === 0
-                                      ? "该员工未挂载技能"
+                                      ? "该员工未挂载技能 —— 真空集（0 项），不是未接入。"
                                       : `技能引用 ${mp.skillRefs.length} 个（GET /api/matrix skillRefs）；清单以能力与权限页为准。`
                               }
                             >
                               {matrixFailed ? (
                                 <span className="emp-na">未接入</span>
                               ) : mp === null ? (
-                                <span className="emp-dim">—</span>
+                                <span className="emp-zero">无</span>
                               ) : mp.skillRefs.length === 0 ? (
-                                <span className="emp-dim">—</span>
+                                <span className="emp-zero">无</span>
                               ) : (
                                 <span className="emp-chiprow">
                                   {mp.skillRefs.slice(0, 3).map((ref, index) => (
@@ -2091,13 +2091,17 @@ return (
                               title={
                                 runsFailed
                                   ? "未接入：运行读口 /api/runs 没取到，今日已花无读数（不是 $0）。"
-                                  : `${enrichment.budgetNote}${costCovered ? " 今天没有该员工的运行记录即真零。" : " 运行窗口未取全，缺行时留「—」。"}`
+                                  : costCovered && todayCost === 0
+                                    ? "今日（北京日）窗口内该员工没有真实扣费记录 —— 真空集（$0），不是未接入。"
+                                    : `${enrichment.budgetNote}${costCovered ? " 今天没有该员工的运行记录即真零。" : " 运行窗口未取全，缺行时留「—」。"}`
                               }
                             >
                               {runsFailed ? (
                                 <span className="emp-na">未接入</span>
                               ) : todayCost === null ? (
                                 <span className="emp-dim">—</span>
+                              ) : todayCost === 0 && costCovered ? (
+                                <span className="emp-zero">无</span>
                               ) : (
                                 money(todayCost)
                               )}
@@ -2105,12 +2109,22 @@ return (
                             <span
                               className="emp-num emp-col-runs mono"
                               data-testid={`emp-runs-${empId}`}
-                              title={runsFailed ? "未接入：运行读口 /api/runs 没取到，近 7 天次数无读数（不是 0）。" : enrichment.runsNote}
+                              title={
+                                runsFailed
+                                  ? "未接入：运行读口 /api/runs 没取到，近 7 天次数无读数（不是 0）。"
+                                  : runsReady && run === null
+                                    ? "近 7 天该员工没有运行记录 —— 真空集（0 条），不是未接入。"
+                                    : enrichment.runsNote
+                              }
                             >
                               {runsFailed ? (
                                 <span className="emp-na">未接入</span>
                               ) : runsReady ? (
-                                `${enrichment.runsPartial ? "≥" : ""}${run?.runs ?? 0}`
+                                run === null ? (
+                                  <span className="emp-zero">无</span>
+                                ) : (
+                                  `${enrichment.runsPartial ? "≥" : ""}${run.runs}`
+                                )
                               ) : (
                                 <span className="emp-dim">—</span>
                               )}
@@ -2121,12 +2135,22 @@ return (
                               title={
                                 runsFailed
                                   ? "未接入：运行读口 /api/runs 没取到，成功率无读数（不是 0%）。"
-                                  : rate === null
-                                    ? "该员工维度没有已完成的运行样本，成功率不补 0。"
-                                    : "口径：completed ÷（completed + failed），来自最近 7 天运行。"
+                                  : !runsReady
+                                    ? "运行读口还在取数，成功率暂无读数。"
+                                    : rate === null
+                                      ? "近 7 天该员工没有成功/失败样本 —— 真空集，不是未接入；不补 0%。"
+                                      : "口径：completed ÷（completed + failed），来自最近 7 天运行。"
                               }
                             >
-                              {runsFailed ? <span className="emp-na">未接入</span> : rateText}
+                              {runsFailed ? (
+                                <span className="emp-na">未接入</span>
+                              ) : !runsReady ? (
+                                <span className="emp-dim">—</span>
+                              ) : rate === null ? (
+                                <span className="emp-zero">无</span>
+                              ) : (
+                                rateText
+                              )}
                             </span>
                           </Link>
                           </span>
