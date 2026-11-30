@@ -4,8 +4,13 @@
 
 ## 0. 前置
 
-- [ ] 0.1 确认四个读口的契约与归属（空间台账 / 库明细 / 空间授权 / 记忆条目），
+- [x] 0.1 确认四个读口的契约与归属（空间台账 / 库明细 / 空间授权 / 记忆条目），
   落成 `docs/contracts/` 条目；读口未就绪的块按「缺读口」先行上屏（S，无阻塞）
+  - 契约条目 `docs/contracts/knowledge-space-read-ports.md`（本仓新建；seakoi-agent-os 的 docs/contracts 属 L0 写域未触碰）；证据 `evidence-0-1.md`。
+  - 现测（经 9122 已登录同源，2026-11-30）：`/api/knowledge/spaces` **404 `knowledge.not_wired`**（逐 id 扇出全部失败）、`/api/documents` 与别名 **404 `documents.read_not_wired`**。同刻直探 `7860/api/v1/knowledge` = **401** ⇒ 根因是 **BFF 侧 Bisheng cookie 缺失/过期**，不是「无上游能力」，契约里按「故障（上游未登录）」登记。
+  - 授权与记忆两口不同：`/api/knowledge/grants`、`/api/memory/entries`、`/api/memories` 均 **404 `console.unknown_route`**（BFF 根本没有路由）⇒ 真「缺读口」，上屏只声明、不设默认放行、不写「0 条」。
+  - 附带登记：`knowledge/sources`、`knowledge/citations`、`knowledge/ingest-status` 均 404 read_not_wired；`mcp/servers`、`tools` 仍未接线。
+  - 后续口径：四块块位常驻，故障态带原因与重试，缺读口态只声明；空间 tile 库数与库明细同源核对；零源码改动，tsc app exit 0。
 - [ ] 0.2 与「检索诊断归口」待拍板项（PARITY §六 #4）划清边界：本 change 不动检索面板，
   拍板结果另立 delta（S，无阻塞）
 

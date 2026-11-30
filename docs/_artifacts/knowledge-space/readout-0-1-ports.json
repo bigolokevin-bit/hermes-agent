@@ -1,0 +1,139 @@
+{
+  "at": "2026-11-30T14:01:18.954Z",
+  "base": "http://127.0.0.1:9122",
+  "out": [
+    {
+      "path": "/agent-api/api/knowledge/spaces?limit=20",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8",
+      "code": "knowledge.not_wired",
+      "msg": "上游 Bisheng(7860) 知识空间逐 id 读口不可达（枚举 id 全部失败；候选与状态码见 日志 [bff] kb-spaces-probe）",
+      "keys": [
+        "code",
+        "message",
+        "asOf",
+        "rid"
+      ],
+      "itemCount": null,
+      "head": "{\"code\": \"knowledge.not_wired\", \"message\": \"上游 Bisheng(7860) 知识空间逐 id 读口不可达（枚举 id 全部失败；候选与状态码见 日志 [bff] kb-spaces-probe）\", \"asOf\": \"2026-11-30T14:01:18Z\", \"rid\": \"47231ae2\"}"
+    },
+    {
+      "path": "/agent-api/api/documents?limit=5",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8",
+      "code": "documents.read_not_wired",
+      "msg": "上游 Bisheng(7860) 无可用知识文档端点（GET /api/v1/knowledge 不可达或行形漂移；见 日志 [bff] kb-documents-probe）",
+      "keys": [
+        "code",
+        "message",
+        "asOf",
+        "asOfSource",
+        "rid"
+      ],
+      "itemCount": null,
+      "head": "{\"code\": \"documents.read_not_wired\", \"message\": \"上游 Bisheng(7860) 无可用知识文档端点（GET /api/v1/knowledge 不可达或行形漂移；见 日志 [bff] kb-documents-probe）\", \"asOf\": \"2026-11-30T14:01:18Z\", \"asOfSource\": \"bff-read-time\", \"rid\": \"96695cd3\"}"
+    },
+    {
+      "path": "/agent-api/api/knowledge/documents?limit=5",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8",
+      "code": "documents.read_not_wired",
+      "msg": "上游 Bisheng(7860) 无可用知识文档端点（GET /api/v1/knowledge 不可达或行形漂移；见 日志 [bff] kb-documents-probe）",
+      "keys": [
+        "code",
+        "message",
+        "asOf",
+        "asOfSource",
+        "rid"
+      ],
+      "itemCount": null,
+      "head": "{\"code\": \"documents.read_not_wired\", \"message\": \"上游 Bisheng(7860) 无可用知识文档端点（GET /api/v1/knowledge 不可达或行形漂移；见 日志 [bff] kb-documents-probe）\", \"asOf\": \"2026-11-30T14:01:18Z\", \"asOfSource\": \"bff-read-time\", \"rid\": \"9d28c90c\"}"
+    },
+    {
+      "path": "/agent-api/api/knowledge/sources?limit=5",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8",
+      "code": "knowledge.not_wired",
+      "msg": "本环境未接入知识库读口",
+      "keys": [
+        "code",
+        "message",
+        "asOf",
+        "rid"
+      ],
+      "itemCount": null,
+      "head": "{\"code\": \"knowledge.not_wired\", \"message\": \"本环境未接入知识库读口\", \"asOf\": \"2026-11-30T14:01:18Z\", \"rid\": \"507e2c2d\"}"
+    },
+    {
+      "path": "/agent-api/api/knowledge/citations?limit=5",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8",
+      "code": "knowledge.read_not_wired",
+      "msg": "上游 Bisheng(7860) 知识文档读口不可达，可引用文档数取不到（见日志 [bff] kb-documents-probe）",
+      "keys": [
+        "code",
+        "message",
+        "asOf",
+        "asOfSource",
+        "rid"
+      ],
+      "itemCount": null,
+      "head": "{\"code\": \"knowledge.read_not_wired\", \"message\": \"上游 Bisheng(7860) 知识文档读口不可达，可引用文档数取不到（见日志 [bff] kb-documents-probe）\", \"asOf\": \"2026-11-30T14:01:18Z\", \"asOfSource\": \"bff-read-time\", \"rid\": \"ccca92eb\"}"
+    },
+    {
+      "path": "/agent-api/api/knowledge/ingest-status",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8",
+      "code": "knowledge.read_not_wired",
+      "msg": "该读口尚未接入：知识库摄取状态无可用上游端点，归 L0/BFF 读口",
+      "keys": [
+        "code",
+        "message",
+        "asOf",
+        "asOfSource",
+        "rid"
+      ],
+      "itemCount": null,
+      "head": "{\"code\": \"knowledge.read_not_wired\", \"message\": \"该读口尚未接入：知识库摄取状态无可用上游端点，归 L0/BFF 读口\", \"asOf\": \"2026-11-30T14:01:18Z\", \"asOfSource\": \"bff-read-time\", \"rid\": \"2167949a\"}"
+    },
+    {
+      "path": "/agent-api/api/knowledge/grants",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8",
+      "code": "console.unknown_route",
+      "msg": "unknown console API route",
+      "keys": [
+        "code",
+        "message"
+      ],
+      "itemCount": null,
+      "head": "{\"code\": \"console.unknown_route\", \"message\": \"unknown console API route\"}"
+    },
+    {
+      "path": "/agent-api/api/memory/entries",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8",
+      "code": "console.unknown_route",
+      "msg": "unknown console API route",
+      "keys": [
+        "code",
+        "message"
+      ],
+      "itemCount": null,
+      "head": "{\"code\": \"console.unknown_route\", \"message\": \"unknown console API route\"}"
+    },
+    {
+      "path": "/agent-api/api/memories",
+      "status": 404,
+      "contentType": "application/json; charset=utf-8",
+      "code": "console.unknown_route",
+      "msg": "unknown console API route",
+      "keys": [
+        "code",
+        "message"
+      ],
+      "itemCount": null,
+      "head": "{\"code\": \"console.unknown_route\", \"message\": \"unknown console API route\"}"
+    }
+  ]
+}
