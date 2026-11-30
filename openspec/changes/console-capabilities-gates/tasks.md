@@ -145,8 +145,14 @@
   - 单测 `capabilities.server-writes.test.tsx` 6 例；变异（删 `servers.reload()`）⇒ 1 failed / 5 passed，还原 6 passed；`panes.test.tsx` 服务器表头加「操作」、首行末位加「移除」；`vitest run src/modules/capabilities` **197 passed**。
   - 实机 `readout-5-2-mcp-writes.json` `ok:true`：live 表单四项齐、空名称禁用、hint 带原因、**写请求 0**、doc 1440=1440；synthetic 成功回执「已添加：probe-mcp…按服务端重读清单」；409 回执含服务端原因与「清单未变，不当作已添加」；删除确认文案带名称与状态；DELETE 404 后行仍在、无「已移除：」。图 `cg-mcp-add-live-1440x900.png` / `cg-mcp-writes-synthetic-1440x900.png`。
   - 证据：`openspec/changes/console-capabilities-gates/evidence-5.2.md`；自验 `tsc -p tsconfig.app.json` **0**、`npm run build` → entry **`assets/index-BvgXXp69.js`**（9122 root/entry 均 200）。
-- [ ] 5.3 服务器行可展开工具清单形制落地（当前 0 服务器，先交付展开态与真零口径）
+- [x] 5.3 服务器行可展开工具清单形制落地（当前 0 服务器，先交付展开态与真零口径）
   （S，依赖 5.2）
+  - **只读已有 payload**：展开子行 `cap-server-tools-<key>` 全部取自 `parseServers` 已解析的本行 `tools`，零额外请求（单测断言 `calls.length` 不变、探针三腿写请求 0）。操作格新增 `cap-server-toggle-<key>`（`aria-expanded` / `aria-controls`，文案「展开工具 / 收起工具」）。
+  - **四形状分陈**：非空数组 → 逐行名称（回包原值）+ 描述（缺失「上游未提供描述」，不拿名称回填）；`[]` → 「这个服务器没有注册任何工具（真 0）。」；`null` → 「该服务器未限制工具：回包里 tools 为 null，表示全部工具对它可用。」；字段不存在 → 「未接入：上游未在此接口返回工具清单。接展开需要 /api/mcp/servers 的 tools 字段，或一份单独的服务器工具清单读口。」。0 服务器空态加 `cap-server-tools-none`「没有服务器，就没有可展开的工具清单。」（原真零句不动）。
+  - 单测 `capabilities.server-tools.test.tsx` 5 例（三工具逐字 + 零请求 / `[]` 真 0 / `null` 未限制 / 无字段未接入点名读口 / 真零无 toggle）；变异（`toolMode` 数组分支短路为 false）⇒ 2 failed / 3 passed，还原 5 passed；`panes.test.tsx` 同步操作格两项按钮。
+  - 实机 `readout-5-3-server-tools.json` `ok:true`：live 真零（rows 0、toggles 0、`cap-server-tools-none` 在、doc 1440=1440）；synthetic 三腿分别为 3 行逐字（`search_pages`/`read_page`/`append_block`，缺描述两行「上游未提供描述」）、`tools: []` 真 0 句、无字段未接入句。图 `cg-server-tools-{live,three,empty,absent}.png`。
+  - 诚实登记：现网 0 服务器，展开态无真机样本，三形状由 route 合成 + 单测覆盖；描述字段名 `description|desc` 是候选名，真机若只给名字会逐行显示「上游未提供描述」。
+  - 证据：`openspec/changes/console-capabilities-gates/evidence-5.3.md`；自验 `tsc -p tsconfig.app.json` **0**、`vitest run src/modules/capabilities` **202 passed**、`npm run build` → entry **`assets/index-DTS4W8Tt.js`**（9122 root/引用/entry 均 200）。
 
 ## 6. 测试与证据
 

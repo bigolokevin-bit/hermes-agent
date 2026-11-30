@@ -52,6 +52,13 @@ async function serverWrite(
   return { ok: false, message, requestId };
 }
 
+type ToolEntry = { name: string; description: string | null };
+
+/** 工具清单的四种形状，文案互不冒充（5.3 口径 3）：
+ *  listed = 回包里给了非空 tools[]；empty = 给了空数组（真 0）；
+ *  all = 字段在但值为 null（上游语义「不限制工具」）；absent = 根本没有这个字段。 */
+type ToolListMode = "listed" | "empty" | "all" | "absent";
+
 type ServerRow = {
   key: string;
   name: string | null;
@@ -59,6 +66,8 @@ type ServerRow = {
   tools: number | null;
   outbound: string | null;
   status: { label: string; tone: PillTone } | null;
+  toolMode: ToolListMode;
+  toolList: ToolEntry[];
 };
 
 const RISK_LABEL: Record<string, "低" | "中" | "高"> = {
@@ -108,6 +117,24 @@ function parseServers(body: unknown): ServerRow[] | null {
     const row = recordOf(item);
     const rawState = (textOf(row.state) ?? textOf(row.status) ?? "").toLowerCase();
     const tools = Array.isArray(row.tools) ? row.tools.length : null;
+    const hasToolsField = Object.prototype.hasOwnProperty.call(row, "tools");
+    const toolMode: ToolListMode = Array.isArray(row.tools)
+      ? row.tools.length > 0
+        ? "listed"
+        : "empty"
+      : hasToolsField && row.tools === null
+        ? "all"
+        : "absent";
+    // 名称逐字来自回包；描述缺失留 null，上屏写「上游未提供描述」，不拿名称回填。
+    const toolList: ToolEntry[] = Array.isArray(row.tools)
+      ? row.tools.map((item, toolIndex) => {
+          const entry = recordOf(item);
+          return {
+            name: textOf(entry.name) ?? textOf(entry.tool) ?? textOf(entry.id) ?? textOf(item) ?? `tool-${toolIndex}`,
+            description: textOf(entry.description) ?? textOf(entry.desc),
+          };
+        })
+      : [];
     const outbound = Array.isArray(row.outbound)
       ? row.outbound.length
         ? row.outbound.join(" · ")
@@ -120,6 +147,8 @@ function parseServers(body: unknown): ServerRow[] | null {
       tools,
       outbound,
       status: rawState ? SERVER_STATE[rawState] ?? { label: rawState, tone: "mut" } : null,
+      toolMode,
+      toolList,
     };
   });
 }
@@ -137,6 +166,8 @@ export function CapToolsPane() {
   const [addNote, setAddNote] = useState<WriteNote | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [rowNotes, setRowNotes] = useState<Record<string, WriteNote>>({});
+  // 5.3：展开工具清单只用本行 payload，不发请求。
+  const [expandedServers, setExpandedServers] = useState<Record<string, boolean>>({});
 
   const addReady = addName.trim() !== "" && addTarget.trim() !== "" && !addBusy;
   const addBlockedReason =
@@ -384,6 +415,18 @@ export function CapToolsPane() {
                       <button
                         type="button"
                         className="cap-btn"
+                        data-testid={`cap-server-toggle-${row.key}`}
+                        aria-expanded={expandedServers[row.key] === true}
+                        aria-controls={`cap-server-tools-${row.key}`}
+                        onClick={() =>
+                          setExpandedServers((prev) => ({ ...prev, [row.key]: prev[row.key] !== true }))
+                        }
+                      >
+                        {expandedServers[row.key] === true ? "收起工具" : "展开工具"}
+                      </button>
+                      <button
+                        type="button"
+                        className="cap-btn"
                         data-testid={`cap-server-remove-${row.key}`}
                         onClick={() => setConfirming(row.key)}
                       >
@@ -391,6 +434,38 @@ export function CapToolsPane() {
                       </button>
                     </td>
                   </tr>,
+                  expandedServers[row.key] === true ? (
+                    <tr key={`tools-${row.key}`} id={`cap-server-tools-${row.key}`} data-testid={`cap-server-tools-${row.key}`}>
+                      <td colSpan={serverCols}>
+                        {row.toolMode === "listed" ? (
+                          <ul className="cap-tool-list" data-testid={`cap-server-tool-list-${row.key}`}>
+                            {row.toolList.map((tool, index) => (
+                              <li key={`${row.key}-tool-${index}`} data-testid={`cap-server-tool-${row.key}-${index}`}>
+                                <span className="cap-mono" data-testid={`cap-server-tool-name-${row.key}-${index}`}>
+                                  {tool.name}
+                                </span>
+                                <span className="cap-mut cap-micro" data-testid={`cap-server-tool-desc-${row.key}-${index}`}>
+                                  {tool.description ?? "上游未提供描述"}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : row.toolMode === "empty" ? (
+                          <p className="cap-mut cap-micro" data-testid={`cap-server-tools-empty-${row.key}`}>
+                            这个服务器没有注册任何工具（真 0）。
+                          </p>
+                        ) : row.toolMode === "all" ? (
+                          <p className="cap-mut cap-micro" data-testid={`cap-server-tools-all-${row.key}`}>
+                            该服务器未限制工具：回包里 tools 为 null，表示全部工具对它可用。
+                          </p>
+                        ) : (
+                          <p className="cap-mut cap-micro" data-testid={`cap-server-tools-absent-${row.key}`}>
+                            未接入：上游未在此接口返回工具清单。接展开需要 /api/mcp/servers 的 tools 字段，或一份单独的服务器工具清单读口。
+                          </p>
+                        )}
+                      </td>
+                    </tr>
+                  ) : null,
                   confirming === row.key ? (
                     <tr key={`confirm-${row.key}`} data-testid={`cap-server-confirm-${row.key}`}>
                       <td colSpan={serverCols}>
@@ -444,6 +519,9 @@ export function CapToolsPane() {
             <GapNote>
               {gapText(servers.read, "正在读取 MCP 服务器…", "MCP 服务器清单是空的（真零，不是加载失败）")}
             </GapNote>
+            <p className="cap-mut cap-micro" data-testid="cap-server-tools-none">
+              没有服务器，就没有可展开的工具清单。
+            </p>
           </div>
         )}
         <CardFoot

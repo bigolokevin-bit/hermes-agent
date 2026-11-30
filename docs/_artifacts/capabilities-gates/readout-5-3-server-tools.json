@@ -1,0 +1,149 @@
+{
+  "base": "http://127.0.0.1:9122",
+  "legs": {
+    "live": {
+      "before": {
+        "rows": 0,
+        "toggles": [],
+        "none": "没有服务器，就没有可展开的工具清单。",
+        "emptyNote": "",
+        "allNote": "",
+        "absentNote": "",
+        "listCount": 0,
+        "toolItems": [],
+        "docW": 1440,
+        "innerW": 1440
+      },
+      "after": {
+        "rows": 0,
+        "toggles": [],
+        "none": "没有服务器，就没有可展开的工具清单。",
+        "emptyNote": "",
+        "allNote": "",
+        "absentNote": "",
+        "listCount": 0,
+        "toolItems": [],
+        "docW": 1440,
+        "innerW": 1440
+      },
+      "writes": []
+    },
+    "three": {
+      "before": {
+        "rows": 1,
+        "toggles": [
+          {
+            "id": "cap-server-toggle-notion-mcp",
+            "expanded": "false"
+          }
+        ],
+        "none": "",
+        "emptyNote": "",
+        "allNote": "",
+        "absentNote": "",
+        "listCount": 0,
+        "toolItems": [],
+        "docW": 1440,
+        "innerW": 1440
+      },
+      "after": {
+        "rows": 1,
+        "toggles": [
+          {
+            "id": "cap-server-toggle-notion-mcp",
+            "expanded": "true"
+          }
+        ],
+        "none": "",
+        "emptyNote": "",
+        "allNote": "",
+        "absentNote": "",
+        "listCount": 1,
+        "toolItems": [
+          "search_pages在 Notion 里搜页面",
+          "read_page上游未提供描述",
+          "append_block上游未提供描述"
+        ],
+        "docW": 1440,
+        "innerW": 1440
+      },
+      "writes": []
+    },
+    "empty": {
+      "before": {
+        "rows": 1,
+        "toggles": [
+          {
+            "id": "cap-server-toggle-no-tools-mcp",
+            "expanded": "false"
+          }
+        ],
+        "none": "",
+        "emptyNote": "",
+        "allNote": "",
+        "absentNote": "",
+        "listCount": 0,
+        "toolItems": [],
+        "docW": 1440,
+        "innerW": 1440
+      },
+      "after": {
+        "rows": 1,
+        "toggles": [
+          {
+            "id": "cap-server-toggle-no-tools-mcp",
+            "expanded": "true"
+          }
+        ],
+        "none": "",
+        "emptyNote": "这个服务器没有注册任何工具（真 0）。",
+        "allNote": "",
+        "absentNote": "",
+        "listCount": 0,
+        "toolItems": [],
+        "docW": 1440,
+        "innerW": 1440
+      },
+      "writes": []
+    },
+    "absent": {
+      "before": {
+        "rows": 1,
+        "toggles": [
+          {
+            "id": "cap-server-toggle-bare-mcp",
+            "expanded": "false"
+          }
+        ],
+        "none": "",
+        "emptyNote": "",
+        "allNote": "",
+        "absentNote": "",
+        "listCount": 0,
+        "toolItems": [],
+        "docW": 1440,
+        "innerW": 1440
+      },
+      "after": {
+        "rows": 1,
+        "toggles": [
+          {
+            "id": "cap-server-toggle-bare-mcp",
+            "expanded": "true"
+          }
+        ],
+        "none": "",
+        "emptyNote": "",
+        "allNote": "",
+        "absentNote": "未接入：上游未在此接口返回工具清单。接展开需要 /api/mcp/servers 的 tools 字段，或一份单独的服务器工具清单读口。",
+        "listCount": 0,
+        "toolItems": [],
+        "docW": 1440,
+        "innerW": 1440
+      },
+      "writes": []
+    }
+  },
+  "fails": [],
+  "ok": true
+}

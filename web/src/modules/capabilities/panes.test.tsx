@@ -306,7 +306,10 @@ describe("能力与接入 · 工具与 MCP", () => {
     const serverRow = Array.from(
       all('[data-testid="cap-server-row"]')[0]!.querySelectorAll("td"),
     ).map((td) => td.textContent?.trim());
-    expect(serverRow).toEqual(["notion-mcp", "stdio", "1", "已连接", "移除"]);
+    // 5.3：操作列多出「展开工具」，与「移除」同格。
+    expect(serverRow.slice(0, 4)).toEqual(["notion-mcp", "stdio", "1", "已连接"]);
+    expect(serverRow[4]).toContain("展开工具");
+    expect(serverRow[4]).toContain("移除");
     shapeGuards();
   });
 });
