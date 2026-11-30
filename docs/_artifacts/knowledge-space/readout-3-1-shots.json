@@ -1,5 +1,5 @@
 {
-  "at": "2026-11-30T16:39:29.129Z",
+  "at": "2026-11-30T16:45:25.521Z",
   "base": "http://127.0.0.1:9122",
   "ok": true,
   "fails": [],
@@ -10,7 +10,7 @@
           "present": true,
           "state": "ok",
           "status": "已接入",
-          "body": "读口已接通，数据截至 2026-12-01 00:39。 本次回包 3 条。seakoi-p0-8-probe库数—条目数0 篇索引状态待核实上游没有给出库数，无法核对。seakoi-p08-embed-probe库数—条目数0 篇索引状态待核实上游没有给出库数，无法核对。seakoi-p08-embed-probe库数—条目数0 篇索引状态待核实上游没有给出库数，无法核对。",
+          "body": "读口已接通，数据截至 2026-12-01 00:45。 本次回包 3 条。seakoi-p0-8-probe库数—条目数0 篇索引状态待核实上游没有给出库数，无法核对。seakoi-p08-embed-probe库数—条目数0 篇索引状态待核实上游没有给出库数，无法核对。seakoi-p08-embed-probe库数—条目数0 篇索引状态待核实上游没有给出库数，无法核对。",
           "width": 321,
           "right": 348
         },
@@ -18,7 +18,7 @@
           "present": true,
           "state": "ok",
           "status": "已接入",
-          "body": "读口已接通，数据截至 2026-12-01 00:39。 本次回包 1 条。未标注空间1 条名称来源类型条目数索引状态最近更新seakoi-p08-doc-1.txt其他类型—待核实2026-11-14 06:33seakoi-p0-8-probe该空间本次没有文档——空库（不是读取失败）。seakoi-p08-embed-probe该空间本次没有文档——空库（不是读取失败）。seakoi-p08",
+          "body": "读口已接通，数据截至 2026-12-01 00:45。 本次回包 1 条。未标注空间1 条名称来源类型条目数索引状态最近更新seakoi-p08-doc-1.txt其他类型—待核实2026-11-14 06:33seakoi-p0-8-probe该空间本次没有文档——空库（不是读取失败）。seakoi-p08-embed-probe该空间本次没有文档——空库（不是读取失败）。seakoi-p08",
           "width": 321,
           "right": 348
         },
@@ -84,8 +84,8 @@
         "groupHeadAfterScroll": null,
         "scrollTest": {
           "before": 0,
-          "after": 0,
-          "max": 0
+          "after": 125,
+          "max": 125
         }
       },
       "blocksBox": {
@@ -124,7 +124,7 @@
           "present": true,
           "state": "ok",
           "status": "已接入",
-          "body": "读口已接通，数据截至 2026-12-01 00:39。 本次回包 1 条。未标注空间1 条名称来源类型条目数索引状态最近更新seakoi-p08-doc-1.txt其他类型—待核实2026-11-14 06:33seakoi-p0-8-probe该空间本次没有文档——空库（不是读取失败）。seakoi-p08-embed-probe该空间本次没有文档——空库（不是读取失败）。seakoi-p08",
+          "body": "读口已接通，数据截至 2026-12-01 00:45。 本次回包 1 条。未标注空间1 条名称来源类型条目数索引状态最近更新seakoi-p08-doc-1.txt其他类型—待核实2026-11-14 06:33seakoi-p0-8-probe该空间本次没有文档——空库（不是读取失败）。seakoi-p08-embed-probe该空间本次没有文档——空库（不是读取失败）。seakoi-p08",
           "width": 277,
           "right": 813
         },
@@ -190,8 +190,8 @@
         "groupHeadAfterScroll": null,
         "scrollTest": {
           "before": 0,
-          "after": 0,
-          "max": 0
+          "after": 169,
+          "max": 169
         }
       },
       "blocksBox": {

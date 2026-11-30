@@ -138,7 +138,18 @@ for (const vp of VIEWPORTS) {
       fails.push(`${vp.name}: 滚动后分组标题位移 ${libLeg.headBefore}→${libLeg.headAfter}（应不随表滚）`);
   }
   await page.waitForTimeout(200);
-  if (libLeg) await page.locator('[data-testid^="knw5-lib-scroll-"]').first().screenshot({ path: resolve(OUT, `kn-space-${vp.name}-lib-scrolled.png`) }).catch(() => {});
+  // 表内滚到底的表格图 + 整块图（证明分组标题/空库说明不随表滚被裁——observer B 项）
+  if (libLeg) {
+    await page.locator('[data-testid^="knw5-lib-scroll-"]').first().screenshot({ path: resolve(OUT, `kn-space-${vp.name}-lib-scrolled.png`) });
+    const blockH = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="knw5-block-docs"]');
+      return el ? el.scrollHeight : 0;
+    });
+    await page.setViewportSize({ width: vp.width, height: Math.min(2400, Math.max(vp.height, blockH + 480)) });
+    await page.waitForTimeout(200);
+    await page.locator('[data-testid="knw5-block-docs"]').screenshot({ path: resolve(OUT, `kn-space-${vp.name}-lib-block-scrolled.png`) });
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+  }
   await page.evaluate(() => {
     const box = document.querySelector('[data-testid^="knw5-lib-scroll-"]');
     if (box) box.scrollLeft = 0;
@@ -147,22 +158,7 @@ for (const vp of VIEWPORTS) {
 
   await page.screenshot({ path: resolve(OUT, `kn-space-${vp.name}-blocks.png`) });
 
-  // 交互证据：库明细容器真能横向滚（macOS overlay 滚动条静止不显示，截图看不出来）
-  const scrolled = await page.evaluate(() => {
-    const el = document.querySelector('[data-testid="knw5-lib-groups"]');
-    if (!el) return null;
-    const before = el.scrollLeft;
-    el.scrollLeft = el.scrollWidth;
-    return { before, after: el.scrollLeft, max: el.scrollWidth - el.clientWidth };
-  });
-  if (scrolled && scrolled.max > 0) {
-    await page.waitForTimeout(200);
-    await page.screenshot({ path: resolve(OUT, `kn-space-${vp.name}-lib-scrolled.png`) });
-    await page.evaluate(() => {
-      const el = document.querySelector('[data-testid="knw5-lib-groups"]');
-      if (el) el.scrollLeft = 0;
-    });
-  }
+  const scrolled = libLeg ? { before: libLeg.before, after: libLeg.after, max: libLeg.max } : null;
   read.library.scrollTest = scrolled;
 
   // 元素整图：先把视口加高，否则 locator.screenshot 只拍 bbox 可见段

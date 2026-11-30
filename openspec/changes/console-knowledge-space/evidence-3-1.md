@@ -69,6 +69,15 @@
 - 375 档表格右侧列在容器右缘被裁是「容器内滚动」的预期形态，静态图只能证明裁切位置，可滚由 `kn-space-*-lib-scrolled.png` 与 `scrollLeft` 读数证明。
 - macOS overlay 滚动条静止时不显示，截图里看不到滚动条本体属正常。
 
+### 补证（2026-12-01 00:45，第 4 轮）：滚动容器收窄后「整块」复核
+
+收窄改动加了「表格滚到底 + 整块同框」两张图，专钉第 3 轮 D 项是否真的消除：
+
+- 图：`kn-space-1440-lib-block-scrolled.png`、`kn-space-375-lib-block-scrolled.png`（表已滚到最右时拍的**库明细整块**）。
+- @observer 第 4 轮结论：B 通过（两档分组标题均从块左缘完整起笔、空库说明完整，1440 折两行但句尾在第二行未裁）；C 通过（无重叠/串列/新裁切；表格左缘残留「型」是横滚滑出形态）。
+- 探针同步补：滚动腿在滚到底后先拍表格图、再把视口加高拍整块图，然后复位 `scrollLeft=0`；`readout-3-1-shots.json` 重跑仍 `ok:true / fails:[]`（分组标题 left 549→549 / 40→40 不变）。
+- 数据备注：00:45 快照里三个空间为 `[seakoi-p0-8-probe, seakoi-p08-embed-probe, seakoi-p08-embed-probe]`——上游命名本身重复，非前端去重缺陷。
+
 ## 六、自验
 
 - `npx tsc --noEmit -p tsconfig.app.json` → **exit 0**；`-p tsconfig.json` → exit 0（project references 空跑）。

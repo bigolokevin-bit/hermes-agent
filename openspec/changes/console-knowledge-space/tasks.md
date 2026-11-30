@@ -76,7 +76,13 @@
   - 视觉复核三轮（@observer）：修 1 真缺陷（列宽压碎致逐字符折行）+ 1 类 375 撑宽（权限表）+ 1 类样式未命中（范围行类名缺失）+ 1 处滚动范围过大（收窄到表）。
   - 自验：`tsc -p tsconfig.app.json` exit 0（root 0）；`vitest run src/modules/knowledge` **81 files / 333 passed**；build entry **`assets/index-DLn62vee.js`** + css `assets/index-lsZO16Vn.css`（00:39），9122 root/entry/css 均 200。
   - 诚实登记：两档取自不同次拉数（asOf 不同、375 有同名空间两枚 chip），不作跨档逐字比对；表格右侧列在容器右缘被裁是预期形态，可滚由滚到底图与 `scrollLeft` 读数证。
-- [ ] 3.2 断网/5xx 各模拟一次，确认故障态与真零可区分、块位不消失（S，依赖第 2 节）
+- [x] 3.2 断网/5xx 各模拟一次，确认故障态与真零可区分、块位不消失（S，依赖第 2 节）
+  - 探针 `docs/_artifacts/knowledge-space/_probe-faults-3-2.mjs` → `readout-3-2-faults.json`（**ok:true / fails:[]**）：断网 `route.abort`、5xx `fulfill 502`、真零 `fulfill 200 {items:[]}` 三种情形各跑一次。
+  - 读数：三情形下四块全在（`data-block-count=4`）、页面 1440=1440；断网/5xx → spaces+docs `error`「故障」+ 有重试 + 正文不含「真空集」；真零 → `empty`「真空集」+ **无重试** + 正文不含故障正句；grants/memory 恒 `unwired`。
+  - 三态互不相同：可见正文 + title 比较，`emptyVsOffline / emptyVs5xx / offlineVs5xx` 全 true；断网与 5xx 可见句共用台账人话句，差异落在块 title（「数据服务当前不可达…」vs「数据服务暂时没有响应…」，取 `ApiError.message`，不编造错误码上屏）。
+  - 重试腿：故障态点「重试」→ 请求数 1、重试后仍 `error`、未翻成 0/真空集。
+  - 诚实登记：真空集为合成 `200 {items:[]}`（现网真数据 3 空间/1 文档，自然不可能空），只证三态可分；首版判据被文案否定句「不是缺读口，也不是故障」误伤成假红，已改匹配正面句。
+  - 自验：tsc(app) exit 0（root 0）；vitest `src/modules/knowledge` 81 files / 333 passed；本拍零源码改动，9122 仍引 `assets/index-DLn62vee.js` 且 200。证据 `evidence-3-2.md`。
 
 ## 4. 收尾
 
