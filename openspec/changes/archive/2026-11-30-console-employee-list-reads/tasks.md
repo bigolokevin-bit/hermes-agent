@@ -84,4 +84,9 @@
   - 无横向溢出：1440 = 1440/1440、375 = 375/375；页高 900 / 812。
   - 视觉复核（@observer）四图全过；一条轻微观察（1440 右侧三列数值略偏右半字宽，既有版式）不构成缺陷、本 change 不改。
   - 自验：tsc(app) exit 0（root 亦 0）；零源码改动，未重建 dist，9122 `/` 200 且仍引 `assets/index-PdblU5Dq.js`。
-- [ ] 4.3 归档本 change，并把 `employee-list` 能力并入主 specs｜工量 S｜依赖 4.1、4.2
+- [x] 4.3 归档本 change，并把 `employee-list` 能力并入主 specs｜工量 S｜依赖 4.1、4.2
+  - `openspec archive console-employee-list-reads -y --json` → 归档为 `openspec/changes/archive/2026-11-30-console-employee-list-reads`，**14 个文件全部随迁**（proposal / design / tasks / `specs/employee-list/spec.md` / 十份 evidence-*.md），无丢失。
+  - 主 specs 并入：新建 `openspec/specs/employee-list/spec.md`，`specsUpdated: true`，计数 **added 4 / modified 0 / removed 0 / renamed 0**；形制与前例一致（`# employee-list Specification` + `## Purpose` + `## ADDED Requirements` 并入后变 `## Requirements`）。
+  - 四条 Requirement：①四列各有真实读口（含「列语义与回包不符」Scenario）②缺读口时显示未接入并说明③逐列分陈，不整表统一占位④真 0 与缺读口使用不同表述。
+  - 归档后 `openspec list` 不再列本 change；`openspec validate --all` 见下条读数。
+  - 自验：零源码改动（本条只动 openspec 文档），`tsc -p tsconfig.app.json` exit 0，9122 产物未变（仍 `assets/index-PdblU5Dq.js`）。
