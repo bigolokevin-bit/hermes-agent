@@ -17,10 +17,11 @@
  *    (assert-ia scans shell/** + modules/** for the marker, where
  *    ChatModulePage's <ChatHost> mount is the single counted host — a
  *    second literal here would push chatHosts to 2);
- *  - right = wbrail：20 卡信息轨（EmployeeDetailRail，骨架 detail pane 的
- *    15 张配置/任务/运行/事件卡 + 工作台 4 组 + 版本链卡），卡头一律 11px
+ *  - right = wbrail：摘要轨 7 卡（EmployeeDetailRail：身份/预算/能力/最近运行
+ *    四类摘要 + route/talk/soul 三张分区页暂无承载的卡），卡头一律 11px
  *    微标签；取不到的字段写 —，卡底 11px「缺读口：…」，不编数字、不吃
- *    别人员工的行（unknown ≠ pass，§4 duty law 在这里重复）。
+ *    别人员工的行（unknown ≠ pass，§4 duty law 在这里重复）。其余 13 类全量块
+ *    只在分区页承载（workbench-ia 2.1）。
  *
  * When `renderChatHost` is absent (App wiring missing) or the employee id is
  * blank, the left cell degrades to the honest mount-point notice from the

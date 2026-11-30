@@ -32,8 +32,10 @@
 
 ## 2. 工作台 IA 收敛
 
-- [ ] 2.1 摘要轨落地：只保留身份/预算/能力/最近运行四类摘要，每项带进入分区的入口；
+- [x] 2.1 摘要轨落地：只保留身份/预算/能力/最近运行四类摘要，每项带进入分区的入口；
   移除与分区页重复的全量块｜工量 L｜依赖 1.3
+  - 落地：`EmployeeDetailRail` 卡注册表 20 → **7 卡**（`RAIL_CARD_IDS` = id/budget/cap/recentRuns/route/talk/soul；`CardId` 联合砍到 7 项）；13 张重复全量块（facts/comms/skills/tools/knowledge/access/approval/versions/changes/tasks/runs/steps/events）连卡体一起删除，随之清掉只为它们服务的 25 个死声明（fmtPct/durationLabel/TASK_STATUS/APPROVAL_STATUS/OUTCOME/actionLabel/groupRunEvents/runEventSummary/clip/ACTION_LABEL/RUN_EVENT_LABEL/runEventLabel/grantedWithApproval/myApprovals/sampleRun/spaces 派生/grants/profileUpdates 等），`noUnusedLocals` 归零。四张摘要卡沿用既有真入口（`?zone=capability|usage|runs`），无新路由。三张缺口卡（route/talk/soul）各加一行 note 明写「分区页暂无承载」与原因，不隐藏、不伪装已迁出。`aria-label` 与标题改按 `RAIL_CARD_IDS.length` 计数，`data-card-count`=7。375 默认收起的契约不变。
+  - 自验：`npx tsc --noEmit -p tsconfig.app.json` exit 0（并跑 `-p tsconfig.json` exit 0）；`node_modules/.bin/vitest run src/modules/employee-detail` → 4 files / 161 tests passed；`npm run build` 成功，产物落 `hermes_cli/web_dist`，entry `assets/index-DIyB5peX.js`（mtime 11-30 16:07）与 9122 线上 `/` 引用一致，`/` 200、entry 200。
 - [ ] 2.2 头部四统计上屏：四项各带时间窗与来源标注；缺读口显示「未接入」与原因，
   不以 0/破折号冒充｜工量 M｜依赖 1.2
 - [ ] 2.3 四道门 chips 直显于头部，状态可取，点击进入对应分区｜工量 S｜依赖 1.1

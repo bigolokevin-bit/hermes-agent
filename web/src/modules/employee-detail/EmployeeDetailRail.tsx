@@ -1,5 +1,6 @@
 /**
- * employee-detail 信息轨 — 20 卡，卡体接真读口（2026-11-24）。
+ * employee-detail 信息轨 — 摘要轨 7 卡（2026-11-24 建 20 卡；2026-11-30 按 workbench-ia 2.1
+ * 收敛为四类摘要 + 三张分区页暂无承载的卡，卡体仍接真读口）。
  *
  * 视觉基线：tasks/AP-01-pending-truth/web/docs/console-v4-skeleton.html
  * `section[data-mod="employees"] .pane[data-tab="detail"]`（源文件 2086–3047）。
@@ -79,10 +80,6 @@ function fmtUsd(v: number | null): string {
   return v === null ? DASH : `$${v.toFixed(2)}`;
 }
 
-function fmtPct(v: number | null): string {
-  if (v === null) return DASH;
-  return `${Math.round(v * 1000) / 10}%`;
-}
 
 /** ISO → 北京时间的 `MM-DD HH:mm`；非法/缺失一律 `—`（不拿本机时钟补）。 */
 function fmtWhen(v: unknown): string {
@@ -101,24 +98,7 @@ function shortRef(v: unknown): string {
   return tail.slice(0, 8).toUpperCase() || DASH;
 }
 
-function clip(v: string | null, max = 26): string {
-  if (!v) return DASH;
-  return v.length > max ? `${v.slice(0, max)}…` : v;
-}
 
-function durationLabel(startedAt: unknown, endedAt: unknown): string {
-  const a = s(startedAt);
-  const b = s(endedAt);
-  if (!a || !b) return DASH;
-  const from = Date.parse(a);
-  const to = Date.parse(b);
-  if (!Number.isFinite(from) || !Number.isFinite(to) || to < from) return DASH;
-  const sec = Math.round((to - from) / 1000);
-  if (sec < 60) return `${sec}s`;
-  const min = Math.floor(sec / 60);
-  if (min < 60) return `${min}m ${sec % 60}s`;
-  return `${Math.floor(min / 60)}h ${min % 60}m`;
-}
 
 const LIFECYCLE: Record<string, string> = {
   active: "在岗",
@@ -152,30 +132,8 @@ function runStatus(v: string | null): { label: string; tone: PillTone } {
   return RUN_STATUS[v] ?? { label: v, tone: "mut" };
 }
 
-const TASK_STATUS: Record<string, string> = {
-  open: "待开始",
-  in_progress: "进行中",
-  running: "进行中",
-  done: "完成",
-  completed: "完成",
-  blocked: "阻塞",
-  cancelled: "已取消",
-};
 
-const APPROVAL_STATUS: Record<string, { label: string; tone: PillTone }> = {
-  pending: { label: "待批", tone: "warn" },
-  approved: { label: "已批", tone: "ok" },
-  rejected: { label: "驳回", tone: "bad" },
-  expired: { label: "过期", tone: "mut" },
-  consumed: { label: "已用", tone: "ok" },
-};
 
-const OUTCOME: Record<string, { label: string; tone: PillTone }> = {
-  success: { label: "成功", tone: "ok" },
-  failure: { label: "失败", tone: "bad" },
-  denied: { label: "拒绝", tone: "bad" },
-  pending: { label: "待定", tone: "warn" },
-};
 
 /** responsePolicy.fallback 的四个原因码 → 人话；未识别照写原始码。 */
 const FALLBACK: Record<string, string> = {
@@ -200,67 +158,13 @@ const RESPONSE_MODE: Record<string, string> = {
 };
 
 /** 审计 action → 人话（门位事件与事件卡共用）。 */
-const ACTION_LABEL: Record<string, string> = {
-  "employee.created": "建卡",
-  "employee.updated": "档案更新",
-  "employee.lifecycle.transitioned": "生命周期迁移",
-  "employee.lifecycle.denied": "迁移被拒",
-  "employee.version.created": "版本发布",
-  "budget.ledger_entry_applied": "预算记账",
-  "budget.ledger_ensured": "预算账本建立",
-  "budget.soft_alert_sent": "预算软告警",
-};
 
-function actionLabel(v: string | null): string {
-  if (!v) return DASH;
-  return ACTION_LABEL[v] ?? v;
-}
 
 /** run-events 的事件类型 → 人话（不把 `run.completed` 这类工程串铺上屏）。 */
-const RUN_EVENT_LABEL: Record<string, string> = {
-  message: "消息增量",
-  completed: "运行完成",
-  started: "运行开始",
-  failed: "运行失败",
-  tool_call: "工具调用",
-  error: "错误",
-};
 
-function runEventLabel(v: string | null): string {
-  if (!v) return DASH;
-  return RUN_EVENT_LABEL[v] ?? "事件";
-}
 
 /** 把连续同类型事件并成一组：token 级消息增量单条上屏只是噪声，计数与字数是真读数。 */
-function groupRunEvents(events: Rec[]): Array<{ type: string; count: number; chars: number; sample: Rec }> {
-  const groups: Array<{ type: string; count: number; chars: number; sample: Rec }> = [];
-  for (const ev of events) {
-    const type = s(ev.eventType) ?? "event";
-    const chars = typeof rec(ev.payload)?.delta === "string" ? (rec(ev.payload)!.delta as string).length : 0;
-    const last = groups[groups.length - 1];
-    if (last && last.type === type) {
-      last.count += 1;
-      last.chars += chars;
-    } else {
-      groups.push({ type, count: 1, chars, sample: ev });
-    }
-  }
-  return groups;
-}
 
-function runEventSummary(ev: Rec): string {
-  const p = rec(ev.payload);
-  const type = s(ev.eventType);
-  if (type === "message") {
-    const delta = s(p?.delta);
-    return delta ? `「${clip(delta, 20)}」` : "消息增量";
-  }
-  if (type === "completed") {
-    const out = s(p?.output);
-    return p?.completed === true ? `完成${out ? ` · 「${clip(out, 16)}」` : ""}` : "运行结束";
-  }
-  return runEventLabel(type);
-}
 
 /* ------------------------------------------------------------------ *
  * read layer — 一次并发读，逐源记失败原因（缺读口按源点名）
@@ -528,7 +432,10 @@ function Meter({ label, value, cap, money }: { label: string; value: number | nu
 type Availability = { label: string; reason?: string };
 
 /* ------------------------------------------------------------------ *
- * card registry — 20 卡，顺序照骨架 detail pane 自上而下
+ * card registry — 摘要轨 7 卡：身份/预算/能力/最近运行四类摘要
+ * + 三张分区页暂无承载的卡（route / talk / soul，见
+ *   openspec/changes/console-employee-workbench-ia/evidence-rail-cards.md）。
+ * 其余 13 类全量块随 workbench-ia 2.1 移除，只在分区页承载。
  * ------------------------------------------------------------------ */
 
 type CardId =
@@ -558,22 +465,9 @@ const RAIL_CARD_IDS: readonly CardId[] = [
   "budget",
   "cap",
   "recentRuns",
-  "facts",
-  "comms",
   "route",
   "talk",
   "soul",
-  "skills",
-  "tools",
-  "knowledge",
-  "access",
-  "approval",
-  "versions",
-  "changes",
-  "tasks",
-  "runs",
-  "steps",
-  "events",
 ];
 
 /* ------------------------------------------------------------------ *
@@ -589,7 +483,7 @@ export interface EmployeeDetailRailProps {
 export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailProps) {
   const d = useDossier(employeeId);
   const [open, setOpen] = useState<Record<string, boolean>>(() => {
-    // 契约：375 信息轨默认收起（整条 + 每张卡）；桌面维持 20 卡展开的密度档。
+    // 契约：375 信息轨默认收起（整条 + 每张卡）；桌面把摘要轨全展开。
     const wide =
       typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
@@ -608,12 +502,8 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
   const policy = rec(version?.responsePolicy);
   const loopGuard = rec(policy?.loopGuard);
   const fallback = rec(policy?.fallback);
-  const memoryScope = rec(version?.memoryScope);
   const knowledgeScopes = strs(version?.knowledgeScopes);
   const skillRefs = strs(version?.skillRefs);
-  const grants = Array.isArray(d.cfg?.grants) ? (d.cfg.grants as unknown[]).filter(isRec) : [];
-  const channelGrants = grants.filter((g) => s(g.scopeType) === "channel");
-  const grantedWithApproval = grants.filter((g) => Boolean(s(g.approvalRef)));
   const dayRow = rec((Array.isArray(d.usageDay?.items) ? d.usageDay.items : []).filter(isRec)[0]);
   const monthRow = rec((Array.isArray(d.usageMonth?.items) ? d.usageMonth.items : []).filter(isRec)[0]);
   const dayMissing = Array.isArray(d.usageDay?.missingEmployeeIds) && d.usageDay!.missingEmployeeIds.length > 0;
@@ -623,15 +513,6 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
   const monthCap = n(budget?.monthlyCostUsd);
   const todayTotals = rec(d.statsToday?.totals);
   const stats30 = rec(d.stats30?.totals);
-  const myApprovals = d.approvals.filter((row) => s(rec(row.requestedBy)?.id) === employeeId);
-  const latestRun = d.runs[0] ?? null;
-  const sampleRun =
-    d.runs.reduce<Rec | null>((best, r) => {
-      if (!best) return r;
-      return (Number(r.lastEventSeq) || 0) > (Number(best.lastEventSeq) || 0) ? r : best;
-    }, null) ?? latestRun;
-  const availableSpaces = d.spaces.filter((sp) => !s(sp.status));
-  const degradedSpaces = d.spaces.filter((sp) => s(sp.status));
 
   /** 门位事件：审计里可观测的四道门痕迹（计数 + 最近一次时刻）。 */
   const gate = (action: string) => {
@@ -642,7 +523,6 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
   const gateMoves = gate("employee.lifecycle.transitioned");
   const gateDenied = gate("employee.lifecycle.denied");
   const gateVersions = gate("employee.version.created");
-  const profileUpdates = d.events.filter((ev) => s(ev.action) === "employee.updated");
 
   /** 每张卡的卡头：11px 微标签 + 右端 meta / 真链接。 */
   const card = (
@@ -694,7 +574,7 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
   return (
     <aside
       className={hidden ? "hidden" : "flex min-w-0 flex-col gap-2"}
-      aria-label="工作台侧栏 · 20 卡档案信息轨"
+      aria-label={`工作台侧栏 · ${RAIL_CARD_IDS.length} 卡档案摘要轨`}
       data-testid="ed5-workbench-rail"
       data-card-count={RAIL_CARD_IDS.length}
     >
@@ -834,63 +714,6 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
         />,
       )}
 
-      {/* 5 基本 */}
-      {card(
-        "facts",
-        "基本",
-        `修订 ${s(emp?.revision) ?? DASH}`,
-        link(`/employees/${enc}?zone=overview`, "概览 →"),
-        <>
-          <RailKv
-            rows={[
-              ["名称", s(emp?.name) ?? DASH],
-              ["工号", <span className="edw-rail-mono" title={employeeId}>{shortRef(employeeId)}</span>],
-              ["部门", s(emp?.department) ?? DASH],
-              ["岗位", s(emp?.title, emp?.duty) ?? DASH],
-              ["负责人", s(emp?.ownerUserId) ? `账号 ${s(emp?.ownerUserId)}` : DASH],
-              ["创建时间", fmtWhen(emp?.createdAt)],
-              ["最近更新", fmtWhen(emp?.updatedAt)],
-            ]}
-          />
-        </>,
-        {
-          availability: [{ label: "时区 / 语言", reason: "员工读口未回传这两个字段（department 已回传，故不列）" }],
-        },
-      )}
-
-      {/* 6 通信与身份 */}
-      {card(
-        "comms",
-        "通信与身份",
-        `${channelGrants.length} 条通信授予`,
-        link("/capabilities?tab=channels", "渠道 →", "平台接入与发送回执在这里维护"),
-        <>
-          <RailRows
-            empty="该员工没有 channel 类授予（effective-config.grants 空集）"
-            rows={channelGrants.map((g) => {
-              const selector = rec(g.resourceSelector);
-              const types = strs(selector?.types);
-              const single = s(selector?.type);
-              return {
-                main: `${types.join("/") || single || s(g.scopeType) || DASH} · ${strs(g.actions).join("/") || DASH}`,
-                aside: `${s(g.source) ?? DASH}${s(g.expiresAt) ? ` · 至 ${fmtWhen(g.expiresAt)}` : ""}`,
-                title: s(g.id) ?? undefined,
-              };
-            })}
-          />
-          <div className="console-divider" />
-          <RailKv
-            rows={[
-              ["权限清单", `${grants.length} 条授予 · ${grantedWithApproval.length} 条带审批引用`],
-              ["负责人绑定", s(emp?.ownerUserId) ? `账号 ${s(emp?.ownerUserId)}` : DASH],
-            ]}
-          />
-        </>,
-        {
-          availability: [{ label: "App ID / 凭据", reason: "员工通信绑定与飞书权限清单本代次无读口；授予只来自 effective-config" }],
-        },
-      )}
-
       {/* 7 模型路由 */}
       {card(
         "route",
@@ -910,6 +733,7 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
           />
         </>,
         {
+          note: "分区页暂无承载：配置页「模型与提示词」只到 模型/提供方，温度/超时/重试无读写口",
           availability: [
             {
               label: "模型路由字段",
@@ -960,6 +784,7 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
           />
         </>,
         {
+          note: "分区页暂无承载：responsePolicy（triggers/mode/loopGuard/fallback）在配置页零读口",
           availability: [
             ...(!policy ? [{ label: "响应策略", reason: "当前版本未回传 responsePolicy" }] : []),
             ...(fail("sessions") ? [{ label: "控制台会话", reason: fail("sessions") }] : []),
@@ -987,317 +812,11 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
           />
         </>,
         {
-          note: "人设取当前版本岗位说明（jobDescription 原文）",
+          note: "人设取当前版本岗位说明（jobDescription 原文）；分区页暂无承载：配置页身份正文是 SOUL.md，与 jobDescription 不同源",
           availability: [{ label: "语气 / 长度 / 禁止项", reason: "版本读口只有 jobDescription，无独立性格字段" }],
         },
       )}
 
-      {/* 10 技能挂载 */}
-      {card(
-        "skills",
-        "技能挂载",
-        `${skillRefs.length} 项已挂载`,
-        link(`/employees/${enc}?zone=capability`, "能力 →"),
-        <>
-          <RailRows
-            empty="当前版本没有挂载任何技能（skillRefs 为空集，非加载失败）"
-            rows={skillRefs.map((ref) => ({ main: ref, aside: "已挂载", title: ref }))}
-          />
-          <div className="console-divider" />
-          <RailKv
-            rows={[
-              ["技能目录", d.skills === null ? DASH : `${d.skills.length} 条`],
-              ["员工 × 技能行", d.matrix ? "已匹配" : DASH],
-            ]}
-          />
-        </>,
-      )}
-
-      {/* 11 工具与 MCP */}
-      {card(
-        "tools",
-        "工具与 MCP",
-        "读口未接线",
-        link("/capabilities?tab=tools", "工具 →"),
-        <>
-          <RailKv
-            rows={[
-              ["内置工具", DASH],
-              ["MCP 服务器", DASH],
-            ]}
-          />
-        </>,
-        {
-          availability: [
-            { label: "工具登记", reason: `/api/tools ${fail("tools") ?? DASH}（上游 9119 探测未获真数据，诚实不可用信封）` },
-            { label: "MCP 服务器", reason: `/api/mcp/servers ${fail("mcp") ?? DASH}（无可用上游端点）` },
-          ],
-        },
-      )}
-
-      {/* 12 知识与范围 */}
-      {card(
-        "knowledge",
-        "知识与范围",
-        `${knowledgeScopes.length} 分区`,
-        link("/knowledge", "知识 →"),
-        <>
-          <RailRows
-            empty="当前版本没有声明知识分区（knowledgeScopes 为空集）"
-            rows={knowledgeScopes.map((scope) => ({ main: scope, aside: "只读", title: scope }))}
-          />
-          <div className="console-divider" />
-          <RailKv
-            rows={[
-              ["记忆范围", memoryScope?.employeeScope === true ? "员工级" : DASH],
-              ["保留天数", fmtInt(n(memoryScope?.retentionDays))],
-              ["平台知识分区", d.spaces.length ? `${d.spaces.length} 个（可用 ${availableSpaces.length}）` : DASH],
-            ]}
-          />
-          {degradedSpaces.length ? (
-            <p className="edw-rail-missing">
-              其中 {degradedSpaces.length} 个平台分区未通过授权校验（{clip(s(degradedSpaces[0]?.failure_detail), 22)}）
-            </p>
-          ) : null}
-        </>,
-        {
-          availability: [
-            ...(!memoryScope ? [{ label: "记忆范围", reason: "当前版本未回传 memoryScope" }] : []),
-            ...(fail("spaces") ? [{ label: "平台知识分区", reason: fail("spaces") }] : []),
-          ],
-          note: d.spaces.length ? "平台知识分区为租户级列表，员工级范围以上方 knowledgeScopes 为准" : undefined,
-        },
-      )}
-
-      {/* 13 访问与预算 */}
-      {card(
-        "access",
-        "访问与预算",
-        `${grants.length} 条授予`,
-        link(`/employees/${enc}?zone=usage`, "成本 →"),
-        <>
-          <RailRows
-            empty="有效配置里没有授予行（grants 空集）"
-            rows={grants.map((g) => ({
-              main: `${s(g.scopeType) ?? DASH} · ${strs(g.actions).join("/") || DASH}`,
-              aside: `${s(g.source) ?? DASH}${s(g.expiresAt) ? ` · 至 ${fmtWhen(g.expiresAt)}` : ""}`,
-              title: s(g.id) ?? undefined,
-            }))}
-          />
-          <div className="console-divider" />
-          <RailKv
-            rows={[
-              ["日 token 上限", fmtInt(n(budget?.dailyTokens))],
-              ["月成本上限", fmtUsd(monthCap)],
-              ["单次上限", fmtUsd(n(budget?.perRunMaxUsd))],
-            ]}
-          />
-        </>,
-        { availability: fail("cfg") ? [{ label: "有效配置", reason: fail("cfg") }] : undefined },
-      )}
-
-      {/* 14 审批策略 */}
-      {card(
-        "approval",
-        "审批策略",
-        `${myApprovals.length} 条本人员工审批`,
-        link("/approvals?status=all", "队列 →"),
-        <>
-          <RailRows
-            empty="该员工没有审批请求（按 requestedBy 于本页匹配，非服务端过滤）"
-            rows={myApprovals.slice(0, 6).map((row) => {
-              const st = APPROVAL_STATUS[s(row.status) ?? ""] ?? { label: s(row.status) ?? DASH, tone: "mut" as PillTone };
-              return {
-                main: s(row.action) ?? DASH,
-                aside: (
-                  <Pill tone={st.tone} dot={false}>
-                    {st.label}
-                  </Pill>
-                ),
-                title: s(row.approvalId) ?? undefined,
-              };
-            })}
-          />
-          <div className="console-divider" />
-          <RailKv
-            rows={[
-              ["待批", `${myApprovals.filter((row) => s(row.status) === "pending").length} 条`],
-              ["带审批引用的授予", `${grantedWithApproval.length} 条`],
-            ]}
-          />
-        </>,
-        {
-          note: `口径：approvals 读口连 requestedBy 参数也忽略（实测回全量 ${d.approvals.length} 行、含他人行），本卡于前端按 requestedBy 匹配`,
-        },
-      )}
-
-      {/* 15 版本链 */}
-      {card(
-        "versions",
-        "版本链",
-        s(version?.versionNo) ? `v${s(version?.versionNo)} 已生效` : DASH,
-        null,
-        <>
-          <RailKv
-            rows={[
-              ["已生效版本", s(version?.versionNo) ? `v${s(version?.versionNo)}` : DASH],
-              ["生效时间", fmtWhen(version?.effectiveFrom)],
-              ["历史版本", `${d.versions.length} 个`],
-              ["版本号", <span className="edw-rail-mono" title={s(version?.id) ?? undefined}>{shortRef(version?.id)}</span>],
-              ["策略快照", <span className="edw-rail-mono" title={s(d.cfg?.snapshotRef) ?? undefined}>{shortRef(d.cfg?.snapshotRef)}</span>],
-              ["审批引用", s(version?.approvalRef) ? shortRef(version?.approvalRef) : DASH],
-            ]}
-          />
-        </>,
-        {
-          availability: [{ label: "草稿 / 待发布版本", reason: "版本读口无 status 字段，也无草稿读口；本页只读已生效版本" }],
-        },
-      )}
-
-      {/* 16 最近修改 */}
-      {card(
-        "changes",
-        "最近修改",
-        `${d.versions.length} 个版本 · ${profileUpdates.length} 次档案更新`,
-        link(`/employees/${enc}?zone=audit`, "审计 →"),
-        <RailRows
-          empty="版本读口没有回传任何版本"
-          rows={[
-            ...profileUpdates.slice(0, 1).map((ev) => {
-              const after = rec(ev.after) ?? {};
-              const field = Object.keys(after)[0];
-              return {
-                main: `档案更新 · ${(field === "department" ? "部门" : field) ?? DASH} → ${s(after[field]) ?? DASH}`,
-                aside: fmtWhen(ev.occurredAt),
-                title: s(ev.eventId) ?? undefined,
-              };
-            }),
-            ...d.versions.slice(0, 4).map((v) => ({
-              main: `v${s(v.versionNo) ?? DASH} · ${s(v.changeNote) ? clip(s(v.changeNote), 22) : "（无变更说明）"}`,
-              aside: fmtWhen(v.effectiveFrom),
-              title: s(v.changeNote) ?? undefined,
-            })),
-          ]}
-        />,
-      )}
-
-      {/* 17 派给的任务 */}
-      {card(
-        "tasks",
-        "派给的任务",
-        `${d.tasks.length} 条`,
-        link(`/employees/${enc}?zone=tasklist`, "任务 →"),
-        <RailRows
-          empty="该员工没有被派发的任务（assignee=employee:<id> 真过滤）"
-          rows={d.tasks.slice(0, 6).map((task) => ({
-            main: s(task.title) ?? DASH,
-            aside: s(task.status) ? (TASK_STATUS[s(task.status)!] ?? s(task.status)) : DASH,
-            title: s(task.taskId) ?? undefined,
-          }))}
-        />,
-      )}
-
-      {/* 18 运行记录 */}
-      {card(
-        "runs",
-        "运行记录",
-        `近 30 天 ${fmtInt(n(stats30?.runs))}`,
-        link(`/employees/${enc}?zone=runs`, "运行 →"),
-        <>
-          <RailKv
-            rows={[
-              ["近 30 天运行", fmtInt(n(stats30?.runs))],
-              ["成功 / 失败", `${fmtInt(n(stats30?.succeeded))} / ${fmtInt(n(stats30?.failed))}`],
-              ["成功率", fmtPct(n(stats30?.successRate))],
-              ["实扣成本", fmtUsd(n(stats30?.costUsd))],
-              ["今日运行", fmtInt(n(todayTotals?.runs))],
-            ]}
-          />
-          <div className="console-divider" />
-          <RailRows
-            empty="该员工没有运行记录（按 employeeId 真过滤）"
-            rows={d.runs.slice(0, 4).map((run) => ({
-              main: (
-                <span className="flex min-w-0 items-baseline gap-2">
-                  <span className="edw-rail-mono">{shortRef(run.runId ?? run.id)}</span>
-                  <span className="edw-rail-dim">{durationLabel(run.startedAt, run.endedAt)}</span>
-                </span>
-              ),
-              aside: n(run.costUsd) !== null ? fmtUsd(n(run.costUsd)) : DASH,
-              title: s(run.runId) ?? undefined,
-            }))}
-          />
-        </>,
-        {
-          note: todayTotals ? "今日 0 为真 0（statsToday.totals 有值），与预算账本缺行不是一件事" : undefined,
-        },
-      )}
-
-      {/* 19 run 步骤 */}
-      {card(
-        "steps",
-        "run 步骤",
-        sampleRun ? `${d.runEvents.length} / ${fmtInt(n(sampleRun.lastEventSeq))}` : DASH,
-        null,
-        <>
-          <RailKv
-            rows={[
-              ["样本运行", sampleRun ? shortRef(sampleRun.runId ?? sampleRun.id) : DASH],
-              ["状态", sampleRun ? runStatus(s(sampleRun.status)).label : DASH],
-              ["耗时", sampleRun ? durationLabel(sampleRun.startedAt, sampleRun.endedAt) : DASH],
-              ["事件总数", fmtInt(n(sampleRun?.lastEventSeq))],
-            ]}
-          />
-          <div className="console-divider" />
-          <RailRows
-            empty="该样本运行没有回传事件流"
-            rows={groupRunEvents(d.runEvents).slice(0, 6).map((g, gi) => ({
-              main: (
-                <span className="flex min-w-0 items-baseline gap-2">
-                  <span>{runEventLabel(g.type)}</span>
-                  {g.count > 1 ? <span className="edw-rail-dim">× {g.count}</span> : null}
-                </span>
-              ),
-              aside: g.chars ? `${fmtInt(g.chars)} 字符` : runEventSummary(g.sample),
-              title: s(rec(g.sample.payload)?.event) ?? `#${s(g.sample.seq) ?? gi + 1}`,
-            }))}
-          />
-        </>,
-        {
-          availability: fail("runEvents")
-            ? [{ label: "运行事件流", reason: fail("runEvents") }]
-            : undefined,
-          note: "步骤取「近期事件最全」的一次运行（最近的运行常刚起跑、事件数为 0）；不含工具调用参数正文",
-        },
-      )}
-
-      {/* 20 与该员工相关的事件 */}
-      {card(
-        "events",
-        "与该员工相关的事件",
-        `${d.auditTotal ?? d.events.length} 条`,
-        link(`/employees/${enc}?zone=audit`, "审计 →"),
-        <RailRows
-          empty="该员工没有审计事件（resourceId 真过滤）"
-          rows={d.events.slice(0, 8).map((ev) => {
-            const oc = OUTCOME[s(ev.outcome) ?? ""] ?? { label: s(ev.outcome) ?? DASH, tone: "mut" as PillTone };
-            return {
-              main: (
-                <span className="flex min-w-0 items-baseline gap-2">
-                  <span className="edw-rail-dim">{fmtWhen(ev.occurredAt)}</span>
-                  <span>{actionLabel(s(ev.action))}</span>
-                </span>
-              ),
-              aside: (
-                <Pill tone={oc.tone} dot={false}>
-                  {oc.label}
-                </Pill>
-              ),
-              title: s(ev.eventId) ?? undefined,
-            };
-          })}
-        />,
-      )}
     </aside>
   );
 }
