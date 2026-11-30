@@ -70,7 +70,13 @@
   - 单测 `usage.tokens.na.test.tsx` 4 例；变异（degraded 判定短路）⇒ 1 failed / 3 passed，还原 4 passed。
   - 实机 `readout-4-1-tokens.json` ok:true / fails:[]：两档 × 两腿（live 真 degraded / synthetic 有值），三格、说明行、成本、预估句、宽 1440/1440 与 375/375 全符合；图 `or-tokens-{1440x900,375x812}-{live,ok}.png`。
   - 自验：tsc(app)=0；`vitest src/modules/duty` 19 files / 261 passed；build entry `assets/index-C7K8nMOx.js`，9122 root/引用/entry 均 200。证据 `evidence-4.1.md`。
-- [ ] 4.2 合计与推算排除未接入项：token 不进合计、日桶缺失时预估不给数字（S，依赖 4.1）
+- [x] 4.2 合计与推算排除未接入项：token 不进合计、日桶缺失时预估不给数字（S，依赖 4.1）
+  - 合计只在三格全有真值时给（`usg4-token-total`「合计 <和> tokens（本页相加…）」）；任一格未接入写「不可合计：<格名>未接入」，页面不存在任何合计数值（实机断言 `合计\s*[\d,]+` 不匹配、精确和不出现）。
+  - 上游自带合计 `usg4-token-upstream-total` 标注「上游给的合计，不是本页相加」，含缺项时写明「不能与上方三格对账」，与本页合计不混。
+  - 衍生指标：本页无 token 衍生指标（`每 token|日均.*token` grep 0），口径②属不适用；运行侧「日均 N 次」分母为真实读数天数。
+  - 单测 `usage.tokens.total.test.tsx` 4 例；变异（永不合计）⇒ 1 failed / 3 passed，还原 4 passed。
+  - 实机 `readout-4-2-total.json` ok:true：两档 live=不可合计且无合计数字；两档合成全真值=1,370,245；宽 1440/1440 与 375/375。
+  - 自验：tsc(app)=0；`vitest run src/modules/duty` 20 files / 265 passed；entry `assets/index-BSqk2al1.js`（9122 root/entry 200）。证据 `evidence-4.2.md`。
 
 ## 5. 测试与证据
 

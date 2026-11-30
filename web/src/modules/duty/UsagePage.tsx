@@ -618,6 +618,41 @@ export function UsagePage() {
                 <StatValue value={<TokenValue read={read} field="cacheRead" />} />
               </div>
             </div>
+            {/* 4.2 合计只在三格全部有真值时给：任一格未接入就写「不可合计」，
+                绝不把可用项相加后冠以「合计」名——部分和是最隐蔽的假数。 */}
+            {(() => {
+              const cells: { key: "input" | "output" | "cacheRead"; name: string }[] = [
+                { key: "input", name: "输入 Token" },
+                { key: "output", name: "输出 Token" },
+                { key: "cacheRead", name: "缓存读取" },
+              ];
+              const missing = cells.filter((cell) => read.tokens[cell.key] === null);
+              const total = missing.length === 0
+                ? cells.reduce((sum, cell) => sum + (read.tokens[cell.key] ?? 0), 0)
+                : null;
+              return (
+                <>
+                  <p className="min-w-0 break-words text-xs text-white/70" data-testid="usg4-token-total">
+                    {total !== null ? (
+                      <>
+                        <span className="text-white/40">合计 </span>
+                        <b className="console-mono" style={{ color: "var(--color-text-ls)" }}>{total.toLocaleString("en-US")}</b>
+                        <span className="text-white/40"> tokens（本页相加：输入 + 输出 + 缓存读取）</span>
+                      </>
+                    ) : (
+                      <span className="text-[11px] text-muted-foreground">
+                        {`不可合计：${missing.map((cell) => cell.name).join("、")}未接入。三格没有全部拿到真值，本页就不给合计，也不把可用项加总后叫它合计。`}
+                      </span>
+                    )}
+                  </p>
+                  {read.upstreamTotal !== null ? (
+                    <p className="min-w-0 break-words text-[11px] text-muted-foreground" data-testid="usg4-token-upstream-total">
+                      {`上游给的合计 ${read.upstreamTotal.toLocaleString("en-US")} tokens（上游给的合计，不是本页相加${total !== null ? "：与上方相加结果对照，两者不一致时以各自来源为准" : "；它还包含本页未接入的项，故不能与上方三格对账"}）。`}
+                    </p>
+                  ) : null}
+                </>
+              );
+            })()}
             {read.dashboard?.state === "degraded" ? (
               <p className="min-w-0 break-words text-[11px] text-muted-foreground" data-testid="usg4-token-degraded">
                 {`上游报了 degraded（用量上报${(read.dashboard.reason ?? "").toLowerCase().includes("timeout") ? "超时" : "不全"}），不是没跑过：三格按未接入显示，不写 0。`}

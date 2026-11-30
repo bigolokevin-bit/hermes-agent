@@ -186,6 +186,11 @@ export interface UsageRead {
    */
   dashboard: { state: string | null; reason: string | null } | null;
   tokens: { input: number | null; output: number | null; cacheRead: number | null };
+  /**
+   * 上游自己给的合计（`tokens.total` 类字段）。它不是本页相加的结果：
+   * 两者来源不同，上屏时必须分开标注，不许混成一句「合计」。
+   */
+  upstreamTotal: number | null;
   models: ModelRow[];
   unreadableModels: number;
   /** null when the answer carried no cost block at all. */
@@ -302,6 +307,9 @@ export function parseUsage(body: unknown): UsageParse {
         output: tokens ? tokenCount(tokens.total_output) : null,
         cacheRead: tokens ? tokenCount(tokens.total_cache_read) : null,
       },
+      upstreamTotal: tokens
+        ? tokenCount(tokens.total) ?? tokenCount(tokens.total_tokens) ?? tokenCount(tokens.totalTokens)
+        : null,
       models,
       unreadableModels,
       cost: costRead,

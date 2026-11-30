@@ -1,0 +1,62 @@
+{
+  "ok": true,
+  "fails": [],
+  "reads": {
+    "1440x900-live": {
+      "total": "不可合计：输入 Token、输出 Token、缓存读取未接入。三格没有全部拿到真值，本页就不给合计，也不把可用项加总后叫它合计。",
+      "upstream": null,
+      "cells": [
+        "输入 Token未接入：用量上报超时",
+        "输出 Token未接入：用量上报超时",
+        "缓存读取未接入：用量上报超时"
+      ],
+      "hasExact": false,
+      "hasZeroToken": false,
+      "totalNumberForm": false,
+      "docW": 1440,
+      "innerW": 1440
+    },
+    "1440x900-ok": {
+      "total": "合计 1,370,245 tokens（本页相加：输入 + 输出 + 缓存读取）",
+      "upstream": null,
+      "cells": [
+        "输入 Token1,234,567",
+        "输出 Token45,678",
+        "缓存读取90,000"
+      ],
+      "hasExact": true,
+      "hasZeroToken": false,
+      "totalNumberForm": true,
+      "docW": 1440,
+      "innerW": 1440
+    },
+    "375x812-live": {
+      "total": "不可合计：输入 Token、输出 Token、缓存读取未接入。三格没有全部拿到真值，本页就不给合计，也不把可用项加总后叫它合计。",
+      "upstream": null,
+      "cells": [
+        "输入 Token未接入：用量上报超时",
+        "输出 Token未接入：用量上报超时",
+        "缓存读取未接入：用量上报超时"
+      ],
+      "hasExact": false,
+      "hasZeroToken": false,
+      "totalNumberForm": false,
+      "docW": 375,
+      "innerW": 375
+    },
+    "375x812-ok": {
+      "total": "合计 1,370,245 tokens（本页相加：输入 + 输出 + 缓存读取）",
+      "upstream": null,
+      "cells": [
+        "输入 Token1,234,567",
+        "输出 Token45,678",
+        "缓存读取90,000"
+      ],
+      "hasExact": true,
+      "hasZeroToken": false,
+      "totalNumberForm": true,
+      "docW": 375,
+      "innerW": 375
+    }
+  }
+}
