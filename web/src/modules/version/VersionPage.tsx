@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api-error";
 import { fetchJsonStrict } from "../models/fetchJson";
 import { MODELS_GAP, fmtStamp, fmtUnitPrice, readPrices, type ModelPriceRow } from "../models/models";
 import { currentFixtureState, fixtureView } from "../../shell/fixtures";
+import { currentBuildIdentity, MISSING_BUILD_LABEL } from "@/lib/build-identity";
 import { readBuildRows, readDependencyRows, type BuildEnv, type BuildRow, type DependencyRow } from "./version";
 import { VersionHealthSurface } from "./VersionHealthSurface";
 import { SystemCaliberNotes } from "../health/SystemCaliberNotes";
@@ -88,6 +89,8 @@ export function VersionPage() {
   });
 
   const build = readBuildRows(import.meta.env as unknown as BuildEnv);
+  // 页脚、版本页与三处原「发布管线」占位共用这一份构建标识。
+  const identity = currentBuildIdentity();
   const dependencies = readDependencyRows();
   const allMissing = build.every((row) => row.value === null);
   const liveState: State = allMissing && dependencies.every((row) => row.version === null)
@@ -138,8 +141,8 @@ export function VersionPage() {
   const channel = view.k === "ready" ? view.build.find((row) => row.label === "运行代码") : undefined;
   const commit = view.k === "ready" ? view.build.find((row) => row.label === "提交号") : undefined;
   const builtAt = view.k === "ready" ? view.build.find((row) => row.label === "构建时间") : undefined;
-  const runningLabel = running?.value ?? "未注入";
-  const subline = `当前 ${runningLabel} · 可用更新 无读口 · 通道 ${channel?.value ?? "未注入"}`;
+  const runningLabel = identity.injected ? identity.label : MISSING_BUILD_LABEL;
+  const subline = `当前构建 ${runningLabel} · 可用更新 无读口 · 通道 ${channel?.value ?? MISSING_BUILD_LABEL}`;
 
   return (
     <section className="ver5-page" data-testid="ver4-page">
@@ -163,24 +166,24 @@ export function VersionPage() {
       </header>
 
       <p className="ver5-caliber" data-testid="ver5-caliber">
-        范围 当前构建注入 + 包清单 · 更新 {builtAt?.value ?? "未注入"} · 对象 {view.k === "ready" ? view.build.length + view.dependencies.length : 0} 项 ·
+        范围 当前构建注入 + 包清单 · 更新 {builtAt?.value ?? MISSING_BUILD_LABEL} · 对象 {view.k === "ready" ? view.build.length + view.dependencies.length : 0} 项 ·
         口径 版本只读构建注入与包清单，缺注入按缺口声明，不编版本号
       </p>
 
       <div className="ver5-pair">
-        <ConsoleCard label="当前版本" action={<span className="ver5-card-action">{running?.value ? "运行中" : "构建信息未注入"}</span>}>
+        <ConsoleCard label="当前版本" action={<span className="ver5-card-action" data-testid="ver5-build-state">{identity.injected ? "运行中" : MISSING_BUILD_LABEL}</span>}>
           <div className="ver5-now">
             <span className="ver5-now-version" data-testid="ver5-running">{runningLabel}</span>
-            <span className="ver5-card-action" title={builtAt?.title ?? undefined}>构建时刻 {builtAt?.value ?? "未注入"}</span>
+            <span className="ver5-card-action" title={builtAt?.title ?? undefined}>构建时刻 {builtAt?.value ?? MISSING_BUILD_LABEL}</span>
           </div>
           <div className="ver5-divider" />
           <dl className="ver5-kv">
-            <dt>构建</dt><dd>{running?.value ?? "未注入"}</dd>
-            <dt>通道</dt><dd>{channel?.value ?? "未注入"}</dd>
-            <dt>提交号</dt><dd>{commit?.value ?? "未注入"}</dd>
-            <dt>构建时间</dt><dd>{builtAt?.value ?? "未注入"}</dd>
+            <dt>构建</dt><dd>{running?.value ?? MISSING_BUILD_LABEL}</dd>
+            <dt>通道</dt><dd>{channel?.value ?? MISSING_BUILD_LABEL}</dd>
+            <dt>提交号</dt><dd>{commit?.value ?? MISSING_BUILD_LABEL}</dd>
+            <dt>构建时间</dt><dd>{builtAt?.value ?? MISSING_BUILD_LABEL}</dd>
           </dl>
-          {allMissing ? <p className="ver5-gap">构建时没有写入这项信息；请让发布流程补齐构建标识</p> : null}
+          {allMissing ? <p className="ver5-gap">{MISSING_BUILD_LABEL}：构建时没有写入提交号与构建时间；请让发布流程补齐构建标识</p> : null}
         </ConsoleCard>
 
         <ConsoleCard
@@ -224,7 +227,7 @@ export function VersionPage() {
       ) : view.k === "empty" ? (
         <Card><CardContent className="py-10 text-center" data-testid="ver4-empty">
           <p className="text-sm text-white/80">这项信息未提供</p>
-          <p className="mt-2 text-xs text-white/50">当前构建没有注入版本信息。</p>
+          <p className="mt-2 text-xs text-white/50">{MISSING_BUILD_LABEL}：当前构建没有注入提交号与构建时间。</p>
         </CardContent></Card>
       ) : view.k === "error" ? (
         <Card><CardContent className="py-10 text-center" data-testid="ver4-error" role="status">
@@ -310,6 +313,18 @@ export function VersionPage() {
           )}
         </div>
       </ConsoleCard> : null}
+      {view.k === "ready" ? <ConsoleCard
+        label="关于"
+        action={<span className="ver5-card-action">构建标识</span>}
+        note="口径：本卡与页脚、页首三处同一来源（构建期注入）；提交号可直接与 git rev-parse --short HEAD 对照。"
+      >
+        <dl className="ver5-kv" data-testid="about-build">
+          <dt>提交号</dt><dd>{identity.commit ?? MISSING_BUILD_LABEL}</dd>
+          <dt>构建时间</dt><dd>{identity.builtAt ?? MISSING_BUILD_LABEL}</dd>
+          <dt>运行代码</dt><dd>{identity.ref ?? MISSING_BUILD_LABEL}</dd>
+        </dl>
+      </ConsoleCard> : null}
+
       <SystemCaliberNotes />
     </section>
   );

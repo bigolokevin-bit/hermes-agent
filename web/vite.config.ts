@@ -18,9 +18,52 @@ function compilerPreset() {
 }
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const configDir: string = fileURLToPath(new URL(".", import.meta.url));
+
+/**
+ * 构建标识：一次构建只算一组值。
+ *
+ * 短提交号 + 构建时间 + 运行代码引用写进 `import.meta.env.VITE_BUILD_*`，
+ * 页脚、版本页「关于」与三处原「发布管线」占位都读这一份（见
+ * `src/lib/build-identity.ts`）。取不到 git 时不编造：留空，页面会显示
+ * 「未注入构建标识」。`SOURCE_DATE_EPOCH`（秒）可固定构建时间。
+ */
+function buildStamp(): Record<string, string> {
+  const pick = (key: string) => (process.env[key] ?? "").trim();
+  let commit = pick("VITE_BUILD_COMMIT");
+  let ref = pick("VITE_BUILD_REF");
+  if (!commit || !ref) {
+    try {
+      commit = commit || execFileSync("git", ["rev-parse", "--short=8", "HEAD"], {
+        cwd: configDir, encoding: "utf8",
+      }).trim();
+      ref = ref || execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
+        cwd: configDir, encoding: "utf8",
+      }).trim();
+    } catch {
+      // 非 git 检出（打包产物）走注入失败路径，页面显式声明未注入。
+    }
+  }
+  const epoch = Number(pick("SOURCE_DATE_EPOCH"));
+  const time = pick("VITE_BUILD_TIME")
+    || (Number.isFinite(epoch) && epoch > 0 ? new Date(epoch * 1000) : new Date()).toISOString();
+  const identity = pick("VITE_BUILD_IDENTITY") || commit;
+  return { commit, ref, time, identity };
+}
+
+const BUILD_STAMP = buildStamp();
+// 双保险：Vite 的 env 管道从 process.env 读 VITE_*；define 兜住静态替换。
+for (const [key, value] of Object.entries({
+  VITE_BUILD_COMMIT: BUILD_STAMP.commit,
+  VITE_BUILD_REF: BUILD_STAMP.ref,
+  VITE_BUILD_TIME: BUILD_STAMP.time,
+  VITE_BUILD_IDENTITY: BUILD_STAMP.identity,
+})) {
+  if (value) process.env[key] = value;
+}
 
 const BACKEND = process.env.HERMES_DASHBOARD_URL ?? "http://127.0.0.1:9119";
 
@@ -82,6 +125,12 @@ function hermesDevToken(): Plugin {
 }
 
 export default defineConfig({
+  define: {
+    "import.meta.env.VITE_BUILD_COMMIT": JSON.stringify(BUILD_STAMP.commit),
+    "import.meta.env.VITE_BUILD_REF": JSON.stringify(BUILD_STAMP.ref),
+    "import.meta.env.VITE_BUILD_TIME": JSON.stringify(BUILD_STAMP.time),
+    "import.meta.env.VITE_BUILD_IDENTITY": JSON.stringify(BUILD_STAMP.identity),
+  },
   css: {
     // Tailwind runs through its Vite plugin. Keep unrelated ancestor PostCSS
     // configs (including BOM-marked JSON) out of this build.

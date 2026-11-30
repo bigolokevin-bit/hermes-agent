@@ -1,41 +1,27 @@
 import packageJson from "../../../package.json";
+import {
+  formatBeijingMinute,
+  readBuildIdentity,
+  type BuildEnv,
+} from "../../lib/build-identity";
+
+export type { BuildEnv };
+export { formatBeijingMinute };
 
 export type BuildRow = { label: string; value: string | null; reason: string | null; title?: string };
 export type DependencyRow = { name: string; version: string | null; reason: string | null };
 
-export type BuildEnv = {
-  VITE_BUILD_IDENTITY?: string;
-  VITE_BUILD_REF?: string;
-  VITE_BUILD_COMMIT?: string;
-  VITE_BUILD_TIME?: string;
-};
-
-function nonEmpty(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
-export function formatBeijingMinute(value: string | null): string | null {
-  if (!value) return null;
-  const numeric = /^\d+$/.test(value) ? Number(value) : Number.NaN;
-  const date = Number.isFinite(numeric) ? new Date(numeric) : new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", hour12: false,
-  }).format(date).replace(",", "");
-}
-
 export function readBuildRows(env: BuildEnv): BuildRow[] {
   const reason = "构建时没有写入这项信息；请让发布流程补齐构建标识";
-  const identity = nonEmpty(env.VITE_BUILD_IDENTITY);
-  const ref = nonEmpty(env.VITE_BUILD_REF);
-  const commit = nonEmpty(env.VITE_BUILD_COMMIT);
-  const time = nonEmpty(env.VITE_BUILD_TIME);
+  // 同一份注入值的单一来源：lib/build-identity 也供页脚与「关于」使用。
+  const build = readBuildIdentity(env);
+  const commitRaw = build.commit;
+  const commitFull = (env.VITE_BUILD_COMMIT ?? "").trim() || null;
   return [
-    { label: "构建号", value: identity, reason: identity ? null : reason, title: identity ?? undefined },
-    { label: "运行代码", value: ref, reason: ref ? null : reason, title: ref ?? undefined },
-    { label: "提交号", value: commit ? commit.slice(0, 8) : null, reason: commit ? null : reason, title: commit ?? undefined },
-    { label: "构建时间", value: formatBeijingMinute(time), reason: time && formatBeijingMinute(time) ? null : reason, title: time ?? undefined },
+    { label: "构建号", value: build.identity, reason: build.identity ? null : reason, title: build.identity ?? undefined },
+    { label: "运行代码", value: build.ref, reason: build.ref ? null : reason, title: build.ref ?? undefined },
+    { label: "提交号", value: commitRaw, reason: commitRaw ? null : reason, title: commitFull ?? undefined },
+    { label: "构建时间", value: build.builtAt, reason: build.builtAt ? null : reason, title: build.builtAt ?? undefined },
   ];
 }
 

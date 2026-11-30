@@ -264,6 +264,7 @@ import {
 } from "@/shell/shell-layout";
 import { ConsoleTopBar, SHELL_TOPBAR_SLOT_ID } from "@/shell/TopBar";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
+import { BuildIdentityFooter } from "@/components/BuildIdentityFooter";
 import { useI18n } from "@/i18n";
 import type { Translations } from "@/i18n/types";
 import { PluginPage, PluginSlot, usePlugins } from "@/plugins";
@@ -1493,6 +1494,7 @@ export default function App() {
                 <PluginSlot name="post-main" />
               </div>
             </PageHeaderProvider>
+            <BuildIdentityFooter />
             </div>
         </div>
       </div>
