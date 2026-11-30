@@ -7,7 +7,7 @@
   - 证据 `evidence-1-1.md`（四行表 + 三要点 + 2.x 口复核）：
   - 主模型 = **唯一缺口**：matrix/employee/version 三处均无 model 字段；`/api/profiles` 的 `model: qwen3.8-flash` 是 Hermes 档案级，不按员工区分。
   - 技能 = `/api/matrix` 200，两员工 `skillRefs: []`、`skillCount: 0`（真零）；渲染把 0 与失败都写「—」。
-  - 今日预算 = `/api/runs?since=近7天&limit=100` 的 `costUsd` 按北京日求和；近 7 天空窗（最新 run 11-22）⇒ 今日 `$0.00` 真零；85 条合计 `1.260305` = 账本月窗，同源一致。
+  - 今日预算 = `costToday` 只累加当日窗口（`startedAt >= 北京今日 00:00`，`EmployeesModulePage.tsx:399-405`），近 7 天窗口仅用于运行次数/成功率；近 7 天空窗（最新 run 11-22）⇒ 今日 `$0.00` 真零；85 条合计 `1.260305` = 账本月窗，同源一致。（口径表述经总控复核后更正：原写「按北京日求和」易误读成把 7 天按日摊开。）
   - 成功率 = 同口 `completed÷(completed+failed)`，分母 0 写「—」；词表 completed/running vs run-stats succeeded/failed，**实测两项逐项吻合（85/84/0/1）**，早前「不一致」是取窗错误，已更正。
 - [x] 1.2 四列「未接入」态落地：缺读口的列显示「未接入」与缺失的口，
   不以 0、空白或「—」冒充；部分可用时逐列分陈｜工量 S｜依赖 1.1
@@ -23,8 +23,11 @@
 
 ## 2. 读口补齐（每项独立，按 1.1 结论取舍）
 
-- [ ] 2.1 技能列读口：接通知识/技能侧读口（当前 `knowledge/spaces` 404）；
+- [x] 2.1 技能列读口：接通知识/技能侧读口（当前 `knowledge/spaces` 404）；
   若回包不给按员工技能数，先裁定列语义再接线｜工量 M｜依赖 1.1
+  - 证据 `evidence-2-1.md`。**裁定**：技能列语义＝该员工已挂载技能引用数，读口取 `/api/matrix` 的 `skillRefs[]`/`skillCount`（已接线、按员工、实测两员工真零）；`knowledge/spaces` 不作本列读口，其 404 不阻塞。
+  - 现查：8101 `/v1/knowledge/spaces` 404、`/v1/mcp/servers` 404（BFF 侧 `_KNOWLEDGE_NOT_WIRED_ROUTES` fail-closed，接通需改 bff-v4-serve，跨 lane）；本列三态 1.2/1.3 已做全（失败「未接入」/ 空「无」/ 加载「—」）。
+  - 零源码改动；`tsc -p tsconfig.app.json` exit 0；未重建 dist。
 - [ ] 2.2 MCP/工具挂载读口：接通 `mcp/servers`（当前 404），确认其是否支撑技能/工具列
   ｜工量 M｜依赖 1.1
 - [ ] 2.3 引用/成功率相关读口：接通 `knowledge/citations` 与近 7 天运行统计口，
