@@ -1,0 +1,133 @@
+{
+  "ok": true,
+  "fails": [],
+  "url": "http://127.0.0.1:9122/system?tab=defaults",
+  "read": {
+    "phase": "ready",
+    "title": "Provider 密钥",
+    "source": "来源：/api/config 的 providers",
+    "zero": "本环境没有配置任何 provider。这是读取成功的真零，不是读取失败。",
+    "failed": null,
+    "heads": [
+      "供应商",
+      "已配置",
+      "当前默认",
+      "末四位",
+      "轮换",
+      "操作"
+    ],
+    "rows": [
+      {
+        "id": "set5-provkeys-row-empty",
+        "cells": [
+          "没有可列的供应商行（真零）。"
+        ]
+      }
+    ],
+    "rowCount": 1,
+    "buttons": [],
+    "buttonCount": 0,
+    "foot": "密钥值本身不上屏（也不给占位符）：上游只写不读。轮换与删除没有写口，按钮保持可见但点不动。",
+    "scroll": {
+      "clientW": 1146,
+      "scrollW": 1146,
+      "overflowX": "auto"
+    },
+    "checkpoint": {
+      "phase": "ready",
+      "title": "检查点策略",
+      "absent": null,
+      "failed": null,
+      "rows": [
+        {
+          "id": "set5-checkpoint-row-checkpoints.max_snapshots",
+          "label": "保留数量上限",
+          "value": "20",
+          "field": "checkpoints.max_snapshots"
+        },
+        {
+          "id": "set5-checkpoint-row-checkpoints.enabled",
+          "label": "自动创建",
+          "value": "否",
+          "field": "checkpoints.enabled"
+        },
+        {
+          "id": "set5-checkpoint-row-checkpoints.retention_days",
+          "label": "保留天数",
+          "value": "7",
+          "field": "checkpoints.retention_days"
+        },
+        {
+          "id": "set5-checkpoint-row-checkpoints.min_interval_hours",
+          "label": "最小间隔（小时）",
+          "value": "24",
+          "field": "checkpoints.min_interval_hours"
+        },
+        {
+          "id": "set5-checkpoint-row-checkpoints.max_total_size_mb",
+          "label": "总占用上限（MB）",
+          "value": "500",
+          "field": "checkpoints.max_total_size_mb"
+        },
+        {
+          "id": "set5-checkpoint-row-checkpoints.max_file_size_mb",
+          "label": "单文件上限（MB）",
+          "value": "10",
+          "field": "checkpoints.max_file_size_mb"
+        },
+        {
+          "id": "set5-checkpoint-row-checkpoints.auto_prune",
+          "label": "超出自动清理",
+          "value": "是",
+          "field": "checkpoints.auto_prune"
+        }
+      ],
+      "rowCount": 7,
+      "scroll": {
+        "clientW": 1146,
+        "scrollW": 1146,
+        "overflowX": "auto"
+      }
+    },
+    "rotation": {
+      "state": "absent",
+      "declaration": "上游没有密钥轮换记录读口（/api/providers、/api/credentials 不可达，配置里也没有轮换历史）。",
+      "notice": "因此本页不提供轮换历史：这里不放一张永远空的表，空表会被读成「轮换过但没有记录」。",
+      "tables": 0
+    },
+    "docWidth": 1440,
+    "innerWidth": 1440,
+    "bodyWidth": 1440
+  },
+  "narrow": {
+    "phase": "ready",
+    "zero": "本环境没有配置任何 provider。这是读取成功的真零，不是读取失败。",
+    "heads": [
+      "供应商",
+      "已配置",
+      "当前默认",
+      "末四位",
+      "轮换",
+      "操作"
+    ],
+    "scroll": {
+      "clientW": 323,
+      "scrollW": 520,
+      "overflowX": "auto"
+    },
+    "tableW": 520,
+    "checkpoint": {
+      "phase": "ready",
+      "rowCount": 7,
+      "scroll": {
+        "clientW": 323,
+        "scrollW": 480,
+        "overflowX": "auto"
+      }
+    },
+    "rotationTables": 0,
+    "docWidth": 375,
+    "innerWidth": 375,
+    "bodyWidth": 375
+  }
+}

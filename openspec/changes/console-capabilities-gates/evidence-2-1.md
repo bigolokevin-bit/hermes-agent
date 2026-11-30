@@ -44,3 +44,7 @@ testid 形制：块 `set5-provkeys[data-phase]`、表 `-table`、行 `-row-<prov
 - `vitest run src/modules/settings` → **2 files / 10 passed**（SettingsPage 5 + ProviderKeyTable 5）。
 - `npm run build` → entry **`assets/index-FV_4yzZe.js`**；9122 `/` 200 且引同一 entry、entry 200。
 - 探针 `readout-2-1-provkeys.json` → `ok:true / fails:[]`（两档）。
+
+## 六、补记（2026-12-01，2.2 扩写探针）
+
+2.2 把本拍探针 `_probe-2-1-provkeys.mjs` 扩写为 `_probe-2-1-2-2-config-tables.mjs`（同一次会话同时读三块：Provider 密钥表 / 检查点策略表 / 最近轮换声明，两档）。本拍（2.1）的读数仍以 `readout-2-1-provkeys.json` 与 `cg-provkeys-{1440x900,375x812}.png` 为准，未重跑覆盖；2.2 的读数在 `readout-2-2-config-tables.json`。

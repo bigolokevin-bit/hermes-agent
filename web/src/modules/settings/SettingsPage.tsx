@@ -12,6 +12,7 @@ import {
   type RuntimeFacts,
   type SourcesFacts,
 } from "./settings";
+import { CheckpointTable, RotationNote } from "./ConfigTables";
 import { ProviderKeyTable } from "./ProviderKeyTable";
 import "./settings.css";
 
@@ -107,7 +108,13 @@ function BlockCard({ block }: { block: BlockSpec }) {
       </div>
       {/* console-capabilities-gates 2.1：Provider 密钥改表形制（读 /api/config 的 providers）。
           原来的 kv 只读行随 2.3 一起撤掉，此拍先把表立起来。 */}
-      {block.id === "keys" ? <ProviderKeyTable /> : null}
+      {block.id === "keys" ? (
+        <>
+          <ProviderKeyTable />
+          <RotationNote />
+        </>
+      ) : null}
+      {block.id === "checkpoints" ? <CheckpointTable /> : null}
     </ConsoleCard>
   );
 }

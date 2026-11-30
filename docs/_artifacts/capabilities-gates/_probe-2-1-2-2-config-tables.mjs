@@ -1,4 +1,4 @@
-// console-capabilities-gates 2.1 —— Provider 密钥表实机腿。
+// console-capabilities-gates 2.1 + 2.2 —— 设置页三块实机腿（Provider 密钥表 / 检查点策略表 / 最近轮换声明）。
 // 真登录态 + 1440×900，打开 /system?tab=defaults 读表：列头、行、真零声明、
 // 写按钮禁用态、页面宽度（表在容器内滚，不撑破视口）。
 import { chromium } from "../../../web/node_modules/playwright/index.mjs";
@@ -55,6 +55,34 @@ const read = await page.evaluate(() => {
     buttonCount: buttons.length,
     foot: txt("set5-provkeys-foot"),
     scroll: scroll ? { clientW: scroll.clientWidth, scrollW: scroll.scrollWidth, overflowX: getComputedStyle(scroll).overflowX } : null,
+    checkpoint: (() => {
+      const node = q("set5-checkpoint");
+      const scroll = q("set5-checkpoint-scroll");
+      const rows = [...document.querySelectorAll('[data-testid^="set5-checkpoint-row-"]')].map((tr) => ({
+        id: tr.getAttribute("data-testid"),
+        label: tr.querySelector("td")?.textContent?.trim() ?? null,
+        value: tr.querySelectorAll("td")[1]?.textContent?.trim() ?? null,
+        field: tr.querySelectorAll("td")[2]?.textContent?.trim() ?? null,
+      }));
+      return {
+        phase: node?.getAttribute("data-phase") ?? null,
+        title: txt("set5-checkpoint-title"),
+        absent: txt("set5-checkpoint-absent"),
+        failed: txt("set5-checkpoint-failed"),
+        rows,
+        rowCount: rows.length,
+        scroll: scroll ? { clientW: scroll.clientWidth, scrollW: scroll.scrollWidth, overflowX: getComputedStyle(scroll).overflowX } : null,
+      };
+    })(),
+    rotation: (() => {
+      const node = q("set5-rotation");
+      return {
+        state: node?.getAttribute("data-state") ?? null,
+        declaration: txt("set5-rotation-declaration"),
+        notice: txt("set5-rotation-notice"),
+        tables: document.querySelectorAll('[data-testid="set5-rotation"] table').length,
+      };
+    })(),
     docWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
     bodyWidth: document.body.scrollWidth,
@@ -81,10 +109,21 @@ for (const b of read.buttons) {
   push(b.available === "0", `${b.id} 缺 data-available=0`);
   push(/上游无密钥写口/.test(b.title ?? ""), `${b.id} title 未说明上游无写口`);
 }
+// 2.2：检查点表读真值（本环境 checkpoints 有值）→ 七行且值/字段都非空；最近轮换只出声明、零表。
+push(read.checkpoint.phase === "ready", `检查点表未就绪：${read.checkpoint.phase}`);
+push(read.checkpoint.rowCount === 7, `检查点行数不是 7：${read.checkpoint.rowCount}`);
+for (const row of read.checkpoint.rows) {
+  push(!!row.value && row.value !== "", `${row.id} 值为空`);
+  push(/^checkpoints\./.test(row.field ?? ""), `${row.id} 来源字段不是 checkpoints.*：${row.field}`);
+}
+push(read.rotation.state === "absent", `最近轮换块状态不是 absent：${read.rotation.state}`);
+push(/上游没有密钥轮换记录读口/.test(read.rotation.declaration ?? ""), "最近轮换缺块级声明");
+push(/因此本页不提供轮换历史/.test(read.rotation.notice ?? ""), "最近轮换缺「不提供轮换历史」句");
+push(read.rotation.tables === 0, `最近轮换下出现了表：${read.rotation.tables}`);
 push(read.docWidth <= read.innerWidth + 1, `页面横向溢出：doc ${read.docWidth} > ${read.innerWidth}`);
 push(read.bodyWidth <= read.innerWidth + 1, `body 横向溢出：${read.bodyWidth} > ${read.innerWidth}`);
 
-await page.screenshot({ path: resolve(HERE, "cg-provkeys-1440x900.png"), fullPage: false });
+await page.screenshot({ path: resolve(HERE, "cg-settings-tables-1440x900.png"), fullPage: false });
 
 // 375 档：同一页看表是否在容器内滚、页面不横向溢出。
 const ctx375 = await browser.newContext({
@@ -111,6 +150,16 @@ const narrow = await page375.evaluate(() => {
     heads: [...document.querySelectorAll('[data-testid="set5-provkeys-table"] thead th')].map((th) => th.textContent.trim()),
     scroll: scroll ? { clientW: scroll.clientWidth, scrollW: scroll.scrollWidth, overflowX: getComputedStyle(scroll).overflowX } : null,
     tableW: table ? table.getBoundingClientRect().width : null,
+    checkpoint: (() => {
+      const node = q("set5-checkpoint");
+      const scroll = q("set5-checkpoint-scroll");
+      return {
+        phase: node?.getAttribute("data-phase") ?? null,
+        rowCount: document.querySelectorAll('[data-testid^="set5-checkpoint-row-"]').length,
+        scroll: scroll ? { clientW: scroll.clientWidth, scrollW: scroll.scrollWidth, overflowX: getComputedStyle(scroll).overflowX } : null,
+      };
+    })(),
+    rotationTables: document.querySelectorAll('[data-testid="set5-rotation"] table').length,
     docWidth: document.documentElement.scrollWidth,
     innerWidth: window.innerWidth,
     bodyWidth: document.body.scrollWidth,
@@ -124,7 +173,13 @@ push(
   !!narrow.scroll && (narrow.scroll.overflowX === "auto" || narrow.scroll.overflowX === "scroll"),
   `375 表容器不可横滚：${JSON.stringify(narrow.scroll)}`,
 );
-await page375.screenshot({ path: resolve(HERE, "cg-provkeys-375x812.png"), fullPage: false });
+push(narrow.checkpoint.phase === "ready", `375 检查点表未就绪：${narrow.checkpoint.phase}`);
+push(
+  !!narrow.checkpoint.scroll && ["auto", "scroll"].includes(narrow.checkpoint.scroll.overflowX ?? ""),
+  `375 检查点表容器不可横滚：${JSON.stringify(narrow.checkpoint.scroll)}`,
+);
+push(narrow.rotationTables === 0, `375 最近轮换下出现了表：${narrow.rotationTables}`);
+await page375.screenshot({ path: resolve(HERE, "cg-settings-tables-375x812.png"), fullPage: false });
 
 const out = { ok: fails.length === 0, fails, url: page.url(), read, narrow };
 writeFileSync(resolve(HERE, "readout-2-1-provkeys.json"), JSON.stringify(out, null, 2));

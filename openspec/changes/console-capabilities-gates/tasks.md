@@ -44,7 +44,16 @@
   - 实机：`readout-2-1-provkeys.json` `ok:true / fails:[]`——1440 表容器 1146/1146、页面 1440=1440；375 容器 **323/520 `overflow-x:auto`**、页面 375=375；两档列头逐字、零声明逐字。图 `cg-provkeys-1440x900.png` / `cg-provkeys-375x812.png`。
   - 证据：`openspec/changes/console-capabilities-gates/evidence-2-1.md`（五条对位 / 表形制 / 两档读数 / 诚实登记 / 自验）。
   - 自验：`tsc -p tsconfig.app.json` **0**；`npm run build` → entry **`assets/index-FV_4yzZe.js`**，9122 root/entry 均 200。
-- [ ] 2.2 最近轮换表与检查点表按同一形制落地（M，依赖 2.1 的表格组件口径）
+- [x] 2.2 最近轮换表与检查点表按同一形制落地（M，依赖 2.1 的表格组件口径）
+  - 先分清读口：**检查点有**（`/api/config` 的 `checkpoints` 是真策略值）；**最近轮换没有**（`/api/providers`、`/api/credentials` 均 404，配置里也无轮换历史）。
+  - 检查点表：`ConfigTables.tsx` 的 `CheckpointTable`（挂在设置页「检查点」卡，`set5-checkpoint[data-phase]`），三列 **项 / 值 / 来源字段**，七行 = 保留数量上限 `checkpoints.max_snapshots`、自动创建 `checkpoints.enabled`（false 写「否」）、保留天数 `retention_days`、最小间隔 `min_interval_hours`、总占用 `max_total_size_mb`、单文件 `max_file_size_mb`、超出自动清理 `auto_prune`。缺值单元格「上游无此字段」。
+  - 最近轮换：`RotationNote`（`set5-rotation[data-state=absent]`）**只出块级声明**——「上游没有密钥轮换记录读口（/api/providers、/api/credentials 不可达，配置里也没有轮换历史）」+「因此本页不提供轮换历史：这里不放一张永远空的表，空表会被读成「轮换过但没有记录」」，**块内零 table**（空表框架会误导）。
+  - 三态分陈：检查点 `ready` / `absent`（回包无 `checkpoints` 段 → 「未接入：… 里没有 checkpoints 这一段 … 不是「没有检查点策略」」）/ `failed`（「这次没读到检查点策略：<原因>。不写「无检查点」，也不补 0」）。
+  - 375 容器：`.set5-ctable-scroll{overflow-x:auto}` + `.set5-ftable{min-width:480px}`，实测检查点容器 **323/480 `auto`**、Provider 表 323/520、页面 375=375；1440 均 1146/1146、页面 1440=1440。
+  - 单测：`ConfigTables.test.tsx` 6 例（真值七行含 false→否 / 缺段未接入点名 / 失败写原因 / 缺字段 / 轮换零表零请求 / 解析层边界）→ `vitest run src/modules/settings` **3 files / 16 passed**。
+  - 实机 `readout-2-2-config-tables.json` `ok:true / fails:[]`：1440 检查点 7 行全有值/字段、轮换 `tables=0`；375 检查点 7 行、容器可横滚、页面 375=375。图 `cg-settings-tables-1440x900.png` / `cg-settings-tables-375x812.png`；探针 `_probe-2-1-2-2-config-tables.mjs`（由 2.1 探针扩写）。
+  - 证据：`openspec/changes/console-capabilities-gates/evidence-2-2.md`（读口辨别 / 四条口径对位 / 形制 / 两档读数 / 诚实登记 / 自验）。
+  - 自验：`tsc -p tsconfig.app.json` **0**；`npm run build` → entry **`assets/index-BpT6XTOv.js`**，9122 root/entry 均 200。
 - [ ] 2.3 删除三块现有的 kv 占位呈现，补「未接入 + 原因」文案（S，依赖 2.1、2.2）
 - [ ] 2.4 配置读口开放后接真数据并核对行数（M，依赖：配置读写接口排期）
 
