@@ -2071,6 +2071,10 @@
   background: var(--color-surface-raised, transparent);
 }
 
+.knw5-block[data-state="empty"] {
+  border-style: dashed;
+}
+
 .knw5-block[data-state="unwired"] {
   border-style: dashed;
 }

@@ -28,7 +28,11 @@
   - 权限边界与记忆条目在控制台无路由（0.1 契约：404 `console.unknown_route`）⇒ 恒「缺读口」声明，明写不写「全员可见」默认、不列条目。
   - 测试：新增 `knowledge.space-blocks.test.tsx` 3 例（四块齐+逐块分陈 / spaces 404 / docs 5xx）；`vitest run src/modules/knowledge` = 81 files / 317 passed。
   - 自验：tsc app exit 0、root exit 0；build → entry `assets/index-D9v7rc2H.js`（index.html 1250B，22:27），9122 `/` 200 引同一 entry、entry 200。证据 `evidence-1-1.md`；块内容接入属 2.1–2.4，375 档留 3.1。
-- [ ] 1.2 三态文案落地：真零 / 缺读口 / 故障互不冒充，故障态带原因与重试（S，依赖 1.1）
+- [x] 1.2 三态文案落地：真零 / 缺读口 / 故障互不冒充，故障态带原因与重试（S，依赖 1.1）
+  - 证据 `evidence-1-2.md`：`countRowsOf` 数行（形状不认识返回 null，不当 0）→ 台账 `KnmRow.rowCount`；块态增 `empty`（真空集）与 `ok.count`。
+  - 三态文案：真空集「读口已接通，本次回包 0 条——真空集（不是缺读口，也不是故障）」/ 缺读口「这条读口没有接通…不拿 0 或样例顶替」/ 故障「这次读取没有成功…原因：<台账人话>」+ `knw5-block-retry-<key>` 重试（点击才发请求，结果回写台账；无路由两块不给重试）。
+  - 测试 `knowledge.space-blocks.test.tsx` 更新 3 例 + 新增 3 例（同屏三态互不借用、渲染零请求 / 点击才重试、形状不认识不当 0）。
+  - 自验：tsc(app) exit 0；vitest `src/modules/knowledge` **81 files / 320 passed**；build entry `assets/index-OViFb8UP.js`，9122 root/entry 均 200。
 
 ## 2. 四块数据
 

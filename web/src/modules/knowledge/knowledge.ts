@@ -1152,6 +1152,15 @@ export function readCiteDigest(body: unknown): CiteDigest {
 }
 
 /** Space / document rows from their own reads. */
+/**
+ * knowledge-space 1.2 — 回包行数：只数行、不解析行内容。
+ * 读不出行数组（形状不认识）返回 null ⇒ 调用方只能写「已接通」，不得当 0 条真零。
+ */
+export function countRowsOf(body: unknown): number | null {
+  const rows = rowsOf(body);
+  return rows === null ? null : rows.length;
+}
+
 export function readRows(body: unknown, tab: KnowledgeTab): SurfaceValue<KnowledgeRow> {
   const envelope = stampOf(body);
   const rows = rowsOf(body);

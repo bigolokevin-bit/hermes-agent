@@ -13,7 +13,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { ApiError } from "@/lib/api-error";
-import { DOCUMENTS_URL, SPACES_URL, knAsOfFacts, type KnAsOfFacts } from "./knowledge";
+import { DOCUMENTS_URL, SPACES_URL, countRowsOf, knAsOfFacts, type KnAsOfFacts } from "./knowledge";
 
 export type KnmId = "spaces" | "space-docs" | "doc-search";
 
@@ -43,6 +43,8 @@ export interface KnmRow {
   asOfAlias: string | null;
   asOfSource: string | null;
   asOfReason: string | null;
+  /** knowledge-space 1.2：本次回包的行数；形状不认识为 null（不得当 0 条）。 */
+  rowCount: number | null;
 }
 
 const LABELS: Record<KnmId, string> = {
@@ -69,6 +71,7 @@ function idleRow(id: KnmId): KnmRow {
     asOfAlias: null,
     asOfSource: null,
     asOfReason: "还没有读取，采集时刻未知。",
+    rowCount: null,
   };
 }
 
@@ -124,6 +127,7 @@ export function markKnwLoading(id: KnmId, path: string): void {
     asOfAlias: null,
     asOfSource: null,
     asOfReason: "读取还没有结束，采集时刻未知。",
+    rowCount: null,
   });
 }
 
@@ -136,6 +140,7 @@ export function settleKnwOk(id: KnmId, path: string, body: unknown): void {
     statusReason: facts.asOf !== null ? null : "读到了数据，但回答没给可用的顶层 ISO 采集时间，新鲜度只能降级标注。",
     statusDetail: null,
     requestId: null,
+    rowCount: countRowsOf(body),
     ...factsPatch(facts),
   });
 }
@@ -157,6 +162,7 @@ export function settleKnwFail(id: KnmId, path: string, cause: unknown): void {
     asOfAlias: null,
     asOfSource: null,
     asOfReason: "读取没有成功，采集时刻未知。",
+    rowCount: null,
   });
 }
 

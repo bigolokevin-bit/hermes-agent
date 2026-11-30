@@ -1,4 +1,4 @@
-// 知识空间页四块常驻块位（knowledge-space 1.1）。
+// 知识空间页四块常驻块位（knowledge-space 1.1 + 1.2）。
 //
 // 页面回答一个治理问题：这些数字员工能读到什么、谁允许他们读。四块各守一个读口，
 // 读口没接时块位照样在屏上、并写明缺的是什么——不隐藏、不留白、也不拿 0 顶。
@@ -8,24 +8,41 @@
 // 不假装读过也不假装缺读口。权限边界与记忆条目在控制台根本没有路由（0.1 契约实测
 // 404 console.unknown_route），因此恒为「缺读口」声明。
 //
-// 1.1 只建块位与状态区；2.1–2.4 把各块内容接进来。
-import type { ReactNode } from "react";
+// 1.2 三态互不冒充：
+//   · 真空集 — 读口接通、回包 0 行：写「真空集」，与「缺读口」「故障」分文案；
+//   · 缺读口 — 403/404（反枚举同一句）：写「缺读口」，不写 0；
+//   · 故障   — 其它失败：写「故障」+ 台账里的人话原因，并给「重试」。
+// 两个无路由块没有可重试的目标，故不给重试按钮（点了也只会再得 404）。
+// 「重试」是用户显式动作，才发请求；块位渲染本身请求数仍为 0。
+import { useState, type ReactNode } from "react";
 
-import { KNM_STATUS_LABEL, useKnwSources, type KnmRow } from "./sourceReads";
+import { fetchJsonStrict } from "@/modules/models/fetchJson";
+
+import { DOCUMENTS_URL, SPACES_URL } from "./knowledge";
+import {
+  KNM_STATUS_LABEL,
+  markKnwLoading,
+  settleKnwFail,
+  settleKnwOk,
+  useKnwSources,
+  type KnmRow,
+} from "./sourceReads";
 
 export type SpaceBlockKey = "spaces" | "docs" | "grants" | "memory";
 
 type BlockState =
   | { kind: "idle" }
   | { kind: "loading" }
-  | { kind: "ok"; asOf: string | null }
+  | { kind: "ok"; asOf: string | null; count: number | null }
+  | { kind: "empty"; asOf: string | null }
   | { kind: "unwired"; reason: string }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string; reason: string | null };
 
 const STATUS_LABEL: Record<BlockState["kind"], string> = {
   idle: "未读取",
   loading: "读取中",
   ok: "已接入",
+  empty: "真空集",
   unwired: "缺读口",
   error: "故障",
 };
@@ -40,11 +57,17 @@ function stateOf(row: KnmRow | undefined): BlockState {
       return { kind: "loading" };
     case "ok":
     case "degraded":
-      return { kind: "ok", asOf: row.asOf };
+      // 行数为 0 且形状认识 ⇒ 真空集；行数 null（形状不认识）只算已接入，不当 0。
+      if (row.rowCount === 0) return { kind: "empty", asOf: row.asOf };
+      return { kind: "ok", asOf: row.asOf, count: row.rowCount };
     case "unwired":
       return { kind: "unwired", reason: "这条读口没有接通：页面不拿 0 或样例顶替。" };
     case "failed":
-      return { kind: "error", message: "这次读取没有成功：不拿 0 或样例顶替。" };
+      return {
+        kind: "error",
+        message: "这次读取没有成功：不拿 0 或样例顶替。",
+        reason: row.statusReason,
+      };
   }
 }
 
@@ -72,6 +95,7 @@ function Block({
   state,
   detail,
   titleAttr,
+  onRetry,
   children,
 }: {
   blockKey: SpaceBlockKey;
@@ -81,6 +105,7 @@ function Block({
   state: BlockState;
   detail?: string | null;
   titleAttr?: string;
+  onRetry?: () => void;
   children: ReactNode;
 }): ReactNode {
   return (
@@ -118,6 +143,16 @@ function Block({
           {detail}
         </div>
       ) : null}
+      {onRetry ? (
+        <button
+          type="button"
+          className="knw5-block-retry"
+          data-testid={`knw5-block-retry-${blockKey}`}
+          onClick={onRetry}
+        >
+          重试
+        </button>
+      ) : null}
     </section>
   );
 }
@@ -128,21 +163,40 @@ function bodyOf(state: BlockState, idleNote: string): ReactNode {
       return idleNote;
     case "loading":
       return "正在读取…";
-    case "ok":
-      return state.asOf ? `读口已接通，数据截至 ${state.asOf}。` : "读口已接通（回答没有给出采集时刻）。";
+    case "ok": {
+      const head = state.asOf ? `读口已接通，数据截至 ${state.asOf}。` : "读口已接通（回答没有给出采集时刻）。";
+      if (state.count === null) return head;
+      return `${head} 本次回包 ${state.count} 条。`;
+    }
+    case "empty":
+      return state.asOf
+        ? `读口已接通，本次回包 0 条——真空集（不是缺读口，也不是故障），数据截至 ${state.asOf}。`
+        : "读口已接通，本次回包 0 条——真空集（不是缺读口，也不是故障）。";
     case "unwired":
       return state.reason;
     case "error":
-      return state.message;
+      return state.reason ? `${state.message} 原因：${state.reason}` : state.message;
   }
 }
 
 export function KnowledgeSpaceBlocks(): ReactNode {
   const { rows } = useKnwSources();
+  const [pending, setPending] = useState<null | SpaceBlockKey>(null);
   const spacesRow = rows.find((row) => row.id === "spaces");
   const docsRow = rows.find((row) => row.id === "doc-search");
   const spacesState = stateOf(spacesRow);
   const docsState = stateOf(docsRow);
+
+  /** 用户点「重试」才发请求：重读同一条读口，结果照常回写台账。 */
+  function retry(key: "spaces" | "docs"): void {
+    const [id, url] = key === "spaces" ? (["spaces", SPACES_URL] as const) : (["doc-search", DOCUMENTS_URL] as const);
+    setPending(key);
+    markKnwLoading(id, url);
+    fetchJsonStrict(url)
+      .then((body) => settleKnwOk(id, url, body))
+      .catch((cause) => settleKnwFail(id, url, cause))
+      .finally(() => setPending(null));
+  }
 
   return (
     <div
@@ -159,6 +213,7 @@ export function KnowledgeSpaceBlocks(): ReactNode {
         state={spacesState}
         detail={spacesRow ? KNM_STATUS_LABEL[spacesRow.status] : null}
         titleAttr={spacesRow?.statusDetail ?? undefined}
+        onRetry={spacesState.kind === "error" ? () => retry("spaces") : undefined}
       >
         {bodyOf(spacesState, "这个视图还没有读取空间台账；发起的请求会记在下方「数据来源与新鲜度」里。")}
       </Block>
@@ -170,6 +225,7 @@ export function KnowledgeSpaceBlocks(): ReactNode {
         state={docsState}
         detail={docsRow ? KNM_STATUS_LABEL[docsRow.status] : null}
         titleAttr={docsRow?.statusDetail ?? undefined}
+        onRetry={docsState.kind === "error" ? () => retry("docs") : undefined}
       >
         {bodyOf(docsState, "这个视图还没有读取文档列表；打开某个空间或文档面时读取，不在这里另发一次。")}
       </Block>
@@ -191,6 +247,11 @@ export function KnowledgeSpaceBlocks(): ReactNode {
       >
         {STATIC_UNWIRED.memory.reason}
       </Block>
+      {pending ? (
+        <span className="knw5-block-muted" data-testid="knw5-block-pending">
+          正在重试 {pending === "spaces" ? "空间台账" : "库明细"}…
+        </span>
+      ) : null}
     </div>
   );
 }
