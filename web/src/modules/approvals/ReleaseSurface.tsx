@@ -290,7 +290,7 @@ function usePrecheck(employeeId: string): Load<CheckItem[]> {
                     (LEGAL_NEXT[lifecycle] ?? []).map((s) => LIFECYCLE_LABEL[s] ?? s).join(" / ") ||
                     "无处可去（已归档）"
                   }。`,
-            evidence: "读口：GET /agent-api/api/employee?id=（字段 lifecycleState）+ 域侧 LEGAL 表同口径镜像。",
+            evidence: "读口：GET /agent-api/api/employee?id=（字段 lifecycleState）+ 域侧 LEGAL 表同源镜像（同一张状态迁移表）。",
             blocks: true,
           },
           {

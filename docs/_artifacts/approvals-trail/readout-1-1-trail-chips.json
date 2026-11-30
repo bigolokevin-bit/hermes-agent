@@ -1,0 +1,49 @@
+{
+  "ok": true,
+  "fails": [],
+  "path": {
+    "before": "/approvals?tab=pending",
+    "afterMine": "/approvals?tab=pending&view=mine",
+    "reloaded": "/approvals?tab=pending&view=mine",
+    "backToAll": "/approvals?tab=pending",
+    "chips": {
+      "all": {
+        "pressed": "false",
+        "selected": "0",
+        "text": "全部待办"
+      },
+      "mine": {
+        "pressed": "true",
+        "selected": "1",
+        "text": "我发起的"
+      },
+      "config-publish": {
+        "pressed": "false",
+        "selected": "0",
+        "text": "配置发布"
+      }
+    },
+    "note": "这一维度还没接读口：下面仍是全部待办（不是筛选结果），接线后才会按此过滤。"
+  },
+  "hash": {
+    "url": "/approvals?type=config-publish",
+    "hash": "",
+    "chips": {
+      "all": {
+        "pressed": "false",
+        "selected": "0",
+        "text": "全部待办"
+      },
+      "mine": {
+        "pressed": "false",
+        "selected": "0",
+        "text": "我发起的"
+      },
+      "config-publish": {
+        "pressed": "true",
+        "selected": "1",
+        "text": "配置发布"
+      }
+    }
+  }
+}

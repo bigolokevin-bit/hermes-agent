@@ -64,6 +64,7 @@ import { SinceQuickFilter, isSinceValue, withinSince } from "./SinceQuickFilter"
 import { RiskQuickFilter, isRiskValue, withinRisk, type RiskValue } from "./RiskQuickFilter";
 import { ApprovalDetailBody } from "./views";
 import { ReleaseSurface } from "./ReleaseSurface";
+import { TRAIL_DEFS, TrailChips, trailOf } from "./TrailChips";
 import { ApprovalLedgerRow } from "./ApprovalLedgerRow";
 import { LedgerEmpty, LedgerGhostRow } from "./LedgerEmpty";
 import { ApprovalMetricBand, QUEUE_CARD_LABEL, earliestSubmitted, overdueCount, useNowOnce } from "./PendingReadouts";
@@ -95,6 +96,20 @@ function forcedStateOf(raw: string | null): ForcedState {
 export function ApprovalsPendingModulePage(): ReactNode {
   const [params, setParams] = useSearchParams();
   const forced = forcedStateOf(params.get("state"));
+
+  // console-approvals-trail 1.1：关系/类型 chips 行。选中态只活在查询串里
+  // （all 两个参数都删，其余按选中项写 view=mine 或 type=config-publish），刷新与粘链复现同一选择；过滤是否
+  // 生效由 1.2 / 2.1 决定，未接线时下面仍列出全部待办，不冒充筛选结果。
+  const trail = trailOf(params.get("view"), params.get("type"));
+  const pickTrail = (key: string) => {
+    const def = TRAIL_DEFS.find((item) => item.key === key);
+    const next = new URLSearchParams(params);
+    // 两个维度互斥：先都清掉，再按选中项写回一条。
+    next.delete("view");
+    next.delete("type");
+    if (def?.param && def.value) next.set(def.param, def.value);
+    setParams(next, { replace: true });
+  };
 
   const [selected, setSelected] = useState<string | null>(() => params.get("id"));
   // R60: at most one row shows its inline preview; it never touches URL/filters.
@@ -844,6 +859,17 @@ export function ApprovalsPendingModulePage(): ReactNode {
             </Button>
           ) : null}
         </div>
+      </div>
+
+      {/* console-approvals-trail 1.1：关系/类型 chips 行，常显在页头之下。
+          选中态由 URL 决定（关系维 ?view=mine / 类型维 ?type=config-publish），刷新可复现。 */}
+      <div className="apr5-trail-row" data-testid="apr5-trail-row">
+        <TrailChips selected={trail} onPick={pickTrail} />
+        {trail !== "all" ? (
+          <p className="apr5-trail__note" data-testid="apr5-trail-note">
+            这一维度还没接读口：下面仍是全部待办（不是筛选结果），接线后才会按此过滤。
+          </p>
+        ) : null}
       </div>
 
       {/* R86: 播报单点=这个 sr-only apv-live；屏上读数不自带 aria-live。 */}

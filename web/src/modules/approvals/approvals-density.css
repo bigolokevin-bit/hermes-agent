@@ -1542,3 +1542,50 @@
   color: var(--color-text-subtle-ls);
   font-variant-numeric: var(--tabular-ls);
 }
+
+/* console-approvals-trail 1.1：关系/类型 chips 行（常显）。选中态同时靠
+   aria-pressed 与下划线+底色，不只靠颜色。 */
+.apr5-trail-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px;
+  min-width: 0;
+}
+
+.apr5-trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.apr5-trail__chip {
+  border: 1px solid var(--color-border-ls);
+  border-radius: 999px;
+  background: transparent;
+  padding: 2px 10px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--color-text-subtle-ls);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.apr5-trail__chip[data-selected="1"] {
+  border-color: var(--color-text-strong-ls, var(--color-text-ls));
+  color: var(--color-text-strong-ls, var(--color-text-ls));
+  background: var(--color-surface-raised-ls, transparent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.apr5-trail__note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--color-text-faint-ls);
+  flex: 1 1 260px;
+  min-width: 0;
+}

@@ -8,8 +8,14 @@
 
 ## 1. 关系/类型筛选入口
 
-- [ ] 1.1 待处理页增加关系/类型 chips 行（全部待办 / 我发起的 / 配置发布），
+- [x] 1.1 待处理页增加关系/类型 chips 行（全部待办 / 我发起的 / 配置发布），
   选中态写入查询串并在刷新后复现（M，依赖：无；先交付入口与 URL 语义）
+  - 落地：`TrailChips.tsx`（三项 `TRAIL_DEFS` + `trailOf(view,type)`，chips `apr5-trail-{all|mine|config-publish}` 带 `aria-pressed`/`data-selected`）；页面 `pickTrail()` 先删 `view`/`type` 再写回一条（`replace:true`）；chips 行常显 `apr5-trail-row`，选中非默认项时挂 `apr5-trail-note`「这一维度还没接读口：下面仍是全部待办（不是筛选结果）」。
+  - URL 语义：全部待办＝无参数；我发起的＝`?view=mine`（关系维，深链行 `shell/routes.ts:248`）；配置发布＝`?type=config-publish`（类型维）。**未用 `?view=config-publish`**：`VIEW_DEEP_LINKS` 无此行时 hash 形制会落 `/overview`，而补一行 `kind:"view"` 会触发附录 A 计数法（routes 52/51、view 6/5）当场抛错，已 checkout 撤销；改 `type` 后 hash 桥接保留剩余参数，实测落 `/approvals?type=config-publish`。
+  - 读数：`readout-1-1-trail-chips.json` `ok:true`（初始无 view/type 无说明行 → 点我发起的写 `view=mine` 且说明行出现 → 刷新仍 `view=mine`、宽 1440=1440 → 点回全部两参数均清、说明行消失 → hash 形制 `#/approvals?tab=pending&type=config-publish` 桥接为 `/approvals?type=config-publish` 且「配置发布」选中、`hash===""`）。图 `1-1-path-all.png`/`1-1-path-mine.png`/`1-1-hash-config.png`。
+  - 单测：`approvals.trail.chips.test.tsx` 4 例全绿（含 `?view=release` 仍由发布面接管、chips 行不出现）。
+  - 诚实登记：本拍只交付入口与 URL 语义，不交付过滤（1.2/2.1 才接读口）；顺带修掉 `ReleaseSurface.tsx` 一处既有禁词红（「同口径」→「同源镜像」）。
+  - 自验：tsc(app)=0；`vitest src/modules/approvals src/shell` 702 passed + 3 既存红；build entry `assets/index-CRnf_nxk.js`，9122 root/entry 均 200。证据 `evidence-1-1.md`。
 - [ ] 1.2 关系维读口可用时按 actor / 关系过滤队列；不可用时 chips 置不可用并写明
   「该维度暂不可筛」，不得展示未过滤全量冒充筛选结果（M，依赖 1.1 与队列读口的
   关系参数）
