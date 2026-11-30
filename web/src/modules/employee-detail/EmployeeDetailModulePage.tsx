@@ -86,6 +86,9 @@ import {
   SCOPE_TYPES,
   SOURCE_LABEL,
   VERSION_DIFF_MISSING,
+  ACCESS_MODES,
+  ACCESS_MEMBER_MAX,
+  addAccessMember,
   buildIdentityPatch,
   buildGrantBody,
   createGrant,
@@ -98,7 +101,10 @@ import {
   patchIsEmpty,
   postTransition,
   publishVersion,
+  readAccessMode,
   readVersionDraft,
+  removeAccessMember,
+  saveEmployeeAccessMode,
   validateVersionDraft,
   versionFailure,
   versionScopeUnchecked,
@@ -113,6 +119,7 @@ import {
   validateGrantDraft,
   validateIdentityDraft,
   writeFailure,
+  type AccessMode,
   type GrantDraft,
   type GrantIssue,
   type GrantSource,
@@ -1504,10 +1511,318 @@ function PermissionSection({ empId }: { empId: string }) {
                 <SourceLine source="授权记录" at={at} testid="edcfg-source-permission" />
               </CardContent>
             </Card>
+            <AccessCard empId={empId} />
           </>
         );
       }}
     />
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * 访问范围（accessMode 三态 + 白名单）
+ *
+ * 三态各自一句人话；缺失一律「未设置（按仅负责人执行）」，绝不默认成「不限制」。
+ * 白名单只有增/删写口，没有名单读口：界面只列本次会话新增的成员，人数以
+ * 服务端回包的 memberCount 为准（满 50 是服务端判的，这里只如实解释禁用原因）。
+ * ------------------------------------------------------------------ */
+
+const ACCESS_MODE_LABEL: Record<AccessMode, string> = {
+  owner: "仅负责人",
+  allowlist: "白名单",
+  open: "不限制",
+};
+
+const ACCESS_MODE_HINT: Record<AccessMode, string> = {
+  owner: "只有负责人能和这位员工对话。",
+  allowlist: "负责人和白名单里的人能和这位员工对话。",
+  open: "团队里任何人都能和这位员工对话。",
+};
+
+type MemberState =
+  | { k: "idle" }
+  | { k: "saving" }
+  | { k: "ok"; text: string }
+  | { k: "failed"; text: string; requestId: string | null };
+
+function AccessCard({ empId }: { empId: string }) {
+  const enc = encodeURIComponent(empId);
+  const [res, retry, replace] = useOne(`/agent-api/api/employee?id=${enc}`, (b) => (isRecord(b) ? b : {}));
+  return (
+    <Card data-testid="edcfg-access">
+      <CardContent className="p-0">
+        <div className="ui-c-head">
+          <h3 className="ui-c-head-title">访问范围</h3>
+          <span className="text-[11px] text-white/45">谁能和这位员工对话</span>
+        </div>
+        {res.phase === "loading" ? (
+          <p className="edw-write-note" data-testid="edcfg-access-loading">正在读取访问范围…</p>
+        ) : null}
+        {res.phase === "denied" || res.phase === "error" ? (
+          <div className="edw-form">
+            <p className="edw-write-error" role="alert" data-testid="edcfg-access-error">{res.message}</p>
+            <div className="edw-form-actions">
+              <Button size="sm" outlined onClick={retry} data-testid="edcfg-access-retry">重试</Button>
+            </div>
+          </div>
+        ) : null}
+        {res.phase === "ready" ? (
+          <AccessEditor empId={empId} d={res.data} onReplaced={replace} />
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function AccessEditor({
+  empId,
+  d,
+  onReplaced,
+}: {
+  empId: string;
+  d: Rec;
+  onReplaced: (next: Rec) => void;
+}) {
+  const current = readAccessMode(d);
+  const rev = readRevision(d);
+  const [mode, setMode] = useState<AccessMode | null>(current);
+  const [state, setState] = useState<SaveState>({ k: "idle" });
+  const [readOnly, setReadOnly] = useState(false);
+  const [subject, setSubject] = useState("");
+  // 本次会话新增的成员（没有名单读口，只能列得出自己加进去的）。
+  const [added, setAdded] = useState<string[]>([]);
+  const [memberCount, setMemberCount] = useState<number | null>(null);
+  const [memberState, setMemberState] = useState<MemberState>({ k: "idle" });
+  const [busySubject, setBusySubject] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+
+  const saving = state.k === "saving";
+  const dirty = mode !== null && mode !== current;
+  const full = memberCount !== null && memberCount >= ACCESS_MEMBER_MAX;
+  const emptyAllowlist = mode === "allowlist" && memberCount === 0;
+
+  function choose(next: AccessMode) {
+    setMode(next);
+    if (state.k === "failed") setState({ k: "idle" });
+  }
+
+  async function save() {
+    if (saving || readOnly || mode === null || !dirty) return;
+    if (rev === null) {
+      setState({
+        k: "failed",
+        text: "档案没有回传 revision，无法安全保存（缺 If-Match 会被服务端 428 拒）。请重读后再试。",
+        requestId: null,
+      });
+      return;
+    }
+    setState({ k: "saving" });
+    try {
+      const body = await saveEmployeeAccessMode(empId, rev, mode);
+      const confirmed = readAccessMode(body);
+      if (confirmed === null) {
+        // 不回包 accessMode 就不改基线：宁可让人重读核对，也不假装已生效。
+        setState({
+          k: "failed",
+          text: "后台说保存成功，但回包没有 accessMode；请刷新页面核对后再试。",
+          requestId: null,
+        });
+        return;
+      }
+      onReplaced(body);
+      const nextRev = readRevision(body) ?? rev + 1;
+      // 回包就是最新档案：就地替换基线，模式以服务端回包为准。
+      setState({ k: "localOnly", text: `已保存访问范围（revision ${nextRev}）。` });
+    } catch (err: unknown) {
+      const e = writeErrorText(err, "保存访问范围没有成功：");
+      if (e.readOnly) setReadOnly(true);
+      setState({ k: "failed", text: e.text, requestId: e.requestId, readOnly: e.readOnly });
+    }
+  }
+
+  async function add() {
+    const s = subject.trim();
+    if (!s || adding || readOnly || full) return;
+    setAdding(true);
+    setMemberState({ k: "saving" });
+    try {
+      const r = await addAccessMember(empId, s);
+      setMemberCount(r.memberCount);
+      if (r.added) setAdded((prev) => (prev.includes(s) ? prev : [...prev, s]));
+      setSubject("");
+      setMemberState({
+        k: "ok",
+        text: r.added ? `已加入白名单（${s}）。` : `该成员本来就在白名单里（重复添加按成功处理）。`,
+      });
+    } catch (err: unknown) {
+      const e = writeErrorText(err, "添加白名单成员没有成功：");
+      if (e.readOnly) setReadOnly(true);
+      setMemberState({ k: "failed", text: e.text, requestId: e.requestId });
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function remove(s: string) {
+    if (busySubject !== null || readOnly) return;
+    setBusySubject(s);
+    setMemberState({ k: "saving" });
+    try {
+      const r = await removeAccessMember(empId, s);
+      setMemberCount(r.memberCount);
+      setAdded((prev) => prev.filter((x) => x !== s));
+      setMemberState({ k: "ok", text: `已移除（${s}）。` });
+    } catch (err: unknown) {
+      const e = writeErrorText(err, "移除白名单成员没有成功：");
+      if (e.readOnly) setReadOnly(true);
+      setMemberState({ k: "failed", text: e.text, requestId: e.requestId });
+    } finally {
+      setBusySubject(null);
+    }
+  }
+
+  return (
+    <div className="edw-form">
+      <fieldset className="edw-access-field" data-testid="edcfg-access-modes">
+        <legend className="edw-form-label">访问范围</legend>
+        <div className="edw-access-list">
+          {ACCESS_MODES.map((m) => (
+            <label
+              key={m}
+              className={`edw-access-opt${mode === m ? " edw-access-opt--on" : ""}`}
+              data-testid={`edcfg-access-opt-${m}`}
+            >
+              <input
+                type="radio"
+                className="edw-access-radio"
+                name={`edcfg-access-mode-${empId}`}
+                value={m}
+                checked={mode === m}
+                onChange={() => choose(m)}
+                disabled={saving || readOnly}
+                data-testid={`edcfg-access-mode-${m}`}
+              />
+              <span className="edw-access-opt-text">
+                <span className="edw-access-opt-label">{ACCESS_MODE_LABEL[m]}</span>
+                <span className="edw-access-opt-hint">{ACCESS_MODE_HINT[m]}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <p className="edw-write-note" data-testid="edcfg-access-current">
+        {current === null
+          ? "当前：未设置（按仅负责人执行）"
+          : `当前：${ACCESS_MODE_LABEL[current]}`}
+      </p>
+
+      {mode === "allowlist" ? (
+        <div className="edw-access-members" data-testid="edcfg-access-members">
+          <p className="edw-write-note" data-testid="edcfg-access-count">
+            {memberCount === null
+              ? "白名单人数：未知（服务端未回人数）"
+              : `白名单人数：${memberCount} / ${ACCESS_MEMBER_MAX}`}
+          </p>
+          {added.length > 0 ? (
+            <ul className="edw-access-member-list">
+              {added.map((s, i) => (
+                <li key={s} className="edw-access-member" data-testid={`edcfg-access-member-${i}`}>
+                  <span className="edw-access-member-id" title={s}>{s}</span>
+                  <button
+                    type="button"
+                    className="edw-inline-btn"
+                    onClick={() => void remove(s)}
+                    disabled={busySubject !== null || readOnly}
+                    data-testid={`edcfg-access-remove-${i}`}
+                  >
+                    {busySubject === s ? "移除中…" : "移除"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="edw-write-note" data-testid="edcfg-access-empty">本次会话还没有新增成员。</p>
+          )}
+          <div className="edw-access-add">
+            <input
+              className="edw-input"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              placeholder="成员标识，如 human:7"
+              aria-label="成员标识"
+              disabled={full || adding || readOnly}
+              data-testid="edcfg-access-add"
+            />
+            <Button
+              size="sm"
+              onClick={() => void add()}
+              disabled={full || adding || readOnly || !subject.trim()}
+              data-testid="edcfg-access-submit"
+            >
+              {adding ? "添加中…" : "添加"}
+            </Button>
+          </div>
+          {full ? (
+            <p className="edw-write-note" data-testid="edcfg-access-full">
+              白名单已满 {ACCESS_MEMBER_MAX} 人（服务端上限），先移除成员才能再加。
+            </p>
+          ) : null}
+          {memberState.k === "saving" ? (
+            <p className="edw-write-note" role="status" data-testid="edcfg-access-member-status">正在提交白名单改动…</p>
+          ) : null}
+          {memberState.k === "ok" ? (
+            <p className="edw-write-ok" role="status" data-testid="edcfg-access-member-status">{memberState.text}</p>
+          ) : null}
+          {memberState.k === "failed" ? (
+            <p className="edw-write-error" role="alert" data-testid="edcfg-access-member-error">
+              {memberState.text}
+              {memberState.requestId ? <span className="edw-write-rid">请求编号 {memberState.requestId}</span> : null}
+            </p>
+          ) : null}
+          <p className="edw-write-note" data-testid="edcfg-access-members-note">
+            服务端目前只回成员人数、没有名单读口：这里只列本次会话新增的成员，人数以服务端回包为准。
+          </p>
+        </div>
+      ) : null}
+
+      <div className="edw-form-actions">
+        <Button
+          size="sm"
+          onClick={() => void save()}
+          disabled={saving || readOnly || !dirty || emptyAllowlist}
+          aria-disabled={saving || readOnly || !dirty || emptyAllowlist ? "true" : undefined}
+          data-testid="edcfg-access-save"
+        >
+          {saving ? "保存中…" : "保存访问范围"}
+        </Button>
+        {dirty && !saving ? (
+          <span className="text-[11px] text-white/60" data-testid="edcfg-access-dirty">未保存改动</span>
+        ) : null}
+      </div>
+      {emptyAllowlist ? (
+        <p className="edw-write-note" data-testid="edcfg-access-empty-block">
+          白名单为空时服务端不接受「白名单」模式，先添加至少 1 人。
+        </p>
+      ) : null}
+      {state.k === "saving" ? (
+        <p className="edw-write-note" role="status" data-testid="edcfg-access-status">正在保存访问范围…</p>
+      ) : null}
+      {state.k === "localOnly" ? (
+        <p className="edw-write-ok" role="status" data-testid="edcfg-access-status">{state.text}</p>
+      ) : null}
+      {state.k === "failed" ? (
+        <p className="edw-write-error" role="alert" data-testid="edcfg-access-error">
+          {state.text}
+          {state.requestId ? <span className="edw-write-rid">请求编号 {state.requestId}</span> : null}
+        </p>
+      ) : null}
+      {readOnly ? (
+        <p className="edw-write-note" data-testid="edcfg-access-readonly">
+          写口未接：本环境的后端没有接访问范围的保存接口，本节已降级为只读。
+        </p>
+      ) : null}
+    </div>
   );
 }
 

@@ -1712,6 +1712,166 @@ describe("EmployeeDetailModulePage — 配置写口（身份 / 生命周期 / �
 });
 
 /* ------------------------------------------------------------------ *
+ * 访问范围（accessMode 三态 + 白名单）—— 2026-11-29
+ * 判据：模式改动只发一次 PATCH 且体里只有 accessMode；满 50 禁用添加；
+ * 409 上游文案上屏；accessMode 缺失显示「未设置（按仅负责人执行）」。
+ * ------------------------------------------------------------------ */
+
+describe("EmployeeDetailModulePage — 访问范围（accessMode 三态 + 白名单）", () => {
+  const qid = (id: string) => container.querySelector(`[data-testid="${id}"]`);
+  const EMPLOYEE = {
+    id: EMP,
+    name: "AgentOS 产品助理",
+    title: "产品助理（数字员工 · Pilot）",
+    department: "产品部",
+    lifecycleState: "active",
+    revision: 5,
+  };
+  const EFFECTIVE = {
+    version: { versionNo: 5 },
+    grants: [],
+    resolvedAt: "2026-11-26T03:58:02.193Z",
+  };
+
+  type Call = { url: string; init?: RequestInit };
+
+  function serveScene(handler: (url: string, init?: RequestInit) => Promise<unknown>) {
+    vi.mocked(fetchJSON).mockImplementation(((url: string, init?: RequestInit) => {
+      if (url.includes("/api/effective-config")) return Promise.resolve(EFFECTIVE);
+      if (url.includes("/api/workstations")) return Promise.resolve({ items: [] });
+      if (url.includes("/api/approvals")) return Promise.resolve({ items: [] });
+      return handler(url, init);
+    }) as never);
+  }
+
+  async function renderPermission() {
+    await renderAt(page, at("config"));
+    const tab = container.querySelector('[data-testid="edcfg-rail-item-permission"]') as HTMLElement | null;
+    expect(tab).toBeTruthy();
+    await act(async () => {
+      tab!.click();
+    });
+    for (let i = 0; i < 4; i += 1) await act(async () => {});
+  }
+
+  async function typeInto(testid: string, value: string) {
+    const el = container.querySelector(`[data-testid="${testid}"]`) as HTMLInputElement | null;
+    expect(el, testid).toBeTruthy();
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    await act(async () => {
+      setter.call(el!, value);
+      el!.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+
+  async function press(testid: string) {
+    const el = container.querySelector(`[data-testid="${testid}"]`) as HTMLElement | null;
+    expect(el, testid).toBeTruthy();
+    await act(async () => {
+      el!.click();
+    });
+    for (let i = 0; i < 4; i += 1) await act(async () => {});
+  }
+
+  afterEach(() => {
+    document.cookie = "console_csrf=; path=/; max-age=0";
+  });
+
+  it("三态切换只发一次 PATCH，体里只有 accessMode，If-Match 取当前 revision", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    const patches: Call[] = [];
+    serveScene((url, init) => {
+      if (init?.method === "PATCH") {
+        patches.push({ url, init });
+        return Promise.resolve({ ...EMPLOYEE, accessMode: "open", revision: 6 });
+      }
+      return Promise.resolve({ ...EMPLOYEE, accessMode: "owner" });
+    });
+    await renderPermission();
+    expect((qid("edcfg-access-mode-owner") as HTMLInputElement).checked).toBe(true);
+    expect(qid("edcfg-access-current")?.textContent).toBe("当前：仅负责人");
+
+    // 来回切换不触发请求，只有点保存才写。
+    await act(async () => {
+      (qid("edcfg-access-mode-allowlist") as HTMLInputElement).click();
+    });
+    await act(async () => {
+      (qid("edcfg-access-mode-open") as HTMLInputElement).click();
+    });
+    expect(patches).toHaveLength(0);
+    await press("edcfg-access-save");
+
+    expect(patches).toHaveLength(1);
+    expect(patches[0]!.url).toBe(`/agent-api/api/employee?id=${encodeURIComponent(EMP)}`);
+    const headers = patches[0]!.init!.headers as Record<string, string>;
+    expect(headers["If-Match"]).toBe("5");
+    expect(headers["X-Console-CSRF"]).toBe("csrf-test");
+    expect(JSON.parse(String(patches[0]!.init!.body))).toEqual({ accessMode: "open" });
+    expect(qid("edcfg-access-current")?.textContent).toBe("当前：不限制");
+    expect(qid("edcfg-access-status")?.textContent).toContain("已保存访问范围（revision 6）");
+  });
+
+  it("白名单满 50 人时添加按钮与输入框禁用，并写明原因", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    serveScene((_url, init) => {
+      if (init?.method === "POST") {
+        return Promise.resolve({ employeeId: EMP, subjectId: "human:50", added: true, memberCount: 50 });
+      }
+      return Promise.resolve({ ...EMPLOYEE, accessMode: "allowlist" });
+    });
+    await renderPermission();
+    expect(qid("edcfg-access-count")?.textContent).toContain("未知");
+    await typeInto("edcfg-access-add", "human:50");
+    await press("edcfg-access-submit");
+
+    expect(qid("edcfg-access-member-0")?.textContent).toContain("human:50");
+    expect(qid("edcfg-access-count")?.textContent).toContain("50 / 50");
+    expect((qid("edcfg-access-submit") as HTMLButtonElement).disabled).toBe(true);
+    expect((qid("edcfg-access-add") as HTMLInputElement).disabled).toBe(true);
+    expect(qid("edcfg-access-full")?.textContent).toContain("白名单已满 50 人");
+  });
+
+  it("第 51 人回 409 时把上游 code 与文案原样上屏，不吞错", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    serveScene((url, init) => {
+      if (init?.method === "POST") {
+        return Promise.reject(
+          new ApiError("allowlist is full (50)", {
+            status: 409,
+            body: JSON.stringify({ code: "employee.access_allowlist_full", message: "allowlist is full (50)" }),
+            url,
+            requestId: "rid-full",
+          }),
+        );
+      }
+      return Promise.resolve({ ...EMPLOYEE, accessMode: "allowlist" });
+    });
+    await renderPermission();
+    await typeInto("edcfg-access-add", "human:51");
+    await press("edcfg-access-submit");
+
+    const err = qid("edcfg-access-member-error");
+    expect(err?.textContent).toContain("employee.access_allowlist_full");
+    expect(err?.textContent).toContain("allowlist is full (50)");
+    expect(err?.textContent).toContain("rid-full");
+    // 人数未知就不冒充「已满」；输入保留，用户可换人重试。
+    expect((qid("edcfg-access-submit") as HTMLButtonElement).disabled).toBe(false);
+    expect((qid("edcfg-access-add") as HTMLInputElement).value).toBe("human:51");
+  });
+
+  it("accessMode 缺失显示「未设置（按仅负责人执行）」，不默认画成不限制", async () => {
+    serveScene(() => Promise.resolve(EMPLOYEE));
+    await renderPermission();
+
+    expect(qid("edcfg-access-current")?.textContent).toBe("当前：未设置（按仅负责人执行）");
+    expect((qid("edcfg-access-mode-owner") as HTMLInputElement).checked).toBe(false);
+    expect((qid("edcfg-access-mode-allowlist") as HTMLInputElement).checked).toBe(false);
+    expect((qid("edcfg-access-mode-open") as HTMLInputElement).checked).toBe(false);
+    expect((qid("edcfg-access-save") as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+/* ------------------------------------------------------------------ *
  * 保存反馈四态（saving / published / localOnly / failed）—— 2026-11-29
  * 核心判据：写档类保存成功后只能是 localOnly（档案变了、会话没变），
  * 只有发版请求本身才置 published 并带版本号；失败保留请求编号。

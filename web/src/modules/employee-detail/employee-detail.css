@@ -670,3 +670,114 @@
   gap: 8px;
   padding: 12px 16px 6px;
 }
+
+/* ------------------------------------------------------------------ *
+ * 访问范围（accessMode 三态 + 白名单成员）
+ * 375 单列不横向溢出：成员标识可断行，添加行窄屏换行。
+ * ------------------------------------------------------------------ */
+
+.edw-access-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.edw-access-list {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.edw-access-opt {
+  display: flex;
+  min-width: 0;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--panel-2);
+  cursor: pointer;
+}
+
+.edw-access-opt--on {
+  border-color: var(--fg-3, #9aa49e);
+}
+
+.edw-access-radio {
+  flex: 0 0 auto;
+  margin: 2px 0 0;
+  accent-color: var(--fg-3, #9aa49e);
+}
+
+.edw-access-opt-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.edw-access-opt-label {
+  color: var(--fg);
+  font-size: 13px;
+}
+
+.edw-access-opt-hint {
+  color: var(--fg-3);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.edw-access-members {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.edw-access-member-list {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.edw-access-member {
+  display: flex;
+  min-width: 0;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--panel-2);
+}
+
+.edw-access-member-id {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+  font-family: var(--mono, ui-monospace, SFMono-Regular, monospace);
+  font-size: 12px;
+}
+
+.edw-access-add {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.edw-access-add .edw-input {
+  flex: 1 1 12rem;
+}

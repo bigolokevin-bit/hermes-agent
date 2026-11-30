@@ -26,6 +26,7 @@ type Rec = Record<string, unknown>;
 const EMPLOYEE_PATCH_URL = "/agent-api/api/employee";
 const TRANSITIONS_URL = "/agent-api/api/employee-transitions";
 const GRANTS_URL = "/agent-api/api/employee-grants";
+const ACCESS_MEMBERS_URL = "/agent-api/api/employee-access-members";
 
 /* ------------------------------------------------------------------ *
  * 通用：幂等键 / 错误投影
@@ -461,6 +462,83 @@ export async function revokeGrant(empId: string, grantId: string): Promise<Revok
       ? ((res as Rec).revokedAt as string)
       : null;
   return { grantId, revokedAt };
+}
+
+/* ------------------------------------------------------------------ *
+ * 访问范围：accessMode 三态 + 白名单成员
+ *
+ * 契约（BFF / 域侧 ecf498ea，2026-11-29 核对）：
+ *  - 员工读口回包带 accessMode：owner=仅负责人 / allowlist=负责人+白名单 / open=不限制。
+ *    缺字段不等于 open —— 存量员工按 owner 执行，界面必须如实写「未设置」。
+ *  - 改模式走既有 PATCH /api/employee?id=（If-Match + 幂等键 + CSRF），
+ *    体里只带 accessMode；审计另记 employee.access_mode_changed。
+ *  - 白名单写口只有增/删：POST /api/employee-access-members {employeeId,subjectId}、
+ *    DELETE /api/employee-access-members/<subjectId>?employeeId=。
+ *    没有名单读口 —— 回包只给 memberCount；界面不得假装自己知道完整名单。
+ *  - 上限 50 由域侧判（第 51 人 409 employee.access_allowlist_full）；重复添加幂等 200；
+ *    空名单保存 allowlist 会被拒（域侧 400/409），前端不自己编门槛。
+ * ------------------------------------------------------------------ */
+
+export const ACCESS_MODES = ["owner", "allowlist", "open"] as const;
+export type AccessMode = (typeof ACCESS_MODES)[number];
+
+/** 域侧白名单上限（employee_access_member 唯一键行数）；界面只用来解释禁用原因。 */
+export const ACCESS_MEMBER_MAX = 50;
+
+export function isAccessMode(value: unknown): value is AccessMode {
+  return typeof value === "string" && (ACCESS_MODES as readonly string[]).includes(value);
+}
+
+/** 读员工档案的 accessMode；缺失或未知值一律 null（调用方显示「未设置」）。 */
+export function readAccessMode(rec: Rec | null | undefined): AccessMode | null {
+  if (!rec) return null;
+  const raw = rec.accessMode;
+  return isAccessMode(raw) ? raw : null;
+}
+
+export async function saveEmployeeAccessMode(
+  empId: string,
+  revision: number,
+  mode: AccessMode,
+): Promise<Rec> {
+  const body = await fetchJSON<unknown>(`${EMPLOYEE_PATCH_URL}?id=${encodeURIComponent(empId)}`, {
+    method: "PATCH",
+    headers: writeHeaders({ "If-Match": String(revision) }),
+    body: JSON.stringify({ accessMode: mode }),
+  });
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new Error("后台说保存成功，但回包不是员工档案；请刷新页面核对。");
+  }
+  return body as Rec;
+}
+
+function memberCountOf(body: unknown): number | null {
+  if (!body || typeof body !== "object") return null;
+  const raw = (body as Rec).memberCount;
+  return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
+}
+
+export type AccessMemberAdded = { subjectId: string; added: boolean; memberCount: number | null };
+
+export async function addAccessMember(empId: string, subjectId: string): Promise<AccessMemberAdded> {
+  const res = await fetchJSON<unknown>(ACCESS_MEMBERS_URL, {
+    method: "POST",
+    headers: writeHeaders({}),
+    body: JSON.stringify({ employeeId: empId, subjectId }),
+  });
+  const rec = res && typeof res === "object" && !Array.isArray(res) ? (res as Rec) : {};
+  // 重复添加幂等 200：域侧用 added=false 表示「本来就在」。缺字段时按写入处理。
+  return { subjectId, added: rec.added !== false, memberCount: memberCountOf(res) };
+}
+
+export type AccessMemberRemoved = { subjectId: string; memberCount: number | null };
+
+export async function removeAccessMember(empId: string, subjectId: string): Promise<AccessMemberRemoved> {
+  const res = await fetchJSON<unknown>(
+    `${ACCESS_MEMBERS_URL}/${encodeURIComponent(subjectId)}?employeeId=${encodeURIComponent(empId)}`,
+    { method: "DELETE", headers: writeHeaders({}) },
+  );
+  return { subjectId, memberCount: memberCountOf(res) };
 }
 
 /* ------------------------------------------------------------------ *
