@@ -620,6 +620,7 @@ function RollbackPanel({ employeeId, data, onApplied }: RollbackProps): ReactNod
 export function ReleaseSurface(): ReactNode {
   const [params, setParams] = useSearchParams();
   const employeeId = (params.get("employeeId") ?? "").trim();
+  const pickedAction = (params.get("action") ?? "").trim();
   const employees = useEmployees();
   const actions = useReleaseActions(employeeId);
   const precheck = usePrecheck(employeeId);
@@ -627,12 +628,17 @@ export function ReleaseSurface(): ReactNode {
   const rollback = useRollback(employeeId, rollbackNonce);
   const now = new Date();
   const windowFrom = new Date(now.getTime() - RELEASE_AUDIT_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  // 从值班台「去上线」跳进来时，标题要能看出是哪个员工（上下文走 URL 参数，这里只做展示）。
+  const pickedName =
+    employeeId !== "" && employees.phase === "ok"
+      ? employees.value.find((row) => row.id === employeeId)?.name ?? ""
+      : "";
 
   return (
     <div className="min-w-0 max-w-full space-y-4" data-testid="apr5-release-surface">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 className="text-base font-semibold" data-testid="apr5-release-title">
-          对外上线
+          {employeeId === "" ? "对外上线" : `对外上线 · ${pickedName || employeeId}`}
         </h2>
         <Link to="/approvals?tab=pending" className="text-xs underline" data-testid="apr5-release-back">
           ← 回到待处理队列
@@ -651,6 +657,7 @@ export function ReleaseSurface(): ReactNode {
               key={row.key}
               className="min-w-0 rounded border border-border p-3"
               data-testid={`apr5-release-action-${row.key}`}
+              data-picked={pickedAction === row.key ? "1" : undefined}
             >
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
                 <Link to={row.to} className="text-sm underline">

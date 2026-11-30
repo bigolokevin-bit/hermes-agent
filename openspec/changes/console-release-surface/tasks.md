@@ -61,7 +61,12 @@
   - 界面标注：块头写明「这是配置回滚：把某个字段写回历史版本的值，走实时配置写口并留审计。它不是对外上线回滚，两者不混为一谈。」
   - 单测：`approvals.release.rollback.test.tsx` 4 例（无按钮声明 / 真写只带该字段且写后读回 / 写失败不出「已回退」/ 历史为空不猜）。
   - 证据：`evidence-2-4.md`（服务端写口、真写读数与审计事件、恢复写、诚实登记）。
-- [ ] 2.5 值班台「发布」链节改指发布面并携带对象上下文，不再落回 `/approvals` 全量（S，依赖 2.2）
+- [x] 2.5 值班台「发布」链节改指发布面并携带对象上下文，不再落回 `/approvals` 全量（S，依赖 2.2）
+  - 活面勘误：值班台 duty 面渲染 `modules/overview/OverviewPage`（`App.tsx:101-106`），`/duty` 经 `routes.ts:124` 别名重定向；`duty/DutyPage.tsx` 仅为保留文件（测试面锚定），对其改动线上无效、已 `git checkout` 撤销。链节落 `OverviewPage.ChainStrip()`。
+  - 实现：`ChainStrip` 增 `employees: Loadable<EmployeeRow[]>`（取自页面既有 `data.employees`，零新增请求）；候选 = 首个 `lifecycleState∈{draft,onboarding}`；`ov5-chain-release` 带 `?view=release&employeeId=<enc>&action=lifecycle` + `data-employee-id`/`data-release-action`；尾注 `ov5-chain-release-go`「· 去上线 <名>」；title「去上线：<名>（生命周期切换）· 待批 … 发布链读口未接入」；无候选回退不带 employeeId 并在 title 说明「花名册里没有草稿或入职中的员工」。
+  - 发布面侧：读 `action` 参数给对应动作打 `data-picked="1"`；标题「对外上线 · <名或短码>」（名取员工台账，缺失回退短 id）。
+  - 读数：`readout-2-5.json` ok:true——链节 text 含「去上线 QA2 契约验证 1794894768」、href 带 `employeeId=emp_217A…&action=lifecycle`；点击后 url 保留三参数、标题「对外上线 · QA2 契约验证 1794894768」、`pickedLifecycle=1`/`pickedAccess=null`、1440=1440、非 2xx 为空。图 `release-2-5-duty.png` / `release-2-5-after.png`。
+  - 自验：tsc(app)=0；`vitest run src/modules/overview` 78 passed、`approvals.release` 6 files/21 passed、`src/modules/duty` 257 passed；build entry `assets/index-BfQtEOx3.js` 与 9122 root/entry 均 200。
 - [ ] 2.6 反例验收（按 2.4 拆分同步收窄，总控 2026-12-01）：①未过检查执行上线 → 被阻止且对客状态不变；②配置回滚失败 → 不显示「已回滚」
   - **范围调整**：原「回滚失败」反例只保留**配置回滚**失败这一半（上线回滚随 2.4a BLOCKED 一起挂起，无写口可做反例）。
   - 依赖：2.3（已勾）+ 2.4b（已勾）；两腿都要有可复现判据与读数。

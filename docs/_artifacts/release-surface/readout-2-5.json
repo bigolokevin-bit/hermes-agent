@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "fails": [],
+  "duty": {
+    "hasLink": true,
+    "hasNone": true,
+    "link": {
+      "text": "发布0 待批 · 草稿/校验失败/超时 未接入 · 去上线 QA2 契约验证 1794894768→",
+      "href": "/approvals?tab=pending&view=release&employeeId=emp_217A91BA995044DFBB3E2E940B&action=lifecycle",
+      "employeeId": "emp_217A91BA995044DFBB3E2E940B",
+      "title": "去上线：QA2 契约验证 1794894768（生命周期切换） · 待批 0 · 草稿 / 校验失败 / 发布超时：发布链读口未接入",
+      "visible": true
+    }
+  },
+  "after": {
+    "url": "/approvals?tab=pending&view=release&employeeId=emp_217A91BA995044DFBB3E2E940B&action=lifecycle",
+    "title": "对外上线 · QA2 契约验证 1794894768",
+    "pickedLifecycle": "1",
+    "pickedAccess": null,
+    "scrollW": 1440,
+    "innerW": 1440
+  },
+  "nonOk": []
+}

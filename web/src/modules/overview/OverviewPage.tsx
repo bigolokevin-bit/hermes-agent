@@ -1368,8 +1368,10 @@ function ChainStrip({
   platformsTotal,
   liveCostUsd,
   costLoading,
+  employees,
 }: {
   kpis: ReturnType<typeof buildKpis>;
+  employees: Loadable<EmployeeRow[]>;
   matrix: Loadable<MatrixBody>;
   covered: number | null;
   pending: number | null;
@@ -1383,6 +1385,18 @@ function ChainStrip({
 }) {
   const quota = monthQuota(matrix);
   const actual = kpis.costUsd ?? liveCostUsd;
+  // 2.5 值班台「发布」链节：带员工与动作上下文（不发请求，只用本页已有的员工台账）。
+  // 发布状态本身没有读口（title 里如实写「发布链读口未接入」）；「去上线」是一条可执行路径。
+  const releaseCandidate =
+    employees.k === 'ready'
+      ? employees.data.find((e) => e.lifecycleState === 'draft' || e.lifecycleState === 'onboarding') ?? null
+      : null;
+  const releaseHref = releaseCandidate
+    ? `/approvals?tab=pending&view=release&employeeId=${encodeURIComponent(releaseCandidate.employeeId)}&action=lifecycle`
+    : '/approvals?tab=pending&view=release';
+  const releaseEmpLabel = releaseCandidate
+    ? releaseCandidate.name || releaseCandidate.employeeId
+    : null;
   const gatewayTone =
     gateway === 'ok' ? 'ok' : gateway === 'degraded' ? 'warn' : gateway === 'down' ? 'bad' : 'unknown';
   const gatewayText =
@@ -1391,8 +1405,15 @@ function ChainStrip({
     <div className="ov5-chainstrip">
       <Link
         className="ov5-cs"
-        to="/approvals"
-        title={`待批 ${pending ?? '未接入'} · 草稿 / 校验失败 / 发布超时：发布链读口未接入`}
+        to={releaseHref}
+        data-testid="ov5-chain-release"
+        data-employee-id={releaseCandidate?.employeeId ?? ''}
+        data-release-action={releaseCandidate ? 'lifecycle' : ''}
+        title={
+          releaseCandidate
+            ? `去上线：${releaseEmpLabel}（生命周期切换） · 待批 ${pending ?? '未接入'} · 草稿 / 校验失败 / 发布超时：发布链读口未接入`
+            : `待批 ${pending ?? '未接入'} · 草稿 / 校验失败 / 发布超时：发布链读口未接入 · 花名册里没有草稿或入职中的员工`
+        }
       >
         <span className="ov5-cs-k">发布</span>
         <span className="ov5-cs-v">
@@ -1404,6 +1425,11 @@ function ChainStrip({
             </>
           )}
           <span className="ov5-cs-na"> · 草稿/校验失败/超时 未接入</span>
+          {releaseCandidate ? (
+            <span className="ov5-cs-na" data-testid="ov5-chain-release-go">
+              {' '}· 去上线 {releaseEmpLabel}
+            </span>
+          ) : null}
         </span>
         <span className="ov5-cs-go">→</span>
       </Link>
@@ -2388,6 +2414,7 @@ export function OverviewView({
         platformsTotal={platformsTotal}
         liveCostUsd={liveCostUsd}
         costLoading={data.budgetDay.k === 'loading' || summary?.k === 'loading'}
+        employees={data.employees}
       />
 
       <div className="ov5-homegrid r2">
