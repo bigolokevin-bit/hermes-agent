@@ -26,8 +26,9 @@
   status）。坑：run-stats 窗按北京日且 `to` 排他（含今天须取明天）、空账≠0、金额两本账
   不可互换。证据见 `evidence-four-stats-ports.md`（含 2.4 预算线读口：`/api/matrix`
   `budget.monthlyCostUsd`，实测 100 与月用 1.260305）。
-- [ ] 1.3 盘点现有 20 个折叠卡组，逐块标注「留在摘要轨」或「只在分区页」，
+- [x] 1.3 盘点现有 20 个折叠卡组，逐块标注「留在摘要轨」或「只在分区页」，
   并核对分区页确有对应内容｜工量 S｜无依赖（阻塞 1.6）
+  - 盘点结果：20 卡 = **留摘要轨 4**（id/budget/cap/recentRuns）+ **只在分区页 13**（facts/comms/skills/tools/knowledge/access/approval/versions/changes/tasks/runs/steps/events）+ **暂留摘要轨的缺口 3**（route/talk/soul——config 页无承载，`responsePolicy|loopGuard|triggers` 与 `jobDescription` 在该页 0 命中，SOUL.md 身份正文是另一字段）。逐卡表与对 2.1 的输入见 `evidence-rail-cards.md`；`steps`/`events` 仅在全局 `/runs?run=` 详情可见，员工分区页无内嵌聚合块。
 
 ## 2. 工作台 IA 收敛
 
