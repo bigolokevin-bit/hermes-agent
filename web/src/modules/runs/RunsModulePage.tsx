@@ -800,6 +800,31 @@ function ListRows({
   );
 }
 
+/**
+ * 2.2 降级形制：总步骤数 M 没有读口（运行读口只给 `lastEventSeq` 与事件流），
+ * 所以这里只报**已执行步数 N**，并当场说明为什么没有进度条。
+ * 缺号时写「上游未提供执行步数」——不写 0 步：0 步会被读成「一步都没跑」，
+ * 而实际可能只是这一条没有序号。任何形似的进度条/百分比环一律不画。
+ */
+function StepsLine({ lastEventSeq }: { lastEventSeq?: number }): ReactNode {
+  if (typeof lastEventSeq === "number" && Number.isFinite(lastEventSeq)) {
+    return (
+      <p
+        className="min-w-0 break-words text-xs text-muted-foreground"
+        data-testid="run6-steps-executed"
+        data-steps-source="lastEventSeq"
+      >
+        已执行 {lastEventSeq} 步（上游不提供总步骤数，故不画进度条）。
+      </p>
+    );
+  }
+  return (
+    <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="run6-steps-unknown">
+      上游未提供执行步数。
+    </p>
+  );
+}
+
 function TraceRibbon({ events, hasMore }: { events: RunEvent[]; hasMore: boolean }): ReactNode {
   const counts = traceCounts(events);
   const countLine =
@@ -854,6 +879,7 @@ function Timeline({
   return (
     <div className="ui-c-section">
       <h3 className="ui-c-section-title">事件时间线</h3>
+      <StepsLine lastEventSeq={outcome.run.lastEventSeq} />
       {events.length > 0 ? <TraceRibbon events={events} hasMore={hasMore} /> : null}
       {eventsFailure ? (
         <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">

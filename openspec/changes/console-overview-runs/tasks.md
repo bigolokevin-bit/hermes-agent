@@ -25,10 +25,17 @@
 
 ## 2. 看板卡进度与步骤计数
 
-- [ ] 2.1 **BLOCKED（2026-12-01 勘查）**：运行读口只给 `lastEventSeq` 与事件流，**无总步骤数 M**，进度条无分母；
+- [ ] 2.1 **BLOCKED（2026-12-01 勘查）**（N/M 支已转出 proposal「未纳入本次变更」；降级支已由 2.2 交付）：运行读口只给 `lastEventSeq` 与事件流，**无总步骤数 M**，进度条无分母；
   解阻需运行读口回传 `progress{current,total}` 或步骤计划。原文：进行中卡补「第 N/M 步」+ 进度条 + 当前 run 标识（M，依赖任务/运行读口回传
   步骤进度）
-- [ ] 2.2 缺总步骤数时不画进度条、写缺读口，禁止 0/0 与凭空百分比（S，依赖 2.1）
+- [x] 2.2 缺总步骤数时不画进度条、写缺读口，禁止 0/0 与凭空百分比（S，依赖 2.1）
+  - 降级形制（总控 2026-12-01 口径）：事件时间线下方新 `StepsLine`，`run6-steps-executed` 写
+    「已执行 N 步（上游不提供总步骤数，故不画进度条）。」+ `data-steps-source="lastEventSeq"`；
+    缺号 `run6-steps-unknown` 写「上游未提供执行步数。」，不写 0 步；全页无 `role="progressbar"`、无「已完成 x%」。
+  - delta：N/M 支已转出（`proposal.md`「未纳入本次变更」）；spec 改为「进行中运行只报已执行步数，不画进度条」2 Scenario。
+  - 单测 `runs.steps.test.tsx` 2 例（含 progressbar null 断言）；变异短路有值分支 ⇒ 1 failed/1 passed，还原 2 passed。
+  - 实机 `readout-2-2-steps.json` ok:true：两档均「已执行 5 步…」，progressbar 0、「已完成 x%」0，宽 1440/1440 与 375/375；图 `or-steps-{1440x900,375x812}.png`。
+  - 自验：tsc(app)=0、`vitest run src/modules/runs` 19 files/227 passed、entry `assets/index-DsV4N7gN.js` 与 9122 对账 200、validate --strict valid。证据 `evidence-2.2.md`。
 
 ## 3. 运行构成汇总块
 

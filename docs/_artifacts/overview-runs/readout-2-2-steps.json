@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "fails": [],
+  "reads": {
+    "1440x900": {
+      "runId": "rn_01M7822XN781D2S9JASH5TX1XZ",
+      "executed": "已执行 5 步（上游不提供总步骤数，故不画进度条）。",
+      "source": "lastEventSeq",
+      "unknown": null,
+      "progressbars": 0,
+      "percentCopies": 0,
+      "docWidth": 1440,
+      "innerWidth": 1440
+    },
+    "375x812": {
+      "runId": "rn_01M7822XN781D2S9JASH5TX1XZ",
+      "executed": "已执行 5 步（上游不提供总步骤数，故不画进度条）。",
+      "source": "lastEventSeq",
+      "unknown": null,
+      "progressbars": 0,
+      "percentCopies": 0,
+      "docWidth": 375,
+      "innerWidth": 375
+    }
+  }
+}

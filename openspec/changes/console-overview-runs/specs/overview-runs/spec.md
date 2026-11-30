@@ -27,20 +27,23 @@ The system SHALL 在任务看板卡呈现下一步提示，每种结论都带原
 - **THEN** 卡片写明该提示缺读口
 - **AND** 不由前端编造建议人选
 
-### Requirement: 进行中任务显示进度与步骤计数
+### Requirement: 进行中运行只报已执行步数，不画进度条
 
-The system SHALL 在进行中任务的卡片上显示进度条、「第 N/M 步」与当前运行标识；缺步骤
-总数时 SHALL NOT 只显示百分比。
+The system SHALL 在运行详情的事件时间线处报出**已执行步数 N**，并在同一处说明
+「上游不提供总步骤数，故不画进度条」；N 的来源 SHALL 是运行读口回传的
+`lastEventSeq`。页面 SHALL NOT 渲染任何进度条或百分比环，SHALL NOT 用 N 充当百分比。
 
-#### Scenario: 任务有多步执行进度
-- **WHEN** 任务读口回传当前步骤与总步骤数
-- **THEN** 卡片显示第 N/M 步与对应进度条
-- **AND** 同时显示当前运行标识，可与运行页对上
+#### Scenario: 回包带执行步数
+- **WHEN** 运行详情回包带有 `lastEventSeq`
+- **THEN** 页面显示「已执行 N 步」，并标注该数字的来源字段
+- **AND** 同一处写明「上游不提供总步骤数，故不画进度条」
+- **AND** 页面中不存在 progressbar 角色元素，也没有「已完成 x%」这类形制
 
-#### Scenario: 缺步骤总数
-- **WHEN** 回包没有总步骤数
-- **THEN** 不绘制进度条，写明该读数缺读口
-- **AND** SHALL NOT 显示 0/0 或凭空百分比
+#### Scenario: 回包缺执行步数
+- **WHEN** 运行详情回包没有 `lastEventSeq`
+- **THEN** 页面写「上游未提供执行步数」
+- **AND** SHALL NOT 写「0 步」（0 步会被读成「一步都没跑」）
+- **AND** 仍不绘制进度条
 
 ### Requirement: 运行页常驻运行构成汇总块
 
