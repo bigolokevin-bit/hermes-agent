@@ -76,7 +76,12 @@
   - 13 条被移除块腿：facts/comms/skills/tools/knowledge/access/approval/versions/changes/tasks/runs/steps/events 均在对应分区找到承载（配置类三块经左栏逐节点入核锚；steps 点运行行后 SPA 落 `/runs?run=rn_01M7DAJT…` 详情有「事件时间线 · 共 2 步」）。
   - 诚实登记：知识节「平台知识分区/知识文档」落 denied 态（对 4.1 已登记的 `404 /api/knowledge/spaces`）；员工侧知识范围卡有真数据（已选 2 个分区）。
   - 自验：`tsc -p tsconfig.app.json` exit 0；`vitest src/modules/employee-detail` 9 files/175 passed；本拍零源码改，未重建 dist，9122 `/` 200 仍引 `assets/index-C9lhWr5d.js`。
-- [ ] 4.3 页高对照：记录收敛前后工作台页高读数（读数归证据，不写成规格阈值）
+- [x] 4.3 页高对照：记录收敛前后工作台页高读数（读数归证据，不写成规格阈值）
   ｜工量 S｜依赖 2.1
+  - 证据：`evidence-4-3.md`；读数 `height-4-3.json`（现役）、`height-4-3-old.json`（收敛前）、脚本 `_height-4-3.mjs`。
+  - 收敛前那代怎么量的：`git worktree add <tmp> cfd39c4174 --detach`（2.1 之前），软链主仓 `web/node_modules`，`npx vite build --outDir <tmp>/wb-old-dist` 单独出包 + 本地 node 静态服（`/agent-api/*` 去前缀转发 BFF 8092），**未触碰 `hermes_cli/web_dist`**；用完 `git worktree remove --force`，已核无残留。
+  - 读数（页高=documentElement.scrollHeight；轨高=轨元素 rect 高）：1440×900 轨展开 —— 收敛前 900 / 轨 4466（20 卡），现役 900 / 轨 1763（7 卡）；1440 轨收起 —— 收敛前无此控件，现役 900 / 轨 0（slot display:none）；375×812 —— 收敛前 812 / 轨 1880（20 卡常驻，无收起控件），现役 812 / 默认收起 0、展开 827。
+  - 只陈述关系不设阈值：页面高两代都等于视口高（外壳 `h-dvh overflow-hidden` 锁定，真滚动在内层 pane：1440 实测 clientH 818 / scrollH 2579），差别全落在轨内容高（1440 −60.5%，375 −56.0%）；收起不改变页高与对话区高度（1440 两态 chat clientHeight 均 675）。
+  - 坑记：探针前置锚不能用 `ed5-workbench-stats`（2.2 才有，收敛前那代没有，直接等会 20s 超时）；375 轨默认 `display:none`，等待须 `state:"attached"`。
 - [ ] 4.4 归档本 change，并把 `employee-workbench` 能力并入主 specs
   ｜工量 S｜依赖 4.1–4.3

@@ -1,0 +1,118 @@
+{
+  "base": "http://127.0.0.1:9122",
+  "generatedAt": "2026-11-30T10:22:20.939Z",
+  "reads": {
+    "1440x900": {
+      "initial": {
+        "innerHeight": 900,
+        "docScrollH": 900,
+        "bodyScrollH": 900,
+        "rootScrollH": 900,
+        "railOpen": "1",
+        "slotDisplay": "block",
+        "aside": {
+          "clientH": 1763,
+          "scrollH": 1763,
+          "rectH": 1763,
+          "overflowY": "visible"
+        },
+        "slot": {
+          "clientH": 2239,
+          "scrollH": 2239,
+          "rectH": 2239,
+          "overflowY": "visible"
+        },
+        "chat": {
+          "clientH": 675,
+          "scrollH": 675,
+          "rectH": 675,
+          "overflowY": "visible"
+        },
+        "cardCount": "7"
+      },
+      "flipped": {
+        "innerHeight": 900,
+        "docScrollH": 900,
+        "bodyScrollH": 900,
+        "rootScrollH": 900,
+        "railOpen": "0",
+        "slotDisplay": "none",
+        "aside": {
+          "clientH": 0,
+          "scrollH": 0,
+          "rectH": 0,
+          "overflowY": "visible"
+        },
+        "slot": {
+          "clientH": 0,
+          "scrollH": 0,
+          "rectH": 0,
+          "overflowY": "visible"
+        },
+        "chat": {
+          "clientH": 675,
+          "scrollH": 675,
+          "rectH": 675,
+          "overflowY": "visible"
+        },
+        "cardCount": "7"
+      }
+    },
+    "375x812": {
+      "initial": {
+        "innerHeight": 812,
+        "docScrollH": 812,
+        "bodyScrollH": 812,
+        "rootScrollH": 812,
+        "railOpen": "0",
+        "slotDisplay": "none",
+        "aside": {
+          "clientH": 0,
+          "scrollH": 0,
+          "rectH": 0,
+          "overflowY": "visible"
+        },
+        "slot": {
+          "clientH": 0,
+          "scrollH": 0,
+          "rectH": 0,
+          "overflowY": "visible"
+        },
+        "chat": {
+          "clientH": 528,
+          "scrollH": 528,
+          "rectH": 528,
+          "overflowY": "visible"
+        },
+        "cardCount": "7"
+      },
+      "flipped": {
+        "innerHeight": 812,
+        "docScrollH": 812,
+        "bodyScrollH": 812,
+        "rootScrollH": 812,
+        "railOpen": "1",
+        "slotDisplay": "block",
+        "aside": {
+          "clientH": 827,
+          "scrollH": 827,
+          "rectH": 827,
+          "overflowY": "visible"
+        },
+        "slot": {
+          "clientH": 1266,
+          "scrollH": 1266,
+          "rectH": 1266,
+          "overflowY": "visible"
+        },
+        "chat": {
+          "clientH": 528,
+          "scrollH": 528,
+          "rectH": 528,
+          "overflowY": "visible"
+        },
+        "cardCount": "7"
+      }
+    }
+  }
+}

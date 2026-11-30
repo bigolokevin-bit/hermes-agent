@@ -1,0 +1,56 @@
+{
+  "base": "http://127.0.0.1:19080",
+  "generatedAt": "2026-11-30T10:24:27.104Z",
+  "reads": {
+    "1440x900": {
+      "initial": {
+        "innerHeight": 900,
+        "docScrollH": 900,
+        "bodyScrollH": 900,
+        "rootScrollH": 900,
+        "railOpen": null,
+        "slotDisplay": null,
+        "aside": {
+          "clientH": 4466,
+          "scrollH": 4466,
+          "rectH": 4466,
+          "overflowY": "visible"
+        },
+        "slot": null,
+        "chat": {
+          "clientH": 675,
+          "scrollH": 675,
+          "rectH": 675,
+          "overflowY": "visible"
+        },
+        "cardCount": "20"
+      },
+      "flipped": null
+    },
+    "375x812": {
+      "initial": {
+        "innerHeight": 812,
+        "docScrollH": 812,
+        "bodyScrollH": 812,
+        "rootScrollH": 812,
+        "railOpen": null,
+        "slotDisplay": null,
+        "aside": {
+          "clientH": 1880,
+          "scrollH": 1880,
+          "rectH": 1880,
+          "overflowY": "visible"
+        },
+        "slot": null,
+        "chat": {
+          "clientH": 528,
+          "scrollH": 528,
+          "rectH": 528,
+          "overflowY": "visible"
+        },
+        "cardCount": "20"
+      },
+      "flipped": null
+    }
+  }
+}
