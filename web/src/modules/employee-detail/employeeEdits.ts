@@ -1177,6 +1177,21 @@ export async function saveEmployeeBudget(
   return patchEmployeeProfile(empId, revision, { budget });
 }
 
+/**
+ * 配置回滚（release-surface 2.4）：把单个实时配置字段写回某个历史版本的值。
+ * 走既有 PATCH /api/employee?id=（If-Match + 幂等键 + CSRF），体里只带该字段，
+ * 域侧会落 employee.live_config_changed 审计。注意：这是「配置回滚」，
+ * 不是「对外上线回滚」（后者没有写口）。
+ */
+export async function saveEmployeeLiveField(
+  empId: string,
+  revision: number,
+  field: string,
+  value: unknown,
+): Promise<Rec> {
+  return patchEmployeeProfile(empId, revision, { [field]: value });
+}
+
 export async function saveEmployeeKnowledgeScopes(
   empId: string,
   revision: number,

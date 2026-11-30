@@ -19,6 +19,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { fetchJSON } from "@/lib/api";
+import { saveEmployeeLiveField } from "@/modules/employee-detail/employeeEdits";
 import { ReleaseGateCard } from "./PendingCards";
 
 interface ActionRow {
@@ -362,12 +363,268 @@ const IMMUTABLE_FIELDS: { key: string; label: string; reason: string }[] = [
   },
 ];
 
+
+/* ------------------------------------------------------------------ *
+ * 2.4 回滚：上线回滚（无写口，阻塞声明）+ 配置回滚（走既有实时配置写口）
+ * ------------------------------------------------------------------ */
+
+const LIVE_ROLLBACK_FIELDS: { key: string; label: string }[] = [
+  { key: "knowledgeScopes", label: "知识范围" },
+  { key: "budget", label: "预算" },
+  { key: "responsePolicy", label: "响应策略" },
+  { key: "memoryScope", label: "记忆范围" },
+  { key: "skillRefs", label: "技能引用" },
+  { key: "grantIds", label: "授权引用" },
+];
+
+type FieldValue = { value: unknown; text: string };
+
+interface RollbackField {
+  current: FieldValue;
+  /** 「live」= 实时配置覆盖；否则 `version vN`。 */
+  source: string;
+  history: ({ versionNo: number | null } & FieldValue)[];
+}
+
+interface RollbackData {
+  revision: number | null;
+  fields: Record<string, RollbackField>;
+}
+
+function brief(value: unknown): string {
+  const text = JSON.stringify(value ?? null) ?? "null";
+  return text.length > 120 ? `${text.slice(0, 117)}…` : text;
+}
+
+function readVersionRows(payload: unknown): Record<string, unknown>[] {
+  const items = (payload as { items?: unknown } | null)?.items;
+  return Array.isArray(items) ? items.filter((row): row is Record<string, unknown> => !!row && typeof row === "object") : [];
+}
+
+function buildRollback(emp: unknown, versions: unknown, effective: unknown): RollbackData {
+  const revision = (() => {
+    const rev = (emp as { revision?: unknown } | null)?.revision;
+    return typeof rev === "number" && Number.isFinite(rev) ? rev : null;
+  })();
+  const live = ((effective as { liveConfig?: unknown } | null)?.liveConfig ?? null) as Record<string, unknown> | null;
+  const overrides = (effective as { overrides?: unknown } | null)?.overrides;
+  const liveKeys = Array.isArray(overrides) ? overrides.filter((k): k is string => typeof k === "string") : [];
+  const version = ((effective as { version?: unknown } | null)?.version ?? null) as Record<string, unknown> | null;
+  const versionNo = typeof version?.versionNo === "number" ? version.versionNo : null;
+  const effectiveVersion = versionNo === null ? "当前版本" : `version v${versionNo}`;
+  const rows = readVersionRows(versions);
+  const fields: Record<string, RollbackField> = {};
+  for (const field of LIVE_ROLLBACK_FIELDS) {
+    const isLive = liveKeys.includes(field.key) && live !== null;
+    const liveValue = isLive ? (live as Record<string, unknown>)[field.key] : undefined;
+    const currentValue = isLive ? liveValue : version?.[field.key];
+    fields[field.key] = {
+      current: { value: currentValue ?? null, text: brief(currentValue) },
+      source: isLive ? "实时配置覆盖" : effectiveVersion,
+      history: rows.map((row) => {
+        const value = row[field.key];
+        const no = typeof row.versionNo === "number" ? row.versionNo : null;
+        return { versionNo: no, value: value ?? null, text: brief(value) };
+      }),
+    };
+  }
+  return { revision, fields };
+}
+
+function useRollback(employeeId: string, nonce: number): Load<RollbackData> {
+  const [state, setState] = useState<Load<RollbackData>>({ phase: "loading" });
+  useEffect(() => {
+    if (employeeId === "") return;
+    let alive = true;
+    setState({ phase: "loading" });
+    const id = encodeURIComponent(employeeId);
+    Promise.all([
+      fetchJSON<unknown>(`/agent-api/api/employee?id=${id}`),
+      fetchJSON<unknown>(`/agent-api/api/employee-versions?id=${id}&limit=20`),
+      fetchJSON<unknown>(`/agent-api/api/effective-config?id=${id}`),
+    ])
+      .then(([emp, versions, effective]) => {
+        if (alive) setState({ phase: "ok", value: buildRollback(emp, versions, effective) });
+      })
+      .catch((error: unknown) => {
+        if (alive) setState({ phase: "fail", ...statusOf(error) });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [employeeId, nonce]);
+  return state;
+}
+
+interface RollbackProps {
+  employeeId: string;
+  data: Load<RollbackData>;
+  onApplied: () => void;
+}
+
+function RollbackPanel({ employeeId, data, onApplied }: RollbackProps): ReactNode {
+  const [field, setField] = useState<string>(LIVE_ROLLBACK_FIELDS[0].key);
+  const [pending, setPending] = useState<string | null>(null);
+  const [result, setResult] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const apply = async (key: string, versionNo: number | null, value: unknown, beforeText: string) => {
+    const revision = data.phase === "ok" ? data.value.revision : null;
+    if (revision === null) {
+      setError("员工档案没有回传 revision，缺 If-Match 会被服务端 428 拒；这不是回退成功。");
+      setResult(null);
+      return;
+    }
+    setPending(`${key}-${versionNo ?? "na"}`);
+    setError(null);
+    setResult(null);
+    try {
+      await saveEmployeeLiveField(employeeId, revision, key, value);
+      // 写后读回：以真实生效值为准，不拿「保存成功」当「已回滚」
+      const after = await fetchJSON<unknown>(`/agent-api/api/effective-config?id=${encodeURIComponent(employeeId)}`);
+      const live = ((after as { liveConfig?: unknown } | null)?.liveConfig ?? null) as Record<string, unknown> | null;
+      const afterText = brief(live ? live[key] : (after as { version?: Record<string, unknown> } | null)?.version?.[key]);
+      setResult(
+        `已写入实时配置覆盖：${key} 写前 ${beforeText} → 写后 ${afterText}（v${versionNo ?? "?"} 的历史值）。` +
+          "这是配置回滚，不是对外上线回滚；对外上线仍不可回滚。",
+      );
+      onApplied();
+    } catch (cause) {
+      const failure = statusOf(cause);
+      setError(`回退没有成功：${failure.reason}。当前生效值未变，不要当作已回退。`);
+    } finally {
+      setPending(null);
+    }
+  };
+
+  const selected = data.phase === "ok" ? data.value.fields[field] : null;
+
+  return (
+    <section className="min-w-0 space-y-2" data-testid="apr5-release-rollback" aria-label="回滚">
+      <h3 className="text-sm font-medium">回滚</h3>
+
+      <div
+        className="min-w-0 rounded border border-border p-3"
+        data-testid="apr5-release-rollback-launch"
+        data-blocked="1"
+      >
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+          <span className="text-sm">对外上线回滚</span>
+          <span className="text-xs text-muted-foreground" data-testid="apr5-release-rollback-launch-state">
+            当前不可回滚
+          </span>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground" data-testid="apr5-release-rollback-launch-reason">
+          原因：没有对外上线的回滚写口，也没有「上一生效版本」指针（2.1 契约已逐项取证）。这里不给按钮——
+          点了没反应的按钮等于假装能回滚。
+        </p>
+      </div>
+
+      <div className="min-w-0 rounded border border-border p-3" data-testid="apr5-release-rollback-config">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+          <span className="text-sm">配置回滚</span>
+          <span className="text-xs text-muted-foreground" data-testid="apr5-release-rollback-config-note">
+            这是配置回滚：把某个字段写回历史版本的值，走实时配置写口并留审计。它不是对外上线回滚，两者不混为一谈。
+          </span>
+        </div>
+
+        {data.phase === "loading" ? (
+          <p className="mt-2 text-xs text-muted-foreground" data-testid="apr5-release-rollback-config-loading">
+            正在读版本历史与当前生效值…
+          </p>
+        ) : data.phase === "fail" ? (
+          <p className="mt-2 text-xs" data-testid="apr5-release-rollback-config-unreadable">
+            版本历史或当前生效值读不到：{data.reason}。不拿「没有历史」当作「无需回滚」。
+          </p>
+        ) : (
+          <>
+            <div className="mt-2 flex min-w-0 flex-wrap gap-2" data-testid="apr5-release-rb-fields">
+              {LIVE_ROLLBACK_FIELDS.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  className={`rounded border px-2 py-1 text-xs ${
+                    field === item.key ? "border-foreground" : "border-border text-muted-foreground"
+                  }`}
+                  data-testid={`apr5-release-rb-field-${item.key}`}
+                  aria-pressed={field === item.key}
+                  onClick={() => {
+                    setField(item.key);
+                    setError(null);
+                    setResult(null);
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
+            {selected ? (
+              <div className="mt-2 min-w-0 space-y-1">
+                <p className="text-xs text-muted-foreground" data-testid="apr5-release-rb-current">
+                  当前生效 {selected.current.text}（来源：{selected.source}）
+                </p>
+                {selected.history.length === 0 ? (
+                  <p className="text-xs" data-testid="apr5-release-rb-nohistory">
+                    版本读口没有回传历史行：不清楚这个字段的历史值，不猜。
+                  </p>
+                ) : (
+                  <ul className="min-w-0 space-y-1" data-testid="apr5-release-rb-history">
+                    {selected.history.map((row) => {
+                      const same = row.text === selected.current.text;
+                      const pendingKey = `${field}-${row.versionNo ?? "na"}`;
+                      return (
+                        <li
+                          key={row.versionNo ?? row.text}
+                          className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1"
+                          data-testid={`apr5-release-rb-row-${field}-${row.versionNo ?? "na"}`}
+                        >
+                          <span className="text-xs">
+                            v{row.versionNo ?? "?"} · {row.text}
+                          </span>
+                          <button
+                            type="button"
+                            className="rounded border border-border px-2 py-0.5 text-xs disabled:opacity-50"
+                            data-testid={`apr5-release-rb-apply-${field}-${row.versionNo ?? "na"}`}
+                            disabled={same || pending !== null}
+                            title={same ? "与当前生效值相同，不必写。" : undefined}
+                            onClick={() => void apply(field, row.versionNo, row.value, selected.current.text)}
+                          >
+                            {pending === pendingKey ? "回退中…" : same ? "与当前相同" : "回退到此值"}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            ) : null}
+
+            {error ? (
+              <p className="mt-2 text-xs" data-testid="apr5-release-rb-fail">
+                {error}
+              </p>
+            ) : null}
+            {result ? (
+              <p className="mt-2 text-xs text-muted-foreground" data-testid="apr5-release-rb-result">
+                {result}
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function ReleaseSurface(): ReactNode {
   const [params, setParams] = useSearchParams();
   const employeeId = (params.get("employeeId") ?? "").trim();
   const employees = useEmployees();
   const actions = useReleaseActions(employeeId);
   const precheck = usePrecheck(employeeId);
+  const [rollbackNonce, setRollbackNonce] = useState(0);
+  const rollback = useRollback(employeeId, rollbackNonce);
   const now = new Date();
   const windowFrom = new Date(now.getTime() - RELEASE_AUDIT_WINDOW_DAYS * 24 * 60 * 60 * 1000);
 
@@ -466,6 +723,8 @@ export function ReleaseSurface(): ReactNode {
           </>
         )}
       </section>
+
+      <RollbackPanel employeeId={employeeId} data={rollback} onApplied={() => setRollbackNonce((n) => n + 1)} />
 
       <section className="min-w-0 space-y-2" data-testid="apr5-release-log" aria-label="上线动作记录">
         <h3 className="text-sm font-medium">上线动作记录</h3>

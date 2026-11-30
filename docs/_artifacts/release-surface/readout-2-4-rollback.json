@@ -1,0 +1,117 @@
+{
+  "at": "2026-11-30T18:20:07.950Z",
+  "ok": true,
+  "fails": [],
+  "launch": {
+    "state": "当前不可回滚",
+    "reason": "原因：没有对外上线的回滚写口，也没有「上一生效版本」指针（2.1 契约已逐项取证）。这里不给按钮—— 点了没反应的按钮等于假装能回滚。",
+    "buttons": 0
+  },
+  "config": {
+    "note": "这是配置回滚：把某个字段写回历史版本的值，走实时配置写口并留审计。它不是对外上线回滚，两者不混为一谈。",
+    "currentBefore": "当前生效 [\"product_assistant\",\"nist-ai-rmf-100-1\"]（来源：version v6）",
+    "rowsBefore": [
+      {
+        "id": "apr5-release-rb-apply-knowledgeScopes-6",
+        "disabled": true,
+        "text": "与当前相同"
+      },
+      {
+        "id": "apr5-release-rb-apply-knowledgeScopes-5",
+        "disabled": true,
+        "text": "与当前相同"
+      },
+      {
+        "id": "apr5-release-rb-apply-knowledgeScopes-4",
+        "disabled": false,
+        "text": "回退到此值"
+      },
+      {
+        "id": "apr5-release-rb-apply-knowledgeScopes-3",
+        "disabled": false,
+        "text": "回退到此值"
+      },
+      {
+        "id": "apr5-release-rb-apply-knowledgeScopes-2",
+        "disabled": false,
+        "text": "回退到此值"
+      },
+      {
+        "id": "apr5-release-rb-apply-knowledgeScopes-1",
+        "disabled": false,
+        "text": "回退到此值"
+      }
+    ]
+  },
+  "applied": {
+    "clicked": "apr5-release-rb-apply-knowledgeScopes-4",
+    "patchCalls": [
+      {
+        "url": "http://127.0.0.1:9122/agent-api/api/employee?id=emp_86A81CE8FF6F42E187BCF2B540",
+        "body": {
+          "knowledgeScopes": [
+            "product_assistant"
+          ]
+        },
+        "headers": {
+          "ifMatch": "17"
+        }
+      },
+      {
+        "url": "http://127.0.0.1:9122/agent-api/api/employee?id=emp_86A81CE8FF6F42E187BCF2B540",
+        "body": {
+          "knowledgeScopes": [
+            "product_assistant",
+            "nist-ai-rmf-100-1"
+          ]
+        },
+        "headers": {
+          "ifMatch": "18"
+        }
+      }
+    ],
+    "liveBefore": null,
+    "liveAfter": {
+      "knowledgeScopes": [
+        "product_assistant"
+      ]
+    },
+    "overridesAfter": [
+      "knowledgeScopes"
+    ],
+    "auditBefore": {
+      "status": 200,
+      "count": 2,
+      "ids": [
+        "ev_B6EDBAE0626A41908CFF689936",
+        "ev_DEB8EC74AD4043F48730750D99"
+      ]
+    },
+    "auditAfter": {
+      "status": 200,
+      "count": 3,
+      "ids": [
+        "ev_C1E7042BE0214787949A9C6E37",
+        "ev_B6EDBAE0626A41908CFF689936",
+        "ev_DEB8EC74AD4043F48730750D99"
+      ]
+    },
+    "result": "已写入实时配置覆盖：knowledgeScopes 写前 [\"product_assistant\",\"nist-ai-rmf-100-1\"] → 写后 [\"product_assistant\"]（v4 的历史值）。这是配置回滚，不是对外上线回滚；对外上线仍不可回滚。"
+  },
+  "restore": {
+    "patch": {
+      "status": 200,
+      "body": "{\"id\":\"emp_86A81CE8FF6F42E187BCF2B540\",\"tenantId\":\"t_seakoi_pilot\",\"name\":\"AgentOS 产品助理\",\"title\":\"产品助理（数字员工 · Pilot）\",\"lifecycleState\":\"active\",\"currentVersionId\":\"empv_0BEFE49059D647DD8B9E666906\",\"ownerUserId\":\"1\",\"createdAt\":\"2026-11-13T22:15:11.641Z\",\"updatedAt\":\"2026-11-30T18:20:04.119Z\",\"revision\":19,\"accessMode\":\"open\",\"department\":\"产品部\"}"
+    },
+    "liveAfterRestore": {
+      "knowledgeScopes": [
+        "product_assistant",
+        "nist-ai-rmf-100-1"
+      ]
+    }
+  },
+  "failLeg": {
+    "fail": "回退没有成功：版本前置条件不满足。当前生效值未变，不要当作已回退。",
+    "result": ""
+  }
+}
