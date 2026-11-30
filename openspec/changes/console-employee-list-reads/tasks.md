@@ -28,8 +28,11 @@
   - 证据 `evidence-2-1.md`。**裁定**：技能列语义＝该员工已挂载技能引用数，读口取 `/api/matrix` 的 `skillRefs[]`/`skillCount`（已接线、按员工、实测两员工真零）；`knowledge/spaces` 不作本列读口，其 404 不阻塞。
   - 现查：8101 `/v1/knowledge/spaces` 404、`/v1/mcp/servers` 404（BFF 侧 `_KNOWLEDGE_NOT_WIRED_ROUTES` fail-closed，接通需改 bff-v4-serve，跨 lane）；本列三态 1.2/1.3 已做全（失败「未接入」/ 空「无」/ 加载「—」）。
   - 零源码改动；`tsc -p tsconfig.app.json` exit 0；未重建 dist。
-- [ ] 2.2 MCP/工具挂载读口：接通 `mcp/servers`（当前 404），确认其是否支撑技能/工具列
+- [x] 2.2 MCP/工具挂载读口：接通 `mcp/servers`（当前 404），确认其是否支撑技能/工具列
   ｜工量 M｜依赖 1.1
+  - 证据 `evidence-2-2.md`。**判定：不接通。** 列表页表头八列（员工/部门·岗位/可上岗/主模型/技能/今日预算/近 7 天/成功率）无「工具」或「MCP」列，`grep mcp/servers|/api/tools` 在 `web/src/modules/employees/*.tsx` **0 命中**；接通它不会给本页增加字段。
+  - 现查：8101 与 8103 `/v1/mcp/servers` 均 **404**、8101 `/v1/tools` **404**；BFF `server.py:1584` 登记为 `mcp.read_not_wired` fail-closed（接通需改 BFF + 域服务，跨 lane）。真实消费方是能力页 ToolsPage（`api.ts:1284 getMcpServers`），属 capabilities 系列。
+  - 技能列不受影响：维持 2.1 裁定（`/api/matrix` 的 `skillRefs[]`/`skillCount`）；「平台装了 N 个 MCP」不得塞进技能列冒充员工级读数。零源码改动；`tsc -p tsconfig.app.json` exit 0，未重建 dist。
 - [ ] 2.3 引用/成功率相关读口：接通 `knowledge/citations` 与近 7 天运行统计口，
   确认成功率分母口径｜工量 M｜依赖 1.1
 - [ ] 2.4 今日预算读口：接通成本/预算统计口；区分「未设预算」与「读不到」｜工量 M｜依赖 1.1
