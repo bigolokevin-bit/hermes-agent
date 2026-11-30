@@ -78,6 +78,12 @@
 
 ## 3. 验收与收尾
 
-- [ ] 3.1 1440 / 375 两档截图：深链落点、关联链节行为、发布面无残留假读数（S，依赖 1.1、2.2）
+- [x] 3.1 1440 / 375 两档截图：深链落点、关联链节行为、发布面无残留假读数（S，依赖 1.1、2.2）
+  - 取图：`docs/_artifacts/release-surface/_probe-3-1-shots.mjs`，两档 1440×900 / 375×812（375 带 hasTouch+isMobile，dsf=1），页面 `/approvals?tab=pending&view=release&employeeId=emp_86A81CE8FF6F42E187BCF2B540&action=lifecycle`，产物 8 张图：`release-3-1-{1440x900,375x812}{,-unobservable,-rollback,-log-scrolled}.png` + `readout-3-1-shots.json`。
+  - 判据（`ok:true / fails:[]`）：上线面在、标题 startsWith「对外上线」且含员工名、四动作入口各 4 个、回滚块零按钮且含「对外上线回滚」「当前不可回滚」、不可观察两块宽≥120px 且行数≤6、审计表容器 `overflow-x:auto` 且拉满后最右列完整、两档文档/body 的 scrollWidth ≤ innerWidth+1。
+  - 两档宽度读数：文档与 body 均 **1440/1440** 与 **375/375**；375 上不可观察两块各 353px（4–5 行自然折行，非竖排单字）；审计表容器 353 / 表 627，滚动腿 `0→274`（max 274），最右列「审计编号」完整，1440 档容器 1176 / 表 1176（不需滚动）。
+  - 修了一个真缺陷：375 下审计表原无滚动容器、被壳层 `overflow-x-hidden` 裁掉右缘 ⇒ 表外包 `apr5-release-log-scroll`（`overflow-x:auto`、`tabIndex=0`）+ 表 `min-w-[520px]`；另修一处探针取证错误（补拍没拍到表 ⇒ 先 `scrollIntoViewIfNeeded` 再拉 `scrollLeft`，并加 `logShotHasTable` 判据）。
+  - 视觉复核四轮（@observer）：第 1 轮判定取景不足 → 补滚动取证；第 2 轮挂口 375 审计表裁切（真缺陷，已修）；第 3 轮发现补拍没拍到表（探针错误，已修）；第 4 轮 375 拉满帧通过——四列表头与 5 条 ev_ 编号逐条与 1440 版字符级一致、生效时刻列完整、无竖排无页面级溢出。
+  - 自验：`tsc -p tsconfig.app.json` exit 0；`npm run build` → entry `assets/index-ClRexotC.js` + css `index-lsZO16Vn.css`，9122 root/entry 均 200。证据：`evidence-3-1.md`（含「补证（第三轮复核后）」段）。
 - [ ] 3.2 `openspec validate --strict console-release-surface` 通过，evidence 补齐命令与读数（S）
 - [ ] 3.3 归档：把 `release-surface` 能力并入主 specs（S）

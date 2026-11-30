@@ -804,7 +804,14 @@ export function ReleaseSurface(): ReactNode {
             </span>
           </p>
         ) : (
-          <table className="w-full min-w-0 text-xs" data-testid="apr5-release-log-table">
+          <div
+            className="overflow-x-auto"
+            data-testid="apr5-release-log-scroll"
+            data-scroll="x"
+            tabIndex={0}
+            aria-label="上线动作记录表格（容器内横向滚动，窄屏不把列压成单字）"
+          >
+          <table className="w-full min-w-[520px] text-xs" data-testid="apr5-release-log-table">
             <thead>
               <tr className="text-left text-muted-foreground">
                 <th className="p-1">动作</th>
@@ -843,6 +850,7 @@ export function ReleaseSurface(): ReactNode {
               ))}
             </tbody>
           </table>
+          </div>
         )}
 
         <ul className="min-w-0 space-y-2" data-testid="apr5-release-unobservable">

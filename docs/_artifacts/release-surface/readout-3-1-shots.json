@@ -1,0 +1,148 @@
+{
+  "url": "/approvals?tab=pending&view=release&employeeId=emp_86A81CE8FF6F42E187BCF2B540&action=lifecycle",
+  "emp": "emp_86A81CE8FF6F42E187BCF2B540",
+  "viewports": {
+    "1440x900": {
+      "title": "对外上线 · AgentOS 产品助理",
+      "titleRect": {
+        "w": 195,
+        "h": 23,
+        "lh": 23,
+        "fs": 15,
+        "visible": true,
+        "text": "对外上线 · AgentOS 产品助理"
+      },
+      "hasSurface": true,
+      "actions": [
+        "lifecycle",
+        "access",
+        "live-config",
+        "decision"
+      ],
+      "unobservable": {
+        "target": {
+          "w": 1176,
+          "h": 40,
+          "lh": 15,
+          "fs": 11,
+          "visible": true,
+          "text": "生效目标（渠道 / 对客面）不可观察：上游没有渠道或对客面实体，审计的资源只能指到员工、授权、任务，指不到「对外面」。"
+        },
+        "baseline": {
+          "w": 1176,
+          "h": 40,
+          "lh": 15,
+          "fs": 11,
+          "visible": true,
+          "text": "回滚基线（上一生效版本）不可观察：版本读口只有当前版本与历史列表，没有「上一生效版本」指针；也没有对外上线的回滚写口。"
+        }
+      },
+      "rollbackBlocks": {
+        "launch": true,
+        "launchText": "对外上线回滚当前不可回滚原因：没有对外上线的回滚写口，也没有「上一生效版本」指针（2.1 契约已逐项取证）。这里不给按钮—— 点了没反应的按钮等于假装能回滚。",
+        "config": true,
+        "launchButtons": 0
+      },
+      "logScroll": {
+        "clientW": 1176,
+        "scrollW": 1176,
+        "overflowX": "auto",
+        "tableW": 1176,
+        "th3": "生效时刻",
+        "th3Right": 1033
+      },
+      "doc": {
+        "scrollW": 1440,
+        "clientW": 1440,
+        "bodyScrollW": 1440,
+        "innerW": 1440
+      },
+      "picture": "docs/_artifacts/release-surface/release-3-1-1440x900.png",
+      "shots": {
+        "unobservable": "docs/_artifacts/release-surface/release-3-1-1440x900-unobservable.png",
+        "rollback": "docs/_artifacts/release-surface/release-3-1-1440x900-rollback.png",
+        "logScrolled": "docs/_artifacts/release-surface/release-3-1-1440x900-log-scrolled.png"
+      },
+      "logScrollLeg": {
+        "before": 0,
+        "after": 0,
+        "max": 0,
+        "lastThText": "审计编号",
+        "lastThRightInside": true
+      },
+      "logShotHasTable": true
+    },
+    "375x812": {
+      "title": "对外上线 · AgentOS 产品助理",
+      "titleRect": {
+        "w": 195,
+        "h": 23,
+        "lh": 23,
+        "fs": 15,
+        "visible": true,
+        "text": "对外上线 · AgentOS 产品助理"
+      },
+      "hasSurface": true,
+      "actions": [
+        "lifecycle",
+        "access",
+        "live-config",
+        "decision"
+      ],
+      "unobservable": {
+        "target": {
+          "w": 353,
+          "h": 55,
+          "lh": 15,
+          "fs": 11,
+          "visible": true,
+          "text": "生效目标（渠道 / 对客面）不可观察：上游没有渠道或对客面实体，审计的资源只能指到员工、授权、任务，指不到「对外面」。"
+        },
+        "baseline": {
+          "w": 353,
+          "h": 70,
+          "lh": 15,
+          "fs": 11,
+          "visible": true,
+          "text": "回滚基线（上一生效版本）不可观察：版本读口只有当前版本与历史列表，没有「上一生效版本」指针；也没有对外上线的回滚写口。"
+        }
+      },
+      "rollbackBlocks": {
+        "launch": true,
+        "launchText": "对外上线回滚当前不可回滚原因：没有对外上线的回滚写口，也没有「上一生效版本」指针（2.1 契约已逐项取证）。这里不给按钮—— 点了没反应的按钮等于假装能回滚。",
+        "config": true,
+        "launchButtons": 0
+      },
+      "logScroll": {
+        "clientW": 353,
+        "scrollW": 627,
+        "overflowX": "auto",
+        "tableW": 627,
+        "th3": "生效时刻",
+        "th3Right": 409
+      },
+      "doc": {
+        "scrollW": 375,
+        "clientW": 375,
+        "bodyScrollW": 375,
+        "innerW": 375
+      },
+      "picture": "docs/_artifacts/release-surface/release-3-1-375x812.png",
+      "shots": {
+        "unobservable": "docs/_artifacts/release-surface/release-3-1-375x812-unobservable.png",
+        "rollback": "docs/_artifacts/release-surface/release-3-1-375x812-rollback.png",
+        "logScrolled": "docs/_artifacts/release-surface/release-3-1-375x812-log-scrolled.png"
+      },
+      "logScrollLeg": {
+        "before": 0,
+        "after": 274,
+        "max": 274,
+        "lastThText": "审计编号",
+        "lastThRightInside": true
+      },
+      "logShotHasTable": true
+    }
+  },
+  "ok": true,
+  "fails": []
+}
