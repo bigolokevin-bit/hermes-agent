@@ -50,8 +50,22 @@
 
 ## 3. 历史决策 event_id 反查
 
-- [ ] 3.1 历史决策编号列改为指向审计事件的链接，编号取回包原值（S，依赖审计事件页
+- [x] 3.1 历史决策编号列改为指向审计事件的链接，编号取回包原值（S，依赖审计事件页
   接受按编号定位的深链参数）
+  - 落地：`useAuditIndex.ts` 的 `useDecidedAuditIndex()` 整页一次
+    `GET /api/audit?action=approval.decided&from&to&limit=200`，由 `ApprovalTrail.tsx`
+    导出的 `auditIndexUrl` / `indexDecidedEvents` 复用同一建索引口径；`ApprovalLedgerRow`
+    的 `LedgerAuditRef` 渲染编号（testid `apr5-auditref-<row.key>`）。
+  - 四种落态：命中 → 审计原值 `ev_…` + 链 `/audit?detail=<ev_id>`；未命中 → 「审计侧无此事件」
+    + title 说明不编造；整窗未取到 → 单元格「—」+ 列表下方 `apr5-audit-window` 说明一次
+    （带窗口日期）；审计读失败 → 决策行照常，编号列统一「审计侧读取失败：<原因>」。
+  - 坑：编号格 testid 不能带 `apr5-row-` 前缀（行选择器是 `[data-testid^="apr5-row-"]`，
+    会把编号格算成一行）；审计错误原因必须人话化（历史页有「title 不得带外部读数」闸）。
+  - 单测 `approvals.history.auditlink.test.tsx` 4 例（含 fetch 只调 1 次）；探针
+    `_probe-3-1-auditlink.mjs` → `readout-3-1-auditlink.json` ok:true/fails:[]（live 16 行真实
+    决策、首行命中 `ev_954362D9A8FF4DB8AA5430F9E2`；synthetic 命中/空窗/503 三腿）。
+  - 证据：`evidence-3.1.md`。自验：tsc(app)=0；模块 584 passed + 3 既存红；build entry
+    `assets/index-DUrViv9W.js` 与 9122 root/entry 均 200。
 - [ ] 3.2 审计页按编号定位唯一事件；查无时显示「审计侧无此事件」+ 编号 + 返回审批台
   入口，不回落审计首页（M，依赖 3.1）
 - [ ] 3.3 历史表写出「已加载 N 条，非全量」口径，续读不重复计数（S，依赖 3.1；

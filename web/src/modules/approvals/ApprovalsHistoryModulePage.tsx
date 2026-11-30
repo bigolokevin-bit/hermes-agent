@@ -43,6 +43,7 @@ import { APPROVAL_EMPTY_SENTENCE } from "./stateCopy";
 import { useApprovalDetail, useApprovalsList, type ForcedState } from "./useApprovalsData";
 import { ApprovalDetailBody } from "./views";
 import { ApprovalLedgerRow } from "./ApprovalLedgerRow";
+import { useDecidedAuditIndex, windowLabel } from "./useAuditIndex";
 import { LedgerEmpty } from "./LedgerEmpty";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { ConsoleSelect } from "@/shell/ConsoleSelect";
@@ -83,6 +84,9 @@ export function ApprovalsHistoryModulePage(): ReactNode {
   const activeValue = status === null ? "all" : status;
 
   const list = useApprovalsList(status, forced);
+
+  // console-approvals-trail 3.1：历史决策的「审计编号」列。索引一次建完（limit=200 一窗），行内不逐行请求。
+  const auditIndex = useDecidedAuditIndex();
   // R59: keyword search is a local filter over the loaded rows (the read
   // port ignores q/keyword/title — measured), so typing never fetches.
   const q = params.get("q") ?? "";
@@ -709,7 +713,7 @@ export function ApprovalsHistoryModulePage(): ReactNode {
 
           {list.phase === "empty" ? (
             <LedgerEmpty
-              reason={`${APPROVAL_EMPTY_SENTENCE}：「${summary}」结果下没有记录`}
+              reason={`所选条件下没有历史决策（${APPROVAL_EMPTY_SENTENCE}：「${summary}」结果下没有记录）`}
               nextStep="换一个结果看看，或点「全部结果」把所有历史决策列出来。"
               onRefresh={list.reload}
               testId="apr5-empty-history"
@@ -776,6 +780,7 @@ export function ApprovalsHistoryModulePage(): ReactNode {
                   onActivate={() => setActiveRowKey(row.key)}
                   onNavKey={navigateRows}
                   onClosePreview={() => closePreviewAndRefocus(row.key)}
+                  auditIndex={auditIndex}
                 />
               ))}
 
@@ -788,6 +793,13 @@ export function ApprovalsHistoryModulePage(): ReactNode {
               ) : null}
 
               {list.pageFailure ? <InlineFailure failure={list.pageFailure} action="后续记录没有加载成功" onRetry={list.loadMore} /> : null}
+
+              {/* 3.1 ③：审计窗覆盖不到时整列只说明一次，不逐行重复同一句话。 */}
+              {auditIndex.state === "ok" && auditIndex.map.size === 0 ? (
+                <p className="apr5-audit-window" data-testid="apr5-audit-window">
+                  审计编号列：本次窗口内未取到（窗口 {windowLabel(auditIndex)}）。已决事件不在该窗口，或超过一次读取的上限。
+                </p>
+              ) : null}
             </div>
           ) : null}
 

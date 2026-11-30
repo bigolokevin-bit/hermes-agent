@@ -28,6 +28,8 @@ import { APPROVAL_RID_MISSING, FIELD_MISSING_SENTENCE } from "./stateCopy";
 import { humanizeHandles, money, type ApprovalRow } from "./model";
 import { truncateDisplay } from "./views";
 import { WaitCell } from "./PendingReadouts";
+import { Link } from "react-router";
+import { windowLabel, type AuditIndex } from "./useAuditIndex";
 
 const MISSING_AMOUNT = "服务未提供该数值";
 
@@ -112,6 +114,42 @@ export interface LedgerRowSelection {
   onToggle: (checked: boolean) => void;
 }
 
+/**
+ * 历史页「审计编号」单元格（3.1）。值只认审计的 `ev_…`：
+ * - 一次索引命中 → 链到 `/audit?detail=<ev>`；
+ * - 未命中 → 「审计侧无此事件」（不编造编号、不留空）；
+ * - 整窗为空 → 单元格不重复同一句话，只在列脚说明一次（见历史页 `apr5-audit-window`）；
+ * - 读失败 → 「审计侧读取失败：<原因>」，决策行照常列出。
+ */
+function LedgerAuditRef({ row, index }: { row: ApprovalRow; index: AuditIndex }): ReactNode {
+  if (index.state === "loading") {
+    return <span className="apr5-muted" title="正在读取审计事件索引（一次查询，不逐行请求）">审计编号读取中</span>;
+  }
+  if (index.state === "error") {
+    return (
+      <span className="apr5-muted" title={index.reason ?? "审计读口这次没有答上来"}>
+        审计侧读取失败：{index.reason ?? "读口没有答上来"}
+      </span>
+    );
+  }
+  if (index.map.size === 0) {
+    return <span className="apr5-muted" title={`本次窗口（${windowLabel(index)}）内没有取到已决事件，见列表下方说明`}>—</span>;
+  }
+  const eventId = row.rawId ? index.map.get(row.rawId) ?? null : null;
+  if (!eventId) {
+    return (
+      <span className="apr5-muted" title="本次窗口内没有这张单的已决事件：审计侧无此事件，不编造编号。">
+        审计侧无此事件
+      </span>
+    );
+  }
+  return (
+    <Link className="apr5-minilink apr5-lrow__auditlink" to={`/audit?detail=${encodeURIComponent(eventId)}`} title="在审计里打开这条已决事件">
+      {eventId}
+    </Link>
+  );
+}
+
 export function ApprovalLedgerRow({
   row,
   selected,
@@ -125,6 +163,7 @@ export function ApprovalLedgerRow({
   onClosePreview,
   variant = "ledger",
   selection,
+  auditIndex,
 }: {
   row: ApprovalRow;
   selected: boolean;
@@ -138,6 +177,8 @@ export function ApprovalLedgerRow({
   onClosePreview: () => void;
   variant?: LedgerRowVariant;
   selection?: LedgerRowSelection;
+  /** console-approvals-trail 3.1：历史页一次性建好的 `approvalId → eventId` 索引；不传则沿用「请求编号后 8 位」。 */
+  auditIndex?: AuditIndex;
 }): ReactNode {
   const queue = variant === "queue";
   const toggleRef = useRef<HTMLButtonElement | null>(null);
@@ -287,9 +328,15 @@ export function ApprovalLedgerRow({
       ) : null}
       <span className="apr5-lrow__who apr5-lrow__who--approver" title={row.approvers.raw ?? undefined}>{approverText}</span>
       <span className="apr5-lrow__dur" title={duration.title}>{duration.text}</span>
-      <span className="apr5-lrow__ref" title={row.requestId ?? "读口未提供请求编号"}>
-        {refCode}
-      </span>
+      {auditIndex ? (
+        <span className="apr5-lrow__ref" data-testid={`apr5-auditref-${row.key}`}>
+          <LedgerAuditRef row={row} index={auditIndex} />
+        </span>
+      ) : (
+        <span className="apr5-lrow__ref" title={row.requestId ?? "读口未提供请求编号"}>
+          {refCode}
+        </span>
+      )}
       <span className="apr5-lrow__note" title={row.lastNote ?? "读口未提供这条审批的备注"}>
         {noteClean ?? "—"}
       </span>

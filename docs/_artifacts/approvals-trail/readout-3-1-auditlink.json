@@ -1,0 +1,77 @@
+{
+  "ok": true,
+  "fails": [],
+  "live": {
+    "noRows": false,
+    "rows": 16,
+    "auditRequests": 1,
+    "cells": [
+      {
+        "text": "ev_954362D9A8FF4DB8AA5430F9E2",
+        "href": "/audit?detail=ev_954362D9A8FF4DB8AA5430F9E2",
+        "title": "在审计里打开这条已决事件"
+      },
+      {
+        "text": "审计侧无此事件",
+        "href": null,
+        "title": "本次窗口内没有这张单的已决事件：审计侧无此事件，不编造编号。"
+      },
+      {
+        "text": "审计侧无此事件",
+        "href": null,
+        "title": "本次窗口内没有这张单的已决事件：审计侧无此事件，不编造编号。"
+      }
+    ],
+    "windowNote": null
+  },
+  "hit": {
+    "rows": 2,
+    "cellCount": 2,
+    "hit": {
+      "text": "ev_PROBE_3_1",
+      "href": "/audit?detail=ev_PROBE_3_1",
+      "title": "在审计里打开这条已决事件"
+    },
+    "miss": {
+      "text": "审计侧无此事件",
+      "href": null,
+      "title": "本次窗口内没有这张单的已决事件：审计侧无此事件，不编造编号。"
+    },
+    "auditRequests": 1,
+    "auditUrl": "http://127.0.0.1:9122/agent-api/api/audit?action=approval.decided&from=2026-10-31T19%3A38%3A50.616Z&to=2026-11-30T19%3A38%3A50.616Z&limit=200",
+    "scrollW": 1440,
+    "innerW": 1440
+  },
+  "empty": {
+    "rows": 2,
+    "cells": [
+      {
+        "text": "—",
+        "href": null,
+        "title": "本次窗口（2026-10-31 → 2026-11-30）内没有取到已决事件，见列表下方说明"
+      },
+      {
+        "text": "—",
+        "href": null,
+        "title": "本次窗口（2026-10-31 → 2026-11-30）内没有取到已决事件，见列表下方说明"
+      }
+    ],
+    "windowNote": "审计编号列：本次窗口内未取到（窗口 2026-10-31 → 2026-11-30）。已决事件不在该窗口，或超过一次读取的上限。",
+    "windowNoteCount": 1
+  },
+  "error": {
+    "rows": 2,
+    "cells": [
+      {
+        "text": "审计侧读取失败：审计读口返回 503，这次没有取到事件",
+        "href": null,
+        "title": "审计读口返回 503，这次没有取到事件"
+      },
+      {
+        "text": "审计侧读取失败：审计读口返回 503，这次没有取到事件",
+        "href": null,
+        "title": "审计读口返回 503，这次没有取到事件"
+      }
+    ]
+  }
+}

@@ -1685,3 +1685,17 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* console-approvals-trail 3.1：历史决策「审计编号」列（值只认审计 ev_…，一次索引不逐行请求）。 */
+.apr5-lrow__auditlink {
+  overflow-wrap: anywhere;
+}
+.apr5-muted {
+  color: var(--color-text-faint);
+}
+.apr5-audit-window {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--color-text-faint);
+}
