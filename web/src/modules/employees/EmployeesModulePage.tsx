@@ -1686,7 +1686,7 @@ return (
             className="emp-pagehead__sum"
             data-testid="emp-page-summary"
             title={
-              `口径：按当前已加载 ${state.items.length} 人逐行派生（与表格逐行一致）——可上岗=在岗且 V1 群@ · V2 ReBAC · V6 审批 全过；受限=在岗但至少一门未过或待核实；停用=生命周期不是在岗。` +
+              `口径：按当前可见 ${visibleItems.length} 人逐行派生（已加载 ${state.items.length} 人；筛选只在已加载行内生效，统计与表格可见行逐行一致）——可上岗=在岗且 V1 群@ · V2 ReBAC · V6 审批 全过；受限=在岗但至少一门未过或待核实；停用=生命周期不是在岗。` +
               (availability.ok === null
                 ? "还有在岗行的门读数没到，可上岗 / 受限两段暂整段不渲染（不补 0、不写「—」）。"
                 : "") +
@@ -2261,13 +2261,22 @@ return (
           {/* 卡底两行共用一条 1px 上边线（不再各描一道框）：口径行 + 网关状态行。 */}
           <div className="emp-cardfoot">
             {/* 卡底一行 11px：只留统计范围一句；缺读口统一收进 ConsoleCard.availability。 */}
-            <div className="emp-notes" data-testid="emp-list-notes">
+            <div
+              className="emp-notes"
+              data-testid="emp-list-notes"
+              data-loaded-count={state.items.length}
+              data-visible-count={visibleItems.length}
+            >
+              {/* 3.2 计数一致：页头四个数按可见行派生，故这里也写「可见」；
+                  无筛选时两数相等，退回旧句式，不多话。 */}
               <span
                 className="emp-note"
                 data-testid="emp-list-scope-note"
                 title="读口不接受 sort/department 参数，也不为排序或部门筛选补发请求：排序与部门/状态筛选只在当前已加载的这些行内生效，统计口径同此，不是全量。"
               >
-                按已加载 {state.items.length} 人统计
+                {visibleItems.length === state.items.length
+                  ? `按已加载 ${state.items.length} 人统计`
+                  : `按已加载 ${state.items.length} 人中可见 ${visibleItems.length} 人统计`}
               </span>
             </div>
 

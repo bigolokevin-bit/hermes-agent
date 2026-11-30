@@ -1,0 +1,88 @@
+{
+  "ok": true,
+  "fails": [],
+  "dom": {
+    "notes": {
+      "loaded": "3",
+      "visible": "3",
+      "text": "按已加载 3 人统计"
+    },
+    "summaryTitle": "口径：按当前可见 3 人逐行派生（已加载 3 人；筛选只在已加载行内生效，统计与表格可见行逐行一致）——可上岗=在岗且 V1 群@ · V2 ReBAC · V6 审批 全过；受限=在岗但至少一门未过或待核实；停用=生命周期不是在岗。名册全量 3 名（GET /api/employee-stats，不受本页筛选影响）。",
+    "rowCount": 3
+  },
+  "rows": [
+    {
+      "id": "emp_217A91BA995044DFBB3E2E940B",
+      "model": "未接入",
+      "skills": "无",
+      "skillCountCell": null,
+      "cost": "无",
+      "budgetState": "set",
+      "runs": "无",
+      "rate": "无"
+    },
+    {
+      "id": "emp_86A81CE8FF6F42E187BCF2B540",
+      "model": "未接入",
+      "skills": "无",
+      "skillCountCell": null,
+      "cost": "无",
+      "budgetState": "set",
+      "runs": "无",
+      "rate": "无"
+    },
+    {
+      "id": "emp_0166858D562149938FBDA22649",
+      "model": "未接入",
+      "skills": "无",
+      "skillCountCell": null,
+      "cost": "无",
+      "budgetState": "set",
+      "runs": "无",
+      "rate": "无"
+    }
+  ],
+  "expected": [
+    {
+      "id": "emp_217A91BA995044DFBB3E2E940B",
+      "skills": "无",
+      "cost": "无",
+      "runs": "无",
+      "rate": "无",
+      "budgetState": "set"
+    },
+    {
+      "id": "emp_86A81CE8FF6F42E187BCF2B540",
+      "skills": "无",
+      "cost": "无",
+      "runs": "无",
+      "rate": "无",
+      "budgetState": "set"
+    },
+    {
+      "id": "emp_0166858D562149938FBDA22649",
+      "skills": "无",
+      "cost": "无",
+      "runs": "无",
+      "rate": "无",
+      "budgetState": "set"
+    }
+  ],
+  "filtered": {
+    "loaded": "3",
+    "visible": "0",
+    "noteText": "按已加载 3 人中可见 0 人统计",
+    "rows": 0,
+    "summaryTitle": "口径：按当前可见 0 人逐行派生（已加载 3 人；筛选只在已加载行内生效，统计与表格可见行逐行一致）——可上岗=在岗且 V1 群@ · V2 ReBAC · V6 审批 全过；受限=在岗但至少一门未过或待核实；停用=生命周期不是在岗。名册全量 3 名（GET /api/employee-stats，不受本页筛选影响）。"
+  },
+  "upstreamStatus": {
+    "employees": 200,
+    "matrix": 200,
+    "runs": 200
+  },
+  "upstreamCounts": {
+    "employees": 3,
+    "matrix": 3,
+    "runs": 0
+  }
+}

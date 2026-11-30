@@ -59,8 +59,12 @@
   - 实机：`readout-truth.json`（真口，真空集）+ `readout-truthformat.json` / `list-1440-truthformat.png`（**真回包形状的合成值**，只为验格式：`3 项` / `$0.0115` / `86` / `98.8%`），文件头已注明合成不冒充真读数。
   - 诚实登记：主模型列仍无员工域读口，「未接入」不变。
   - 自验：tsc(app) exit 0（root 亦 0）；vitest `src/modules/employees` **22 files / 179 tests passed**（新增 `employees.truth-format.test.tsx` 4 例）；build entry **`assets/index-Boo-nXop.js`**（21:06），9122 `/` 与 entry 均 200。
-- [ ] 3.2 计数一致：列表行数与该页「按已加载 N 人」计数一致，
+- [x] 3.2 计数一致：列表行数与该页「按已加载 N 人」计数一致，
   四列真值与回包抽样核对｜工量 S｜依赖 3.1
+  - 证据 `evidence-3-2.md`：核对发现真不一致——卡底 N 取 `state.items.length`（已加载），页头四个数由 `availabilityCounts(visibleItems)` 派生（筛选后），部门桶是本地筛选 ⇒ 旧口径句「按当前已加载 N 人…（与表格逐行一致）」在筛后为假。
+  - 改动：`emp-list-notes` 加 `data-loaded-count`/`data-visible-count`；卡底文案分两支（相等写「按已加载 N 人统计」，不等写「按已加载 N 人中可见 M 人统计」）；页头 title 改「按当前可见 M 人逐行派生（已加载 N 人；筛选只在已加载行内生效）」。
+  - 机器判据 `_probe-counts.mjs`（真页面 + 真读口，`ok:true, fails:[]`）：loaded 3 == `/api/employees` 去重 3；visible 3 == 表格 3 行；三行四列（主模型 未接入 / 技能 无 / 今日 无 / 近 7 天 无 / 成功率 无 / 预算档 set）与探针内独立重算逐项一致；筛后 `?dept=内容中心` loaded 仍 3、visible 0 == 0 行、文案「按已加载 3 人中可见 0 人统计」。诚实登记：现网无「部分可见」样本，该分支由单测覆盖。
+  - 新增测试 `employees.counts.test.tsx` 3 例（无筛选 3/3、`?dept=内容中心` 3/2、筛到零 3/0）。自验：tsc(app) 0、root 0、vitest **23 files / 182 passed**、build entry **`assets/index-Ce743qPy.js`**（21:12）与 9122 对账 200。
 
 ## 4. 验收
 
