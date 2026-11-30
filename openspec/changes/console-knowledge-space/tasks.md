@@ -83,10 +83,14 @@
   - 重试腿：故障态点「重试」→ 请求数 1、重试后仍 `error`、未翻成 0/真空集。
   - 诚实登记：真空集为合成 `200 {items:[]}`（现网真数据 3 空间/1 文档，自然不可能空），只证三态可分；首版判据被文案否定句「不是缺读口，也不是故障」误伤成假红，已改匹配正面句。
   - 自验：tsc(app) exit 0（root 0）；vitest `src/modules/knowledge` 81 files / 333 passed；本拍零源码改动，9122 仍引 `assets/index-DLn62vee.js` 且 200。证据 `evidence-3-2.md`。
+  - **补证（总控复核后，2026-12-01）**：`settleKnwFail` 新增「请求没到服务端」分支——`api === null || api.status === 0` 时 `statusReason` 写「请求没有到达服务端：断网或网关不通（不是缺读口，也不是真空集），网络恢复后重试即可。」，与 5xx 的通用故障句分开；新增 2 例单测（status 0 与「非 ApiError 抛错同归 / 502 仍走通用句」）。探针同步把「是否冒充」的判据从词表扫描改成状态标签/状态机（原因句允许「不是真空集」这类否定说明）。重跑 `readout-3-2-faults.json` **ok:true / fails:[]**，断网正文现为「…原因：请求没有到达服务端：断网或网关不通…」；`distinct` 三项仍全 true。entry `assets/index-DkaS0XD_.js`（00:50）与 9122 对账 200。
 
 ## 4. 收尾
 
-- [ ] 4.1 `openspec validate --strict console-knowledge-space` 通过，
+- [x] 4.1 `openspec validate --strict console-knowledge-space` 通过，
   evidence 目录补齐命令与读数（S）
+  - 校验实测：`openspec validate --strict console-knowledge-space` → `Change 'console-knowledge-space' is valid`，**exit 0**。
+  - 证据索引：新增 `evidence-4-1.md`（规格校验读数 / 10 条任务→证据文件→关键读数表 / 复现命令含三个探针与 tsc+vitest+build / 自验 / 诚实登记）。
+  - 自验：tsc(app) exit 0（root 0）；vitest `src/modules/knowledge` **81 files / 335 passed**（3.2 补证 +2）；build entry `assets/index-DkaS0XD_.js` + css `index-lsZO16Vn.css`，9122 root/entry/css 均 200。
 - [ ] 4.2 归档：把 `knowledge-space` 能力并入主 specs（S，全部前置完成后）
   - **纪律（2026-11-30 起，总控令）**：执行 `openspec archive` 前必须先发回执并在 `待决策｜` 里写明归档计划，**等总控回「准予归档」**才准执行；未经准予的归档一律按未验证处理。

@@ -187,6 +187,8 @@ export function settleKnwFail(id: KnmId, path: string, cause: unknown): void {
   const authLost = api?.body?.includes("knowledge.upstream_unauthorized") === true;
   const upstreamDown = api?.body?.includes("knowledge.upstream_unreachable") === true;
   const unwired = api?.status === 403 || api?.status === 404;
+  // status 0 = 请求根本没到服务端（断网/网关不通），ApiError 之外抛出的错误也按这一类算。
+  const notReached = api === null || api.status === 0;
   patch(id, {
     path,
     status: authLost ? "needs-auth" : unwired ? "unwired" : "failed",
@@ -196,7 +198,9 @@ export function settleKnwFail(id: KnmId, path: string, cause: unknown): void {
         ? "上游知识服务这次没有答上来（不是缺读口）：登录态失效或服务不可达，重试前先确认上游在跑。"
       : unwired
         ? "这个读口未接入或没有权限，新鲜度读不到；数据面的状态见上方主面板。"
-        : "这次读取没有成功，新鲜度读不到；数据面的状态见上方主面板。",
+        : notReached
+          ? "请求没有到达服务端：断网或网关不通（不是缺读口，也不是真空集），网络恢复后重试即可。"
+          : "这次读取没有成功，新鲜度读不到；数据面的状态见上方主面板。",
     statusDetail: api?.message ?? null,
     requestId: api?.requestId ?? null,
     asOf: null,

@@ -459,3 +459,38 @@ describe("知识空间 2.4 记忆条目（四列表头 · 按空间过滤 · 缺
     expect(text("knw5-memory-count")).toContain("未接入");
   });
 });
+
+// 3.2 补证：请求没到服务端（status 0 / 非 ApiError）与 5xx 的原因句必须不同。
+describe("知识空间 3.2 补证：断网原因句与 5xx 分陈", () => {
+  it("status 0：原因写「请求没有到达服务端」，不说成读口缺失或真空集", () => {
+    act(() => {
+      settleKnwFail("spaces", SPACES_URL, new ApiError("网络断开", { status: 0, body: "", url: SPACES_URL }));
+    });
+    draw();
+
+    const body = text("knw5-block-body-spaces");
+    expect(attr("knw5-block-spaces", "data-state")).toBe("error");
+    expect(body).toContain("请求没有到达服务端");
+    expect(body).toContain("断网或网关不通");
+    // 状态标签只能是「故障」：不许落成真空集或缺读口（原因句里的否定说明不算冒充，故只断言标签与状态）。
+    expect(text("knw5-block-status-spaces")).toBe("故障");
+    expect(attr("knw5-block-spaces", "data-state")).toBe("error");
+    expect(attr("knw5-block-spaces", "title")).toContain("网络断开");
+  });
+
+  it("非 ApiError 抛错同样归到「请求没有到达服务端」，5xx 仍走通用故障句", () => {
+    act(() => {
+      settleKnwFail("spaces", SPACES_URL, new Error("fetch failed"));
+    });
+    draw();
+    expect(text("knw5-block-body-spaces")).toContain("请求没有到达服务端");
+
+    act(() => {
+      settleKnwFail("spaces", SPACES_URL, new ApiError("数据服务暂时没有响应", { status: 502, body: "{}", url: SPACES_URL }));
+    });
+    draw();
+    const body = text("knw5-block-body-spaces");
+    expect(body).toContain("这次读取没有成功");
+    expect(body).not.toContain("请求没有到达服务端");
+  });
+});

@@ -2,7 +2,7 @@
 // 前置：docs/_artifacts/parity-own/storageState.json（node web/scripts/login-refresh.mjs 刷新）
 // 三态来源：断网 = route.abort("internetdisconnected")；5xx = route.fulfill(502)；真零 = route.fulfill(200, {items:[]})
 // 判据：四块在所有情形下都还在屏上；断网/5xx 落「故障」+原因+重试；真零落「真空集」且不出现故障/缺读口语；
-//       三态文案互不相同（真空集不得含「故障」「未接入」，故障不得含「真空集」）。
+//       三态互不冒充用状态标签/状态机判（原因句里允许出现「不是真空集」这类否定说明，不做词表扫描）。
 import { chromium } from "../../../web/node_modules/playwright/index.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -99,7 +99,7 @@ for (const mode of MODES) {
     reads[mode].retryLeg = { hits, ...after };
     if (hits < 1) fails.push(`${mode}: 点重试没有发出请求`);
     if (after.state !== "error") fails.push(`${mode}: 重试后状态 ${after.state}（故障未解时应仍为 error）`);
-    if (after.body.includes("真空集")) fails.push(`${mode}: 重试后混入真空集`);
+    if (after.status !== "故障" || after.state !== "error") fails.push(`${mode}: 重试后翻成「${after.status}」（应仍为故障）`);
   }
 
   const f = [];
@@ -126,7 +126,8 @@ for (const mode of MODES) {
       if (b.status !== "故障") f.push(`${mode}: 块 ${key} 标签「${b.status}」`);
       if (!b.body.includes("这次读取没有成功")) f.push(`${mode}: 块 ${key} 正文缺故障句`);
       if (!b.retry) f.push(`${mode}: 块 ${key} 没有重试按钮`);
-      if (b.body.includes("真空集")) f.push(`${mode}: 块 ${key} 混入「真空集」`);
+      // 原因句里可能有「不是真空集」这种否定说明，故只认真空集的正面句，不做词表扫描。
+      if (b.body.includes("读口已接通，本次回包")) f.push(`${mode}: 块 ${key} 混入真空集正面句`);
     }
   }
   for (const key of ["grants", "memory"]) {
