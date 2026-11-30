@@ -1,3 +1,8 @@
+// ⚠️ 本文件当前不被渲染（2026-12-01 实测勘误）：
+//   值班台 `#/overview` 的 duty 标签页渲染的是 `modules/overview/OverviewPage`（见 App.tsx:101-106），
+//   而 `/duty` 只是 routes.ts:124 的别名，会重定向到 `/overview`。
+//   本文件保留仅因测试面锚定其 testid；**改动不会上线**。要改值班台请改 OverviewPage。
+//   证据：openspec/changes/console-release-surface/evidence-2-5.md（2.5 首轮改错地方、实机探针暴露、已撤销）。
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ArrowRight, RefreshCw, ShieldCheck } from "lucide-react";

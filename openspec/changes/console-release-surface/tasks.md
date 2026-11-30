@@ -67,7 +67,12 @@
   - 发布面侧：读 `action` 参数给对应动作打 `data-picked="1"`；标题「对外上线 · <名或短码>」（名取员工台账，缺失回退短 id）。
   - 读数：`readout-2-5.json` ok:true——链节 text 含「去上线 QA2 契约验证 1794894768」、href 带 `employeeId=emp_217A…&action=lifecycle`；点击后 url 保留三参数、标题「对外上线 · QA2 契约验证 1794894768」、`pickedLifecycle=1`/`pickedAccess=null`、1440=1440、非 2xx 为空。图 `release-2-5-duty.png` / `release-2-5-after.png`。
   - 自验：tsc(app)=0；`vitest run src/modules/overview` 78 passed、`approvals.release` 6 files/21 passed、`src/modules/duty` 257 passed；build entry `assets/index-BfQtEOx3.js` 与 9122 root/entry 均 200。
-- [ ] 2.6 反例验收（按 2.4 拆分同步收窄，总控 2026-12-01）：①未过检查执行上线 → 被阻止且对客状态不变；②配置回滚失败 → 不显示「已回滚」
+- [x] 2.6 反例验收（按 2.4 拆分同步收窄，总控 2026-12-01）：①未过检查执行上线 → 被阻止且对客状态不变；②配置回滚失败 → 不显示「已回滚」
+  - 探针 `docs/_artifacts/release-surface/_probe-2-6-counterexamples.mjs` → `readout-2-6.json`（`ok:true / fails:[]`）+ 三图 `release-2-6-a-before.png` / `release-2-6-a-after.png` / `release-2-6-b-rollback-failed.png`。
+  - 反例①（服务端拒绝，不是前端置灰）：草稿员工 `emp_217A…` 页内真写门 `POST /api/employee-transitions {to:"onboarding"}` → **409 `employee.transition_guard_failed`**「onboarding requires version and workstation」；`lifecycleState` `draft` → `draft`；审计 `employee.lifecycle.transitioned` **0 条**；刷新后五项检查逐项不变。检查项前置读数：workstation fail(blocks=1)，identity/approval hint(0)。
+  - 反例②（失败不谎称成功）：在岗员工 `emp_86A8…` 点历史值 `apr5-release-rb-apply-knowledgeScopes-4`（跳过「与当前相同」的禁用键），实时配置写口被拦成 409 `employee.precondition_failed` ⇒ `apr5-release-rb-result` **不存在**、`apr5-release-rb-fail` = 「回退没有成功：版本前置条件不满足。当前生效值未变，不要当作已回退。」、页面**无「已回滚」**、失败态类名 `mt-2 text-xs`（无 success/green）、1440=1440。
+  - 分工：单测钉分支形态（precheck 3 例 + rollback 4 例），本拍实机两腿钉真实链路（真 409 + 真状态不变 + 真不渲染成功态）。上线回滚那条反例随 2.4a BLOCKED 挂起。
+  - 证据：`evidence-2-6.md`。自验：tsc(app)=0；`vitest run src/modules/approvals/approvals.release src/modules/duty` **24 files / 278 passed**；build entry `assets/index-KMz5vUWA.js`，9122 root/entry 均 200。
   - **范围调整**：原「回滚失败」反例只保留**配置回滚**失败这一半（上线回滚随 2.4a BLOCKED 一起挂起，无写口可做反例）。
   - 依赖：2.3（已勾）+ 2.4b（已勾）；两腿都要有可复现判据与读数。
 

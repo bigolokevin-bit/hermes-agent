@@ -1,0 +1,73 @@
+{
+  "ok": true,
+  "fails": [],
+  "blocked": {
+    "precheckVerdict": "有可取证的前置项未通过：按当前条件执行上线会被服务端拒绝，先把未通过项补齐。",
+    "draft": {
+      "lifecycle": {
+        "state": "pass",
+        "blocks": "1"
+      },
+      "version": {
+        "state": "pass",
+        "blocks": "1"
+      },
+      "workstation": {
+        "state": "fail",
+        "blocks": "1"
+      },
+      "identity": {
+        "state": "hint",
+        "blocks": "0"
+      },
+      "approval": {
+        "state": "hint",
+        "blocks": "0"
+      }
+    },
+    "gate": {
+      "before": "draft",
+      "after": "draft",
+      "status": 409,
+      "code": "employee.transition_guard_failed",
+      "message": "onboarding requires version and workstation",
+      "auditEvents": 0
+    },
+    "afterCheck": {
+      "lifecycle": {
+        "state": "pass",
+        "blocks": "1"
+      },
+      "version": {
+        "state": "pass",
+        "blocks": "1"
+      },
+      "workstation": {
+        "state": "fail",
+        "blocks": "1"
+      },
+      "identity": {
+        "state": "hint",
+        "blocks": "0"
+      },
+      "approval": {
+        "state": "hint",
+        "blocks": "0"
+      }
+    }
+  },
+  "rollbackFailure": {
+    "applied": true,
+    "appliedId": "apr5-release-rb-apply-knowledgeScopes-4",
+    "hasResultRow": false,
+    "resultText": null,
+    "failText": "回退没有成功：版本前置条件不满足。当前生效值未变，不要当作已回退。",
+    "failClass": "mt-2 text-xs",
+    "failTone": null,
+    "mentionsRolledBack": false,
+    "mentionsReverted": true,
+    "scrollW": 1440,
+    "innerW": 1440
+  },
+  "nonOk": []
+}
