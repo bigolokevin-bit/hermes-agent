@@ -1,0 +1,217 @@
+{
+  "scopeText": "本对话运行在员工独立档 emp-86a81ce8；会话与历史只属于这位员工。",
+  "chain": [
+    {
+      "tag": "p",
+      "testid": "chat-profile-scope",
+      "cls": "text-xs text-muted-foreground",
+      "rect": {
+        "left": 11,
+        "right": 353,
+        "w": 342
+      },
+      "clientW": 342,
+      "scrollW": 342,
+      "overflowX": "visible",
+      "whiteSpace": "normal",
+      "overflowWrap": "normal",
+      "wordBreak": "normal"
+    },
+    {
+      "tag": "div",
+      "testid": null,
+      "cls": "flex min-h-0 flex-1 flex-col gap-3",
+      "rect": {
+        "left": 11,
+        "right": 353,
+        "w": 342
+      },
+      "clientW": 342,
+      "scrollW": 342,
+      "overflowX": "visible",
+      "whiteSpace": "normal",
+      "overflowWrap": "normal",
+      "wordBreak": "normal"
+    },
+    {
+      "tag": "div",
+      "testid": "ed5-workbench-chat",
+      "cls": "flex min-w-0 flex-col h-[65dvh] min-h-[20rem] lg:h-[calc(100dvh-15rem)]",
+      "rect": {
+        "left": 11,
+        "right": 353,
+        "w": 342
+      },
+      "clientW": 342,
+      "scrollW": 342,
+      "overflowX": "visible",
+      "whiteSpace": "normal",
+      "overflowWrap": "normal",
+      "wordBreak": "normal"
+    },
+    {
+      "tag": "div",
+      "testid": null,
+      "cls": "grid min-w-0 grid-cols-1 gap-3",
+      "rect": {
+        "left": 11,
+        "right": 353,
+        "w": 342
+      },
+      "clientW": 342,
+      "scrollW": 342,
+      "overflowX": "visible",
+      "whiteSpace": "normal",
+      "overflowWrap": "normal",
+      "wordBreak": "normal"
+    },
+    {
+      "tag": "section",
+      "testid": "ed5-workbench",
+      "cls": "flex min-w-0 flex-col gap-3",
+      "rect": {
+        "left": 11,
+        "right": 353,
+        "w": 342
+      },
+      "clientW": 342,
+      "scrollW": 342,
+      "overflowX": "visible",
+      "whiteSpace": "normal",
+      "overflowWrap": "normal",
+      "wordBreak": "normal"
+    },
+    {
+      "tag": "div",
+      "testid": null,
+      "cls": "pane min-w-0 flex-1",
+      "rect": {
+        "left": 11,
+        "right": 353,
+        "w": 342
+      },
+      "clientW": 342,
+      "scrollW": 342,
+      "overflowX": "visible",
+      "whiteSpace": "normal",
+      "overflowWrap": "normal",
+      "wordBreak": "normal"
+    },
+    {
+      "tag": "section",
+      "testid": null,
+      "cls": "console-module-frame flex min-h-0 flex-1 flex-col gap-3",
+      "rect": {
+        "left": 11,
+        "right": 353,
+        "w": 342
+      },
+      "clientW": 342,
+      "scrollW": 342,
+      "overflowX": "visible",
+      "whiteSpace": "normal",
+      "overflowWrap": "normal",
+      "wordBreak": "normal"
+    },
+    {
+      "tag": "div",
+      "testid": null,
+      "cls": "contents",
+      "rect": {
+        "left": 0,
+        "right": 0,
+        "w": 0
+      },
+      "clientW": 0,
+      "scrollW": 0,
+      "overflowX": "visible",
+      "whiteSpace": "normal",
+      "overflowWrap": "normal",
+      "wordBreak": "normal"
+    },
+    {
+      "tag": "div",
+      "testid": null,
+      "cls": "w-full min-w-0 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] lg:pb-8",
+      "rect": {
+        "left": 11,
+        "right": 353,
+        "w": 342
+      },
+      "clientW": 342,
+      "scrollW": 342,
+      "overflowX": "visible",
+      "whiteSpace": "normal",
+      "overflowWrap": "normal",
+      "wordBreak": "normal"
+    },
+    {
+      "tag": "div",
+      "testid": null,
+      "cls": "relative z-2 flex min-w-0 min-h-0 flex-1 flex-col overflow-x-hidden px-3 sm:px-6 pt-2 sm:p",
+      "rect": {
+        "left": 0,
+        "right": 364,
+        "w": 364
+      },
+      "clientW": 364,
+      "scrollW": 364,
+      "overflowX": "hidden",
+      "whiteSpace": "normal",
+      "overflowWrap": "normal",
+      "wordBreak": "normal"
+    },
+    {
+      "tag": "main",
+      "testid": null,
+      "cls": "min-h-0 w-full min-w-0 flex-1 flex flex-col overflow-y-auto overflow-x-hidden [scrollbar-g",
+      "rect": {
+        "left": 0,
+        "right": 375,
+        "w": 375
+      },
+      "clientW": 364,
+      "scrollW": 364,
+      "overflowX": "hidden",
+      "whiteSpace": "normal",
+      "overflowWrap": "normal",
+      "wordBreak": "normal"
+    },
+    {
+      "tag": "div",
+      "testid": null,
+      "cls": "flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden",
+      "rect": {
+        "left": 0,
+        "right": 375,
+        "w": 375
+      },
+      "clientW": 375,
+      "scrollW": 375,
+      "overflowX": "hidden",
+      "whiteSpace": "normal",
+      "overflowWrap": "normal",
+      "wordBreak": "normal"
+    }
+  ],
+  "overflowing": [
+    {
+      "tag": "div",
+      "cls": "live-region",
+      "clientW": 1,
+      "scrollW": 41,
+      "overflowX": "hidden",
+      "text": "Too much output to announce, navigate to rows manually to re"
+    },
+    {
+      "tag": "div",
+      "cls": "xterm-helpers",
+      "clientW": 0,
+      "scrollW": 5,
+      "overflowX": "visible",
+      "text": ""
+    }
+  ],
+  "docScrollW": 375,
+  "docClientW": 375
+}

@@ -1,0 +1,433 @@
+{
+  "base": "http://127.0.0.1:9122",
+  "emp": "emp_86A81CE8FF6F42E187BCF2B540",
+  "shots": [
+    "workbench-1440x900.png",
+    "workbench-1440-rail-7cards.png",
+    "workbench-375x812-rail-closed.png",
+    "workbench-375x812-chat-scope.png",
+    "workbench-375x812-rail-open.png"
+  ],
+  "reads": {
+    "1440": {
+      "whoamiTitle": "数字员工控制台",
+      "headerTitle": "AgentOS 产品助理 · 86A81CE8",
+      "gates": {
+        "present": true,
+        "chips": [
+          {
+            "id": "ed5-gate-V1",
+            "verdict": "pass",
+            "text": "V1 群@通过"
+          },
+          {
+            "id": "ed5-gate-V2",
+            "verdict": "pass",
+            "text": "V2 ReBAC通过"
+          },
+          {
+            "id": "ed5-gate-V3",
+            "verdict": "policy",
+            "text": "V3 引用未接策略"
+          },
+          {
+            "id": "ed5-gate-V6",
+            "verdict": "fail",
+            "text": "V6 审批未通过"
+          }
+        ]
+      },
+      "stats": {
+        "present": true,
+        "cells": [
+          {
+            "k": "runs",
+            "value": "0",
+            "phase": "ok",
+            "meta": "窗口 近 7 天（北京日） · 来源 /api/run-stats"
+          },
+          {
+            "k": "success",
+            "value": "—",
+            "phase": "ok",
+            "meta": "窗口 近 7 天（北京日） · 来源 /api/run-stats · 窗口内无成功/失败样本"
+          },
+          {
+            "k": "cost",
+            "value": "今日无台账行",
+            "phase": "ok",
+            "meta": "窗口 今日（北京日） · 来源 /api/budget-usage · 没有真实扣费记录，不是 $0"
+          },
+          {
+            "k": "todo",
+            "value": "0",
+            "phase": "ok",
+            "meta": "窗口 当前未结 · 来源 /api/tasks"
+          }
+        ]
+      },
+      "budget": {
+        "present": true,
+        "today": "今日无台账行",
+        "month": "$1.26",
+        "cap": "$100.00",
+        "ratio": "用掉 1.3% · 正常",
+        "ratioLevel": "normal"
+      },
+      "chatScope": {
+        "present": true,
+        "text": "本对话运行在员工独立档 emp-86a81ce8；会话与历史只属于这位员工。",
+        "right": 929,
+        "innerWidth": 1440,
+        "clientWidth": 699,
+        "scrollWidth": 699,
+        "wrapped": true,
+        "lines": 1
+      },
+      "rail": {
+        "slotPresent": true,
+        "railOpenAttr": "1",
+        "slotHidden": false,
+        "cardCountAttr": "7",
+        "railLabel": "工作台侧栏 · 7 卡档案摘要轨",
+        "cardIds": [
+          "id",
+          "budget",
+          "cap",
+          "recentRuns",
+          "route",
+          "talk",
+          "soul"
+        ],
+        "removedPresent": [],
+        "togglePresent": true,
+        "toggleExpanded": "true",
+        "closePresent": true,
+        "chatPresent": true,
+        "cardLabels": [
+          {
+            "id": "id",
+            "text": "身份与四道门▾在岗去配置 →姓名AgentOS 产品助理工号86A81CE8部门"
+          },
+          {
+            "id": "budget",
+            "text": "预算▾v6 额度成本 →本月$1.26 / $100.00本月实扣$1.26额度"
+          },
+          {
+            "id": "cap",
+            "text": "能力▾0 技能能力 →挂载技能0 项技能目录0 条知识分区2 个工具 / MCP"
+          },
+          {
+            "id": "recentRuns",
+            "text": "最近运行▾12 条看全部 →01M7D742v1运行中01M7DAJTv1已完成"
+          },
+          {
+            "id": "route",
+            "text": "模型路由▾—模型 →主模型—备用模型—温度—最大输出 token—单次超时—失败"
+          },
+          {
+            "id": "talk",
+            "text": "对话与唤起▾@ 提及 · 私聊策略 →触发方式@ 提及 · 私聊响应模式实时应答"
+          },
+          {
+            "id": "soul",
+            "text": "提示词性格▾SOUL · 影响所有会话负责产品助理工作：整理需求与会议要点、回答"
+          }
+        ],
+        "shot": {
+          "before": {
+            "boxH": 1763,
+            "contentH": 1763,
+            "cardCount": 7,
+            "recentRunRows": 4
+          },
+          "after": {
+            "boxH": 1763,
+            "contentH": 1763,
+            "viewportH": 2243,
+            "filledCards": [
+              {
+                "id": "id",
+                "rectH": 293,
+                "textLen": 202
+              },
+              {
+                "id": "budget",
+                "rectH": 261,
+                "textLen": 254
+              },
+              {
+                "id": "cap",
+                "rectH": 191,
+                "textLen": 97
+              },
+              {
+                "id": "recentRuns",
+                "rectH": 170,
+                "textLen": 66
+              },
+              {
+                "id": "route",
+                "rectH": 230,
+                "textLen": 221
+              },
+              {
+                "id": "talk",
+                "rectH": 307,
+                "textLen": 181
+              },
+              {
+                "id": "soul",
+                "rectH": 237,
+                "textLen": 215
+              }
+            ]
+          }
+        },
+        "shotFails": []
+      },
+      "meter": {
+        "text": "$1.26 / $100.00",
+        "valueClientW": 99,
+        "valueScrollW": 99,
+        "valueRight": 1391,
+        "cardRight": 1406,
+        "cardClientW": 464,
+        "cardScrollW": 464
+      },
+      "overflow": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "innerWidth": 1440,
+        "bodyScrollHeight": 900
+      }
+    },
+    "375-closed": {
+      "whoamiTitle": "数字员工控制台",
+      "headerTitle": "AgentOS 产品助理 · 86A81CE8",
+      "gates": {
+        "present": true,
+        "chips": [
+          {
+            "id": "ed5-gate-V1",
+            "verdict": "pass",
+            "text": "V1 群@通过"
+          },
+          {
+            "id": "ed5-gate-V2",
+            "verdict": "pass",
+            "text": "V2 ReBAC通过"
+          },
+          {
+            "id": "ed5-gate-V3",
+            "verdict": "policy",
+            "text": "V3 引用未接策略"
+          },
+          {
+            "id": "ed5-gate-V6",
+            "verdict": "fail",
+            "text": "V6 审批未通过"
+          }
+        ]
+      },
+      "stats": {
+        "present": true,
+        "cells": [
+          {
+            "k": "runs",
+            "value": "0",
+            "phase": "ok",
+            "meta": "窗口 近 7 天（北京日） · 来源 /api/run-stats"
+          },
+          {
+            "k": "success",
+            "value": "—",
+            "phase": "ok",
+            "meta": "窗口 近 7 天（北京日） · 来源 /api/run-stats · 窗口内无成功/失败样本"
+          },
+          {
+            "k": "cost",
+            "value": "今日无台账行",
+            "phase": "ok",
+            "meta": "窗口 今日（北京日） · 来源 /api/budget-usage · 没有真实扣费记录，不是 $0"
+          },
+          {
+            "k": "todo",
+            "value": "0",
+            "phase": "ok",
+            "meta": "窗口 当前未结 · 来源 /api/tasks"
+          }
+        ]
+      },
+      "budget": {
+        "present": true,
+        "today": "今日无台账行",
+        "month": "$1.26",
+        "cap": "$100.00",
+        "ratio": "用掉 1.3% · 正常",
+        "ratioLevel": "normal"
+      },
+      "chatScope": {
+        "present": true,
+        "text": "本对话运行在员工独立档 emp-86a81ce8；会话与历史只属于这位员工。",
+        "right": 353,
+        "innerWidth": 375,
+        "clientWidth": 342,
+        "scrollWidth": 342,
+        "wrapped": true,
+        "lines": 1
+      },
+      "rail": {
+        "slotPresent": true,
+        "railOpenAttr": "0",
+        "slotHidden": true,
+        "cardCountAttr": "7",
+        "railLabel": "工作台侧栏 · 7 卡档案摘要轨",
+        "cardIds": [
+          "id",
+          "budget",
+          "cap",
+          "recentRuns",
+          "route",
+          "talk",
+          "soul"
+        ],
+        "removedPresent": [],
+        "togglePresent": true,
+        "toggleExpanded": "false",
+        "closePresent": true,
+        "chatPresent": true
+      },
+      "meter": null,
+      "overflow": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "innerWidth": 375,
+        "bodyScrollHeight": 812
+      }
+    },
+    "375-open": {
+      "whoamiTitle": "数字员工控制台",
+      "headerTitle": "AgentOS 产品助理 · 86A81CE8",
+      "gates": {
+        "present": true,
+        "chips": [
+          {
+            "id": "ed5-gate-V1",
+            "verdict": "pass",
+            "text": "V1 群@通过"
+          },
+          {
+            "id": "ed5-gate-V2",
+            "verdict": "pass",
+            "text": "V2 ReBAC通过"
+          },
+          {
+            "id": "ed5-gate-V3",
+            "verdict": "policy",
+            "text": "V3 引用未接策略"
+          },
+          {
+            "id": "ed5-gate-V6",
+            "verdict": "fail",
+            "text": "V6 审批未通过"
+          }
+        ]
+      },
+      "stats": {
+        "present": true,
+        "cells": [
+          {
+            "k": "runs",
+            "value": "0",
+            "phase": "ok",
+            "meta": "窗口 近 7 天（北京日） · 来源 /api/run-stats"
+          },
+          {
+            "k": "success",
+            "value": "—",
+            "phase": "ok",
+            "meta": "窗口 近 7 天（北京日） · 来源 /api/run-stats · 窗口内无成功/失败样本"
+          },
+          {
+            "k": "cost",
+            "value": "今日无台账行",
+            "phase": "ok",
+            "meta": "窗口 今日（北京日） · 来源 /api/budget-usage · 没有真实扣费记录，不是 $0"
+          },
+          {
+            "k": "todo",
+            "value": "0",
+            "phase": "ok",
+            "meta": "窗口 当前未结 · 来源 /api/tasks"
+          }
+        ]
+      },
+      "budget": {
+        "present": true,
+        "today": "今日无台账行",
+        "month": "$1.26",
+        "cap": "$100.00",
+        "ratio": "用掉 1.3% · 正常",
+        "ratioLevel": "normal"
+      },
+      "chatScope": {
+        "present": true,
+        "text": "本对话运行在员工独立档 emp-86a81ce8；会话与历史只属于这位员工。",
+        "right": 353,
+        "innerWidth": 375,
+        "clientWidth": 342,
+        "scrollWidth": 342,
+        "wrapped": true,
+        "lines": 1
+      },
+      "rail": {
+        "slotPresent": true,
+        "railOpenAttr": "1",
+        "slotHidden": false,
+        "cardCountAttr": "7",
+        "railLabel": "工作台侧栏 · 7 卡档案摘要轨",
+        "cardIds": [
+          "id",
+          "budget",
+          "cap",
+          "recentRuns",
+          "route",
+          "talk",
+          "soul"
+        ],
+        "removedPresent": [],
+        "togglePresent": true,
+        "toggleExpanded": "true",
+        "closePresent": true,
+        "chatPresent": true,
+        "closeInViewport": true
+      },
+      "meter": null,
+      "overflow": {
+        "scrollWidth": 375,
+        "clientWidth": 375,
+        "innerWidth": 375,
+        "bodyScrollHeight": 812
+      }
+    }
+  },
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)",
+    "Failed to load resource: the server responded with a status of 404 (File not found)"
+  ]
+}

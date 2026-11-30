@@ -62,8 +62,13 @@
 
 ## 4. 验收
 
-- [ ] 4.1 1440×900 与 375×812 两档截图：头部三块齐全、摘要轨不含分区全量内容、
+- [x] 4.1 1440×900 与 375×812 两档截图：头部三块齐全、摘要轨不含分区全量内容、
   375 侧栏开合两态各一张｜工量 S｜依赖 2.1–3.1
+  - 图（`docs/_artifacts/workbench-ia/`）：`workbench-1440x900.png`（1440×900）、`workbench-1440-rail-7cards.png`（轨元素图 467×1764）、`workbench-375x812-rail-closed.png`、`workbench-375x812-chat-scope.png`、`workbench-375x812-rail-open.png`、`probe-budget-card.png`（467×262）。
+  - 机器判据（`_shoot-4-1.mjs` → `readout-4-1.json`，`ok:true, fails:[]`）：四门 4 chips / 四统计 4 格有值 / 预算三行齐 / 轨 `data-card-count=7` 且 13 张被删卡 `edr-card-*` 全无 / 三档 `scrollWidth == innerWidth`（1440:1440、375:375）/ 375 收起 `data-rail-open=0` 且 slot `display:none`、唤出 `=1` 且 `closeInViewport=true` / 归属句 `clientWidth=scrollWidth`（342=342，`right 353 ≤ 375`）/ 轨整图 `boxH 1763 == contentH 1763`、7 卡 `rectH` 全 ≥170 且文本非空 / 预算值列 `99=99`、`valueRight 1391 ≤ cardRight 1406`。页高：1440→900、375→812（供 4.3 引用）。
+  - 视觉复核四轮（@observer）末轮通过；其中修复 1 个真缺陷：预算卡值列被 `primitives.css` 的 40px 固定列覆盖（分块加载顺序），已改 `.edw-rail-meter.console-bar{grid-template-columns:32px minmax(0,1fr) max-content}` 并加三条机器判据。
+  - entry `assets/index-C9lhWr5d.js` + 样式 `assets/index-D5coRedu.css`（17:52 重建），9122 `/` 200 且引用同名、js/css 取回均 200；`tsc -p tsconfig.app.json` exit 0、`vitest src/modules/employee-detail` 9 files/175 passed。
+  - 登记待裁定（不属本 change）：外壳左导航用量块（`shell/SidebarUsage.tsx`，取 `/api/run-stats` costUsd + `/api/matrix` 配额）与工作台头部（`/api/budget-usage` 账本 + `effective-config.version.budget.monthlyCostUsd`）数字不同源，本页未合并口径。
 - [ ] 4.2 逐块点入验收：从摘要轨每个入口能到达对应分区，被移除的块在分区页可找到
   ｜工量 S｜依赖 2.1
 - [ ] 4.3 页高对照：记录收敛前后工作台页高读数（读数归证据，不写成规格阈值）

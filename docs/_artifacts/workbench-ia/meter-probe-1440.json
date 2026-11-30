@@ -1,0 +1,30 @@
+{
+  "innerWidth": 1440,
+  "aside": {
+    "left": 941,
+    "right": 1406,
+    "width": 466
+  },
+  "card": {
+    "left": 941,
+    "right": 1406,
+    "clientW": 464,
+    "scrollW": 464
+  },
+  "meters": [
+    {
+      "label": "本月",
+      "text": "$1.26 / $100.00",
+      "valueRight": 1391,
+      "valueWidth": 99,
+      "valueClientW": 99,
+      "valueScrollW": 99,
+      "meterRight": 1391,
+      "meterClientW": 436,
+      "meterScrollW": 436,
+      "whiteSpace": "nowrap",
+      "overflow": "visible",
+      "clipped": false
+    }
+  ]
+}
