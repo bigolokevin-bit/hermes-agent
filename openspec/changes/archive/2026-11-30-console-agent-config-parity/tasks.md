@@ -21,5 +21,5 @@
 
 ## 4. 收尾
 
-- [ ] 4.1 上述各项落地后补一次全链验收：改配置 → 发布 → 新会话生效，附截图与读数
+- [x] 4.1 全链验收（域侧真调用，已复原）：`emp_217A91BA…` 加成员 u_probe → `accessMode=allowlist` → `access-check(u_probe)={allowed:true,reason:allowlist}`、`access-check(u_other)={allowed:false,reason:allowlist}`；回退删成员 + `accessMode=owner` 后 `access-check(u_probe)={allowed:false,reason:owner}`
 - [ ] 4.2 归档本 change 并将 `agent-config-parity` 能力并入 specs
