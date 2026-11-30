@@ -47,7 +47,10 @@
   未设预算线显示「未设定」｜工量 S｜依赖 1.1、1.2
   - 落地：`EmployeeDetailWorkbench` 头部 `ed5-workbench-budget`（三行 `ed5-budget-{today|month|cap}` + `-value`/`-note`，比例行 `ed5-budget-ratio` 带 `data-level`）。今日/本月同走 `/api/budget-usage`（`periodKind=day|month`，period 取北京日/月）；**缺行或 `missingEmployeeIds` 命中写「今日/本月无台账行」+「没有真实扣费记录，不是 $0」**（`data-phase=ok`，真无记录≠读口失败）；预算线取 `effective-config` 的 `version.budget.monthlyCostUsd`，**缺写「未设定」+原因**；比例 `本月/预算线`，四档预警（正常 <60% / 偏高 ≥60% / 临近上限 ≥85% / 已超支 ≥100%），文案进可见文本与 `data-level`，不只靠颜色；footnote 明说「今日无美元上限：上游只回 dailyTokens（token 预算，不折算）」，不编今日金额上限。读口失败才写「未接入」+原因。
   - 自验：`tsc -p tsconfig.app.json` exit 0；`vitest run src/modules/employee-detail` 7 files / 169 tests passed（新增 budget 3 例：真值+80% 偏高 / 缺行与未设定 / 读口失败）；`npm run build` → entry `assets/index-jp1Nk-h5.js`（16:44），9122 `/` 引用同一 entry、root 200、entry 200。
-- [ ] 2.5 全站门名统一为 1.1 的口径，去掉另一套称呼｜工量 S｜依赖 1.1
+- [x] 2.5 全站门名统一为 1.1 的口径，去掉另一套称呼｜工量 S｜依赖 1.1
+  - 取证：全站只剩一处另一套称呼——配置页 `PermissionSection` 四门数组的 `群@可达 / 授权有效 / 引用合规 / 发送审批`，且渲染成「V1 群@可达」双套；其余（工作台 chips、matrix.ts、employeeStatus.ts、duty/aggregate.ts、overview 四门固定序、demo dataset）已是 1.1 口径，`模拟器` 在 web/src 仍 0 命中。
+  - 落地：该数组 name 改短名 `群@ / ReBAC / 引用 / 审批`（key 仍 V1/V2/V3/V6 分开渲染 ⇒ 上屏即「V1 群@」）+ 新增源码契约闸 `gate-names.test.ts`（3 例：四组短名逐字存在／配置页不再出现四个旧名／工作台+matrix+employeeStatus+aggregate 同口径；只扫具名文件不做 repo 级扫描）。
+  - 自验：`tsc -p tsconfig.app.json` exit 0；`vitest run src/modules/employee-detail` 8 files / 172 tests passed；`npm run build` → entry `assets/index-ls54d4sg.js`（17:02），9122 `/` 引用同一 entry、root 200、entry 200。
 
 ## 3. 375 侧栏可达
 

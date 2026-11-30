@@ -1449,10 +1449,12 @@ function PermissionSection({ empId }: { empId: string }) {
         // V3：GATE_READ_PORTS 登记该门不可判定（上游无强制引用策略读口），
         // 按门位口径整门标「未接策略」，不给 pass/fail（readiness.ts 2026-11-24 口径）。
         const gates: Array<{ key: string; name: string; verdict: GateVerdict | "policy"; source: string }> = [
-          { key: "V1", name: "群@可达", verdict: v1, source: stations.phase === "failed" ? `工位读口不可用：${stations.message}` : stations.phase === "ready" ? `工位读口 items=${stations.data.length}（单腿判定）` : "工位读口读取中…" },
-          { key: "V2", name: "授权有效", verdict: v2, source: `有效配置 ${grants.length} 条授予 · 知识分区 ${configViewFrom(cfg).scopes.length} 个` },
-          { key: "V3", name: "引用合规", verdict: GATE_READ_PORTS.V3.decidable ? v3Gate() : "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略无读口" },
-          { key: "V6", name: "发送审批", verdict: v6, source: evidence.phase === "failed" ? `审批证据不可用：${evidence.message}` : evidence.phase === "ready" ? `决策证据 ${evidence.data.length} 条` : "审批证据读取中…" },
+          // 门名逐字取 1.1 全站口径（V1 群@ / V2 ReBAC / V3 引用 / V6 审批），
+          // 不再另起第二套称呼（workbench-ia 2.5）。
+          { key: "V1", name: "群@", verdict: v1, source: stations.phase === "failed" ? `工位读口不可用：${stations.message}` : stations.phase === "ready" ? `工位读口 items=${stations.data.length}（单腿判定）` : "工位读口读取中…" },
+          { key: "V2", name: "ReBAC", verdict: v2, source: `有效配置 ${grants.length} 条授予 · 知识分区 ${configViewFrom(cfg).scopes.length} 个` },
+          { key: "V3", name: "引用", verdict: GATE_READ_PORTS.V3.decidable ? v3Gate() : "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略无读口" },
+          { key: "V6", name: "审批", verdict: v6, source: evidence.phase === "failed" ? `审批证据不可用：${evidence.message}` : evidence.phase === "ready" ? `决策证据 ${evidence.data.length} 条` : "审批证据读取中…" },
         ];
         return (
           <>
