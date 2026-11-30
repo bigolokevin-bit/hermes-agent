@@ -91,4 +91,10 @@
   - evidence 补齐：发现 **0.1 拍板无独立证据文件**（此前只在 tasks 内联与 0.2 的 PARITY 同步里），已新增 `evidence-0-1.md`（拍板内容 / 三条可执行约束 / 约束→任务落点表 / 同步去向 / 未被拍板覆盖的事）。逐条对照后：**已勾 10 条任务全部有证据文件**（0.1↔evidence-0-1、0.2↔0-2、1.1↔1-1、1.2↔1-2、2.1↔2-1+契约、2.2↔2-2、2.3↔2-3、2.4b↔2-4、2.5↔2-5、2.6↔2-6、3.1↔3-1+readout）；唯一未勾 2.4a 有 BLOCKED 理由与契约依据。
   - 证据索引与复现命令：`evidence-3-2.md`（校验输出 / 任务↔证据对照表 / tsc+vitest+build 命令与读数 / 8 个探针↔readout 表）。
   - 读数：tsc(app)=0；`vitest run src/modules/approvals/approvals.release src/modules/duty src/modules/overview` → **35 files / 356 passed**；8 份 readout 全部 `"ok": true`（`grep -c` 各 1）；零源码改动，未重建 dist，9122 仍引 `assets/index-ClRexotC.js`。
-- [ ] 3.3 归档：把 `release-surface` 能力并入主 specs（S）
+- [x] 3.3 归档：把 `release-surface` 能力并入主 specs（S）
+  - 准予留痕：总控 2026-12-01 独立核对后回「准予归档 console-release-surface」（远端 `997e9c7d74`、`validate --all` 17 passed、spec 内无 A3 Requirement）；归档前已按裁定移除未实现的 A3 SHALL 并转出至 `console-release-rollback`。
+  - `openspec archive console-release-surface -y --json` → `archivedAs: 2026-12-01-console-release-surface`，`specsUpdated: true`，totals added 4 / modified 0 / removed 0 / renamed 0。
+  - 随迁文件 **16 个**（proposal / design / tasks / specs/**、evidence 0-1、0-2、1-1、1-2、2-1、2-2、2-3、2-4、2-5、2-6、3-1、3-2，以及 evidence-3-2 补充段），无丢失。
+  - 主 specs 新增 `openspec/specs/release-surface/spec.md`：4 条 Requirement = `[共有] view=release 深链不得静默落回全量待处理队列`、`A1 对外上线是可执行且可追溯的动作`、`A2 上线前必须通过检查`、`A4 发布链节指向真实发布面`；**无 A3**（未实现的回滚 SHALL 不并入，转出由 `console-release-rollback` 承接）。
+  - `openspec validate --all` → `Totals: 17 passed, 0 failed (17 items)`。
+  - git 坑：`git add` 新 archive 路径不暂存旧路径删除，须再 `git add openspec/changes/console-release-surface`；看暂存用 `git diff --cached --name-status`。
