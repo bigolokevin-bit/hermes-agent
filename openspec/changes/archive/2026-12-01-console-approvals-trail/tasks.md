@@ -106,6 +106,11 @@
     `policy.wired === true`，而强制引用策略腿在整个 BFF 无任何端点。**没有取证方式 ⇒ 接线前不做**；
     理由与实测见 `evidence-0-survey.md`（关系链落点 / 审计反查键两节）与 `evidence-4.1.md` 第五节。
     解阻条件：BFF 或域侧新增「强制引用策略」只读口，并能给出读取时刻。
+  - **转出（2026-12-01，总控裁定）**：delta 里「读口接入后显示真实分子/分母并计入总数」那个
+    Scenario 已从 `specs/approvals-trail/spec.md` 删掉，理由是该状态今天不可能发生、无实现也无取证，
+    并入主 spec 会变成无人守的承诺；转出说明写在 `proposal.md` 的「未纳入本次变更（转出）」节，
+    待上游有带读取时刻的引用门只读口后另开 change 承接。delta 现保留 4 条 Requirement / 8 个 Scenario，
+    只含已实现、已取证的一支。
 
 ## 5. 测试与证据
 
@@ -134,5 +139,16 @@
 
 ## 6. 收尾
 
-- [ ] 6.1 `openspec archive console-approvals-trail`，把 `approvals-trail` 并入主
+- [x] 6.1 `openspec archive console-approvals-trail`，把 `approvals-trail` 并入主
   specs（S，依赖 1–5 全部完成）
+  - 准予留痕：总控 2026-12-01 独立核过盘（delta `### Requirement` 4 条、`#### Scenario` 8 条、
+    `读口接入后` 0 命中、`proposal.md` 第 48 行「## 未纳入本次变更（转出）」在、`validate --strict` valid）
+    后回「准予归档」。
+  - 执行：`openspec archive console-approvals-trail -y --json` → `archivedAs: 2026-12-01-console-approvals-trail`，
+    `specsUpdated: true`，totals **added 4 / modified 0 / removed 0 / renamed 0**。
+  - 随迁 **16 个文件**（design / 13 份 evidence / proposal / specs/approvals-trail/spec.md / tasks），无丢失。
+  - 主 specs 新增 `openspec/specs/approvals-trail/spec.md`：`### Requirement` **4** 条、`#### Scenario` **8** 条；
+    `接入后` / `读取时刻` 在该文件 grep **0 命中**（未实现的 SHALL 未随归档带进主 spec）。
+  - `openspec validate --all` 尾行：`Totals: 17 passed, 0 failed (17 items)`；`openspec list` 不再列该 change。
+  - git 坑：`git add` 新 archive 路径不暂存旧路径删除，须再 `git add openspec/changes/console-approvals-trail`；
+    看暂存用 `git diff --cached --name-status`。
