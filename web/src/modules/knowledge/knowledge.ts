@@ -336,6 +336,32 @@ export interface IngestTaskRow {
   countReason: string | null;
   /** 真实存在时的补充：已处理 N，或只有大小时写约 X KB。 */
   extra: string | null;
+  /** 目标库：只有上游给了空间 id 才派生；没有就直说「未标注」，不拿「—」冒充 0 个库。 */
+  target: string;
+  targetReason: string | null;
+  /** 负责人：上游给了人名/id 就照写，没给同理。 */
+  owner: string;
+  ownerReason: string | null;
+  /** 连接状态：只认探测时刻与探测结果，不认配置里的 enabled。 */
+  connection: ConnectorConnection;
+}
+
+/**
+ * 连接器「连接状态」——与探测时刻绑定：
+ * - 有探测时刻 + 探测成功 → 已连接；有探测时刻 + 探测失败 → 探测失败（附原因）；
+ * - 没有探测时刻 → 未探测；哪怕配置里写着 enabled，也只记为未探测并标注冲突。
+ */
+export interface ConnectorConnection {
+  label: "已连接" | "探测失败" | "未探测";
+  /** 配置自述（enabled/active…）只在这里作为旁证出现，不参与判定。 */
+  configState: string | null;
+  /** 冲突或缺失时要给操作者看的一句话；一致时为 null。 */
+  note: string | null;
+  /** 探测时刻（北京时区文本），没有就是 null。 */
+  at: string | null;
+  atRaw: string | null;
+  failure: string | null;
+  failureRaw: string | null;
 }
 
 /**
@@ -1249,6 +1275,101 @@ function failureOf(row: Rec, status: string): { failure: string | null; failureR
   return { failure: technical ? null : raw, failureRaw: raw };
 }
 
+const NOT_GIVEN_TARGET = "未标注（上游无此字段）";
+const NOT_GIVEN_OWNER = "未标注（上游无此字段）";
+
+/** 上游若给空间 id（单个或数组或逗号串），才派生出目标库；没有就空数组。 */
+function spaceIdsOf(row: Rec): string[] {
+  const raw =
+    row.spaceIds ?? row.space_ids ?? row.knowledgeSpaceIds ?? row.knowledge_space_ids ??
+    row.spaceId ?? row.space_id ?? row.knowledgeSpaceId ?? row.knowledge_space_id ??
+    row.kbIds ?? row.kb_ids ?? row.libraryIds ?? row.library_ids;
+  if (raw === null || raw === undefined) return [];
+  if (Array.isArray(raw)) return raw.map((item) => String(item).trim()).filter(Boolean);
+  if (typeof raw === "number") return [String(raw)];
+  if (typeof raw === "string") {
+    return raw.split(/[,，;；\s]+/).map((item) => item.trim()).filter(Boolean);
+  }
+  return [];
+}
+
+/** 探测时刻：只认探测自己的字段，不拿 lastSyncAt 顶。 */
+const PROBE_TIME_KEYS = ["lastProbeAt", "last_probe_at", "probedAt", "probed_at", "probeAt", "probe_at"];
+
+function connectionOf(row: Rec): ConnectorConnection {
+  const atRaw = pickString(...PROBE_TIME_KEYS.map((key) => row[key]));
+  const at = atRaw ? beijing(atRaw) : null;
+  const configRaw = pickString(
+    row.enabled === true ? "enabled" : row.enabled === false ? "disabled" : null,
+    row.configState,
+    row.config_state,
+    row.configured,
+    row.connectorState,
+    row.connector_state,
+  );
+  const enabledConfigured = row.enabled === true || /^(enabled|active|on|true)$/i.test(configRaw ?? "");
+  const statusRaw = pickString(
+    row.lastProbeResult,
+    row.last_probe_result,
+    row.probeResult,
+    row.probe_result,
+    row.probeStatus,
+    row.probe_status,
+    row.probeOutcome,
+    row.probe_outcome,
+  );
+  const okRaw = pickString(row.probeOk, row.probe_ok, row.lastProbeOk, row.last_probe_ok, row.healthy);
+
+  if (!atRaw) {
+    return {
+      label: "未探测",
+      configState: configRaw,
+      note: enabledConfigured
+        ? "配置里说这个连接器已启用，但没有探测时刻——按探测为准记为未探测，不写「已连接」。"
+        : "还没有探测过这个连接器：没有探测时刻，就不写「已连接」。",
+      at: null,
+      atRaw: null,
+      failure: null,
+      failureRaw: null,
+    };
+  }
+
+  const failed =
+    (okRaw !== null && /^(false|0|no)$/i.test(okRaw)) ||
+    (statusRaw !== null && /^(fail|failed|error|unreachable|timeout|denied|unauthorized|invalid)$/i.test(statusRaw));
+  if (failed) {
+    const failureRaw = pickString(
+      row.probeError,
+      row.probe_error,
+      row.lastProbeError,
+      row.last_probe_error,
+      row.error,
+      row.reason,
+    );
+    return {
+      label: "探测失败",
+      configState: configRaw,
+      note: enabledConfigured
+        ? "配置里说已启用，但最近一次探测失败——按探测为准，不写「已连接」。"
+        : "最近一次探测失败——按探测为准。",
+      at,
+      atRaw,
+      failure: failureRaw,
+      failureRaw,
+    };
+  }
+
+  return {
+    label: "已连接",
+    configState: configRaw,
+    note: null,
+    at,
+    atRaw,
+    failure: null,
+    failureRaw: null,
+  };
+}
+
 function taskOf(row: Rec): IngestTaskRow {
   const id = pickString(row.taskId, row.task_id, row.jobId, row.job_id, row.sourceId, row.source_id, row.id) ?? "";
   const name = pickString(
@@ -1312,6 +1433,18 @@ function taskOf(row: Rec): IngestTaskRow {
   const failed = pickNumber(row.failed, row.failedCount, row.failed_count, row.errorCount, row.error_count);
   const bytes = pickNumber(row.sizeBytes, row.size_bytes, row.storageBytes, row.storage_bytes, row.bytes);
   const moment = syncMomentOf(row);
+  const spaceIds = spaceIdsOf(row);
+  const owner = pickString(
+    row.owner,
+    row.ownerName,
+    row.owner_name,
+    row.ownerUserId,
+    row.owner_user_id,
+    row.createdBy,
+    row.created_by,
+    row.updatedBy,
+    row.updated_by,
+  );
   const at = beijing(moment.atRaw);
   // 条目数只认真正表示“多少条”的字段；真给了 0 就写 0，没给就写「—」并说明缺什么。
   let count: string;
@@ -1346,6 +1479,14 @@ function taskOf(row: Rec): IngestTaskRow {
     count,
     countReason,
     extra: extras.length > 0 ? extras.join(" · ") : null,
+    target: spaceIds.length > 0 ? `空间 ${spaceIds.join("、")}` : NOT_GIVEN_TARGET,
+    targetReason:
+      spaceIds.length > 0
+        ? "按上游给的 space_ids 派生；上游没有给空间名称，这里只写 id。"
+        : "上游回包没有给目标库/空间 id，不拿「—」冒充 0 个库。",
+    owner: owner ?? NOT_GIVEN_OWNER,
+    ownerReason: owner ? null : "上游回包没有给负责人字段。",
+    connection: connectionOf(row),
   };
 }
 

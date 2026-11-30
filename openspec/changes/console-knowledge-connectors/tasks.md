@@ -12,12 +12,18 @@
   - 自验：零源码改动，`tsc -p tsconfig.app.json` exit 0；未重建 dist，9122 仍引 `assets/index-DkaS0XD_.js`。
 - [ ] 0.2 确认探测腿是真实握手（读远端/校验凭据），不是读配置里的 enabled 字段；
   以一次「声明已启用但探测失败」的实跑截图作证（S，依赖 0.1）
+  - **BLOCKED（2026-12-01，总控准予改序）**：`/api/connectors/{id}/probe`、`/api/knowledge/sources/{id}/probe` 实测 404 `console.unknown_route`，上游 8101/8103 同族亦 404 ⇒ 无探测腿就没有真实握手可跑，任何截图只能靠伪造请求，不构成证据。等 BFF 补 `/probe` 路由后另起一拍执行；阻塞期判据由 4.2 合成反例覆盖（见 `evidence-1-1-1-2-4-2.md` 第一节）。
 
 ## 1. 清单与状态
 
-- [ ] 1.1 连接器表接真实读口：名称 / 类型 / 目标 / 连接状态 / 最近同步 / 负责人；
+- [x] 1.1 连接器表接真实读口：名称 / 类型 / 目标 / 连接状态 / 最近同步 / 负责人；
   计数与回包核对，空集写真零（M，依赖 0.1）
-- [ ] 1.2 状态列与探测时刻绑定：无时刻即「未探测」；配置与探测冲突时以探测为准并标注（M，依赖 1.1、0.2）
+  - 落地：读口不变 `GET /api/knowledge/sources?limit=20`；表列新增「负责人」「连接状态」，六列覆盖任务清单；目标库仅当回包带空间 id 才派生 `空间 <id 列表>`（`spaceIdsOf`），负责人取 `owner/ownerName/ownerUserId/createdBy/…`，两者缺失一律写「未标注（上游无此字段）」并说明「不拿「—」冒充 0 个库」，派生规则已补进契约。
+  - 实况：读口仍 fail-closed 404 ⇒ `data-state=unwired`、0 行、正文「数据源接入读口未接入」，不显示空表当真 0（探针 live 腿读数）。
+  - 自验：`tsc -p tsconfig.app.json` 0（root 0）、`vitest src/modules/knowledge` 82 files / **340 passed**、entry `assets/index-B1q-Edv6.js` 与 9122 root/entry/css 均 200、探针 `_probe-4-2-counterexample.mjs` `ok:true`。
+- [x] 1.2 状态列与探测时刻绑定：无时刻即「未探测」；配置与探测冲突时以探测为准并标注（M，依赖 1.1、0.2）
+  - 落地：新增 `ConnectorConnection`——只认 `lastProbeAt/probedAt/probeAt/…` 与 `lastProbeResult/probeOk`，不拿 `lastSyncAt`、配置 `enabled` 或 `status:"active"` 顶：无时刻 ⇒ 「未探测」；有时刻+成功 ⇒ 「已连接 · 探测于 …」；有时刻+失败 ⇒ 「探测失败 · 探测于 … · 原因」。配置 enabled 与探测不一致时写冲突句，一律以探测为准（不写「已连接」）。
+  - 0.2 阻塞不挡本条：页面行为由合成回包钉死（延迟到 BFF 补 `/probe` 再做真实握手取证，见 0.2 行）。
 - [ ] 1.3 三态文案分层：真零 / 缺读口 / 故障（含探测失败原因与重试）（S，依赖 1.1）
 
 ## 2. 写操作
@@ -37,7 +43,9 @@
 ## 4. 验收
 
 - [ ] 4.1 1440 / 375 两档截图：清单、抽屉、任务表可见，文档级无横向溢出（S，依赖第 1–3 节）
-- [ ] 4.2 反例腿：配置声明已启用、探测失败 → 页面显示失败与时刻，不显示「已连接」（S，依赖 1.2）
+- [x] 4.2 反例腿：配置声明已启用、探测失败 → 页面显示失败与时刻，不显示「已连接」（S，依赖 1.2）
+  - 可复现：`docs/_artifacts/knowledge-connectors/_probe-4-2-counterexample.mjs` 三腿（live 未接入 / A 配置 enabled 无探测时刻 ⇒「未探测」 / B enabled+探测失败 ⇒「探测失败」+时刻+原因），`readout-4-2-counterexample.json` **`ok:true, fails:[]`**，截图 `kn-connectors-{1-1-live,4-2-enabled-no-probe,4-2-enabled-probe-failed}.png`。
+  - 单测同判据：`knowledge.connectors.test.tsx` 5 例（含反例），并**按状态标签判**不扫正文（note 否定句会误伤词表扫描）。
 - [ ] 4.3 断网 / 5xx 模拟：故障态与真零可区分（S，依赖第 1–3 节）
 
 ## 5. 收尾

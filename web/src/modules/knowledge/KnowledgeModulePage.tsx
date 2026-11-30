@@ -3715,12 +3715,14 @@ function TaskTable({
             <th scope="col">{connector ? "连接器" : "连接器"}</th>
             <th scope="col">{connector ? "类型" : "触发"}</th>
             {connector ? <th scope="col">目标库</th> : null}
+            {connector ? <th scope="col">负责人</th> : null}
             {connector ? <th scope="col">同步</th> : null}
             <th scope="col">最近同步</th>
             <th scope="col">{connector ? "本次条数" : "条数"}</th>
             {connector ? null : <th scope="col">切分段</th>}
             {connector ? null : <th scope="col">耗时</th>}
             <th scope="col">状态</th>
+            {connector ? <th scope="col">连接状态</th> : null}
             {connector ? <th scope="col">操作</th> : null}
           </tr>
         </thead>
@@ -3735,7 +3737,22 @@ function TaskTable({
                 <span title={row.kindRaw ?? undefined}>{row.kind}</span>
                 <Reason>{row.kindReason}</Reason>
               </td>
-              {connector ? <td data-label="目标库">—</td> : null}
+              {connector ? (
+                <td data-label="目标库">
+                  <span data-testid={`${testid}-target`} title={row.targetReason ?? undefined}>
+                    {row.target}
+                  </span>
+                  <Reason>{row.targetReason}</Reason>
+                </td>
+              ) : null}
+              {connector ? (
+                <td data-label="负责人">
+                  <span data-testid={`${testid}-owner`} title={row.ownerReason ?? undefined}>
+                    {row.owner}
+                  </span>
+                  <Reason>{row.ownerReason}</Reason>
+                </td>
+              ) : null}
               {connector ? <td data-label="同步">—</td> : null}
               <td data-label="最近同步">
                 <span data-testid={`${testid}-time`}>
@@ -3774,6 +3791,42 @@ function TaskTable({
                   </span>
                 ) : null}
               </td>
+              {connector ? (
+                <td data-label="连接状态" data-testid={`${testid}-conn`}>
+                  <span data-testid={`${testid}-conn-label`}>
+                    <Badge
+                      tone={
+                        row.connection.label === "已连接"
+                          ? "success"
+                          : row.connection.label === "探测失败"
+                            ? "destructive"
+                            : "outline"
+                      }
+                    >
+                      {row.connection.label}
+                    </Badge>
+                  </span>
+                  <span className="knw5-sub" data-testid={`${testid}-conn-state`}>
+                    {row.connection.at
+                      ? `探测于 ${row.connection.at}`
+                      : "没有探测时刻"}
+                  </span>
+                  {row.connection.note ? (
+                    <span className="knw5-sub" data-testid={`${testid}-conn-note`}>
+                      {row.connection.note}
+                    </span>
+                  ) : null}
+                  {row.connection.failure ? (
+                    <span
+                      className="knw5-sub"
+                      data-testid={`${testid}-conn-failure`}
+                      title={row.connection.failureRaw ?? undefined}
+                    >
+                      {row.connection.failure}
+                    </span>
+                  ) : null}
+                </td>
+              ) : null}
               {connector ? (
                 <td data-label="操作">
                   {/* 写操作没有后端接口：照骨架留位，但只读——不放可点的假按钮。 */}
