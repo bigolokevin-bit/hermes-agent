@@ -23,7 +23,7 @@ export const SESSION_REQUIRED_GUIDANCE = "重新登录后回到这个页面，�
 
 /** Status → plain sentence, used when the body carries no usable `detail`. */
 const STATUS_COPY: Record<number, string> = {
-  400: "The dashboard sent a request the server could not understand.",
+  400: "这次提交里有服务端不接受的字段或取值。",
   // R5 item 1: 401 must read as plain Chinese on screen — every consumer
   // renders this sentence; the old English copy leaked raw text to users.
   401: SESSION_REQUIRED_GUIDANCE,
@@ -52,6 +52,12 @@ export function extractDetail(body: string): string | null {
       const parsed: unknown = JSON.parse(text);
       if (parsed && typeof parsed === "object") {
         const record = parsed as Record<string, unknown>;
+        // 白名单拦截（config.field_not_allowed）只带 code+fields，没有 message：
+        // 直接说清是哪几个字段被拒，别让管理员对着英文泛化句猜。
+        if (record.code === "config.field_not_allowed" && Array.isArray(record.fields)) {
+          const names = record.fields.filter((f): f is string => typeof f === "string");
+          if (names.length > 0) return `服务端不接受这些字段：${names.join("、")}。`;
+        }
         for (const key of ["detail", "message", "error"]) {
           const value = record[key];
           if (typeof value === "string" && value.trim()) return value.trim();
