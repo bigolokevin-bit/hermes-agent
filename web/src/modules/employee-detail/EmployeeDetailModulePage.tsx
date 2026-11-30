@@ -595,15 +595,17 @@ type EvidenceSub = "approvals" | "audit" | "sessions";
 // 2026-11-26 复核：capability(技能开关)/tools(工具组开关)/model(人格正文) 已接真写口，
 // 与控件一致；knowledge/budget 仍只有读口，保持 false。
 // 左栏直接标出来，管理员一眼知道点进去是能改还是只能看，不用逐节试。
-const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boolean }> = [
+// via:"version" 表示「这一节不是没有写口，而是只经版本写」——预算上限与知识范围
+// 都随生效版本走，改它们 = 发一个新版本（历史版本必须可追，不能原地改）。
+const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boolean; via?: "version" }> = [
   { id: "identity", label: "身份与组织", writable: true },
   { id: "lifecycle", label: "生命周期", writable: true },
   { id: "permission", label: "权限与授权", writable: true },
   { id: "capability", label: "能力与技能", writable: true },
   { id: "tools", label: "工具与 MCP", writable: true },
-  { id: "budget", label: "预算与成本", writable: false },
+  { id: "budget", label: "预算与成本", writable: false, via: "version" },
   { id: "versions", label: "版本与变更", writable: true },
-  { id: "knowledge", label: "知识与范围", writable: false },
+  { id: "knowledge", label: "知识与范围", writable: false, via: "version" },
   { id: "model", label: "模型与提示词", writable: true },
 ];
 
@@ -799,7 +801,7 @@ function RailGrid<A extends string>({
 }: {
   navLabel: string;
   testid: string;
-  items: ReadonlyArray<{ id: A; label: string; writable?: boolean }>;
+  items: ReadonlyArray<{ id: A; label: string; writable?: boolean; via?: "version" }>;
   active: A;
   onSelect: (id: A) => void;
   children: ReactNode;
@@ -818,7 +820,15 @@ function RailGrid<A extends string>({
             className={`edw-nav-item${it.id === active ? " edw-nav-item--active" : ""}`}
           >
             <span className="min-w-0 truncate">{it.label}</span>
-            {it.writable === undefined ? null : (
+            {it.via === "version" ? (
+              <span
+                className="edw-nav-tag edw-nav-tag--via"
+                data-testid={`${testid}-tag-${it.id}`}
+                title="本节内容随生效版本走：改它等于发一个新版本，历史版本不被改写"
+              >
+                经版本
+              </span>
+            ) : it.writable === undefined ? null : (
               <span
                 className={it.writable ? "edw-nav-tag edw-nav-tag--yes" : "edw-nav-tag"}
                 data-testid={`${testid}-tag-${it.id}`}
@@ -3168,15 +3178,66 @@ function PublishVersionPanel({
   );
 }
 
-function KnowledgeSection() {
+function KnowledgeSection({ empId }: { empId: string }) {
+  // 本员工「可访问哪些知识」由生效版本声明（knowledgeScopes），不是平台分区列表。
+  // 这里只读真值：改范围 = 发新版本，故左栏标「经版本」而不是「只读」。
+  const enc = encodeURIComponent(empId);
+  const [versions, versionsRetry] = useList(
+    `/agent-api/api/employee-versions?id=${enc}`,
+    (b) => itemsOf(b),
+  );
   const [spaces, spacesRetry] = useOne(`/agent-api/api/knowledge/spaces`, (b) => listAt(b, "spaces"));
   const [docs, docsRetry] = useOne(`/agent-api/api/knowledge/documents`, (b) => ({
     rows: listAt(b, "documents"),
     count: isRecord(b) ? pickNumber(b.count) : null,
     asOf: isRecord(b) ? pickString(b.asOf) : null,
   }));
+  // 取「已生效的最新一版」：按 effectiveFrom 取 <= 现在的最大者；没有生效时间就取列表首行。
+  const nowIso = new Date().toISOString();
+  const effective = (() => {
+    if (versions.phase !== "ready") return null;
+    const rows = versions.data;
+    const dated = rows.filter((v) => {
+      const at = pickString(v.effectiveFrom);
+      return at !== null && at <= nowIso;
+    });
+    const pool = dated.length > 0 ? dated : rows;
+    return pool.length > 0 ? pool[0] : null;
+  })();
+  const scopes = effective && Array.isArray(effective.knowledgeScopes)
+    ? (effective.knowledgeScopes as unknown[]).filter((x): x is string => typeof x === "string")
+    : [];
   return (
     <>
+      <Card data-testid="edcfg-knowledge-scopes">
+        <CardContent className="p-0">
+          <div className="ui-c-head">
+            <h3 className="ui-c-head-title">本员工可访问的知识范围</h3>
+          </div>
+          {versions.phase === "loading" ? (
+            <p className="px-4 py-3 text-sm text-white/60">正在读取生效版本…</p>
+          ) : versions.phase === "error" ? (
+            <p className="px-4 py-3 text-sm text-white/60" data-testid="edcfg-knowledge-scopes-error">
+              读取生效版本失败，无法确认可访问范围。原因：{versions.message}
+              <button type="button" className="ml-2 underline" onClick={versionsRetry}>重试</button>
+            </p>
+          ) : scopes.length === 0 ? (
+            <p className="px-4 py-3 text-sm text-white/60" data-testid="edcfg-knowledge-scopes-empty">
+              生效版本没有声明知识范围：这位员工当前不引用任何知识分区。
+            </p>
+          ) : (
+            <ul className="flex min-w-0 flex-wrap gap-2 px-4 py-3" data-testid="edcfg-knowledge-scopes-list">
+              {scopes.map((sc, i) => (
+                <li key={sc} className="edw-chip" data-testid={`edcfg-knowledge-scope-${i}`}>{sc}</li>
+              ))}
+            </ul>
+          )}
+          <p className="px-4 pb-3 text-xs text-white/50">
+            范围随生效版本发布{effective ? `（当前 v${pickString(effective.versionNo) ?? "?"}）` : ""}；
+            要改范围，去「版本与变更」用「以此为底稿」起草并发布新版本。
+          </p>
+        </CardContent>
+      </Card>
       <SectionState
         resource={spaces}
         retry={spacesRetry}
@@ -3417,7 +3478,7 @@ function ConfigZone({ empId, initial }: { empId: string; initial: ConfigSub }) {
       {sub === "tools" ? <ToolsSection empId={empId} /> : null}
       {sub === "budget" ? <BudgetSection empId={empId} /> : null}
       {sub === "versions" ? <VersionsSection empId={empId} /> : null}
-      {sub === "knowledge" ? <KnowledgeSection /> : null}
+      {sub === "knowledge" ? <KnowledgeSection empId={empId} /> : null}
       {sub === "model" ? <ModelSection empId={empId} /> : null}
     </RailGrid>
   );

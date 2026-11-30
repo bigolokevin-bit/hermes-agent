@@ -256,6 +256,12 @@
   color: var(--fg);
 }
 
+/* 「经版本」：不是没有写口，而是只经版本发布写（预算上限 / 知识范围）。 */
+.edw-nav-tag--via {
+  border-style: dashed;
+  color: var(--fg-2, var(--fg));
+}
+
 /* 四门判定行：门号+门名+判定一行，证据源一行截断，375 不横溢。 */
 .edw-gate-list {
   margin: 0;
