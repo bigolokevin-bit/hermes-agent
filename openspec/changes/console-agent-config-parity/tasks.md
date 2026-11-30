@@ -17,7 +17,7 @@
 ## 3. 治理面
 
 - [x] 3.1 字段白名单双拦：提案时校验 + 生效时再校验，两次都返回结构化错误码（BFF `4877d839`：`field_allowlist.py` 六目标，入口 400 `config.field_not_allowed` 零回源，构造上游体前同函数再拦；`test_field_allowlist.py` 7 例 + 写口两例，全绿）
-- [ ] 3.2 审计只记目标与字段名，不记正文（提示词整段不进审计库）
+- [x] 3.2 审计只记目标与字段名，不记正文（域侧 `42872c4f`：`employee.updated` 原先抄 title/name/department 取值，已改 `{"fieldNames":[...]}`；新增 canary 用例扫全租户审计行证明 jobDescription / changeNote / responsePolicy 正文进不去；`services/domain/tests` 1157 passed）
 
 ## 4. 收尾
 
