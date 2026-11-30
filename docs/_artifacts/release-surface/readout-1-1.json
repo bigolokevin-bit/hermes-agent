@@ -1,0 +1,72 @@
+{
+  "at": "2026-11-30T17:46:54.153Z",
+  "base": "http://127.0.0.1:9122",
+  "ok": true,
+  "fails": [],
+  "read": {
+    "title": "对外上线",
+    "sub": "这里是「对外上线」面，不是待处理队列：队列里的审批决定仍在待处理里做。下面只列已经实测可用的上线动作入口， 以及三件当前没有读口或写口的事 —— 缺什么就写明缺哪个口，不摆示例行。",
+    "back": "/approvals?tab=pending",
+    "hasPending": false,
+    "hasRelease": true,
+    "actions": [
+      {
+        "key": "lifecycle",
+        "href": "/employees",
+        "port": "写口已实测：员工生命周期切换",
+        "visible": true
+      },
+      {
+        "key": "access",
+        "href": "/employees",
+        "port": "写口已实测：员工访问设置",
+        "visible": true
+      },
+      {
+        "key": "live-config",
+        "href": "/employees",
+        "port": "写口已实测：员工实时配置六字段",
+        "visible": true
+      },
+      {
+        "key": "decision",
+        "href": "/approvals?tab=pending",
+        "port": "写口已实测：审批决策",
+        "visible": true
+      }
+    ],
+    "gaps": [
+      {
+        "key": "history",
+        "text": "上线记录缺读口：没有「上线记录」读口，生效目标、生效时刻、操作者都读不到；本页不摆历史行。"
+      },
+      {
+        "key": "rollback",
+        "text": "回滚缺写口：没有回滚写口，也就没有「上一生效版本」可回；本页不给回滚按钮，避免点了没反应。"
+      },
+      {
+        "key": "channel",
+        "text": "通道绑定缺读口也缺写口：渠道绑定不属于本 change，渠道可达性只能作上线前检查项，本页不展示绑定状态。"
+      }
+    ],
+    "noFixtures": "本页不写示例行，也不把一次「已保存」说成一次「已上线」；三者补口后另立 change。",
+    "gateCard": {
+      "present": true,
+      "foot": "缺读口：配置发布审批没有列表读口，员工、版本、校验结果、审批人与发起时刻都读不到；这一卡只保留骨架列形，不写示例行。"
+    },
+    "page": {
+      "scrollW": 1440,
+      "innerW": 1440,
+      "bodyH": 900
+    }
+  },
+  "non2xx": [],
+  "knownShell404": [
+    "404 /api/shared-metrics/consent",
+    "404 /api/status",
+    "404 /dashboard-plugins/hermes-achievements/dist/style.css",
+    "404 /dashboard-plugins/kanban/dist/style.css",
+    "404 /dashboard-plugins/hermes-achievements/dist/index.js",
+    "404 /dashboard-plugins/kanban/dist/index.js"
+  ]
+}

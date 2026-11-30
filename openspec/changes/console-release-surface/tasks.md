@@ -14,7 +14,13 @@
 
 ## 1. 共有：深链不得静默落回全量队列
 
-- [ ] 1.1 `?view=release` 渲染真实发布面，不再渲染与 pending 完全同屏且无说明的内容（S）
+- [x] 1.1 `?view=release` 渲染真实发布面，不再渲染与 pending 完全同屏且无说明的内容（S）
+  - 改前：`routes.ts:249` 有深链，但 `ApprovalsPendingModulePage` 对 `view` 零消费 ⇒ 与待处理逐像素同屏、无一句说明；`/releases` 路由不存在，本 task 只处理 `/approvals?...&view=release`。
+  - 落地：新增 `ReleaseSurface.tsx`（`apr5-release-surface`），标题「对外上线」+ 返回队列链接 + 四个**已实测写口**的上线动作入口（生命周期切换 / 访问三态 / 实时配置 / 审批决策）+ 复用 `apr5-release-card` + 三条缺口逐条点名缺哪个口（上线记录=缺读口、回滚=缺写口、通道绑定=双缺）+「不写示例行、不把已保存说成已上线」；Pending 页在 hooks 之后按 `params.get("view")==="release"` 返回上线面。
+  - 单测 `approvals.release.surface.test.tsx` 3 例（深链落点、四动作+三缺口、默认队列不外溢）。
+  - 实机 `readout-1-1.json` **ok:true/fails:[]**：title=对外上线、back=/approvals?tab=pending、hasPending=false、四动作可见且标「写口已实测」、页面 1440=1440、本页非 2xx=0（外壳既知 404 单列）；图 `release-1440-view-release.png`。
+  - 诚实登记：三件缺口仍缺口（待 2.1/2.2/2.4 补口）；模块既存 3 条红（ApprovalParity 2 + caliber 1）已用 stash 复跑验证与本拍无关。
+  - 自验：`tsc -p tsconfig.app.json` exit 0；新档 3 passed；`vitest src/modules/approvals` 551 passed / 3 既存红；build entry `assets/index-CskFWgPu.js` 与 9122 root/entry/css 均 200。
 - [ ] 1.2 回归用例钉住：访问该深链时，页面内容或文案必须能与全量待处理队列区分（S，依赖 1.1）
 
 ## 2. A 支线：对外上线动作

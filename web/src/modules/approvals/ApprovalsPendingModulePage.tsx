@@ -63,6 +63,7 @@ import { RowDetailCopy } from "./RowDetailCopy";
 import { SinceQuickFilter, isSinceValue, withinSince } from "./SinceQuickFilter";
 import { RiskQuickFilter, isRiskValue, withinRisk, type RiskValue } from "./RiskQuickFilter";
 import { ApprovalDetailBody } from "./views";
+import { ReleaseSurface } from "./ReleaseSurface";
 import { ApprovalLedgerRow } from "./ApprovalLedgerRow";
 import { LedgerEmpty, LedgerGhostRow } from "./LedgerEmpty";
 import { ApprovalMetricBand, QUEUE_CARD_LABEL, earliestSubmitted, overdueCount, useNowOnce } from "./PendingReadouts";
@@ -755,6 +756,12 @@ export function ApprovalsPendingModulePage(): ReactNode {
     );
     return <ApprovalDetailBody detail={detail.detail} actions={actions} />;
   })();
+
+  // console-release-surface 1.1：`?view=release` 是上线面，不再与待处理同屏无说明。
+  // 深链落点见 shell/routes.ts:249（`#/approvals?tab=pending&view=release`）。
+  if (params.get("view") === "release") {
+    return <ReleaseSurface />;
+  }
 
   return (
     <div className="apr5-pending min-w-0 max-w-full" data-testid="apr5-page-pending">
