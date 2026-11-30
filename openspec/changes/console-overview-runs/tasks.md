@@ -50,7 +50,13 @@
   - 单测 `runs.mixcard.test.tsx` 6 例；变异（样本 0 分支短路）→ 1 failed/4 passed，还原 6 passed。
   - 实机 `readout-3-1-mixcard.json` ok:true（两档 p95 35 ms、样本 85、`100%（成功 85 / 样本 85）`、宽 1440/375 无溢出）。
   - 证据 `evidence-3.1.md`；自验 tsc(app)=0、runs 233 passed、entry `assets/index-BLz_txzU.js`。
-- [ ] 3.2 空窗口时保留卡并写「窗口内无运行」；与「读取失败」文案分开（S，依赖 3.1）
+- [x] 3.2 空窗口时保留卡并写「窗口内无运行」；与「读取失败」文案分开（S，依赖 3.1）
+  - 落地：`runStats.ts` 的 `useRunStats` 加 `reload`（attempt 并入依赖）；空窗口文案逐字「窗口内没有运行记录。」；`totals === null` → `run6-mix-fail`「运行统计读取失败：<原因>」+ `run6-mix-retry` + 否定句；新增 `phase === "empty"` 分支挂 `run5-split-empty` 与 RunMixCard（3.1 时空窗口整卡消失，本次修）。
+  - 单测 `runs.mixcard.test.tsx` 8 例（原 6 + 3.2 两例）：空窗口断言六条计数真 0 / 样本 0 / p95「—」/ 卡在 / 无失败块；失败断言原因 + 重试 + 无空窗口块 + 卡标题仍在；两处互斥断言只判卡内（页面筛选器也有「读取失败」状态词）。
+  - 变异：`phase === "empty"` 短路 ⇒ 1 failed / 7 passed；删失败块 ⇒ 1 failed / 7 passed；均还原后 8 passed。
+  - 实机 `readout-3-2-empty-vs-fail.json` ok:true / fails:[]（两档 × 空窗口 / 500 两腿）；图 `or-32-{empty,fail}-{1440x900,375x812}.png`。
+  - 诚实登记：空窗口为真样本；失败腿为 route 合成 500；重试行为只由单测覆盖；列表自身 error/denied 时不出卡。
+  - 自验：tsc(app)=0、`vitest run src/modules/runs` 20 files / 235 passed、entry `assets/index-Dl1yLShC.js` 与 9122 对账 200。
 - [ ] 3.3 样本不足时 P95 位置写样本数不给分位值；失败主因取最高频失败类，分类缺读口
   时写未接入（M，依赖 3.1 与失败分类字段）
 

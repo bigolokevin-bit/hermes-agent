@@ -1148,12 +1148,27 @@ function RunMixCard({
       {stats.phase === "loading" ? (
         <p className="console-sub">正在读取运行统计…</p>
       ) : totals === null ? (
-        <p className="console-sub">{stats.reason ?? "运行统计这次没有读数。"}</p>
+        <div className="space-y-2" data-testid="run6-mix-fail">
+          <p className="console-sub">
+            运行统计读取失败：{stats.reason ?? "这次没有读数。"}
+          </p>
+          <button
+            type="button"
+            className="text-xs underline underline-offset-2"
+            data-testid="run6-mix-retry"
+            onClick={stats.reload}
+          >
+            重新读取运行统计
+          </button>
+          <p className="console-sub">
+            这不等于「本窗口没有运行」：读口没答上来时，本卡不把缺数写成 0。
+          </p>
+        </div>
       ) : (
         <>
           {emptyWindow ? (
             <p className="console-sub" data-testid="run6-mix-empty">
-              该窗口没有运行记录。
+              窗口内没有运行记录。
             </p>
           ) : null}
           <div className="console-bars">
@@ -1900,6 +1915,18 @@ export function RunsModulePage() {
                 </p>
               </ConsoleCard>
             )}
+          </div>
+          <RunMixCard stats={stats} rows={rows} sinceKey={sinceKey} />
+        </div>
+      ) : null}
+      {/* 3.2：空窗口也要保留运行构成卡——整卡消失会让人以为这页没有这个能力。
+          卡内自己区分「窗口内没有运行记录」（200 且 runs=0）与「读取失败」（带原因与重试）。 */}
+      {phase === "empty" ? (
+        <div className="console-split" data-testid="run5-split-empty">
+          <div className="console-split__main">
+            <ConsoleCard label="失败详情" action={<span className="console-mono">本页</span>}>
+              <p className="console-sub">窗口内没有运行记录，也就没有可归因的失败。</p>
+            </ConsoleCard>
           </div>
           <RunMixCard stats={stats} rows={rows} sinceKey={sinceKey} />
         </div>

@@ -38,10 +38,14 @@ function totalsOf(patch: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
-function serve(totals: Record<string, unknown> | { omit: string[] }) {
+function serve(
+  totals: Record<string, unknown> | { omit: string[] },
+  opts: { listRows?: "one" | "none"; statsFails?: boolean } = {},
+) {
   const omit: string[] | null = (totals as { omit?: string[] }).omit ?? null;
   api.fetchJSON.mockImplementation(async (url: string) => {
     if (url.includes("/api/run-stats")) {
+      if (opts.statsFails === true) throw new Error("run-stats 503");
       if (omit !== null) {
         const body = totalsOf({});
         for (const key of omit) delete body[key];
@@ -50,6 +54,7 @@ function serve(totals: Record<string, unknown> | { omit: string[] }) {
       return { totals: totals as Record<string, unknown>, buckets: [] };
     }
     if (url.includes("/api/runs")) {
+      if (opts.listRows === "none") return { items: [], nextCursor: null };
       return {
         items: [
           {
@@ -65,6 +70,12 @@ function serve(totals: Record<string, unknown> | { omit: string[] }) {
     }
     return { items: [] };
   });
+}
+
+/** 卡内正文：从任一 run6-mix-* 节点往上找最近的 section，避免被页面别处的同名文案干扰。 */
+function cardText(): string {
+  const node = document.querySelector('[data-testid^="run6-mix-"]');
+  return (node?.closest("section")?.textContent ?? "").trim();
 }
 
 function text(testid: string): string {
@@ -123,7 +134,7 @@ describe("运行构成卡 3.1：五条口径", () => {
     await render();
     expect(text("run6-mix-rate")).toBe("—（窗口内无样本）");
     expect(text("run6-mix-p95")).toBe("—");
-    expect(text("run6-mix-empty")).toContain("该窗口没有运行记录");
+    expect(text("run6-mix-empty")).toContain("窗口内没有运行记录");
     expect(document.body.textContent ?? "").not.toContain("0%");
   });
 
@@ -153,5 +164,45 @@ describe("运行构成卡 3.1：五条口径", () => {
     await render();
     expect(text("run6-mix-approvals-note")).toBe("待审批属审批域，本页不取。");
     expect(document.querySelector("[data-testid='run6-mix-count-approvals']")).toBeNull();
+  });
+});
+
+describe("运行构成卡 3.2：空窗口与读取失败必须一眼区分", () => {
+  it("空窗口：卡保留、六条计数为真 0、写「窗口内没有运行记录」，不出现「读取失败」", async () => {
+    serve(
+      totalsOf({ runs: 0, succeeded: 0, failed: 0, running: 0, pending: 0, cancelled: 0, interrupted: 0, sampleCount: 0, successRate: null, p95: null, costUsd: 0 }),
+      { listRows: "none" },
+    );
+    await render("/runs?window=7d");
+    expect(document.querySelector('[data-testid="run5-split-empty"]')).not.toBeNull();
+    expect(text("run6-mix-empty")).toContain("窗口内没有运行记录");
+    expect(text("run6-mix-count-succeeded")).toBe("0");
+    expect(text("run6-mix-samples")).toBe("0");
+    expect(text("run6-mix-p95")).toBe("—");
+    expect(document.querySelector('[data-testid="run6-mix-fail"]')).toBeNull();
+    expect(cardText()).not.toContain("运行统计读取失败");
+  });
+
+  it("读取失败：卡壳与标题仍在，写原因并可重试，不出现「窗口内没有运行记录」", async () => {
+    serve(totalsOf({}), { statsFails: true });
+    await render();
+    expect(document.body.textContent ?? "").toContain("运行构成");
+    expect(text("run6-mix-fail")).toContain("运行统计读取失败");
+    expect(document.querySelector('[data-testid="run6-mix-retry"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="run6-mix-empty"]')).toBeNull();
+    expect(cardText()).not.toContain("窗口内没有运行记录");
+    const before = api.fetchJSON.mock.calls.filter((call) => String(call[0]).includes("/api/run-stats")).length;
+    await act(async () => {
+      (document.querySelector('[data-testid="run6-mix-retry"]') as HTMLButtonElement).dispatchEvent(
+        new MouseEvent("click", { bubbles: true }),
+      );
+    });
+    for (let i = 0; i < 6; i += 1) {
+      await act(async () => {
+        await Promise.resolve();
+      });
+    }
+    const after = api.fetchJSON.mock.calls.filter((call) => String(call[0]).includes("/api/run-stats")).length;
+    expect(after).toBeGreaterThan(before);
   });
 });

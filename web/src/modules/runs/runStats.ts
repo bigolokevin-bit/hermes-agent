@@ -110,8 +110,14 @@ export function parseRunStats(
   return { totals, todayCostUsd };
 }
 
-export function useRunStats(sinceKey: SinceKey, enabled: boolean): RunStatsData {
+export interface RunStatsHook extends RunStatsData {
+  /** 重新读一次；失败态用它给重试，不让整卡随一次超时消失。 */
+  reload: () => void;
+}
+
+export function useRunStats(sinceKey: SinceKey, enabled: boolean): RunStatsHook {
   const [state, setState] = useState<RunStatsData>(() => (enabled ? EMPTY : DISABLED));
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!enabled) return;
@@ -159,7 +165,7 @@ export function useRunStats(sinceKey: SinceKey, enabled: boolean): RunStatsData 
     return () => {
       alive = false;
     };
-  }, [sinceKey, enabled]);
+  }, [sinceKey, enabled, attempt]);
 
-  return state;
+  return { ...state, reload: () => setAttempt((n) => n + 1) };
 }

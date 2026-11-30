@@ -1,0 +1,49 @@
+{
+  "at": "2026-11-30T22:19:30.126Z",
+  "ok": true,
+  "fails": [],
+  "reads": {
+    "1440x900": {
+      "empty": "窗口内没有运行记录。",
+      "failAbsent": true,
+      "succeeded": "0",
+      "samples": "0",
+      "p95": "—",
+      "splitEmpty": true,
+      "card": "",
+      "docW": 1440,
+      "innerW": 1440,
+      "fails": []
+    },
+    "1440x900-fail": {
+      "fail": "运行统计读取失败：运行统计这次没读到，数字留空，不按 0 算。重新读取运行统计这不等于「本窗口没有运行」：读口没答上来时，本卡不把缺数写成 0。",
+      "retry": true,
+      "emptyAbsent": true,
+      "card": "",
+      "hasTitle": true,
+      "docW": 1440,
+      "fails": []
+    },
+    "375x812": {
+      "empty": "窗口内没有运行记录。",
+      "failAbsent": true,
+      "succeeded": "0",
+      "samples": "0",
+      "p95": "—",
+      "splitEmpty": true,
+      "card": "",
+      "docW": 375,
+      "innerW": 375,
+      "fails": []
+    },
+    "375x812-fail": {
+      "fail": "运行统计读取失败：运行统计这次没读到，数字留空，不按 0 算。重新读取运行统计这不等于「本窗口没有运行」：读口没答上来时，本卡不把缺数写成 0。",
+      "retry": true,
+      "emptyAbsent": true,
+      "card": "",
+      "hasTitle": true,
+      "docW": 375,
+      "fails": []
+    }
+  }
+}
