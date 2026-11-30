@@ -1,0 +1,339 @@
+{
+  "ok": true,
+  "fails": [],
+  "at": "2026-11-30T20:23:41.939Z",
+  "base": "http://127.0.0.1:9122",
+  "approvalId": "ap_0C67930A766D4AA49E4B5B44EC",
+  "images": [
+    {
+      "file": "5-3-history-1440x900.png",
+      "viewport": "1440x900",
+      "target": "apr5-history-count",
+      "surface": "history",
+      "label": "历史决策表（编号列）",
+      "url": "/approvals?tab=history",
+      "exists": true,
+      "textNonEmpty": true,
+      "docWidth": 1440,
+      "bodyWidth": 1440,
+      "innerWidth": 1440,
+      "tables": [],
+      "scrollContainers": [],
+      "scrollLeg": null,
+      "extras": {
+        "chips": [],
+        "refVisible": true,
+        "refRight": 1080,
+        "refWidth": 76,
+        "innerWidth": 1440
+      },
+      "musts": [
+        {
+          "sel": "[data-testid=\"apr5-history-count\"]",
+          "count": 1,
+          "textLen": 12,
+          "horizontallyInside": true
+        },
+        {
+          "sel": "[data-testid^=\"apr5-auditref-\"]",
+          "count": 16,
+          "textLen": 29,
+          "horizontallyInside": true
+        }
+      ],
+      "targetText": "已加载 16 条，非全量"
+    },
+    {
+      "file": "5-3-audit-live-1440x900.png",
+      "viewport": "1440x900",
+      "target": "aud02-detail",
+      "surface": "audit-live",
+      "label": "审计深链页（真事件）",
+      "url": "/audit?detail=ev_954362D9A8FF4DB8AA5430F9E2",
+      "exists": true,
+      "textNonEmpty": true,
+      "docWidth": 1440,
+      "bodyWidth": 1440,
+      "innerWidth": 1440,
+      "tables": [],
+      "scrollContainers": [],
+      "scrollLeg": null,
+      "extras": {
+        "chips": [],
+        "refVisible": false,
+        "refRight": null,
+        "refWidth": null,
+        "innerWidth": 1440
+      },
+      "musts": [
+        {
+          "sel": "[data-testid=\"aud02-detail\"]",
+          "count": 1,
+          "textLen": 420,
+          "horizontallyInside": true
+        }
+      ],
+      "targetText": "给出审批结论成功事件发生时间2026-11-22 10:36:49记账时间2026-11-22 10:36:49请求编号该字段未返回以上时间均为北京时间，精确到秒。复制结论行复制该事件复制事件链接这条链接只钉住这一条事件：不带这一页的时间窗、每页条数与筛选。粘出去的人会用默认档读到它，命中就在页里展开，读不到会说明原因"
+    },
+    {
+      "file": "5-3-audit-missing-1440x900.png",
+      "viewport": "1440x900",
+      "target": "aud10-no-event",
+      "surface": "audit-missing",
+      "label": "审计深链页（查无此事件）",
+      "url": "/audit?detail=ev_DEADBEEF52A1B2C3",
+      "exists": true,
+      "textNonEmpty": true,
+      "docWidth": 1440,
+      "bodyWidth": 1440,
+      "innerWidth": 1440,
+      "tables": [],
+      "scrollContainers": [],
+      "scrollLeg": null,
+      "extras": {
+        "chips": [],
+        "refVisible": false,
+        "refRight": null,
+        "refWidth": null,
+        "innerWidth": 1440
+      },
+      "musts": [
+        {
+          "sel": "[data-testid=\"aud10-no-event\"]",
+          "count": 1,
+          "textLen": 89,
+          "horizontallyInside": true
+        },
+        {
+          "sel": "[data-testid=\"aud10-event-id\"]",
+          "count": 1,
+          "textLen": 19,
+          "horizontallyInside": true
+        },
+        {
+          "sel": "[data-testid=\"aud10-back-to-approvals\"]",
+          "count": 1,
+          "textLen": 5,
+          "horizontallyInside": true
+        }
+      ],
+      "targetText": "审计侧无此事件编号：ev_DEADBEEF52A1B2C3已核对：窗口内 + 编号直查。两处都没有这条编号的记录，可能是编号抄漏了一位，或这条记录已经离开当前可读范围。返回审批台"
+    },
+    {
+      "file": "5-3-pending-trail-1440x900.png",
+      "viewport": "1440x900",
+      "target": "apr5-trailmap",
+      "surface": "pending-trail",
+      "label": "审批详情的关系链块",
+      "url": "/approvals?tab=pending&id=ap_0C67930A766D4AA49E4B5B44EC",
+      "exists": true,
+      "textNonEmpty": true,
+      "docWidth": 1440,
+      "bodyWidth": 1440,
+      "innerWidth": 1440,
+      "tables": [],
+      "scrollContainers": [],
+      "scrollLeg": null,
+      "extras": {
+        "chips": [
+          {
+            "text": "员工",
+            "w": 32,
+            "h": 20,
+            "ws": "nowrap"
+          },
+          {
+            "text": "审批单",
+            "w": 42,
+            "h": 20,
+            "ws": "nowrap"
+          },
+          {
+            "text": "审计事件",
+            "w": 52,
+            "h": 20,
+            "ws": "nowrap"
+          }
+        ],
+        "refVisible": false,
+        "refRight": null,
+        "refWidth": null,
+        "innerWidth": 1440
+      },
+      "musts": [
+        {
+          "sel": "[data-testid=\"apr5-trailmap\"]",
+          "count": 1,
+          "textLen": 203,
+          "horizontallyInside": true
+        }
+      ],
+      "targetText": "关系链只画两处取得到的关系：审批单的提审人、审批单的决策记录；审计事件一次查询后按审批单编号对上。员工emp_86A81CE8FF6F42E187BCF2B540— 提审 →审批单ap_0C67930A766D4AA49E4B5B44EC— 决策 →审计事件ev_954362D9A8FF4DB8AA5430F9E2人员"
+    },
+    {
+      "file": "5-3-history-375x812.png",
+      "viewport": "375x812",
+      "target": "apr5-history-count",
+      "surface": "history",
+      "label": "历史决策表（编号列）",
+      "url": "/approvals?tab=history",
+      "exists": true,
+      "textNonEmpty": true,
+      "docWidth": 375,
+      "bodyWidth": 375,
+      "innerWidth": 375,
+      "tables": [],
+      "scrollContainers": [],
+      "scrollLeg": null,
+      "extras": {
+        "chips": [],
+        "refVisible": true,
+        "refRight": 355,
+        "refWidth": 88,
+        "innerWidth": 375
+      },
+      "musts": [
+        {
+          "sel": "[data-testid=\"apr5-history-count\"]",
+          "count": 1,
+          "textLen": 12,
+          "horizontallyInside": true
+        },
+        {
+          "sel": "[data-testid^=\"apr5-auditref-\"]",
+          "count": 16,
+          "textLen": 29,
+          "horizontallyInside": true
+        }
+      ],
+      "targetText": "已加载 16 条，非全量"
+    },
+    {
+      "file": "5-3-audit-live-375x812.png",
+      "viewport": "375x812",
+      "target": "aud02-detail",
+      "surface": "audit-live",
+      "label": "审计深链页（真事件）",
+      "url": "/audit?detail=ev_954362D9A8FF4DB8AA5430F9E2",
+      "exists": true,
+      "textNonEmpty": true,
+      "docWidth": 375,
+      "bodyWidth": 375,
+      "innerWidth": 375,
+      "tables": [],
+      "scrollContainers": [],
+      "scrollLeg": null,
+      "extras": {
+        "chips": [],
+        "refVisible": false,
+        "refRight": null,
+        "refWidth": null,
+        "innerWidth": 375
+      },
+      "musts": [
+        {
+          "sel": "[data-testid=\"aud02-detail\"]",
+          "count": 1,
+          "textLen": 420,
+          "horizontallyInside": true
+        }
+      ],
+      "targetText": "给出审批结论成功事件发生时间2026-11-22 10:36:49记账时间2026-11-22 10:36:49请求编号该字段未返回以上时间均为北京时间，精确到秒。复制结论行复制该事件复制事件链接这条链接只钉住这一条事件：不带这一页的时间窗、每页条数与筛选。粘出去的人会用默认档读到它，命中就在页里展开，读不到会说明原因"
+    },
+    {
+      "file": "5-3-audit-missing-375x812.png",
+      "viewport": "375x812",
+      "target": "aud10-no-event",
+      "surface": "audit-missing",
+      "label": "审计深链页（查无此事件）",
+      "url": "/audit?detail=ev_DEADBEEF52A1B2C3",
+      "exists": true,
+      "textNonEmpty": true,
+      "docWidth": 375,
+      "bodyWidth": 375,
+      "innerWidth": 375,
+      "tables": [],
+      "scrollContainers": [],
+      "scrollLeg": null,
+      "extras": {
+        "chips": [],
+        "refVisible": false,
+        "refRight": null,
+        "refWidth": null,
+        "innerWidth": 375
+      },
+      "musts": [
+        {
+          "sel": "[data-testid=\"aud10-no-event\"]",
+          "count": 1,
+          "textLen": 89,
+          "horizontallyInside": true
+        },
+        {
+          "sel": "[data-testid=\"aud10-event-id\"]",
+          "count": 1,
+          "textLen": 19,
+          "horizontallyInside": true
+        },
+        {
+          "sel": "[data-testid=\"aud10-back-to-approvals\"]",
+          "count": 1,
+          "textLen": 5,
+          "horizontallyInside": true
+        }
+      ],
+      "targetText": "审计侧无此事件编号：ev_DEADBEEF52A1B2C3已核对：窗口内 + 编号直查。两处都没有这条编号的记录，可能是编号抄漏了一位，或这条记录已经离开当前可读范围。返回审批台"
+    },
+    {
+      "file": "5-3-pending-trail-375x812.png",
+      "viewport": "375x812",
+      "target": "apr5-trailmap",
+      "surface": "pending-trail",
+      "label": "审批详情的关系链块",
+      "url": "/approvals?tab=pending&id=ap_0C67930A766D4AA49E4B5B44EC",
+      "exists": true,
+      "textNonEmpty": true,
+      "docWidth": 375,
+      "bodyWidth": 375,
+      "innerWidth": 375,
+      "tables": [],
+      "scrollContainers": [],
+      "scrollLeg": null,
+      "extras": {
+        "chips": [
+          {
+            "text": "员工",
+            "w": 32,
+            "h": 20,
+            "ws": "nowrap"
+          },
+          {
+            "text": "审批单",
+            "w": 42,
+            "h": 20,
+            "ws": "nowrap"
+          },
+          {
+            "text": "审计事件",
+            "w": 52,
+            "h": 20,
+            "ws": "nowrap"
+          }
+        ],
+        "refVisible": false,
+        "refRight": null,
+        "refWidth": null,
+        "innerWidth": 375
+      },
+      "musts": [
+        {
+          "sel": "[data-testid=\"apr5-trailmap\"]",
+          "count": 1,
+          "textLen": 203,
+          "horizontallyInside": true
+        }
+      ],
+      "targetText": "关系链只画两处取得到的关系：审批单的提审人、审批单的决策记录；审计事件一次查询后按审批单编号对上。员工emp_86A81CE8FF6F42E187BCF2B540— 提审 →审批单ap_0C67930A766D4AA49E4B5B44EC— 决策 →审计事件ev_954362D9A8FF4DB8AA5430F9E2人员"
+    }
+  ]
+}

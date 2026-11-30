@@ -397,7 +397,9 @@ export function ReleaseChainCard(): ReactNode {
     <SkelCard label="发布链" action={<span className="apr5-minilink is-plain">与员工详情同源</span>} data-testid="apr5-chain-card">
       <dl className="console-kv">
         <dt>状态机</dt>
-        <dd className="apr5-mono">draft → validating → approved → publishing → active</dd>
+        {/* 5.3：这串状态机在 375 下必然宽于 kv 值列，apr5-mono 带 nowrap 会把页面撑出视口、
+            再被壳层 overflow-x:hidden 裁掉右缘。给它加 apr5-wrap 允许折行，不靠缩字号硬塞。 */}
+        <dd className="apr5-mono apr5-wrap">draft → validating → approved → publishing → active</dd>
         <dt>必备字段</dt>
         <dd>配置版本、员工、生效时刻、策略快照、审批单据</dd>
         <dt>失败回退</dt>

@@ -123,8 +123,14 @@
   - 实机：`readout-5-2-jump.json` `ok:true`——历史页 7 条编号链接且 label 与 href 目标逐字相同；真点击落 `…/audit?detail=ev_954362D9A8FF4DB8AA5430F9E2`（无 `id=ap_` 泄漏）、`aud02-detail` 1；查无腿编号回显、回程正确、`detailCount 0`、该编号审计行 0（页面自身普通列表仍 36 行，清空列表反而是另一种谎）。图 `5-2-jump-history.png`/`-detail.png`/`-missing.png`。
   - 证据：`openspec/changes/console-approvals-trail/evidence-5.2.md`（五条硬口径对位 / 变异表 / 真缺陷与修法 / 实机读数 / 诚实登记 / 自验）。
   - 自验：`tsc -p tsconfig.app.json` **0**；本档 **3 passed**；`src/modules/approvals` **597 passed / 3 failed（600）**（3 红为既存 ApprovalParity R78×2 / caliber R92）；`npm run build` → entry **`assets/index-CGGZq564.js`**，9122 root/entry 均 200。
-- [ ] 5.3 9122 实机两档（1440/375）截图与 DOM 读数，证明 chips 可见、mine 视图可达、
+- [x] 5.3 9122 实机两档（1440/375）截图与 DOM 读数，证明 chips 可见、mine 视图可达、
   引用门无 0 值（M，依赖 1–4）
+  - 落地：探针 `docs/_artifacts/approvals-trail/_probe-5-3-shots.mjs`，两档 × 四面 = 8 张视口图（`fullPage:false`，壳层 `h-dvh`）：`5-3-history-{1440x900,375x812}.png`（目标 `apr5-history-count` + 16 个 `apr5-auditref-*`）、`5-3-audit-live-*`（`aud02-detail`）、`5-3-audit-missing-*`（`aud10-no-event`/`-event-id`/`-back-to-approvals`）、`5-3-pending-trail-*`（`apr5-trailmap`）。审批详情用真 `approvalId`（会话内读 `/api/approvals?status=all&limit=5` 取首条 `ap_0C67930A766D4AA49E4B5B44EC`），关系链审计腿 `data-audit=ok` + 真 `ev_` 链接。
+  - 机器判据：8/8 图 `docWidth == bodyWidth == innerWidth`（1440 / 375）；目标 testid 命中且文本非空；逐元素判据只报「画到视口右缘外且无可滚祖先」与「表宽于容器却滚不动」两类，有意截断（ellipsis/trunc/sr-only/absolute）豁免；`tables: []` 逐张为空（本 change 两面用 div 栅格，无 `<table>`，故「表格容器内滚动」无适用对象）；375 查无页三件 `horizontallyInside` 全 true。
+  - 视觉复核两轮各抓一处真缺陷，均已修：①375 历史表原把「编号」列 `display:none`（历史决策在窄屏失去审计反查入口）⇒ 改四列常驻 `time/item/status/ref`（`48px minmax(0,1fr) 52px 88px`），只让两人列/耗时/备注/操作让位；②关系链 chip 被长编号挤成竖排单字 ⇒ `.apr5-trailmap__kind { flex:0 0 auto; white-space:nowrap }`。另修首轮发现的「发布链状态机串 375 撑破视口」（`PendingCards.tsx` 加 `apr5-wrap` + `.apr5-wrap{white-space:normal;overflow-wrap:anywhere}`）。两条新判据已钉进探针（chip `nowrap` 且高 ≤24；`apr5-lrow__ref` 可见、宽 >20、右缘 ≤ 视口）。
+  - 读数：修后 chip 32/42/52 × 20px `nowrap`；375 编号列宽 88、右缘 355；`readout-5-3-shots.json` **ok:true / fails:[]**。第二轮复核两张 375 图 A/B/C 全通过，遗留仅「→」孤行与长 ID 串中折行（旧状）。
+  - 证据：`openspec/changes/console-approvals-trail/evidence-5.3.md`（六节，含两轮视觉表与总结账）。
+  - 自验：`tsc -p tsconfig.app.json` **0**；`vitest run src/modules/approvals` **597 passed / 3 failed（600）**（3 红为既存 ApprovalParity R78×2 / caliber R92）；`npm run build` → entry **`assets/index-DY7LxLCH.js`**、主样式 `assets/index-DzgkZGVJ.css`、density 块 `assets/approvals-density-C9vysrWv.css`，9122 `/` 引同一 entry 且三者均 200。
 
 ## 6. 收尾
 

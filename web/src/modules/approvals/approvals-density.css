@@ -788,18 +788,24 @@
 }
 
 @media (max-width: 639.98px) {
+  /* 5.3 实测（375）：原先把「编号」列也藏掉了，历史决策的审计反查在这档就等于没了。
+     改为四列常驻：时间 / 事项 / 结果 / 编号；只让耗时、备注、操作与两人列让位。
+     列宽不缩字号，靠缩短时间列与事项列弹性吸收。 */
   .apr5-thead,
   .apr5-lrow {
-    grid-template-columns: 58px minmax(0, 1fr) 66px;
-    grid-template-areas: "time item status";
+    grid-template-columns: 48px minmax(0, 1fr) 52px 88px;
+    grid-template-areas: "time item status ref";
     column-gap: 6px;
     padding: 0 8px;
   }
+  .apr5-thead > span:nth-child(3),
+  .apr5-thead > span:nth-child(4),
   .apr5-thead > span:nth-child(6),
-  .apr5-thead > span:nth-child(7),
+  .apr5-thead > span:nth-child(8),
   .apr5-thead > span:nth-child(9),
+  .apr5-lrow__who,
   .apr5-lrow__dur,
-  .apr5-lrow__ref,
+  .apr5-lrow__note,
   .apr5-lrow__tools {
     display: none;
   }
@@ -1374,6 +1380,9 @@
   white-space: nowrap;
 }
 
+/* 长字符值（状态机串、编号类）允许折行：apr5-mono 的 nowrap 会撑破 375 的窄列。 */
+.apr5-wrap { white-space: normal; overflow-wrap: anywhere; }
+
 .apr5-right { text-align: right; }
 .apr5-is-warn { color: var(--color-warning-ls); }
 
@@ -1661,6 +1670,10 @@
   overflow-wrap: anywhere;
 }
 .apr5-trailmap__kind {
+  /* 5.3 实测（375）：节点内编号很长时，flex 会把这个小标签压到极窄，
+     把「员工」折成竖排单字。标签本身不允许换行、也不参与压缩。 */
+  flex: 0 0 auto;
+  white-space: nowrap;
   font-size: 10px;
   padding: 1px 5px;
   border: 1px solid var(--color-border);
