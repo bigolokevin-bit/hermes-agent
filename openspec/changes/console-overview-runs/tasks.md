@@ -108,7 +108,13 @@
   - 变异两条：M1 把不可合计改成部分和 ⇒ 3 failed/1 passed；M2 把上游合计当本页合计 ⇒ 1 failed/3 passed；均还原后 4 passed，`UsagePage.tsx` git diff 为空（零产品改动）。
   - 预估：4.1 已常显「本卡不做预估，也不拿日花费 × 天数外推」，本拍只保证合计位不因预估缺失造数。
   - 证据 `evidence-5.3.md`；自验 tsc(app)=0、`vitest run src/modules/duty` 21 files / 269 passed；零产品改动，9122 仍引 `assets/index-BfRCtSPb.js`。
-- [ ] 5.4 9122 实机 1440 / 375 两档截图与 DOM 读数，覆盖 board / runs / usage 三页
+- [x] 5.4 9122 实机 1440 / 375 两档截图与 DOM 读数，覆盖 board / runs / usage 三页
+  - 六张视口图（非 fullPage）：`or-5-4-{board,runs,usage}-{1440x900,375x812}.png`；探针 `docs/_artifacts/overview-runs/_probe-5-4-shots.mjs`，读数 `readout-5-4-shots.json` **ok:true / fails:[]**。
+  - 目标块与文案：board `tsk4-plan-gap`「本视图不提供派人建议」、runs `run6-mix-p95-label`「95 分位耗时」、usage `usg4-no-forecast`「本卡不做预估」；每条均 scrollIntoView 后取 boundingBox（top≥0 / h>0 / w>20）并命中 textContent。
+  - 宽度：六张 `documentElement.scrollWidth === innerWidth` 且 `body.scrollWidth === innerWidth`（1440=1440、375=375）。
+  - 读数：board 1176×57 / 353×111、runs 148×15 / 148×15、usage 530×17 / 293×34。
+  - 证据 `evidence-5.4.md`（六图与目标块 / 读数表 / 取图方式逐条对应口径 / 诚实登记：runs 用 window=all 因默认 7 天窗为空、usage 选「不推算」而非随上游状态变的 tokens 三格）。
+  - 自验：本拍零源码改动，未重建 dist；tsc(app)=0；9122 仍引 `assets/index-DapzmI7X.js`。
   （M，依赖 1–4）
 
 ## 6. 收尾

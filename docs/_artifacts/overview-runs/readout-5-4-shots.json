@@ -1,0 +1,146 @@
+{
+  "generatedAt": "2026-11-30T23:07:16.770Z",
+  "base": "http://127.0.0.1:9122",
+  "items": [
+    {
+      "page": "board",
+      "viewport": "1440x900",
+      "path": "/work",
+      "target": "tsk4-plan-gap",
+      "file": "docs/_artifacts/overview-runs/or-5-4-board-1440x900.png",
+      "boundingBox": {
+        "x": 231,
+        "y": 158,
+        "w": 1176,
+        "h": 57
+      },
+      "text": "本视图不提供派人建议：上游任务读口没有候选人与预算字段，只有一个截止时间。排期需在任务系统里做。任务读口现有字段：标题、指派对象、来源、状态、优先级、截止时间、进度备注；没有候选人、预算与排期时刻，所以这一栏不画建议人选。",
+      "matched": true,
+      "expect": "本视图不提供派人建议",
+      "widths": {
+        "doc": 1440,
+        "body": 1440,
+        "inner": 1440
+      },
+      "widthEqual": true,
+      "shot": true
+    },
+    {
+      "page": "runs",
+      "viewport": "1440x900",
+      "path": "/work?tab=runs&window=all",
+      "target": "run6-mix-p95-label",
+      "file": "docs/_artifacts/overview-runs/or-5-4-runs-1440x900.png",
+      "boundingBox": {
+        "x": 935,
+        "y": 457,
+        "w": 148,
+        "h": 15
+      },
+      "text": "95 分位耗时（不是平均耗时）",
+      "matched": true,
+      "expect": "95 分位耗时",
+      "widths": {
+        "doc": 1440,
+        "body": 1440,
+        "inner": 1440
+      },
+      "widthEqual": true,
+      "shot": true
+    },
+    {
+      "page": "usage",
+      "viewport": "1440x900",
+      "path": "/overview?tab=usage",
+      "target": "usg4-no-forecast",
+      "file": "docs/_artifacts/overview-runs/or-5-4-usage-1440x900.png",
+      "boundingBox": {
+        "x": 839,
+        "y": 463,
+        "w": 530,
+        "h": 17
+      },
+      "text": "月底预估：上游没有推算读口，本卡不做预估，也不拿日花费 × 天数外推；本窗口实际实扣见本卡第一格。",
+      "matched": true,
+      "expect": "本卡不做预估",
+      "widths": {
+        "doc": 1440,
+        "body": 1440,
+        "inner": 1440
+      },
+      "widthEqual": true,
+      "shot": true
+    },
+    {
+      "page": "board",
+      "viewport": "375x812",
+      "path": "/work",
+      "target": "tsk4-plan-gap",
+      "file": "docs/_artifacts/overview-runs/or-5-4-board-375x812.png",
+      "boundingBox": {
+        "x": 11,
+        "y": 220,
+        "w": 353,
+        "h": 111
+      },
+      "text": "本视图不提供派人建议：上游任务读口没有候选人与预算字段，只有一个截止时间。排期需在任务系统里做。任务读口现有字段：标题、指派对象、来源、状态、优先级、截止时间、进度备注；没有候选人、预算与排期时刻，所以这一栏不画建议人选。",
+      "matched": true,
+      "expect": "本视图不提供派人建议",
+      "widths": {
+        "doc": 375,
+        "body": 375,
+        "inner": 375
+      },
+      "widthEqual": true,
+      "shot": true
+    },
+    {
+      "page": "runs",
+      "viewport": "375x812",
+      "path": "/work?tab=runs&window=all",
+      "target": "run6-mix-p95-label",
+      "file": "docs/_artifacts/overview-runs/or-5-4-runs-375x812.png",
+      "boundingBox": {
+        "x": 26,
+        "y": 439,
+        "w": 148,
+        "h": 15
+      },
+      "text": "95 分位耗时（不是平均耗时）",
+      "matched": true,
+      "expect": "95 分位耗时",
+      "widths": {
+        "doc": 375,
+        "body": 375,
+        "inner": 375
+      },
+      "widthEqual": true,
+      "shot": true
+    },
+    {
+      "page": "usage",
+      "viewport": "375x812",
+      "path": "/overview?tab=usage",
+      "target": "usg4-no-forecast",
+      "file": "docs/_artifacts/overview-runs/or-5-4-usage-375x812.png",
+      "boundingBox": {
+        "x": 41,
+        "y": 430,
+        "w": 293,
+        "h": 34
+      },
+      "text": "月底预估：上游没有推算读口，本卡不做预估，也不拿日花费 × 天数外推；本窗口实际实扣见本卡第一格。",
+      "matched": true,
+      "expect": "本卡不做预估",
+      "widths": {
+        "doc": 375,
+        "body": 375,
+        "inner": 375
+      },
+      "widthEqual": true,
+      "shot": true
+    }
+  ],
+  "fails": [],
+  "ok": true
+}
