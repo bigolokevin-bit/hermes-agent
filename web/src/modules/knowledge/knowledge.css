@@ -2209,7 +2209,8 @@
 }
 
 .knw5-lib-table,
-.knw5-grant-table {
+.knw5-grant-table,
+.knw5-memory-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 11px;
@@ -2219,7 +2220,9 @@
 .knw5-lib-table th,
 .knw5-lib-table td,
 .knw5-grant-table th,
-.knw5-grant-table td {
+.knw5-grant-table td,
+.knw5-memory-table th,
+.knw5-memory-table td {
   padding: 2px 6px;
   text-align: left;
   vertical-align: top;
@@ -2227,8 +2230,36 @@
 }
 
 .knw5-lib-table th,
-.knw5-grant-table th {
+.knw5-grant-table th,
+.knw5-memory-table th {
   font-weight: 500;
   color: var(--color-text-faint-ls, var(--color-text-muted));
   white-space: nowrap;
 }
+
+/* 2.4 记忆条目：按空间过滤 + 四列表头（读口未接入时表体只有一行说明）。 */
+.knw5-memory-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 11px;
+}
+
+.knw5-memory-chip {
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm, 6px);
+  cursor: pointer;
+}
+
+.knw5-memory-chip[aria-pressed="true"] {
+  color: var(--color-text);
+  background: var(--color-surface-raised, var(--color-surface));
+  border-color: var(--color-border-strong, var(--color-border-subtle));
+  font-weight: 600;
+}
+

@@ -56,8 +56,13 @@
   - 现测：`/api/knowledge/grants` 与上游同族仍 404 `console.unknown_route`（0.1 已归因，BFF 无路由）；接真授权属跨仓跨 lane，本 change 不做，接后只换数据源、表头与兜底不变。
   - 测试 `knowledge.space-blocks.test.tsx` +3 例（逐空间三列「未接入」/ 台账未读不补空间 / 形状认不出同口径）。
   - 自验：tsc(app) exit 0（root 亦 0）；vitest `src/modules/knowledge` **81 files / 330 passed**；build entry `assets/index-BLV8yvUU.js`（23:41），9122 root/entry 均 200。证据 `evidence-2-3.md`。
-- [ ] 2.4 记忆条目：摘要 / 归属员工 / 来源会话 / 写入时刻，可按空间过滤；
+- [x] 2.4 记忆条目：摘要 / 归属员工 / 来源会话 / 写入时刻，可按空间过滤；
   计数与回包一致，不展开正文（M，依赖 1.1、记忆条目读口）
+  - 落地：`MemoryEntries`（KnowledgeSpaceBlocks.tsx）挂「记忆条目」块体内，四列表头逐字取任务原文（摘要/归属员工/来源会话/写入时刻）；表体只一行 `knw5-memory-unwired` 说明，不造条目行、不写零计数；计数位 `knw5-memory-count` 明写「没有回包就没有计数，不拿零顶；接入后只给条数，正文不在本页展开」。
+  - 按空间过滤用按钮 chips（`knw5-memory-space-all` + `knw5-memory-space-<id>`，`aria-pressed`）——本页有「零写入口」契约禁 `select`/`textarea`，首版用 select 被打红后改 chips；筛选项只枚举空间台账已登记空间，台账未读只留「全部空间」并写 `knw5-memory-nospaces`「不凭想象补」。
+  - 不新开读口（仅读台账 `spaceTiles`）；可见文案无工程词且不含「0 条」字样（页面有反假零全页正则，首版写「不写『0 条』」即被打红，改「零计数」）；块态恒 `unwired`，真实路径只进 `data-port`/`title`。
+  - 测试 `knowledge.space-blocks.test.tsx` +3 例（四列表头与单行表体/按空间过滤切范围/台账未读不补空间）。
+  - 自验：tsc(app) exit 0（root 亦 0）；vitest `src/modules/knowledge` **81 files / 333 passed**；build entry `assets/index-cXzZ6Cm8.js` + css `assets/index-lsZO16Vn.css`（00:04），9122 root/entry/css 均 200。证据 `evidence-2-4.md`。诚实登记：本环境记忆读口 404、空间台账亦 404，实况只见「缺读口」，真值渲染由台账注入单测覆盖；375 档留 3.1。
 
 ## 3. 两档验收
 

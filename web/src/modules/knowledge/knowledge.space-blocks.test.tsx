@@ -385,3 +385,77 @@ describe("知识空间 2.3 权限边界（逐空间列主体，缺读口不写�
     expect(attr("knw5-block-grants", "data-state")).toBe("unwired");
   });
 });
+
+describe("知识空间 2.4 记忆条目（四列表头 · 按空间过滤 · 缺读口不写 0 条）", () => {
+  const SPACES_BODY = {
+    asOf: "2026-11-30T10:00:00.000Z",
+    items: [
+      { id: "1", name: "产品空间", status: "ready" },
+      { id: "2", name: "合同空间", status: "ready" },
+    ],
+  };
+
+  function clickChip(testid: string): void {
+    const chip = container.querySelector(`[data-testid="${testid}"]`) as HTMLElement;
+    act(() => {
+      chip.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+  }
+
+  it("四列表头齐、过滤只枚举已登记空间；表体不列任何条目、计数写未接入", () => {
+    act(() => {
+      settleKnwOk("spaces", SPACES_URL, SPACES_BODY);
+    });
+    draw();
+
+    const table = container.querySelector('[data-testid="knw5-memory-table"]') as HTMLElement;
+    expect(table.getAttribute("data-auth")).toBe("unwired");
+    const head = table.querySelector("thead") as HTMLElement;
+    expect(head.textContent).toContain("摘要");
+    expect(head.textContent).toContain("归属员工");
+    expect(head.textContent).toContain("来源会话");
+    expect(head.textContent).toContain("写入时刻");
+
+    // 表体只有一行「未接入」说明，没有编出来的条目行
+    expect(table.querySelectorAll("tbody tr").length).toBe(1);
+    expect(text("knw5-memory-unwired")).toContain("未接入");
+    expect(text("knw5-memory-unwired")).toContain("不列任何条目");
+
+    // 过滤是按钮 chips（本页零写入口契约禁 select/textarea）
+    expect(container.querySelector('[data-testid="knw5-page"] select, [data-testid="knw5-page"] textarea')).toBeNull();
+    expect(attr("knw5-memory-space-all", "aria-pressed")).toBe("true");
+    expect(text("knw5-memory-space-1")).toBe("产品空间");
+    expect(text("knw5-memory-space-2")).toBe("合同空间");
+    expect(text("knw5-memory-scope")).toBe("当前范围：全部空间");
+    expect(text("knw5-memory-count")).toContain("没有回包就没有计数");
+
+    // 块位本身仍是缺读口态
+    expect(attr("knw5-block-memory", "data-state")).toBe("unwired");
+  });
+
+  it("按空间过滤：点空间 chip 后范围跟着变（读口未接入，条目数仍不编）", () => {
+    act(() => {
+      settleKnwOk("spaces", SPACES_URL, SPACES_BODY);
+    });
+    draw();
+
+    clickChip("knw5-memory-space-2");
+    expect(text("knw5-memory-scope")).toBe("当前范围：合同空间");
+    expect(attr("knw5-memory-space-2", "aria-pressed")).toBe("true");
+    expect(attr("knw5-memory-space-all", "aria-pressed")).toBe("false");
+    expect((container.querySelector('[data-testid="knw5-memory-table"]') as HTMLElement).querySelectorAll("tbody tr").length).toBe(1);
+
+    clickChip("knw5-memory-space-all");
+    expect(text("knw5-memory-scope")).toBe("当前范围：全部空间");
+  });
+
+  it("空间台账未读时只留「全部空间」并说明不凭想象补，表头与缺读口声明照常在场", () => {
+    draw();
+
+    expect(container.querySelector('[data-testid="knw5-memory-space-1"]')).toBeNull();
+    expect(text("knw5-memory-nospaces")).toContain("不凭想象补");
+    expect(text("knw5-memory-scope")).toBe("当前范围：全部空间");
+    expect(container.querySelector('[data-testid="knw5-memory-table"]')).not.toBeNull();
+    expect(text("knw5-memory-count")).toContain("未接入");
+  });
+});

@@ -414,6 +414,89 @@ function PermissionBoundary({ tiles }: { tiles: SpaceTile[] | null }): ReactNode
   );
 }
 
+const MEMORY_COLUMNS = ["摘要", "归属员工", "来源会话", "写入时刻"] as const;
+
+/**
+ * knowledge-space 2.4 — 记忆条目：摘要 / 归属员工 / 来源会话 / 写入时刻，可按空间过滤。
+ *
+ * 控制台没有记忆条目读口（0.1 契约实测 `/api/memory/entries` 404 `console.unknown_route`），
+ * 所以这里只把「筛选 + 表头 + 计数口径」这三件事先立起来：
+ *   · 筛选项只枚举空间台账里已登记的空间，台账没读出来就禁用并说明，不凭想象补空间；
+ *   · 表体只有一行「未接入」说明，**不列任何条目、不写「0 条」**——没有回包就没有计数；
+ *   · 接入后本表只列摘要，正文不在治理页展开（「不展开正文」是口径，不是暂缓）。
+ */
+function MemoryEntries({ tiles }: { tiles: SpaceTile[] | null }): ReactNode {
+  const [scope, setScope] = useState<string>("");
+  const spaces = tiles ?? [];
+  const scopeLabel = scope ? (spaces.find((tile) => tile.id === scope)?.name ?? scope) : null;
+  return (
+    <>
+      <div className="knw5-memory-filter" role="group" aria-label="按空间过滤记忆条目">
+        <span className="knw5-block-muted">按空间过滤</span>
+        <button
+          type="button"
+          className="knw5-memory-chip"
+          data-testid="knw5-memory-space-all"
+          aria-pressed={scope === ""}
+          onClick={() => setScope("")}
+        >
+          全部空间
+        </button>
+        {spaces.map((tile) => {
+          const key = tile.id || tile.name;
+          return (
+            <button
+              key={key}
+              type="button"
+              className="knw5-memory-chip"
+              data-testid={`knw5-memory-space-${key}`}
+              aria-pressed={scope === tile.id}
+              onClick={() => setScope(tile.id)}
+              title="记忆条目读口未接入：筛选项只枚举已登记空间，不代表这些空间下就有记忆。"
+            >
+              {tile.name}
+            </button>
+          );
+        })}
+        {spaces.length === 0 ? (
+          <span className="knw5-block-muted" data-testid="knw5-memory-nospaces">
+            空间台账里还没有可用空间：筛选项不凭想象补。
+          </span>
+        ) : null}
+        <span className="knw5-block-muted" data-testid="knw5-memory-scope">
+          {scopeLabel ? `当前范围：${scopeLabel}` : "当前范围：全部空间"}
+        </span>
+      </div>
+      <table className="knw5-memory-table" data-testid="knw5-memory-table" data-auth="unwired">
+        <thead>
+          <tr>
+            {MEMORY_COLUMNS.map((column) => (
+              <th key={column}>{column}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-testid="knw5-memory-unwired">
+            <td
+              colSpan={MEMORY_COLUMNS.length}
+              title="记忆条目读口未接入：不知道有哪些条目，不等于零条。"
+            >
+              未接入：控制台没有记忆条目读口，本块不列任何条目，也不写零计数。
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p
+        className="knw5-block-muted"
+        data-testid="knw5-memory-count"
+        title="计数口径与回包一致：没有回包就没有计数，不拿零顶。接入后这里只给条数，正文不在本页展开。"
+      >
+        条目计数：未接入（没有回包就没有计数，不拿零顶；接入后只给条数，正文不在本页展开）
+      </p>
+    </>
+  );
+}
+
 export function KnowledgeSpaceBlocks(): ReactNode {
   const { rows } = useKnwSources();
   const [pending, setPending] = useState<null | SpaceBlockKey>(null);
@@ -488,6 +571,7 @@ export function KnowledgeSpaceBlocks(): ReactNode {
         state={{ kind: "unwired", reason: STATIC_UNWIRED.memory.reason }}
       >
         {STATIC_UNWIRED.memory.reason}
+        <MemoryEntries tiles={spacesRow?.spaceTiles ?? null} />
       </Block>
       {pending ? (
         <span className="knw5-block-muted" data-testid="knw5-block-pending">
