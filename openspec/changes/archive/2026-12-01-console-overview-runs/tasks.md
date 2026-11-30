@@ -119,7 +119,13 @@
 
 ## 6. 收尾
 
-- [ ] 6.1 `openspec archive console-overview-runs`，把 `overview-runs` 并入主 specs
+- [x] 6.1 `openspec archive console-overview-runs`，把 `overview-runs` 并入主 specs
+      - 准予留痕：总控 2026-12-01 复核通过（delta 4 Req / 11 Scenario，被删两支 grep 0；proposal 转出段在；scenario 证据闸 OK；list 仍含该 change 说明未抢跑），明确「准予归档」。
+      - 执行：`openspec archive console-overview-runs -y --json` → archivedAs `2026-12-01-console-overview-runs`，totals added 4 / modified 0 / removed 0 / renamed 0。
+      - 随迁 17 项（proposal / design / tasks / specs/overview-runs/spec.md / evidence-1.2、2.2、3.1、3.2、3.3、4.1、4.2、5.1、5.2a、5.3、5.4、6.1、survey）。
+      - 主 specs 新增 `openspec/specs/overview-runs/spec.md`（4 Requirement / 11 Scenario），主 specs 由 8 项变 9 项。
+      - 校验：`openspec validate --all` → `Totals: 17 passed, 0 failed (17 items)`；`openspec list | grep -c overview-runs` = 0（不再列）。
+      - git 坑照旧：新 archive 路径不暂存旧路径删除，须再 `git add openspec/changes/console-overview-runs`。
   （S，依赖 1–5 完成）
   - **归档前自检（2026-12-01 起为硬步骤）**：
     1. `node scripts/check-scenario-evidence.mjs console-overview-runs` 必须 OK —— 当前读数
