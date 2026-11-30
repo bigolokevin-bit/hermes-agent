@@ -33,8 +33,13 @@
   - 证据 `evidence-2-2.md`。**判定：不接通。** 列表页表头八列（员工/部门·岗位/可上岗/主模型/技能/今日预算/近 7 天/成功率）无「工具」或「MCP」列，`grep mcp/servers|/api/tools` 在 `web/src/modules/employees/*.tsx` **0 命中**；接通它不会给本页增加字段。
   - 现查：8101 与 8103 `/v1/mcp/servers` 均 **404**、8101 `/v1/tools` **404**；BFF `server.py:1584` 登记为 `mcp.read_not_wired` fail-closed（接通需改 BFF + 域服务，跨 lane）。真实消费方是能力页 ToolsPage（`api.ts:1284 getMcpServers`），属 capabilities 系列。
   - 技能列不受影响：维持 2.1 裁定（`/api/matrix` 的 `skillRefs[]`/`skillCount`）；「平台装了 N 个 MCP」不得塞进技能列冒充员工级读数。零源码改动；`tsc -p tsconfig.app.json` exit 0，未重建 dist。
-- [ ] 2.3 引用/成功率相关读口：接通 `knowledge/citations` 与近 7 天运行统计口，
+- [x] 2.3 引用/成功率相关读口：接通 `knowledge/citations` 与近 7 天运行统计口，
   确认成功率分母口径｜工量 M｜依赖 1.1
+  - 证据 `evidence-2-3.md`：**分母口径固定为 succeeded ÷ (succeeded + failed)**；`running`/`cancelled`/`interrupted`/`pending`/`unknownRuns` 不入分母，分母 0 写「无」不补 0%。
+  - 实测对照（同窗同员工 emp_86A8…）：runs 列表 85 条（completed 84 / running 1）⇒ 84÷84=100%；`/v1/runs/stats` totals `{runs:85, succeeded:84, failed:0, running:1, sampleCount:84, successRate:1.0}` ⇒ **逐项吻合，`completed ≡ succeeded`**，页面 `runRate()` 口径与统计口一致。
+  - 裁定：**不新增前端腿**——页面取的正是同窗同口径聚合，再加 `run-stats` 只增往返不增信息；`run-stats` 登记为对账口（供 3.2 复用）。
+  - `knowledge/citations`：8101 直连 **404**、BFF `_KNOWLEDGE_NOT_WIRED_ROUTES` fail-closed；列表页八列**无引用列**，对本页无字段可填，**不阻塞**（消费面在能力页/知识页，各自 change）。
+  - 零源码改动；`tsc -p tsconfig.app.json` exit 0，未重建 dist（9122 仍引 `index-wbY3UcfI.js`）。
 - [ ] 2.4 今日预算读口：接通成本/预算统计口；区分「未设预算」与「读不到」｜工量 M｜依赖 1.1
 
 ## 3. 四列真值上屏
