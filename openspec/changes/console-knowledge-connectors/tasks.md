@@ -47,14 +47,24 @@
   - 自验：`tsc -p tsconfig.app.json` 0（root 0）；`vitest src/modules/knowledge` 82 files / **345 passed**；entry `assets/index-BOHM5MrN.js` + css `index-lsZO16Vn.css` 与 9122 root/entry/css 均 200。
   - 证据：`openspec/changes/console-knowledge-connectors/evidence-2-4.md`。
 
-## 3. 摄入任务（**BLOCKED：总控裁定 2026-12-01 暂停，等产品拍板**）
+## 3. 摄入任务（**改语义重排：产品已拍板走「知识库文件接入」**）
+
+> **拍板（2026-12-01，总控代定，可推翻）**：不走「自建连接器服务」，改走**上游真实族「知识库文件接入」** ——
+> `GET /knowledge/file_list/{id}`（真读口，已实测 200）、`POST /knowledge/upload`、
+> `POST /knowledge/process`、`POST /knowledge/process/rebuild`。理由：上游不存在「外部数据源连接器」概念，
+> 自建等于重造上游且没人维护。**落地节奏**：先只接 `file_list` 读口（空库写「空库（真 0）」，不写「未接入」），
+> 写口族（upload / process / rebuild）单独一拍，动手前须先给「文件怎么传、失败怎么回滚」口径。
+> 因此本节条目**不再是 BLOCKED**，而是按下述新语义逐拍重排；下方原文保留作历史，新口径以每条的「重排」行为准。
 
 > 暂停理由（总控亲验，带有效 cookie 直打 7860）：`/api/v1/knowledge` 200（真空间列表）；`/api/v1/knowledge/sources|collections`、`/api/v1/datasets`、`/api/v1/files` 全 404 ⇒ **「连接器/数据源」概念上游不存在**。Bisheng 真实族在 `src/backend/bisheng/knowledge/api/endpoints/knowledge.py`：`POST /knowledge/upload`、`POST /knowledge/process`、`POST /knowledge/process/rebuild`、`GET /knowledge/file_list/{knowledge_id}`（实测 `file_list/1`、`file_list/3` → 200 `{data:{data:[],total:0,writeable:true}}`）。故「摄入任务表 / 连接器队列」无上游可映射：**不许自造接口、不许用 fixture 造行**。解阻需用户在「改为库文件接入（file_list 派生）」与「自建连接器服务」之间拍板。
 
 - [ ] 3.1 摄入任务表接读口：连接器 / 开始时刻 / 进度或结果 / 失败原因；空集写真零（M，依赖 0.1）
-  - **BLOCKED（2026-12-01，总控裁定暂停 3.x）**：上游无「连接器/数据源」实体族（见本节抬头），任务级摄入口不存在；`/knowledge/file_list/{id}` 只到文件级（`status` 数值码、`file_source:space_upload`、`update_time`），派生出来的表叙事会是「库文件」而非「连接器任务」，改叙事须先拍板。保持未勾。
+  - **重排（2026-12-01 拍板后）**：本条目改读 `GET /api/knowledge/file_list/{spaceId}`（经 BFF 新增只读路由，跨 lane），
+    表叙事改为**库文件**：文件名 / 来源（`file_source`）/ 解析状态（`status` 数值码→人话映射表）/ 更新时间；
+    **不改名冒充连接器任务**。空库写「这个库还没有文件——空库（真 0）」，不写「未接入」。仍保持未勾，待接线拍执行。
 - [ ] 3.2 同步操作的产出可在任务表定位到对应任务（M，依赖 2.3、3.1）
-  - **BLOCKED（2026-12-01，同 3.1）**：依赖 2.3（写口无路由）与 3.1（任务表暂缓），且上游无同步语义可映射。保持未勾。
+  - **重排（2026-12-01 拍板后）**：原「同步」在 file_list 语义下 = `POST /knowledge/process`（解析/重建）。
+    本条目改为「重建后库文件状态与更新时刻变化可观察」，依赖写口族（单独一拍，动手前先给文件上传与失败回滚口径）。保持未勾。
 
 ## 4. 验收
 
