@@ -16,8 +16,16 @@
   控制台 `duty/readiness.ts:124-128` 的 v1Verdict 判的正是这条链路第一跳同一张
   工位表（`bindingType==="group" && status==="active"`，单腿口径，第二腿渠道事件
   读口 BFF 有意不代理）。故 2.5 只需把口径钉进规格并统一称呼，不改判据。
-- [ ] 1.2 对账四统计与待办任务的读口：近 7 天运行、成功率、今日成本、待办任务
+- [x] 1.2 对账四统计与待办任务的读口：近 7 天运行、成功率、今日成本、待办任务
   各指到哪个口、当前是否可用；缺口的写成清单｜工量 S｜无依赖（阻塞 1.5）
+  **结论：四项全有真读口，无缺读口项。** 近 7 天运行 = `/api/run-stats`
+  （`employeeId` + 北京日窗，实测 200，无行时 `sampleCount=0`）；成功率 = 同口现算
+  `succeeded÷(succeeded+failed)`（分母 0 写「—」）；今日成本 = `/api/budget-usage`
+  （实扣账本，实测 200；今日无行回 `missingEmployeeIds` ⇒ 写「今日无台账行」不写 0）；
+  待办 = `/api/tasks?assignee=employee:<id>&status=…`（裸 id 400，BFF 强制 assignee 或
+  status）。坑：run-stats 窗按北京日且 `to` 排他（含今天须取明天）、空账≠0、金额两本账
+  不可互换。证据见 `evidence-four-stats-ports.md`（含 2.4 预算线读口：`/api/matrix`
+  `budget.monthlyCostUsd`，实测 100 与月用 1.260305）。
 - [ ] 1.3 盘点现有 20 个折叠卡组，逐块标注「留在摘要轨」或「只在分区页」，
   并核对分区页确有对应内容｜工量 S｜无依赖（阻塞 1.6）
 
