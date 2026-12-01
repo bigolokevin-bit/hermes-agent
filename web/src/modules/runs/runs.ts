@@ -37,6 +37,7 @@
  */
 import { ApiError } from "@/lib/api-error";
 import { fetchJSON } from "@/lib/api";
+import { failureCopy } from "@/components/console/failureCopy";
 
 import { readAsOf } from "../metrics/asof";
 
@@ -209,7 +210,7 @@ export function errorInfo(err: unknown): ErrorInfo {
   const requestId = err instanceof ApiError ? err.requestId ?? null : null;
   const technical = err instanceof ApiError && err.status ? `HTTP ${err.status} ${err.url}` : null;
   if (status === 401) return { status, sentence: "登录状态已过期，重新登录后再刷新就能看到。", requestId, technical };
-  if (status === 403 || status === 404) return { status, sentence: "这些运行记录现在看不到。", requestId, technical };
+  if (status === 403 || status === 404) return { status, sentence: failureCopy("forbidden").headline, requestId, technical };
   if (status === 400) return { status, sentence: "这次筛选没有被接受，请调整状态或时间范围后重试。", requestId, technical };
   if (status === 0) return { status, sentence: "当前网络不可达，请检查连接后重试。", requestId, technical };
   if (status === 429) return { status, sentence: "请求太频繁，请稍后再试。", requestId, technical };

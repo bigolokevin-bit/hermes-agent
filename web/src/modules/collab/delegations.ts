@@ -35,6 +35,7 @@
  */
 import { ApiError } from "@/lib/api-error";
 import { fetchJSON } from "@/lib/api";
+import { failureCopy } from "@/components/console/failureCopy";
 
 /**
  * The gap this page belongs to. GAP-01…GAP-09 are already carried by other
@@ -268,7 +269,7 @@ export function errorInfo(err: unknown): ErrorInfo {
   if (status === 403 || status === 404) {
     // No code word at all: a panel that printed 403 for one answer and 404
     // for the other would hand back the difference between them.
-    return { status, sentence: "这些委托现在看不到。", requestId, technical: null };
+    return { status, sentence: failureCopy("forbidden").headline, requestId, technical: null };
   }
   if (status === 400) {
     return { status, sentence: "这次读取缺少服务要求的条件，清单没有取回来。", requestId, technical };

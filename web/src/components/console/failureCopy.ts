@@ -2,8 +2,9 @@
  * 失败态话术的公共判定：一个状态键一句话术，站点不再各写一套。
  *
  * 唯一事实源是 `docs/_artifacts/failure-copy-inventory.md` §2「建议唯一话术」：
- * 本批只迁 `not_wired` / `bad_shape` / `timeout` 三键，话术逐字取自该表，
- * 其余四键留 TODO（批二/批三），站点暂时仍用原文。
+ * 已迁 `not_wired` / `bad_shape` / `timeout`（批一）与 `forbidden` / `detail_gone`
+ * （批二），话术逐字取自该表；`read_failed` / `label` 仍是 TODO（批三），
+ * 调用它们会显式抛错，生产站点暂用原文。
  *
  * 为什么要收在这里：同一句话在 141 个站点手搓，改一次要改 59 个文件；
  * 而且 `not_wired` / `bad_shape` 的站点大多挂着「重试」按钮——同一份回包重试
@@ -27,6 +28,11 @@ export interface FailureCopyContext {
   segment?: string;
   /** bad_shape：因此读不到的字段。 */
   field?: string;
+  /**
+   * forbidden / detail_gone：句首那个主语（「这项数据」「这条记录」…）。
+   * 省略时与盘点表原文逐字一致，给站点只在必要时换主语。
+   */
+  subject?: string;
 }
 
 export interface FailureCopy {
@@ -41,7 +47,7 @@ export interface FailureCopy {
 }
 
 /**
- * 按状态键取话术。批一只实现三键，其余键保持未迁移状态并显式抛错，
+ * 按状态键取话术。`read_failed` / `label` 还是批三的事：未迁移的键显式抛错，
  * 免得有人顺手调用了还没定稿的键、把两套话术混进同一个页面。
  */
 export function failureCopy(key: FailureKey, ctx: FailureCopyContext = {}): FailureCopy {
@@ -70,12 +76,26 @@ export function failureCopy(key: FailureKey, ctx: FailureCopyContext = {}): Fail
         needRequestId: true,
         retryable: true,
       };
-    // TODO(批二/批三)：read_failed / forbidden / detail_gone / label 尚未迁移，
+    case "forbidden":
+      // 403/404 合并句：反枚举，不分辨「还没接入」与「没权限」；重试 403 无用。
+      return {
+        headline: `${ctx.subject ?? "这项数据"}当前读不到：可能还没有接入，也可能当前账号没有查看权限。`,
+        detail: null,
+        needRequestId: true,
+        retryable: false,
+      };
+    case "detail_gone":
+      // 记录已不在或给不出可打开的标识：下一步是刷新列表，重试详情没有意义。
+      return {
+        headline: `${ctx.subject ?? "这条记录"}没有给出可打开的单据标识，详情读不到。请刷新列表后再试。`,
+        detail: null,
+        needRequestId: false,
+        retryable: false,
+      };
+    // TODO(批三)：read_failed / label 尚未迁移，
     // 这些键的站点仍用原文；定稿前不要调用它们。
     case "read_failed":
-    case "forbidden":
-    case "detail_gone":
     case "label":
-      throw new Error(`failureCopy：${key} 还没迁移（批二/批三），站点仍用原文`);
+      throw new Error(`failureCopy：${key} 还没迁移（批三），站点仍用原文`);
   }
 }

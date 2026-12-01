@@ -6,6 +6,7 @@
 import { fetchJSON } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { csrfWriteHeaders } from "@/lib/csrf";
+import { failureCopy } from "@/components/console/failureCopy";
 
 export const BOARD_STATUSES = ["open", "in_progress", "blocked", "done", "cancelled"] as const;
 export type BoardStatus = (typeof BOARD_STATUSES)[number];
@@ -169,7 +170,7 @@ export function errorInfo(err: unknown): ErrorInfo {
   const requestId = err instanceof ApiError ? err.requestId ?? null : null;
   if (status === 401) return { status, message: "登录状态已过期，请重新登录后再刷新。", requestId };
   if (status === 403 || status === 404) {
-    return { status, message: "没有查看任务看板的权限，或该数据源尚未接入。", requestId };
+    return { status, message: failureCopy("forbidden").headline, requestId };
   }
   if (status === 0) return { status, message: "当前网络不可达，请检查连接后重试。", requestId };
   if (status === 429) return { status, message: "请求太频繁，请稍后再试。", requestId };
