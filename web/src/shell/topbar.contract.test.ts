@@ -133,6 +133,22 @@ describe("n17 top bar: one h1 outside main, no inline style, no minted tokens", 
     expect(count(appCode, 'data-testid="shell-sidebar-collapse"')).toBe(0);
   });
 
+  /**
+   * 壳层层级专项（2026-12-01 裁定第 1/2/4 条）的源码闸门：
+   *   · 去向我必须是**推导**（routes.ts `groupHomeHref` / resolve-page-title
+   *     `residualTitle`），不许有路径白名单——`pathname === "/metrics"` 这类硬编码
+   *     一旦回来，说明层级又变成逐页特判；
+   *   · 表外页的死文本「数字员工控制台」必须清零（它冒充标题）。
+   * 行为读数在 topbar.hierarchy.test.tsx，这里只钉形制，两者不互相顶替。
+   */
+  it("hierarchy comes from route metadata, not per-path special cases", () => {
+    expect(topbarCode).toContain("groupHomeHref(");
+    expect(topbarCode).toContain("residualTitle(");
+    expect(topbarCode).not.toMatch(/pathname === "\/[^"]*"/);
+    expect(topbarCode).not.toMatch(/pathname\.startsWith\("\/[^"]*"\)/);
+    expect(topbarCode).not.toContain("数字员工控制台");
+  });
+
   it("a console route's h1 title comes from the shell module table, not a derived string", () => {
     expect(topbarCode).toContain("consoleSurface(pathname, search)");
     expect(topbarCode).toContain(

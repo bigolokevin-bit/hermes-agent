@@ -72,6 +72,17 @@ const RESIDUAL_ZH: Record<string, string> = {
   "/forms": "表单",
 };
 
+/**
+ * 这一页自己的中文名字（页内读数同值），只在「路径直挂、不在壳导航 tab 表里」
+ * 的账上取到值。外壳顶栏与面包屑要拿它当**页面本名**，而不是拿分组名或模块名
+ * 顶掉——实测缺陷：/metrics 顶栏写「运营总览」，页内写「运行分析」，同一页两个
+ * 说法。取不到（null）时调用方回落到模块名，绝不回落到分组名。
+ */
+export function residualTitle(pathname: string): string | null {
+  const normalized = pathname.replace(/\/$/, "") || "/";
+  return RESIDUAL_ZH[normalized] ?? null;
+}
+
 /** Row kinds served inside the console shell: its TopBar renders the page's
  * one <h1> from the table label for all of them — compat-module included
  * (2026-12-01 双 h1 修复：漏这一类时 /metrics /audit /sessions 在顶栏标题

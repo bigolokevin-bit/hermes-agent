@@ -3,21 +3,23 @@
  * clause 6 (`single-h1-in-topbar`).
  *
  * One 56px row carrying, in DOM order: the sidebar collapse control, an
- * optional back arrow (employee detail only), a 12px clickable breadcrumb, and
- * the page's single <h1>. Nothing else. The right-hand global tools (language /
- * theme / identity) still live in the sidebar footer — those are upstream files
- * outside this lane's write scope, so the right side is deliberately empty
- * rather than holding a look-alike dead control.
+ * optional back arrow (every page that has a parent level, module pages included),
+ * a 12px clickable breadcrumb, and the page's single <h1>. Nothing else. The
+ * right-hand global tools (language / theme / identity) still live in the sidebar
+ * footer — those are upstream files outside this lane's write scope, so the right
+ * side is deliberately empty rather than holding a look-alike dead control.
  *
  * 2026-11-26 — 面包屑改造（用户实机投诉：「进了员工详情不知道怎么返回，路径也不清晰」）：
  *   · 旧实现把面包屑写死成 `${group} · 控制台`，与真实路径无关，详情页也照旧；
- *   · 现在 `consoleSurface()` 返回 `{trail, title}`：
- *       模块列表页 → 运营
- *       员工详情工作台 → 运营 › 数字员工
- *       员工详情分区 → 运营 › 数字员工 › 员工详情
- *     前两段可点（回列表 / 回该员工工作台），h1 显示分区名。
- *   · 详情页左侧多一个显式返回钮（history.back），375 也可见——
- *     用户的原话是「不知道怎么返回」，所以不能只靠可点面包屑。
+ *   · 现在 `consoleSurface()` 返回 `{trail, title, backTo}`。
+ *
+ * 2026-12-01 — 层级专项（总控实测：63 条路径 + 13 条深链，带链接的面包屑 0 条、
+ * 非详情路径带返回箭头 0 条，且 /metrics 顶栏写「运营总览」而页内写「运行分析」）：
+ *     模块页 / 别名页 / 视图页 → 运营 › 运行分析   （两段，第一段可点，返回钮也给）
+ *     员工详情工作台           → 运营 › 数字员工   （返回钮回父列表 /employees）
+ *     员工详情分区             → 运营 › 数字员工 › 员工详情
+ *   分组段的去向不再写死：由 routes.ts `groupHomeHref()` 从「同分组第一个可见 tab」
+ *   推导；表外的 off-shell 页只说一句「此页无所属层级」，不再冒充标题。
  *
  * Why a portal: the acceptance gate reads an h1's surface as
  *   inTopbar  = closest("header,[data-testid*='topbar'],[data-testid*='-head']")
@@ -46,13 +48,16 @@ import { ArrowLeft, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "@nous-research/ui/ui/components/button";
 
 import { useI18n } from "@/i18n/context";
-import { resolvePageTitle } from "@/lib/resolve-page-title";
+import { residualTitle, resolvePageTitle } from "@/lib/resolve-page-title";
 import {
   CONSOLE_MODULES,
   ZONE_ALIAS,
   ZONE_TITLE,
   ZONES,
   findRoute,
+  groupHomeHref,
+  type ConsoleModule,
+  type ConsoleModuleMeta,
   type DetailZone,
 } from "./routes";
 import "./console-chrome.css";
@@ -69,6 +74,14 @@ interface ConsoleTopBarProps {
 /** One breadcrumb segment. `to` present ⇒ rendered as a link; absent ⇒ plain text. */
 type Crumb = { label: string; to?: string };
 
+/** 顶栏为一页给出的层级：可点面包屑 + 唯一 h1 的标题 + 返回钮目标。 */
+export interface ConsoleSurface {
+  trail: Crumb[];
+  title: string;
+  /** 返回钮的去向（站内地址）；null = 这一页没有可去的上一层（根页 / 分组落地页）。 */
+  backTo: string | null;
+}
+
 /* Console routes own their title vocabulary. The shell's route table names every
  * module with a Chinese label, and that label is what the single <h1> must show.
  * The upstream resolver used to be the only source here rendered an English word
@@ -76,12 +89,56 @@ type Crumb = { label: string; to?: string };
  * a pathname-derived string, so the shell table wins first and the resolver is
  * only consulted off-shell.
  *
- * 详情页的层级是真实路径，不是猜的：`findRoute` 已经解出 `zone` 与
- * `params.employeeId`，这里只把它们拼成「分组 › 模块 › 员工详情」。  */
+ * 层级形制（2026-12-01 壳层层级专项，总控实测后逐条裁定的方案，不是重新调研）：
+ *   · 模块页 / 别名页 / 视图页 —— 两段「分组 › 这一页」，第一段**可点**，去向我从
+ *     路由元数据推导（同分组第一个可见 tab，见 routes.ts `groupHomeHref`），推导
+ *     不出才退回 /overview；没有路径白名单，`pathname === '/metrics'` 这类硬编码
+ *     在这条链路上不存在；
+ *   · 标题取这一页自己的名字（App 直挂页取 resolve-page-title 的 residual 账），
+ *     永不拿分组名顶——「顶栏写运营总览、页内写运行分析」的自相矛盾就是这条修掉的；
+ *   · 返回钮 —— 所有非根页都给（含模块页），去向 = 面包屑推导出的父层级地址；
+ *     详情页仍回它的父列表 / 父工作台；根页与分组落地页自己不给（无处可回）；
+ *   · 详情页的层级是真实路径，不是猜的：`findRoute` 已经解出 `zone` 与
+ *     `params.employeeId`，这里只把它们拼成「分组 › 数字员工 › 员工详情」。 */
+
+/** 这一页自己的名字：App 直挂页与演示页取自己的账（与页内读数同值），其余取模块名。
+ * 分组名（「运营」「治理」…）永远不当页面名。 */
+function pageOwnName(
+  entry: { label: string; demo?: boolean },
+  meta: ConsoleModuleMeta,
+  pathname: string,
+): string {
+  const own = residualTitle(pathname);
+  if (own !== null) return own;
+  return entry.demo === true ? entry.label : meta.label;
+}
+
+/** 分组段的可点目标（推导自路由表）。目标等于当前地址时不给链接：不链自己。 */
+function groupCrumb(module: ConsoleModule, meta: ConsoleModuleMeta, current: string): Crumb {
+  const home = groupHomeHref(module);
+  return { label: meta.group, to: home === current ? undefined : home };
+}
+
+/** 收尾：返回钮去向 = 层级里最深的一段可点祖先。
+ * 模块页 → 第一段（分组落地页）；裸详情 → 数字员工列表；分区 → 该员工工作台。 */
+function withBack(trail: Crumb[], title: string, current: string): ConsoleSurface {
+  let backTo: string | null = null;
+  for (let index = trail.length - 1; index >= 0; index -= 1) {
+    const to = trail[index]?.to;
+    if (to !== undefined && to !== "" && to !== current) {
+      backTo = to;
+      break;
+    }
+  }
+  return { trail, title, backTo };
+}
+
 export function consoleSurface(
   pathname: string,
   search: string,
-): { trail: Crumb[]; title: string } | null {
+): ConsoleSurface | null {
+  // 面包屑与返回钮比的是「浏览器地址」形制（path + 原样查询串），与 Link 的 to 同源。
+  const current = `${pathname.replace(/\/+$/, "") || "/"}${search}`;
   const hit = findRoute(pathname + search);
   // 非法/未知的 `?zone=` 会让 findRoute 整体查不到（它不是路由表里的值），若直接
   // 返回 null，顶栏就掉到 off-shell 的标题解析器，详情页会突然显示「概览」这类
@@ -90,17 +147,26 @@ export function consoleSurface(
     const loose = /^\/employees\/([^/?#]+)/.exec(pathname);
     const employeesMeta = CONSOLE_MODULES.find((m) => m.module === "employees");
     if (loose === null || employeesMeta === undefined) return null;
-    return {
-      trail: [{ label: employeesMeta.group }, { label: employeesMeta.label, to: "/employees" }],
-      title: "员工详情",
-    };
+    return withBack(
+      [
+        groupCrumb("employees", employeesMeta, current),
+        { label: employeesMeta.label, to: "/employees" },
+      ],
+      "员工详情",
+      current,
+    );
   }
   const meta = CONSOLE_MODULES.find((m) => m.module === hit.entry.module);
   if (meta === undefined) return null;
 
-  // 模块列表页 / 模块 tab 页：一段分组，标题是模块名。
+  // 模块列表页 / 模块 tab 页 / 别名页 / 视图页：两段「分组 › 本页」，第一段可点。
   if (hit.entry.kind !== "detail-zone") {
-    return { trail: [{ label: meta.group }], title: meta.label };
+    const name = pageOwnName(hit.entry, meta, pathname);
+    return withBack(
+      [groupCrumb(hit.entry.module, meta, current), { label: name }],
+      name,
+      current,
+    );
   }
 
   const employeeId = hit.params.employeeId ?? "";
@@ -115,22 +181,24 @@ export function consoleSurface(
     : ((hit.entry.zone ?? "workbench") as DetailZone);
   const employeesCrumb: Crumb = { label: meta.label, to: "/employees" };
 
-  // 裸详情（工作台）：不再自己链自己，返回靠左侧箭头。
+  // 裸详情（工作台）：末段就是父列表（可点），返回钮也回它。
   if (zone === "workbench" || employeeId === "") {
-    return {
-      trail: [{ label: meta.group }, employeesCrumb],
-      title: employeeId === "" ? meta.label : "员工详情",
-    };
+    return withBack(
+      [groupCrumb(hit.entry.module, meta, current), employeesCrumb],
+      employeeId === "" ? meta.label : "员工详情",
+      current,
+    );
   }
 
-  return {
-    trail: [
-      { label: meta.group },
+  return withBack(
+    [
+      groupCrumb(hit.entry.module, meta, current),
       employeesCrumb,
       { label: "员工详情", to: `/employees/${encodeURIComponent(employeeId)}` },
     ],
-    title: ZONE_TITLE[zone] ?? "员工详情",
-  };
+    ZONE_TITLE[zone] ?? "员工详情",
+    current,
+  );
 }
 
 export function ConsoleTopBar({ collapsed, onToggleCollapse }: ConsoleTopBarProps) {
@@ -152,8 +220,10 @@ export function ConsoleTopBar({ collapsed, onToggleCollapse }: ConsoleTopBarProp
   // rather than a guessed one, and the upstream header still shows its own title
   // on those routes.
   const title = surface !== null ? surface.title : resolvePageTitle(pathname, t, []);
-  // 详情页才给返回钮：模块页没有「上一层」，多一个箭头只会让层级更糊。
-  const showBack = surface !== null && surface.trail.length >= 2;
+  // 返回钮（2026-12-01 放宽）：只要这一页有可去的上一层就给——含模块页，不再只给
+  // 详情页。去向 = 面包屑推导出的父层级地址（backTo），不是 history.back：点它
+  // 的结果可断言，也不受用户从哪儿进来影响。根页 / 分组落地页（backTo 为 null）不给。
+  const backTo = surface?.backTo ?? null;
 
   return createPortal(
     <header
@@ -175,13 +245,13 @@ export function ConsoleTopBar({ collapsed, onToggleCollapse }: ConsoleTopBarProp
         )}
       </Button>
 
-      {showBack ? (
+      {backTo !== null ? (
         <Button
           ghost
           size="icon"
-          onClick={() => navigate(-1)}
+          onClick={() => navigate(backTo)}
           data-testid="shell-topbar-back"
-          aria-label="返回上一页"
+          aria-label="返回上一级"
           className="text-text-secondary hover:text-midground"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -195,7 +265,12 @@ export function ConsoleTopBar({ collapsed, onToggleCollapse }: ConsoleTopBarProp
           className="console-note flex min-w-0 items-center gap-1 truncate text-[length:var(--font-size-ls-1)] leading-[var(--line-height-ls-2)]"
         >
           {surface === null ? (
-            <span className="truncate">数字员工控制台</span>
+            // 这一页不在壳层路由表里（上游原生页、插件页、根页）：如实说「没有层级」，
+            // 不再吐「数字员工控制台」那种冒充标题的死文本（2026-12-01 裁定第 4 条）。
+            // 标题仍由 resolvePageTitle 出，与这一段无关。
+            <span className="truncate" data-testid="shell-topbar-crumb-none">
+              此页无所属层级
+            </span>
           ) : (
             surface.trail.map((crumb, index) => (
               <span

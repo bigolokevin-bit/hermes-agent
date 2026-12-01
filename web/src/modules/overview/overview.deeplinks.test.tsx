@@ -207,7 +207,15 @@ describe("运营总览跨模块链接 · 点击后真渲染", () => {
     expect(container.querySelector('[data-testid="work-runs-target"]')).toBeNull();
     // 落点地址必须有外壳登记（非 null 的 surface），否则顶栏又掉回死文本。
     const surface = must(consoleSurface("/work", "?tab=board"), "consoleSurface(/work?tab=board)");
-    expect(surface.trail.map((c) => c.label)).toEqual(["运营"]);
+    // 层级形制变更（不是随手改）：旧实现这里只有一段「运营」且**不可点**，用户实机投诉
+    // 「进了页面不知道怎么返回、路径不清晰」，2026-12-01 裁定改为两段可点——第一段是分组，
+    // 去向我从路由元数据推导（同分组第一个可见路由，不是路径白名单），第二段是这一页自己的
+    // 名字。任何一侧退回「只有一段」或「第一段没有 href」，下面三条立即红。
+    expect(surface.trail.map((c) => c.label)).toEqual(["运营", "任务与运行"]);
+    expect(surface.trail[0].label).toBe("运营");
+    expect(must(surface.trail[0].to, "面包屑第一段的 href（分组段必须可点）")).toBe("/overview");
+    expect(surface.trail[0].to).not.toBe("#");
+    expect(surface.trail[1].label).toBe("任务与运行");
     expect(surface.title).toBe("任务与运行");
   });
 

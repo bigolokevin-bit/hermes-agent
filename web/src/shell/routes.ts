@@ -85,6 +85,8 @@ export interface ConsoleRoute {
   to?: string;
   /** Data source has a known GAP (PRD Section 3/6) — honest placeholder. */
   planned?: boolean;
+  /** 演示/直挂行：这一行自己的 label 就是页面本名（不是某个 tab 的标签）。 */
+  demo?: boolean;
   /** Path form collides with an existing App.tsx route; stage 2 arbitrates. */
   conflict?: string;
 }
@@ -427,15 +429,43 @@ export interface RouteTarget {
   zone?: string;
 }
 
-/** Build the canonical '#/path?tab=…&view=…&zone=…' hash for a target
- * (query keys are emitted in tab → view → zone order). */
-export function hashFor(target: RouteTarget): string {
+/** Query string for a target, keys emitted in tab → view → zone order. */
+function queryFor(target: RouteTarget): string {
   const query = new URLSearchParams();
   if (target.tab) query.set('tab', target.tab);
   if (target.view) query.set('view', target.view);
   if (target.zone) query.set('zone', target.zone);
-  const qs = query.toString();
+  return query.toString();
+}
+
+/** Build the canonical '#/path?tab=…&view=…&zone=…' hash for a target. */
+export function hashFor(target: RouteTarget): string {
+  const qs = queryFor(target);
   return `#${target.path}${qs === '' ? '' : `?${qs}`}`;
+}
+
+/** Same target, rendered as a react-router browser href ('/work?tab=runs').
+ * 面包屑与返回钮要的是浏览器地址，不是 PRD 的 hash 字面量。 */
+export function hrefFor(target: RouteTarget): string {
+  const qs = queryFor(target);
+  return `${target.path}${qs === '' ? '' : `?${qs}`}`;
+}
+
+/**
+ * 面包屑第一段（分组名）的可点目标 —— **从路由元数据推导**，不写路径白名单：
+ * 取「同分组里第一个可进入导航的 tab 行」的浏览器地址（分组来自
+ * CONSOLE_MODULES，顺序来自 CONSOLE_TABS，两处都是既有事实源）。
+ * 该分组一个可见路由都没有时（新分组 / 未知模块）才退回 '/overview'。
+ */
+export function groupHomeHref(module: ConsoleModule): string {
+  const group = CONSOLE_MODULES.find((m) => m.module === module)?.group;
+  if (group === undefined) return '/overview';
+  const home = CONSOLE_TABS.find(
+    (tab) =>
+      tab.visible &&
+      CONSOLE_MODULES.some((m) => m.module === tab.module && m.group === group),
+  );
+  return home === undefined ? '/overview' : hrefFor(home);
 }
 
 /** Render an entry's react-router path, substituting ':param' segments from

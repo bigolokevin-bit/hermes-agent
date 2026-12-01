@@ -1,0 +1,252 @@
+// @vitest-environment jsdom
+/**
+ * 壳层层级专项（2026-12-01，总控逐条裁定）——面包屑两段可点 + 标题取页面本名 +
+ * 返回钮放宽到模块页 + 表外页不再冒充标题。
+ *
+ * 钉住的四条裁定与它们的**可证伪**读法：
+ *   1. 模块页/别名页/视图页：面包屑两段，第一段渲染成真 `<a href="/…">`（不是 `#`），
+ *      去向我从路由元数据推导（同分组第一个可见 tab），代码里没有路径白名单；
+ *   2. 顶栏 h1 与第二段都是这一页自己的名字：/metrics 必须是「运行分析」，
+ *      不许再写「运营总览」（页内读数与顶栏自相矛盾是这次的原始缺陷）；
+ *   3. 返回钮：模块页也给，去向 = 面包屑推导出的父层级；详情页仍回父列表；根页不给；
+ *   4. `consoleSurface()` 返回 null 的表外页只说「此页无所属层级」，
+ *      不再输出「数字员工控制台」这种假标题。
+ * 断言一律走 must/mustText（取不到节点即抛，否定断言不空过）。
+ */
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter, useLocation } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { must, mustText } from "@/test/must";
+import {
+  CONSOLE_MODULES,
+  CONSOLE_TABS,
+  DEMO_ROUTE,
+  ROUTE_TABLE,
+  findRoute,
+  hrefFor,
+} from "./routes";
+import {
+  ConsoleTopBar,
+  SHELL_TOPBAR_SLOT_ID,
+  consoleSurface,
+} from "./TopBar";
+
+vi.mock("@/i18n/context", () => ({
+  useI18n: () => ({
+    locale: "zh",
+    setLocale: () => {},
+    t: { app: { nav: {}, webUi: "控制台" }, common: { expand: "展开", collapse: "折叠" } },
+  }),
+}));
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let slot: HTMLDivElement;
+let host: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  slot = document.createElement("div");
+  slot.id = SHELL_TOPBAR_SLOT_ID;
+  document.body.appendChild(slot);
+  host = document.createElement("div");
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  slot.remove();
+  host.remove();
+});
+
+/** 顶栏与地址探针同挂一个 router：返回钮落点要能直接读出来。 */
+function renderTopBar(location: string): void {
+  act(() => {
+    root.render(
+      <MemoryRouter initialEntries={[location]}>
+        <Probe />
+        <ConsoleTopBar collapsed={false} onToggleCollapse={() => {}} />
+      </MemoryRouter>,
+    );
+  });
+}
+
+function Probe() {
+  const { pathname, search } = useLocation();
+  return <span data-testid="url-probe">{`${pathname}${search}`}</span>;
+}
+
+/** 面包屑逐段读数：文本 + 真链接的 href（非链接段为 null）。 */
+function crumbs(): { text: string; href: string | null }[] {
+  const nav = must(
+    document.querySelector('[data-testid="shell-topbar-crumb"]'),
+    "[data-testid='shell-topbar-crumb']",
+  );
+  return [...nav.querySelectorAll(":scope > span")].map((wrap) => {
+    // 段内最后一个元素子节点才是标签本身（前面可能有 aria-hidden 的「›」分隔符）。
+    const label = must(wrap.lastElementChild, "面包屑段标签节点");
+    const href = label.tagName === "A" ? label.getAttribute("href") : null;
+    return {
+      text: must(label.textContent, "面包屑段文本").replace(/\s+/g, " ").trim(),
+      href: href === "" ? null : href,
+    };
+  });
+}
+
+const topbarTitle = () => mustText("shell-topbar-title");
+const hasBack = () => document.querySelector('[data-testid="shell-topbar-back"]') !== null;
+/** 返回钮节点（取不到即抛，不空过）；点击结果由 url-probe 读。 */
+function backButton(): HTMLElement {
+  return must(
+    document.querySelector<HTMLElement>('[data-testid="shell-topbar-back"]'),
+    "[data-testid='shell-topbar-back']",
+  );
+}
+
+/** 分组落地页：同分组第一个可见 tab 的地址（与实现同源，但按元数据算，不写路径串）。 */
+function groupHomeOf(module: string): string {
+  const group = must(
+    CONSOLE_MODULES.find((m) => m.module === module),
+    `模块 ${module} 的分组元数据`,
+  ).group;
+  const first = must(
+    CONSOLE_TABS.find(
+      (tab) =>
+        tab.visible &&
+        CONSOLE_MODULES.some((m) => m.module === tab.module && m.group === group),
+    ),
+    `分组 ${group} 的第一个可见 tab`,
+  );
+  return hrefFor(first);
+}
+
+describe("层级 · 模块页/别名页面包屑（/metrics 实测缺陷的回归钉）", () => {
+  it("/metrics：两段，第一段是可点 href，第二段文本是页面本名「运行分析」", () => {
+    renderTopBar("/metrics");
+    const segs = crumbs();
+    expect(segs.map((s) => s.text)).toEqual(["运营", "运行分析"]);
+    // 全应用内可点的真链接：必须是站内路径，不是 "#"、不是空。
+    expect(segs[0].href, "第一段没有 href —— 面包屑又退回点不动的死文本").toBe("/overview");
+    expect(segs[0].href).not.toBe("#");
+    expect(segs[0].href?.startsWith("/"), "第一段 href 不是站内路径").toBe(true);
+    // 第二段是当前页，不链自己。
+    expect(segs[1].href).toBeNull();
+  });
+
+  it("/metrics 顶栏标题取页面本名「运行分析」，不再拿分组名/模块名顶", () => {
+    renderTopBar("/metrics");
+    expect(topbarTitle()).toBe("运行分析");
+    expect(topbarTitle()).not.toBe("运营总览");
+    expect(topbarTitle()).not.toBe("运营");
+  });
+
+  it("/work?tab=runs：两段且第一段 href 指向该分组第一个可见路由", () => {
+    renderTopBar("/work?tab=runs");
+    const segs = crumbs();
+    expect(segs.map((s) => s.text)).toEqual(["运营", "任务与运行"]);
+    expect(segs[0].href).toBe(groupHomeOf("work"));
+    // 指向的确实是一个可进入导航的路由（元数据反查，不比对硬编码字符串）。
+    const hit = must(findRoute(must(segs[0].href, "第一段 href")), "第一段 href 的路由行");
+    expect(hit.entry.visible).toBe(true);
+    // 模块页现在也有返回钮，去向 = 第一段。
+    expect(hasBack()).toBe(true);
+    act(() => {
+      backButton().click();
+    });
+    expect(mustText("url-probe")).toBe(must(segs[0].href, "第一段 href"));
+  });
+
+  it("旧行为反例：全表非详情路由都不存在「只有一段且无 href」的面包屑", () => {
+    // 判据来自 ROUTE_TABLE 自身（46 条非详情行）+ 演示行，不列路径白名单。
+    const rows = [...ROUTE_TABLE.filter((e) => e.kind !== "detail-zone"), DEMO_ROUTE];
+    const forms = rows.map((e) => {
+      const [path = "", qs = ""] = hrefFor(e).split("?");
+      return { location: hrefFor(e), path, search: qs === "" ? "" : `?${qs}`, home: groupHomeOf(e.module) };
+    });
+    expect(forms.length).toBeGreaterThanOrEqual(40);
+    const offenders: string[] = [];
+    const groupAsTitle: string[] = [];
+    for (const form of forms) {
+      const surface = consoleSurface(form.path, form.search);
+      if (surface === null) {
+        offenders.push(`${form.location} 整壳丢失（consoleSurface 返回 null）`);
+        continue;
+      }
+      if (surface.trail.length < 2) {
+        offenders.push(`${form.location} 面包屑只有 ${surface.trail.length} 段`);
+        continue;
+      }
+      const first = must(surface.trail[0], "面包屑第一段");
+      // 分组落地页自己不链自己，其余页第一段必须给得出 href。
+      if (form.location !== form.home && first.to === undefined) {
+        offenders.push(`${form.location} 第一段无 href`);
+      }
+      if (first.to === "#") offenders.push(`${form.location} 第一段 href 是 '#'`);
+      // 标题（= 唯一 h1）永不许是分组名。
+      if (CONSOLE_MODULES.some((m) => m.group === surface.title)) {
+        groupAsTitle.push(`${form.location} 标题是分组名「${surface.title}」`);
+      }
+    }
+    expect(offenders, offenders.join(" / ")).toEqual([]);
+    expect(groupAsTitle, groupAsTitle.join(" / ")).toEqual([]);
+  });
+
+  it("别名页 /audit：两段，标题取页面本名「审计事件」而不是模块名「系统设置」", () => {
+    renderTopBar("/audit");
+    const segs = crumbs();
+    expect(segs.map((s) => s.text)).toEqual(["系统", "审计事件"]);
+    expect(segs[0].href).toBe("/system");
+    expect(topbarTitle()).toBe("审计事件");
+  });
+
+  it("演示页 /demo/overview：标题取行自己的名字「总览（示例租户）」，第一段可点回 /overview", () => {
+    renderTopBar("/demo/overview");
+    const segs = crumbs();
+    expect(segs.map((s) => s.text)).toEqual(["运营", "总览（示例租户）"]);
+    expect(segs[0].href).toBe("/overview");
+    expect(topbarTitle()).toBe("总览（示例租户）");
+  });
+});
+
+describe("层级 · 详情页与根页", () => {
+  const detail = "/employees/emp_217A91BA995044DFBB3E2E940B";
+
+  it("详情页仍有返回钮，点它落到父列表 /employees", () => {
+    renderTopBar(detail);
+    expect(hasBack(), "详情页丢了返回钮").toBe(true);
+    const segs = crumbs();
+    expect(segs.map((s) => s.text)).toEqual(["运营", "数字员工"]);
+    expect(segs[1].href).toBe("/employees");
+    act(() => {
+      backButton().click();
+    });
+    expect(mustText("url-probe")).toBe("/employees");
+  });
+
+  it("分区页返回钮回该员工工作台，面包屑三段不变", () => {
+    renderTopBar(`${detail}/config`);
+    expect(crumbs().map((s) => s.text)).toEqual(["运营", "数字员工", "员工详情"]);
+    expect(topbarTitle()).toBe("配置");
+    act(() => {
+      backButton().click();
+    });
+    expect(mustText("url-probe")).toBe(detail);
+  });
+
+  it("根页 / 不给返回钮，也不输出「数字员工控制台」假标题", () => {
+    renderTopBar("/");
+    expect(hasBack()).toBe(false);
+    expect(document.body.textContent).not.toContain("数字员工控制台");
+    expect(mustText("shell-topbar-crumb")).toBe("此页无所属层级");
+  });
+
+  it("表外的上游页（/files）只说没有层级，标题仍走解析器", () => {
+    renderTopBar("/files");
+    expect(hasBack()).toBe(false);
+    expect(mustText("shell-topbar-crumb")).toBe("此页无所属层级");
+    expect(topbarTitle()).not.toBe("此页无所属层级");
+  });
+});

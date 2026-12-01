@@ -7,17 +7,30 @@ import { consoleSurface } from "./TopBar";
 const detail = "/employees/emp_217A91BA995044DFBB3E2E940B";
 
 describe("consoleSurface · 分区读数", () => {
-  it("模块页只有分组一段，标题是模块名", () => {
+  it("模块页两段：分组段可点（去向我推导）、标题是模块名", () => {
     const s = consoleSurface("/employees", "")!;
-    expect(s.trail.map((c) => c.label)).toEqual(["运营"]);
+    expect(s.trail.map((c) => c.label)).toEqual(["运营", "数字员工"]);
+    // 第一段必须有站内 href（旧形制「只有一段且无 href」是这次的回归对象）。
+    expect(s.trail[0].to).toBe("/overview");
     expect(s.title).toBe("数字员工");
+    expect(s.backTo).toBe("/overview");
+  });
+
+  it("分组落地页自己不链自己，也不给返回钮", () => {
+    const s = consoleSurface("/overview", "")!;
+    expect(s.trail.map((c) => c.label)).toEqual(["运营", "运营总览"]);
+    expect(s.trail[0].to).toBeUndefined();
+    expect(s.backTo).toBeNull();
   });
 
   it("裸详情落工作台层级：末段是员工详情，标题也是员工详情", () => {
     const s = consoleSurface(detail, "")!;
     expect(s.trail.map((c) => c.label)).toEqual(["运营", "数字员工"]);
     expect(s.title).toBe("员工详情");
+    expect(s.trail[0].to).toBe("/overview");
     expect(s.trail[1].to).toBe("/employees");
+    // 返回钮回父列表，不是回分组落地页。
+    expect(s.backTo).toBe("/employees");
   });
 
   it("路径段形制与查询串形制给出同一分区读数", () => {
@@ -27,6 +40,9 @@ describe("consoleSurface · 分区读数", () => {
     expect(byQuery.title).toBe("配置");
     expect(byQuery.trail.map((c) => c.label)).toEqual(byPath.trail.map((c) => c.label));
     expect(byPath.trail.at(-1)!.to).toBe(detail);
+    // 分区页的返回钮回该员工工作台（最深的一段可点祖先），不是回分组落地页。
+    expect(byPath.backTo).toBe(detail);
+    expect(byQuery.backTo).toBe(detail);
   });
 
   it("非法分区值不冒充分区，落回工作台层级", () => {
