@@ -459,7 +459,7 @@ export function ApprovalsHistoryModulePage(): ReactNode {
               : list.phase === "denied"
                 ? "审批历史暂不可用"
                 : list.phase === "error"
-                  ? "审批历史读取失败"
+                  ? failureCopy("read_failed").headline
                   : q
                     ? `已加载 ${list.rows.length} 条，非全量（关键字过滤中：命中 ${visibleRows.length} 条）`
                     : `已加载 ${list.rows.length} 条，非全量`}

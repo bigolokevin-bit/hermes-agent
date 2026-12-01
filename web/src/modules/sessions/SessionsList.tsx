@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-error";
+import { failureCopy } from "@/components/console/failureCopy";
 
 import "./sessions.css";
 
@@ -66,9 +67,9 @@ function classify(error: unknown): Pick<ListState, "phase" | "message" | "reques
         requestId,
       };
     }
-    return { phase: "error", message: error.message || "会话列表读取失败。", requestId };
+    return { phase: "error", message: error.message || failureCopy("read_failed").headline, requestId };
   }
-  const message = error instanceof Error && error.message ? error.message : "会话列表读取失败。";
+  const message = error instanceof Error && error.message ? error.message : failureCopy("read_failed").headline;
   return { phase: "error", message, requestId: null };
 }
 
@@ -169,9 +170,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
           const message =
             error instanceof ApiError && error.status === 404
               ? "该会话不存在或不可见：上游对「不存在」与「跨租户」回同一 404，本页不推断它到底存不存在。"
-              : error instanceof ApiError
-                ? `会话详情读取失败（${error.status}）。`
-                : "会话详情读取失败。";
+              : failureCopy("read_failed").headline;
           setDetail({ phase: "error", view: null, message, requestId: rid });
         });
     },
@@ -224,7 +223,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
       unwired: "会话读口未接入",
       login: "需要登录",
       denied: "没有权限",
-      error: "会话列表读取失败",
+      error: failureCopy("label").headline,
     };
     const phase = state.phase as Exclude<ListPhase, "ready" | "empty" | "loading">;
     return (

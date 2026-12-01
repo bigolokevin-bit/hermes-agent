@@ -24,6 +24,7 @@ import { RequestIdCopy } from "@/components/RequestIdCopy";
 import { fetchJSON } from "@/lib/api";
 import { ApiError, errorMessage } from "@/lib/api-error";
 import { cn, themedBody } from "@/lib/utils";
+import { failureCopy } from "@/components/console/failureCopy";
 import { ConsoleButton } from "@/shell/ConsoleButton";
 import { StatePlaceholder } from "@/shell/StatePlaceholder";
 
@@ -573,7 +574,7 @@ export default function ApprovalsPage() {
                 : `已显示 ${rows.length} 条审批申请，其中 ${pending} 条待处理${next ? "，下面还有更多" : ""}`
               : phase === "denied"
                 ? "审批申请暂不可用"
-                : "审批申请读取失败"}
+                : failureCopy("read_failed").headline}
         </p>
         {phase !== "denied" && (
           <ConsoleButton variant="secondary" size="sm" onClick={reload}>

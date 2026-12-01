@@ -240,7 +240,7 @@ const STATE_TAG: Record<Exclude<GapState, "loading">, string> = {
   missing: "未接入",
   zero: "无（真 0）",
   provided: "已接入",
-  failed: "读取失败",
+  failed: failureCopy("label").headline,
 };
 
 function GapBlock({ gap }: { gap: Gap }) {

@@ -5,6 +5,7 @@ import type { ApprovalRow, BudgetBody, Loadable, MatrixBody, RunRow, RunStatsBod
 import { normalizeMatrixRow } from '../duty/fixture';
 import { heatLevel } from './VizChart';
 import { shanghaiDayStart } from './api';
+import { failureCopy } from '@/components/console/failureCopy';
 
 export const OVERVIEW_GAP = {
   employees: 'GAP-OV5-EMPLOYEES',
@@ -64,7 +65,7 @@ export interface SourceStamp {
 export function sourceStamp(state: Loadable<unknown> | null): SourceStamp {
   if (!state) return { shown: null, reason: '没有可读取的来源' };
   if (state.k === 'loading') return { shown: null, reason: '数据还在读取' };
-  if (state.k === 'error') return { shown: null, reason: '本次读取失败，取不到采集时间' };
+  if (state.k === 'error') return { shown: null, reason: failureCopy('read_failed').headline };
   const raw = rawStamp(state.data);
   if (!raw) return { shown: null, reason: '上游响应没有带采集时间' };
   const shown = beijing(raw);

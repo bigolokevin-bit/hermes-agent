@@ -127,7 +127,7 @@ export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, 
   const [state, setState] = useState<State>(() => {
     if (preview === "loading") return { k: "loading" };
     if (preview === "empty") return { k: "empty", read: { rows: [], asOf: null, asOfReason: "预览空态没有采集时刻。", asOfTitle: "上游没带采集时刻，不用本机时间顶替", overall: "待核实", overallReason: "预览空态没有整体状态。", sources: 0 } };
-    if (preview === "error") return { k: "error", message: "预览：健康清单读取失败。", requestId: null };
+    if (preview === "error") return { k: "error", message: `预览：${failureCopy("read_failed").headline}`, requestId: null };
     return { k: "loading" };
   });
   const [reload, setReload] = useState(0);
@@ -325,7 +325,7 @@ export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, 
     state.k === "loading" ? "正在读取服务健康清单，计数尚未取数。"
       : state.k === "gap" ? `读口未接入：${state.message}`
         : state.k === "login" ? state.message
-          : state.k === "error" ? `读取失败：${state.message}`
+          : state.k === "error" ? `${failureCopy("read_failed").headline}（${state.message}）`
             : state.k === "empty" ? "健康接口返回了空清单，计数为 0；这不等于所有服务正常。"
               : null;
   const searchRows = state.k === "ready" && q
@@ -345,7 +345,7 @@ export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, 
   const linkReason =
     state.k === "gap" ? `健康读口未接入，无法把「${svc ?? ""}」定位到服务行。`
       : state.k === "login" ? `需要登录后才能把「${svc ?? ""}」定位到服务行。`
-        : state.k === "error" ? `健康清单读取失败，无法定位「${svc ?? ""}」。`
+        : state.k === "error" ? `${failureCopy("read_failed").headline}无法定位「${svc ?? ""}」。`
           : state.k === "empty" ? `健康接口返回了空清单，无法定位「${svc ?? ""}」。`
             : state.k === "ready" ? `本次健康清单里没有匹配「${svc ?? ""}」的服务；清单来自一次真实响应，不补行。`
               : "";

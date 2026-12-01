@@ -1811,7 +1811,7 @@ function knmSummaryLine(rows: KnmRow[]): string {
     ["正常", count("ok")],
     ["降级", count("degraded")],
     ["读口未接入", count("unwired")],
-    ["读不到", count("failed")],
+    [failureCopy("label").headline, count("failed")],
     ["还没读取", count("idle") + count("loading")],
   ];
   if (rows.length === 0) return "这份台账是空的：本页还没有发出过读取。";
@@ -3161,7 +3161,7 @@ function SpaceDetailSurface({
 
               {moreErr !== null ? (
                 <div className="knw5-error" data-testid="knE-page-error" role="alert">
-                  <b>{moreErr === "login" ? "需要登录" : "下一页读取失败"}</b>
+                  <b>{moreErr === "login" ? "需要登录" : failureCopy("read_failed").headline}</b>
                   <span className="knw5-wrap">
                     {moreErr === "login"
                       ? "登录状态已经失效，这一页没有读到；已显示的列表不受影响，重新登录或再试可继续。"

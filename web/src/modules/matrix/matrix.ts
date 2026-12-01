@@ -67,7 +67,7 @@ export function missingNote(status: number, code: string | null): string {
   if (status === 503 || status === 501) return "上游还没有提供这一项";
   if (/not_wired/i.test(tag)) return "这一项的读口尚未接线";
   if (status === 404 || status === 405) return "这一项没有可用的读口";
-  return `这一项本次读不到（HTTP ${status}）`;
+  return failureCopy("read_failed").headline;
 }
 
 /**

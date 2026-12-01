@@ -30,6 +30,7 @@
  */
 import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
+import { failureCopy } from "@/components/console/failureCopy";
 import { RefreshCw } from "lucide-react";
 
 import { Badge } from "@nous-research/ui/ui/components/badge";
@@ -481,7 +482,7 @@ export function CollabDelegationsModulePage(): ReactNode {
       <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="col5-counts">
         {countsKnown
           ? `本页 ${rows.length} 条（最多按 ${PAGE_LIMIT} 条读取，不是全量统计）`
-          : "本页 — 条（暂时读不到委托数据，请稍后重试）"}
+          : `本页 — 条（${failureCopy("read_failed").headline}）`}
         {unreadable > 0 && countsKnown ? `；另有 ${unreadable} 条这次没有返回有效的委托编号，没有算在上面` : ""}
       </p>
       {countsKnown ? null : (

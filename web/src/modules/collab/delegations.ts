@@ -283,7 +283,7 @@ export function errorInfo(err: unknown): ErrorInfo {
   if (status === 0) {
     return { status, sentence: "当前网络不可达，请检查连接后重试。", requestId, technical };
   }
-  return { status, sentence: "委托清单读取失败，请重试。", requestId, technical };
+  return { status, sentence: failureCopy("read_failed").headline, requestId, technical };
 }
 
 /* ── the read ───────────────────────────────────────────────────────── */

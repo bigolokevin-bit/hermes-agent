@@ -47,7 +47,7 @@ export const KNM_STATUS_LABEL: Record<KnmStatus, string> = {
   degraded: "降级",
   unwired: "读口未接入",
   "needs-auth": "需重新登录",
-  failed: "读不到",
+  failed: failureCopy("label").headline,
 };
 
 export interface KnmRow {
@@ -201,7 +201,7 @@ export function settleKnwFail(id: KnmId, path: string, cause: unknown): void {
         ? failureCopy("forbidden").headline
         : notReached
           ? "请求没有到达服务端：断网或网关不通（不是缺读口，也不是真空集），网络恢复后重试即可。"
-          : "这次读取没有成功，新鲜度读不到；数据面的状态见上方主面板。",
+          : `${failureCopy("read_failed").headline}数据面的状态见上方主面板。`,
     statusDetail: api?.message ?? null,
     requestId: api?.requestId ?? null,
     asOf: null,

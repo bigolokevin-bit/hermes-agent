@@ -11,6 +11,7 @@
  */
 import { useMemo } from "react";
 import { Link } from "react-router";
+import { failureCopy } from "@/components/console/failureCopy";
 
 import { Pill, type PillTone } from "@/components/console/Pill";
 
@@ -83,7 +84,7 @@ export function IdentityDepartmentsPage() {
   /** 每块缺失只声明一次：树讲层级，表讲负责人与预算，构成卡讲消耗。 */
   const treeGaps = [
     { label: "部门层级与上下级", reason: "部门名册没有读口，树只按成员部门字段拼一层" },
-    { label: "空部门", reason: "没有员工的名册行读不到" },
+    { label: "空部门", reason: failureCopy("read_failed").headline },
   ];
   const tableGaps = [
     { label: "部门负责人", reason: "部门名册没有读口，故整列不渲染" },

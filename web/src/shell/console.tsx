@@ -49,6 +49,7 @@ import {
   type DetailZone,
 } from "./routes";
 import { allTabs } from "./registry";
+import { failureCopy } from "@/components/console/failureCopy";
 import {
   DetailModulePage,
   RunsModulePage,
@@ -248,7 +249,7 @@ function StateBlock({ state, rid }: { state: PaneForced; rid?: string | null }) 
   if (state === "error") {
     return (
       <div role="status" aria-live="polite" {...frame}>
-        <span className="console-state-error">加载失败</span>
+        <span className="console-state-error">{failureCopy("label").headline}</span>
         <StateRid rid={rid ?? null} />
         <span className="console-note text-xs">
           强制态：?state=error

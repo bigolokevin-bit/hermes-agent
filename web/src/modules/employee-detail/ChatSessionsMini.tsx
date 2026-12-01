@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { fetchJSON } from "@/lib/api";
+import { failureCopy } from "@/components/console/failureCopy";
 
 interface HermesSession {
   id: string;
@@ -142,7 +143,7 @@ export function ChatSessionsMini() {
         {workspaceError ? (
           <>
             <span className="edw-sessions-ws-value" data-testid="ed5-sessions-ws-error">
-              读取失败
+              {failureCopy("label").headline}
             </span>
             <button type="button" className="edw-sessions-new" onClick={() => setTick((n) => n + 1)}>
               重试

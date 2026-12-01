@@ -22,6 +22,7 @@ import { RequestIdCopy } from "@/components/RequestIdCopy";
 import { fetchJSON } from "@/lib/api";
 import { ApiError, errorMessage } from "@/lib/api-error";
 import { cn, themedBody } from "@/lib/utils";
+import { failureCopy } from "@/components/console/failureCopy";
 import { ConsoleButton } from "@/shell/ConsoleButton";
 import { StatePlaceholder } from "@/shell/StatePlaceholder";
 
@@ -580,7 +581,7 @@ export default function RunsPage() {
                 : `已显示 ${rows.length} 条运行记录${next ? "，下面还有更多" : "，已全部加载"}`
               : phase === "denied"
                 ? "运行记录暂不可用"
-                : "运行记录读取失败"}
+                : failureCopy("read_failed").headline}
         </p>
         {phase !== "denied" && (
           <ConsoleButton variant="secondary" size="sm" onClick={reload}>

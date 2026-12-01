@@ -24,6 +24,7 @@ import {
 import { Button, Card, CardContent } from "@nous-research/ui";
 
 import { fetchJSON } from "@/lib/api";
+import { failureCopy } from "@/components/console/failureCopy";
 import { API_UNREACHABLE_MESSAGE, ApiError, SESSION_REQUIRED_GUIDANCE } from "@/lib/api-error";
 
 import DeptFacts from "./DeptFacts";
@@ -237,7 +238,7 @@ function errorMessage(status: number | null | undefined): string {
   if (status === 401) return SESSION_REQUIRED_GUIDANCE;
   if (status === 429) return "请求太频繁，请稍后重试。";
   if (status && status >= 500) return API_UNREACHABLE_MESSAGE;
-  return "本次数据读取失败，请重试。";
+  return failureCopy("read_failed").headline;
 }
 
 async function loadOrg(): Promise<Resource<Dept[]>> {
@@ -690,7 +691,7 @@ export default function OrgModulePage() {
         testid="org5-error"
         icon={<TriangleAlert className="h-4 w-4 text-rose-300/80" aria-hidden />}
         title="没能加载出组织架构"
-        body="本次数据读取失败，请重试。"
+        body={failureCopy("read_failed").headline}
         extra={<RequestId id={forcedParam("rid")} />}
         onRetry={() => {
           const url = new URL(window.location.href);

@@ -19,6 +19,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { fetchJSON } from "@/lib/api";
+import { failureCopy } from "@/components/console/failureCopy";
 import { saveEmployeeLiveField } from "@/modules/employee-detail/employeeEdits";
 import { ReleaseGateCard } from "./PendingCards";
 
@@ -534,7 +535,7 @@ function RollbackPanel({ employeeId, data, onApplied }: RollbackProps): ReactNod
           </p>
         ) : data.phase === "fail" ? (
           <p className="mt-2 text-xs" data-testid="apr5-release-rollback-config-unreadable">
-            版本历史或当前生效值读不到：{data.reason}。不拿「没有历史」当作「无需回滚」。
+            {failureCopy("read_failed").headline}（{data.reason}）不拿「没有历史」当作「无需回滚」。
           </p>
         ) : (
           <>

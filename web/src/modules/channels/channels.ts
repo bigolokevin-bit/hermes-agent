@@ -65,6 +65,7 @@
  */
 import { ApiError, errorMessage } from "@/lib/api-error";
 import { fetchJSON } from "@/lib/api";
+import { failureCopy } from "@/components/console/failureCopy";
 
 /**
  * The gap this page belongs to. New number: `docs/_artifacts/**` and
@@ -146,7 +147,7 @@ export const SOURCES: readonly SourceSpec[] = [
     originLabel: "网关自己报告的运行状态",
     role: "channels",
     paths: ["/agent-api/api/hermes-summary", "/agent-api/api/messaging/platforms", "/agent-api/api/channels"],
-    missingReason: "这份网关状态在本控制台读不到，平台清单也就无从核实",
+    missingReason: failureCopy("read_failed").headline,
     gap: GAP,
   },
   {

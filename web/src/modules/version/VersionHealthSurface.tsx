@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Badge, Button } from "@nous-research/ui";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { fetchJsonStrict } from "../models/fetchJson";
+import { failureCopy } from "@/components/console/failureCopy";
 import { versionCopyText } from "./versionCopy";
 import { COPY_SCOPE_TEXT, withCopyScope } from "../health/copyScope";
 import type { RefreshFailure } from "../health/systemRefresh";
@@ -85,7 +86,7 @@ function HealthLine({ state }: { state: HealthState }) {
 }
 
 export function VersionHealthSurface({ preview = null, refreshTick = 0, onRefreshResult }: { preview?: Preview; refreshTick?: number; onRefreshResult?: (failure: RefreshFailure | null) => void }) {
-  const [version, setVersion] = useState<VersionState>(preview === "loading" ? { k: "loading" } : preview === "empty" ? { k: "empty" } : preview === "error" ? { k: "error", message: "预览：版本表读取失败。", requestId: null } : { k: "loading" });
+  const [version, setVersion] = useState<VersionState>(preview === "loading" ? { k: "loading" } : preview === "empty" ? { k: "empty" } : preview === "error" ? { k: "error", message: `预览：${failureCopy("read_failed").headline}`, requestId: null } : { k: "loading" });
   const [health, setHealth] = useState<HealthState>({ k: "loading" });
   const [reload, setReload] = useState(0);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
@@ -163,7 +164,7 @@ export function VersionHealthSurface({ preview = null, refreshTick = 0, onRefres
         : version.k === "login"
           ? "需要重新登录后才能复制版本信息。"
           : version.k === "error"
-            ? `版本表读取失败：${version.message}；请求编号：${version.requestId ?? "未提供"}；重试成功后才能复制。`
+            ? `${failureCopy("read_failed").headline}${version.message}；请求编号：${version.requestId ?? "未提供"}；重试成功后才能复制。`
             : "复制当前版本面为纯文本；不会再发请求。";
   const scopedCopyTitle = withCopyScope(copyTitle);
   const copy = async () => {

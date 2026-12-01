@@ -4,6 +4,7 @@ import { ArrowRight, RefreshCw, ShieldCheck } from "lucide-react";
 import { Badge } from "@nous-research/ui/ui/components/badge";
 import { Button } from "@nous-research/ui/ui/components/button";
 import { Card, CardContent } from "@nous-research/ui/ui/components/card";
+import { failureCopy } from "@/components/console/failureCopy";
 
 import {
   GAP02_PEOPLE,
@@ -58,7 +59,7 @@ function ForcedBlock({ state, onRetry }: { state: string; onRetry: () => void })
   }
   return (
     <div className="acc4-error" role="alert">
-      <b>访问控制数据读取失败</b>
+      <b>{failureCopy("read_failed").headline}</b>
       <span>本次请求未记录编号，可复制时间与操作路径反馈。</span>
       <Button size="sm" outlined onClick={onRetry} prefix={<RefreshCw className="h-3.5 w-3.5" />}>
         重试

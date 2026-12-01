@@ -139,7 +139,7 @@ function legSentence(leg: OverviewLeg, what: string): string {
 /** 卡头动作位的腿态短语（卡头不摆假 0，也不拿「缺读口」冒充失败）。 */
 function legBadge(leg: OverviewLeg): string {
   if (leg.state === "loading") return "读取中";
-  if (leg.state === "error") return "读取失败";
+  if (leg.state === "error") return failureCopy("label").headline;
   if (leg.state === "absent") return "缺读口";
   if (leg.state === "idle") return "未查询";
   return "";

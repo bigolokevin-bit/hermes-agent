@@ -13,6 +13,7 @@
  * 不做：缓存层、轮询、abort 竞态之外的任何智能。页面接入只需声明 URL。
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { failureCopy } from "@/components/console/failureCopy";
 
 export type PaneState = "loading" | "empty" | "error" | "ready";
 
@@ -94,7 +95,7 @@ export async function fetchPane<T = unknown>(
             ? "这个数据源还不存在（未接入）"
             : res.status >= 500
               ? "服务暂时不可用，请稍后重试"
-              : `数据加载失败（${res.status}）`;
+              : failureCopy("read_failed").headline;
     return {
       ok: false,
       state: "error",

@@ -13,6 +13,8 @@
 // 上游真加了字段、但用了名单外的名字，块会继续判 missing 并列出它认识的名单，
 // 让人能一眼看出「名字对不上」而不是「没数据」。
 
+import { failureCopy } from "@/components/console/failureCopy";
+
 export type GateGapState = "missing" | "zero" | "provided" | "failed";
 
 export type GateGapRow = { label: string; value: string };
@@ -256,7 +258,7 @@ const STATE_TAG: Record<GateGapState, string> = {
   missing: "未接入",
   zero: "无（真 0）",
   provided: "已接入",
-  failed: "读取失败",
+  failed: failureCopy("label").headline,
 };
 
 /** 一块声明（发送门 / 熔断共用；最近拦截用它出声明行，真值行由表格渲染）。 */

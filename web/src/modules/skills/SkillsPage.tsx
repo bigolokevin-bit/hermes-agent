@@ -13,6 +13,7 @@ import { Badge, Button, Card, CardContent } from "@nous-research/ui";
 import { fetchJsonStrict } from "@/modules/models/fetchJson";
 import { ApiError, SESSION_REQUIRED_GUIDANCE } from "@/lib/api-error";
 import { copyTextToClipboard } from "@/lib/clipboard";
+import { failureCopy } from "@/components/console/failureCopy";
 import { currentFixtureRid, currentFixtureState, fixtureView, type FixtureState } from "../../shell/fixtures";
 import { SKILLS_GAP, formatBeijingTime, readSkills, type SkillRow } from "./skills";
 import { CapabilityCounts, publishCapabilityCount } from "../capabilities/counts";
@@ -66,7 +67,7 @@ function messageFor(error: unknown): string {
     if (error.status === 0) return "控制台暂时没有回应，请稍后重试。";
     if (error.message) return error.message;
   }
-  return "这次没能读取技能台账，请稍后重试。";
+  return failureCopy("read_failed").headline;
 }
 
 function RequestId({ id }: { id: string | null }) {

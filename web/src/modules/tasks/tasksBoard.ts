@@ -175,7 +175,7 @@ export function errorInfo(err: unknown): ErrorInfo {
   if (status === 0) return { status, message: "当前网络不可达，请检查连接后重试。", requestId };
   if (status === 429) return { status, message: "请求太频繁，请稍后再试。", requestId };
   if (status >= 500) return { status, message: "任务服务暂时没有响应，请稍后重试。", requestId };
-  return { status, message: "任务数据读取失败，请重试。", requestId };
+  return { status, message: failureCopy("read_failed").headline, requestId };
 }
 
 /** T14 R2: best-effort 员工 id → 姓名 from the live matrix directory. */

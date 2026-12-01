@@ -12,6 +12,7 @@ import { Card, CardContent } from '@nous-research/ui/ui/components/card';
 
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { ApiError } from '@/lib/api-error';
+import { failureCopy } from '@/components/console/failureCopy';
 import { fetchJsonStrict } from './fetchJson';
 
 import {
@@ -362,7 +363,7 @@ export function ModelsModulePage() {
                 </div>
               ) : (
                 <Failure
-                  title="模型目录读取失败"
+                  title={failureCopy('read_failed').headline}
                   message={catalog?.message ?? null}
                   requestId={catalog?.requestId ?? null}
                   onRetry={retry}
@@ -490,7 +491,7 @@ export function ModelsModulePage() {
                 </div>
               ) : (
                 <Failure
-                  title="扣费账本读取失败"
+                  title={failureCopy('read_failed').headline}
                   message={ledger?.message ?? null}
                   requestId={ledger?.requestId ?? null}
                   onRetry={retry}

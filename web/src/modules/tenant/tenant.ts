@@ -7,6 +7,7 @@
 
 import { daysAgoWindow } from '../duty/format';
 import { SESSION_REQUIRED_GUIDANCE } from '@/lib/api-error';
+import { failureCopy } from '@/components/console/failureCopy';
 
 export const TENANT_GAP = 'GAP-TEN-01';
 
@@ -141,7 +142,7 @@ export function messageFor(error: unknown): string {
   if (status === 404) return '这项数据还没有接入；请联系管理员开通后重试。';
   if (status === 0) return '控制台暂时没有回应，请稍后重试。';
   if (status >= 500) return '数据服务暂时没有响应，请稍后重试。';
-  return '这次没能读取租户用量，请稍后重试。';
+  return failureCopy('read_failed').headline;
 }
 
 export interface ForcedState {

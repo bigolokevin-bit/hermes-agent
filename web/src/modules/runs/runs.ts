@@ -215,7 +215,7 @@ export function errorInfo(err: unknown): ErrorInfo {
   if (status === 0) return { status, sentence: "当前网络不可达，请检查连接后重试。", requestId, technical };
   if (status === 429) return { status, sentence: "请求太频繁，请稍后再试。", requestId, technical };
   if (status >= 500) return { status, sentence: "运行服务暂时没有响应，请稍后重试。", requestId, technical };
-  return { status, sentence: "运行数据读取失败，请重试。", requestId, technical };
+  return { status, sentence: failureCopy("read_failed").headline, requestId, technical };
 }
 
 /* ── list read with the declared fallback ───────────────────────────── */

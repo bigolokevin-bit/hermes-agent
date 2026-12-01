@@ -42,6 +42,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ClipboardCheck, Inbox, RefreshCw, ShieldAlert, TriangleAlert, Wallet } from "lucide-react";
 import { Badge, Button, Card, CardContent } from "@nous-research/ui";
+import { failureCopy } from "@/components/console/failureCopy";
 
 import { ConsoleSelect } from "@/shell/ConsoleSelect";
 import { RequestIdCopy } from "@/components/RequestIdCopy";
@@ -1375,7 +1376,7 @@ function TransitionConfirm({
               )}
               {candidateError ? (
                 <span className="edw-field-error" data-testid="edcfg-life-handover-error">
-                  交接对象列表读取失败（{candidateError}），可直接填工号。
+                  {failureCopy("read_failed").headline}（{candidateError}）可直接填工号。
                 </span>
               ) : null}
             </div>

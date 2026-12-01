@@ -436,7 +436,7 @@ export function ApprovalsPendingModulePage(): ReactNode {
         : list.phase === "denied"
           ? "审批申请暂不可用"
           : list.phase === "error"
-            ? "审批申请读取失败"
+            ? failureCopy("read_failed").headline
             : q
               ? `关键字过滤中：命中 ${visibleRows.length} / 已加载 ${list.rows.length} 条，其中 ${visibleRows.filter((row) => row.status.pending).length} 条待处理`
               : `已加载行中 ${pendingCount} 条待处理${list.next ? "，下面还有更多" : ""}`;
@@ -448,7 +448,7 @@ export function ApprovalsPendingModulePage(): ReactNode {
   const pendingSub = (() => {
     if (list.phase === "loading") return "正在读取待处理审批…";
     if (list.phase === "denied") return "审批申请暂不可用";
-    if (list.phase === "error") return "审批申请读取失败";
+    if (list.phase === "error") return failureCopy("read_failed").headline;
     if (list.phase === "empty") return "0 项待处理 · 超 2 小时 0 项 · 队列为空";
     const earliest = earliestSubmitted(visibleRows);
     const bits = [`${visibleRows.length} 项`];

@@ -47,6 +47,7 @@ import { Spinner } from "@nous-research/ui/ui/components/spinner";
 
 import { fetchJSON } from "@/lib/api";
 import { copyTextToClipboard } from "@/lib/clipboard";
+import { failureCopy } from "@/components/console/failureCopy";
 
 import {
   DeniedPanel,
@@ -1249,7 +1250,7 @@ const RUN_SORT_LABEL: Record<RunSortKey, string> = {
 const RUN_STATE_LABEL: Record<string, string> = {
   loading: "加载中",
   empty: "空列表",
-  error: "读取失败",
+  error: failureCopy("label").headline,
   denied: "无权限",
 };
 
