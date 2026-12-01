@@ -66,25 +66,83 @@ export function fetchOverviewSummary(): Promise<OverviewSummaryBody> {
   return fetchJSON<OverviewSummaryBody>(`${BFF}/overview/summary`);
 }
 
-/** 今日逐时热力的读口上限：一天的运行条数，超过这一页就不再声称「合计」。 */
+/** 今日逐时热力的单页上限（BFF 的 limit 上限）；总条数封顶 TODAY_RUNS_MAX_PAGES 页。 */
 export const TODAY_RUNS_LIMIT = 200;
+/** 今日逐时热力最多翻几页：5 页 × 200 条 = 1000 条，防止游标异常时无限翻。 */
+export const TODAY_RUNS_MAX_PAGES = 5;
+/** 今日逐时热力的条数硬上限；触顶即 truncated，页面不得再声称「今日合计」。 */
+export const TODAY_RUNS_MAX_ITEMS = TODAY_RUNS_LIMIT * TODAY_RUNS_MAX_PAGES;
 
-/** 本机时区的今日 00:00（时间戳）。 */
-export function localDayStart(now: Date = new Date()): Date {
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+const SH_OFFSET_MS = 8 * 3600 * 1000;
+const DAY_MS = 24 * 3600 * 1000;
+
+/**
+ * Asia/Shanghai 的今日 00:00。北京全年 UTC+8（无夏令时），所以固定偏移的整数
+ * 算术与 Intl 结果恒等——不依赖浏览器本机时区，也不引入日期库。
+ */
+export function shanghaiDayStart(now: Date = new Date()): Date {
+  const ms = now.getTime();
+  return new Date(Math.floor((ms + SH_OFFSET_MS) / DAY_MS) * DAY_MS - SH_OFFSET_MS);
+}
+
+/** 今日逐时热力的读口结果：翻页取尽或触顶封存，页面据此决定能否说「合计」。 */
+export interface TodayRunsPage {
+  items: unknown[];
+  /** 游标没取尽（页数/条数触顶）时为 true：items 只是今日的前一段，不是全量。 */
+  truncated: boolean;
+}
+
+function itemsOf(body: unknown): unknown[] | null {
+  if (Array.isArray(body)) return body;
+  if (body && typeof body === 'object' && Array.isArray((body as { items?: unknown }).items)) {
+    return (body as { items: unknown[] }).items;
+  }
+  return null;
+}
+
+/** 下一页游标：BFF 用 nextCursor，snake_case 同理兼容；非字符串或空串即取尽。 */
+function nextCursorOf(body: unknown): string | null {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
+  const rec = body as { nextCursor?: unknown; next_cursor?: unknown };
+  const raw = rec.nextCursor ?? rec.next_cursor;
+  return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
 }
 
 /**
  * 今日 24 小时专用读口：`/api/runs` 只能按 since 过滤，没有按日期的小时粒度
- * （run-activity 只给星期不给日期）。所以以本机今日 00:00 为界取原始 run 行，
+ * （run-activity 只给星期不给日期）。以**北京**今日 00:00 为界翻页取原始 run 行，
  * 逐时落桶的事留在前端纯函数 todayHourly 里做。
+ *
+ * 游标必须读：单页 200 条只是下限，读不尽时 truncated=true，页面改说「已加载前
+ * N 条」而不是「今日合计」。翻页上限 5 页 / 1000 条，游标异常也不会无限翻。
  */
-export function fetchTodayRuns(now: Date = new Date()): Promise<unknown> {
-  const q = new URLSearchParams({
-    since: localDayStart(now).toISOString(),
-    limit: String(TODAY_RUNS_LIMIT),
-  });
-  return fetchJSON<unknown>(`${BFF}/runs?${q.toString()}`);
+export async function fetchTodayRuns(now: Date = new Date()): Promise<TodayRunsPage> {
+  const since = shanghaiDayStart(now).toISOString();
+  const items: unknown[] = [];
+  let cursor: string | null = null;
+  let truncated = false;
+  for (let page = 0; page < TODAY_RUNS_MAX_PAGES; page += 1) {
+    const q = new URLSearchParams({
+      since,
+      limit: String(TODAY_RUNS_LIMIT),
+    });
+    if (cursor) q.set('cursor', cursor);
+    const body = await fetchJSON<unknown>(`${BFF}/runs?${q.toString()}`);
+    const rows = itemsOf(body);
+    // 结构不可读＝读口没答，不当成「今日零 run」；抛给 load() 走失败态与重试。
+    if (rows === null) throw new Error('今日运行回包没有可读的 items 数组');
+    for (const row of rows) {
+      if (items.length >= TODAY_RUNS_MAX_ITEMS) {
+        truncated = true;
+        break;
+      }
+      items.push(row);
+    }
+    if (truncated) break;
+    cursor = nextCursorOf(body);
+    if (cursor === null) return { items, truncated: false };
+  }
+  return { items, truncated: cursor !== null || truncated };
 }
 
 /**

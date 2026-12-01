@@ -53,10 +53,17 @@ const HEAT_CELLS = [
   { dow: 5, hour: 15, count: 8 },
 ];
 
-/** 本机今日某小时的第 n 条 run：createdAt 用本地时刻，逐时落桶按本机时区。 */
+/** 北京今日某小时第 n 分钟的 run：显式 +08:00，逐时落桶按北京时间（不看本机时区）。 */
 function todayRun(hour: number, n: number): { createdAt: string } {
-  const now = new Date();
-  return { createdAt: new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, n).toISOString() };
+  const date = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  const hh = String(hour).padStart(2, '0');
+  const mm = String(n).padStart(2, '0');
+  return { createdAt: `${date}T${hh}:${mm}:00+08:00` };
 }
 
 /** 今日逐时 run 行：{小时: 条数} → /runs 回包形状。 */

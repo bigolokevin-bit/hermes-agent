@@ -1635,7 +1635,7 @@ function HourActivity({ today, onRetry }: { today: Loadable<unknown>; onRetry: (
           <h2>
             <IconActivity className="ov5-i ov5-i-16" />
             今日 24 小时
-            <span className="ov5-hd-note">每格 1 小时 · 按本机时区</span>
+            <span className="ov5-hd-note">每格 1 小时 · 按北京时间</span>
           </h2>
           <Source>运行活跃</Source>
         </div>
@@ -1663,7 +1663,15 @@ function HourActivity({ today, onRetry }: { today: Loadable<unknown>; onRetry: (
               </div>
             ) : null}
             <p className="ov5-hsay">
-              {view.peak ? (
+              {view.truncated ? (
+                view.peak ? (
+                  <>
+                    峰值 <b>{view.peak.count}</b> 次/时 · 今日已加载前 <b>{view.windowTotal}</b> 条运行，还有更多未计入
+                  </>
+                ) : (
+                  <>今日已加载的运行里暂无逐时记录，还有更多未计入</>
+                )
+              ) : view.peak ? (
                 <>
                   峰值 <b>{view.peak.count}</b> 次/时 · 今日合计 <b>{view.windowTotal}</b> 次
                 </>
@@ -1678,9 +1686,13 @@ function HourActivity({ today, onRetry }: { today: Loadable<unknown>; onRetry: (
                 preserveAspectRatio="none"
                 role="img"
                 aria-label={
-                  view.peak
-                    ? `今日逐时运行次数，峰值 ${view.peak.count} 次/时，今日合计 ${view.windowTotal} 次`
-                    : '今日逐时运行次数，今日暂无运行记录'
+                  view.truncated
+                    ? view.peak
+                      ? `今日逐时运行次数，峰值 ${view.peak.count} 次/时，已加载前 ${view.windowTotal} 条运行，还有更多未计入`
+                      : `今日逐时运行次数，已加载的运行里暂无记录，还有更多未计入`
+                    : view.peak
+                      ? `今日逐时运行次数，峰值 ${view.peak.count} 次/时，今日合计 ${view.windowTotal} 次`
+                      : '今日逐时运行次数，今日暂无运行记录'
                 }
               >
                 <defs>
@@ -1719,10 +1731,18 @@ function HourActivity({ today, onRetry }: { today: Loadable<unknown>; onRetry: (
               <span><i className="h1" />1–2</span>
               <span><i className="h2" />3–4</span>
               <span><i className="h3" />5+</span>
-              <span className="ov5-legend-note">0 次＝该小时今日确实没有运行 · 峰值格描边</span>
+              <span className="ov5-legend-note">
+                {view.truncated
+                  ? '0 次＝该小时在已加载的运行里没有记录 · 峰值格描边'
+                  : '0 次＝该小时今日确实没有运行 · 峰值格描边'}
+              </span>
             </div>
             <BlockFoot items={[{ source: '运行活跃', state: today }]} testid="ov6-heat-stamp">
-              每格 1 小时（本机时区）；今日 00:00 起逐时计数，读不到的时段才不画格子、不折 0。
+              每格 1 小时（北京时间）；今日 00:00 起逐时计数，读不到的时段才不画格子、不折 0。
+              {view.truncated
+                ? ` 本次只读到前 ${view.windowTotal} 条运行（读取上限封顶），24 格与峰值只是已加载部分，不是全天合计。`
+                : ''}
+              {view.dropped > 0 ? ` ${view.dropped} 条运行缺开始时间，未计入本图。` : ''}
             </BlockFoot>
           </>
         )}
@@ -2489,7 +2509,7 @@ function LiveOverview({ rangeId, onRange, rangeInvalid }: { rangeId: DutyRangeId
   const [trend, setTrend] = useState<Loadable<RunStatsBody>>({ k: 'loading' });
   // 今日运行明细腿：/run-stats 北京日窗；今日运行卡浮层的成功/取消/P95/窗口都靠它。
   const [dayStats, setDayStats] = useState<Loadable<RunStatsBody>>({ k: 'loading' });
-  // 今日逐时热力腿：/runs?since=本机今日 00:00（见 fetchTodayRuns）。
+  // 今日逐时热力腿：/runs?since=北京今日 00:00（见 fetchTodayRuns）。
   const [todayHours, setTodayHours] = useState<Loadable<unknown>>({ k: 'loading' });
 
   const loadMatrix = useCallback(() => {

@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-// 今日 24 小时：卡片画的必须是「本机今日这一个历日」的逐时计数，而不是
-// 近 N 周里读数最多的那个星期的剖面。四个判据：有 run 的逐时读数与合计、
-// 零 run 的真 0 与「暂无运行记录」、读失败不冒充 0、本地日界外的 run 不计入。
+// 今日 24 小时：卡画的必须是「北京今天这一个历日」的逐时计数，而不是
+// 近 N 周里读数最多的那个星期的剖面，也不是浏览器本机时区的今天。
+// 判据：北京日界（含系统时区为 UTC 时）、逐时读数与合计、零 run 的真 0、
+// 读失败不冒充 0、游标没取尽时改口径（不说「今日合计」）、缺 createdAt 计数披露。
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { OverviewView } from './OverviewPage';
 import { todayHourly } from './overview';
@@ -38,10 +39,21 @@ async function render(node: ReactNode, path = '/overview') {
 
 const ready = <T,>(data: T) => ({ k: 'ready' as const, data });
 
-/** 本机今日某小时的第 n 条 run（createdAt 用本地时刻写成 ISO）。 */
+/** 北京今日的 YYYY-MM-DD（与页面同一条日界口径）。 */
+function beijingToday(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+/** 北京今日某小时第 n 分钟的 run（显式 +08:00，跨本机时区也落在同一北京小时）。 */
 function todayRun(hour: number, n: number): { createdAt: string } {
-  const now = new Date();
-  return { createdAt: new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, n).toISOString() };
+  const hh = String(hour).padStart(2, '0');
+  const mm = String(n).padStart(2, '0');
+  return { createdAt: `${beijingToday()}T${hh}:${mm}:00+08:00` };
 }
 
 function todayBody(counts: Record<number, number>): { items: Array<{ createdAt: string }> } {
@@ -99,7 +111,7 @@ function cellTitles(): string[] {
   });
 }
 
-describe('今日 24 小时：读的是本机今天这一个历日', () => {
+describe('今日 24 小时：读的是北京今天这一个历日', () => {
   it('今日有 run：对应小时有数、合计＝各小时之和、峰值是最大小时', async () => {
     await render(overview(ready(todayBody({ 9: 2, 14: 5, 20: 1 }))));
     const cells = heatGrid().querySelectorAll('rect.ov5-heat-cell');
@@ -164,27 +176,58 @@ describe('今日 24 小时：读的是本机今天这一个历日', () => {
     expect(retries).toBe(1);
   });
 
-  it('跨时区边界：本地昨日 23:59 与明日 00:01 的 run 都不计入今日', () => {
-    const now = new Date(2026, 11, 1, 10, 30);
-    const at = (day: number, hour: number, minute: number) =>
-      new Date(2026, 11, day, hour, minute).toISOString();
+  it('游标没取尽：24 格照画，但不说「今日合计」，改说已加载前 N 条、还有更多未计入', async () => {
+    await render(overview(ready({ ...todayBody({ 14: 2, 20: 1 }), truncated: true })));
+    expect(heatGrid().querySelectorAll('rect.ov5-heat-cell')).toHaveLength(24);
+    const text = mustText('ov6-heat');
+    expect(text).toContain('已加载前');
+    expect(text).toContain('还有更多未计入');
+    expect(text).toContain('不是全天合计');
+    expect(text).not.toContain('今日合计');
+  });
+
+  it('缺 createdAt 的行不再静默丢弃：卡底披露被排除的条数', async () => {
+    const items = [...todayBody({ 9: 1 }).items, { id: 'no-stamp' }, { createdAt: null }];
+    await render(overview(ready({ items, truncated: false })));
+    expect(mustText('ov6-heat')).toContain('2 条运行缺开始时间，未计入本图');
+  });
+});
+
+describe('北京日界：系统时区是 UTC 也按 Asia/Shanghai 切日', () => {
+  const originalTz = process.env.TZ;
+
+  beforeAll(() => {
+    process.env.TZ = 'UTC';
+  });
+
+  afterAll(() => {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+
+  it('UTC 20:00 的 run 落在北京次日 04 点桶，北京前一日 23:59 不在当日', () => {
+    // 先钉住本进程的本地时区确实是 UTC：否则下面这条用例失去判别力（会假绿）。
+    expect(new Date('2026-12-01T20:00:00Z').getHours()).toBe(20);
+    const now = new Date('2026-12-02T01:00:00Z'); // 北京 12-02 09:00
     const view = todayHourly(
       {
         items: [
-          { createdAt: at(0, 23, 59) },
-          { createdAt: at(1, 0, 5) },
-          { createdAt: at(1, 10, 0) },
-          { createdAt: at(2, 0, 1) },
+          { createdAt: '2026-12-01T16:00:00Z' }, // 北京 12-02 00:00 → 0 点桶
+          { createdAt: '2026-12-01T20:00:00Z' }, // 北京 12-02 04:00 → 4 点桶
+          { createdAt: '2026-12-02T00:30:00Z' }, // 北京 12-02 08:30 → 8 点桶
+          { createdAt: '2026-12-01T15:59:00Z' }, // 北京 12-01 23:59 → 昨日，界外
+          { createdAt: '2026-12-02T16:01:00Z' }, // 北京 12-03 00:01 → 次日，界外
         ],
       },
       now,
     );
     expect(view.hasRead).toBe(true);
-    expect(view.windowTotal).toBe(2);
+    expect(view.windowTotal).toBe(3);
     expect(view.cells[0].count).toBe(1);
-    expect(view.cells[10].count).toBe(1);
-    expect(view.cells[23].count).toBe(0);
-    expect(view.cells.reduce((sum, cell) => sum + (cell.count ?? 0), 0)).toBe(2);
+    expect(view.cells[4].count).toBe(1);
+    expect(view.cells[8].count).toBe(1);
+    // 本机（UTC）小时 20 那一格不得有数：日界与小时都不是本机时区。
+    expect(view.cells[20].count).toBe(0);
     expect(view.peak).toEqual({ hour: 0, count: 1 });
   });
 });

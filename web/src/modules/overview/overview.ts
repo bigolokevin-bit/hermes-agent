@@ -4,6 +4,7 @@ import { isRecord, num } from '../duty/types';
 import type { ApprovalRow, BudgetBody, Loadable, MatrixBody, RunRow, RunStatsBody, TaskRow } from '../duty/types';
 import { normalizeMatrixRow } from '../duty/fixture';
 import { heatLevel } from './VizChart';
+import { shanghaiDayStart } from './api';
 
 export const OVERVIEW_GAP = {
   employees: 'GAP-OV5-EMPLOYEES',
@@ -304,19 +305,25 @@ export interface DayActivityView {
   /** 旧矩阵视图的「最活跃的星期」，今日视图恒为 null。 */
   day: number | null;
   dayLabel: string | null;
-  /** 今日合计（逐时桶之和）。 */
+  /** 已加载运行的逐时桶之和；truncated=true 时这是「前 N 条」的下限，不是全天合计。 */
   windowTotal: number;
   hasRead: boolean;
+  /** 今日运行超过读取上限（翻页/条数触顶）：页面不得再说「今日合计」。 */
+  truncated: boolean;
+  /** createdAt 缺失/无法解析、落不进任何小时桶而被排除的条数。 */
+  dropped: number;
 }
 
 /**
- * 今日 24 小时：以**本机时区**今日 00:00 为界，把 `/runs` 每项的 createdAt
- * 落进 24 个本地小时桶（不再是「近 N 周里读数最多的那个星期」的剖面）。
+ * 今日 24 小时：以 **Asia/Shanghai** 今日 00:00 为界（与同页 KPI 的「今日」同义，
+ * 不看浏览器本机时区），把 `/runs` 每项的 createdAt 落进 24 个北京小时桶。
  *
  * - 今日确实零 run：hasRead=true，24 格全是真 0，peak=null —— 卡片改说
  *   「今日暂无运行记录」，0 与「没读到」在屏上不同形。
  * - 回包没有可读的 items 数组（读口没给结构）才 hasRead=false，走诚实空态。
- * - 本地昨日 23:59 / 明日 00:01 的时间戳落在界外，一律不计入。
+ * - 北京昨日 23:59 / 明日 00:01 的时间戳落在界外，一律不计入。
+ * - `truncated`（读口没取尽）时 windowTotal 只是已加载前 N 条，页面必须改口径。
+ * - 缺 createdAt 的行计数进 `dropped` 并在卡底披露，不再静默丢弃。
  */
 export function todayHourly(body: unknown, now: Date = new Date()): DayActivityView {
   const list = Array.isArray(body)
@@ -324,18 +331,36 @@ export function todayHourly(body: unknown, now: Date = new Date()): DayActivityV
     : isRecord(body) && Array.isArray(body.items)
       ? body.items
       : null;
+  const truncated = isRecord(body) && body.truncated === true;
   if (list === null) {
-    return { cells: [], peak: null, day: null, dayLabel: null, windowTotal: 0, hasRead: false };
+    return {
+      cells: [],
+      peak: null,
+      day: null,
+      dayLabel: null,
+      windowTotal: 0,
+      hasRead: false,
+      truncated: false,
+      dropped: 0,
+    };
   }
-  const startMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const endMs = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  const startMs = shanghaiDayStart(now).getTime();
+  const endMs = startMs + DAY_MS;
   const counts = new Array<number>(24).fill(0);
+  let dropped = 0;
   for (const raw of list) {
-    if (!raw || typeof raw !== 'object') continue;
+    if (!raw || typeof raw !== 'object') {
+      dropped += 1;
+      continue;
+    }
     const stamp = (raw as { createdAt?: unknown }).createdAt;
     const ms = typeof stamp === 'string' ? Date.parse(stamp) : NaN;
-    if (!Number.isFinite(ms) || ms < startMs || ms >= endMs) continue;
-    counts[new Date(ms).getHours()] += 1;
+    if (!Number.isFinite(ms)) {
+      dropped += 1;
+      continue;
+    }
+    if (ms < startMs || ms >= endMs) continue;
+    counts[Math.min(23, Math.floor((ms - startMs) / 3600_000))] += 1;
   }
   let windowTotal = 0;
   let peak: DayActivityView['peak'] = null;
@@ -344,7 +369,7 @@ export function todayHourly(body: unknown, now: Date = new Date()): DayActivityV
     if (count > 0 && (peak === null || count > peak.count)) peak = { hour, count };
     return { hour, count, level: heatLevel(count) };
   });
-  return { cells, peak, day: null, dayLabel: null, windowTotal, hasRead: true };
+  return { cells, peak, day: null, dayLabel: null, windowTotal, hasRead: true, truncated, dropped };
 }
 
 /**

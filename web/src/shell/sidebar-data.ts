@@ -5,7 +5,7 @@
  * 每个读数都保留「取不到 = null」的形状。侧栏绝不为空读数补 0、也不写死数字
  * ——调用方拿到 null 就不画（徽标不出现 / 金额显示 —）。
  *
- *   - 数字员工  /api/employees        → items.length（本树单页即全量：nextCursor 恒 null）
+ *   - 数字员工  /api/employees        → 本页 items 数（游标未取尽＝null，不拿单页长度当总数）
  *   - 任务与运行 /api/tasks           → 未完成（非终态）条数；任一行状态不可读则整体判 null
  *   - 审批与发布门 /api/approval-stats → pending
  *   - 今日成本  /api/run-stats（北京今日窗口，bucket=day）→ totals.costUsd
@@ -68,7 +68,10 @@ const TERMINAL_TASK_STATUS = new Set([
 async function loadEmployees(): Promise<number | null> {
   const body = await fetchJSON<unknown>(`${BFF}/employees?limit=${PAGE}`);
   const items = itemsOf(body);
-  return items === null ? null : items.length;
+  if (items === null) return null;
+  // 分页未取尽时长度只是下限，不能当全量报数（同 loadOpenTasks）。
+  if (isRecord(body) && body.nextCursor != null) return null;
+  return items.length;
 }
 
 async function loadOpenTasks(): Promise<number | null> {
@@ -101,7 +104,8 @@ function beijingDate(offsetDays = 0): string {
   }).format(new Date(stamp));
 }
 
-/** run-stats 一天的合计：优先 totals.costUsd，缺失时退回逐桶求和；都没有 = null。 */
+/** run-stats 一天的合计：优先 totals.costUsd；缺失时逐桶求和，任一桶缺 costUsd
+ * 即整项 null（不给部分和冒充今日成本，与 OverviewPage.tsx 的成本纪律一致）。 */
 function costOf(body: unknown): number | null {
   if (!isRecord(body)) return null;
   const totals = isRecord(body.totals) ? body.totals : null;
@@ -112,9 +116,9 @@ function costOf(body: unknown): number | null {
   let sum = 0;
   let seen = false;
   for (const bucket of buckets) {
-    if (!isRecord(bucket)) continue;
+    if (!isRecord(bucket)) return null;
     const cost = finiteNumber(bucket.costUsd);
-    if (cost === null) continue;
+    if (cost === null) return null;
     sum += cost;
     seen = true;
   }
