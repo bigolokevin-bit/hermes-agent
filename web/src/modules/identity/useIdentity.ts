@@ -3,12 +3,13 @@
  *
  * 失败只有两种人话腿，互斥：
  *   - 无权限（403）：说「未开放或没有权限」，不出现「读不到 / 未接入」；
- *   - 读不到（网络、5xx）：说「此刻读不到」，不说「没有权限」。
+ *   - 读不到（网络、5xx）：用 failureCopy("read_failed") 的公共句，不说「没有权限」。
  * 工程语言（路由、状态码、请求号）不进屏；请求号留在 title 里供排障。
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api-error";
+import { failureCopy } from "@/components/console/failureCopy";
 import { isDenied, loadIdentity, type IdentityData } from "./model";
 
 export type IdentityPhase = "loading" | "ready" | "error";
@@ -26,7 +27,7 @@ export interface IdentityState {
 
 export const IDENTITY_DENIED_MESSAGE =
   "该数据源尚未开放，或你没有查看权限。请确认后台已接入对应服务，或联系管理员开通权限。";
-export const IDENTITY_ERROR_MESSAGE = "成员台账此刻读不到，这一屏先不显示任何行；稍后重试即可。";
+export const IDENTITY_ERROR_MESSAGE = failureCopy("read_failed").headline;
 
 export function useIdentity(): IdentityState {
   const [phase, setPhase] = useState<IdentityPhase>("loading");

@@ -8,6 +8,7 @@ import { MemoryRouter, useLocation, useNavigationType } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '@/lib/api-error';
+import { failureCopy } from '@/components/console/failureCopy';
 
 const api = vi.hoisted(() => ({ fetchJsonStrict: vi.fn() }));
 const clip = vi.hoisted(() => ({ copyTextToClipboard: vi.fn((text: string) => Promise.resolve(Boolean(text))) }));
@@ -143,7 +144,7 @@ describe('MetricsModulePage', () => {
 
   it('states that the activity endpoint is not connected instead of drawing an empty 0 grid', async () => {
     await mount((url) => Promise.reject(new ApiError('missing', { status: 404, body: '', url })));
-    expect(text()).toContain('这项数据还没有接入');
+    expect(text()).toContain(failureCopy('not_wired', { port: '运行活动读口' }).headline);
     expect(document.querySelector('[data-testid="met5-error"] p[title]')?.getAttribute('title')).toContain('GAP-MET5-01');
     expect(text()).not.toContain('GAP-');
     expect(text()).not.toContain('404');
@@ -158,7 +159,7 @@ describe('MetricsModulePage', () => {
       if (calls === 1) return Promise.reject(new ApiError('down', { status: 503, body: '', url, requestId: 'req-met-7' }));
       return Promise.resolve(activityBody());
     });
-    expect(text()).toContain('这次没能读取运行活动');
+    expect(text()).toContain(failureCopy('read_failed').headline);
     expect(text()).toContain('req-met-7');
     expect(text()).toContain('请求编号：');
     expect(text()).not.toContain('503');

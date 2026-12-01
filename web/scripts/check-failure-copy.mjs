@@ -29,12 +29,13 @@ const PHRASES = ["读取失败", "加载失败", "没能读取"];
 const SKIP = [join(SRC, "components", "console", "failureCopy.ts")];
 
 /**
- * 实测基线（2026-12-01，批三落地后）：53 处 / 26 个文件。
- * 其中 modules/metrics/MetricsModulePage.tsx 一家 20 处（批四范围），其余 33 处零散。
+ * 实测基线（2026-12-01，批四落地后）：33 处 / 25 个文件。
+ * metrics 的 20 处（含 326/331/1359 的「运行活动」方言）已全部并入公共话术，
+ * 其余 33 处零散在别的批。
  * 升高说明又手搓了新的失败态话术——注意别写成「这次没能读取运行活动」这种
- * 把公共话术换个宾语的第九种说法（metrics:326/331/1359 就是这一类）。
+ * 把公共话术换个宾语的第九种说法。
  */
-const RATCHET = 53;
+const RATCHET = 33;
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {

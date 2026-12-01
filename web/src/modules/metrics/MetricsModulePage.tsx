@@ -13,6 +13,7 @@ import { Card, CardContent } from '@nous-research/ui/ui/components/card';
 
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { ApiError, SESSION_REQUIRED_GUIDANCE } from '@/lib/api-error';
+import { failureCopy } from '@/components/console/failureCopy';
 import { fetchJsonStrict } from '@/modules/models/fetchJson';
 
 import {
@@ -286,7 +287,7 @@ function blockFailure(error: unknown): { reason: string; gap: string | null; req
   const requestId = error instanceof ApiError ? (error.requestId ?? null) : null;
   if (status === 403 || status === 404) {
     return {
-      reason: '这项数据当前读不到：可能还没有接入，也可能当前账号没有查看权限。',
+      reason: failureCopy('forbidden').headline,
       gap: USAGE_GAP,
       requestId,
     };
@@ -295,9 +296,9 @@ function blockFailure(error: unknown): { reason: string; gap: string | null; req
     return { reason: '登录状态已经失效，重新登录后再看。', gap: null, requestId };
   }
   if (status === 0) {
-    return { reason: '控制台暂时没有回应，请稍后重试。', gap: null, requestId };
+    return { reason: failureCopy('timeout').headline, gap: null, requestId };
   }
-  return { reason: '这次没能读取这项数据，请稍后重试。', gap: null, requestId };
+  return { reason: failureCopy('read_failed').headline, gap: null, requestId };
 }
 
 function employeeIdsOf(payload: unknown): { ids: string[]; names: Record<string, string>; truncated: boolean } {
@@ -323,12 +324,12 @@ function requestIdOf(error: unknown): string | null {
 }
 
 function messageFor(error: unknown): string {
-  if (!(error instanceof ApiError)) return '这次没能读取运行活动，请稍后重试。';
+  if (!(error instanceof ApiError)) return failureCopy('read_failed').headline;
   if (error.status === 401) return SESSION_REQUIRED_GUIDANCE;
-  if (error.status === 403) return '当前账号没有查看运行活动的权限。';
-  if (error.status === 404) return '这项数据还没有接入；请联系管理员开通后重试。';
-  if (error.status === 0) return '控制台暂时没有回应，请稍后重试。';
-  return '这次没能读取运行活动，请稍后重试。';
+  if (error.status === 403) return failureCopy('forbidden', { subject: '运行活动' }).headline;
+  if (error.status === 404) return failureCopy('not_wired', { port: '运行活动读口' }).headline;
+  if (error.status === 0) return failureCopy('timeout').headline;
+  return failureCopy('read_failed').headline;
 }
 
 function RequestId({ id }: { id: string | null }): ReactNode {
@@ -1356,7 +1357,7 @@ export function MetricsModulePage() {
       ? { kind: 'loading' }
       : forced === 'empty'
         ? { kind: 'empty', activity: EMPTY_ACTIVITY, loadedAt: new Date().toISOString(), weeks }
-        : { kind: 'error', message: '预览状态：这次没能读取运行活动，请稍后重试。', requestId: null, gap: null }
+        : { kind: 'error', message: `预览状态：${failureCopy('read_failed').headline}`, requestId: null, gap: null }
     : shownState;
 
   const grid = view.kind === 'ready' ? buildHeatGrid(view.activity) : null;
@@ -1384,8 +1385,8 @@ export function MetricsModulePage() {
     kind: 'unavailable' as const,
     reason:
       forced === 'denied'
-        ? '这项数据当前读不到：可能还没有接入，也可能当前账号没有查看权限。'
-        : '这次没能读取这项数据，请稍后重试。',
+        ? failureCopy('forbidden').headline
+        : failureCopy('read_failed').headline,
     gap: forced === 'denied' ? USAGE_GAP : null,
     requestId: null,
   };
@@ -1463,8 +1464,8 @@ export function MetricsModulePage() {
             kind: 'unavailable',
             reason:
               forced === 'denied'
-                ? '这项数据当前读不到：可能还没有接入，也可能当前账号没有查看权限。'
-                : '这次没能读取这项数据，请稍后重试。',
+                ? failureCopy('forbidden').headline
+                : failureCopy('read_failed').headline,
             gap: forced === 'denied' ? USAGE_GAP : null,
             requestId: null,
           }
@@ -1479,8 +1480,8 @@ export function MetricsModulePage() {
             kind: 'unavailable',
             reason:
               forced === 'denied'
-                ? '这项数据当前读不到：可能还没有接入，也可能当前账号没有查看权限。'
-                : '这次没能读取这项数据，请稍后重试。',
+                ? failureCopy('forbidden').headline
+                : failureCopy('read_failed').headline,
             gap: forced === 'denied' ? USAGE_GAP : null,
             requestId: null,
           }
@@ -1495,8 +1496,8 @@ export function MetricsModulePage() {
             kind: 'unavailable',
             reason:
               forced === 'denied'
-                ? '这项数据当前读不到：可能还没有接入，也可能当前账号没有查看权限。'
-                : '这次没能读取这项数据，请稍后重试。',
+                ? failureCopy('forbidden').headline
+                : failureCopy('read_failed').headline,
             gap: forced === 'denied' ? USAGE_GAP : null,
             requestId: null,
           }
@@ -1511,8 +1512,8 @@ export function MetricsModulePage() {
             kind: 'unavailable',
             reason:
               forced === 'denied'
-                ? '这项数据当前读不到：可能还没有接入，也可能当前账号没有查看权限。'
-                : '这次没能读取这项数据，请稍后重试。',
+                ? failureCopy('forbidden').headline
+                : failureCopy('read_failed').headline,
             gap: forced === 'denied' ? USAGE_GAP : null,
             requestId: null,
           }
@@ -1531,8 +1532,8 @@ export function MetricsModulePage() {
             kind: 'unavailable',
             reason:
               forced === 'denied'
-                ? '这项数据当前读不到：可能还没有接入，也可能当前账号没有查看权限。'
-                : '这次没能读取这项数据，请稍后重试。',
+                ? failureCopy('forbidden').headline
+                : failureCopy('read_failed').headline,
             gap: forced === 'denied' ? USAGE_GAP : null,
             requestId: null,
           }
@@ -1588,8 +1589,8 @@ export function MetricsModulePage() {
             kind: 'unavailable',
             reason:
               forced === 'denied'
-                ? '这项数据当前读不到：可能还没有接入，也可能当前账号没有查看权限。'
-                : '这次没能读取这项数据，请稍后重试。',
+                ? failureCopy('forbidden').headline
+                : failureCopy('read_failed').headline,
             gap: forced === 'denied' ? USAGE_GAP : null,
             requestId: null,
           }
@@ -2027,7 +2028,7 @@ export function MetricsModulePage() {
       title: refreshBusy
         ? '刷新进行中，导出等这一批结束。'
         : pageFailed
-          ? '整页读取失败，这份导出暂时不生成；先重试上面的读取，读到数据再导。'
+          ? `整页${failureCopy('label').headline}，这份导出暂时不生成；先重试上面的读取，读到数据再导。`
           : exportable
             ? '导出明细 CSV：当前窗口与当前分类下账本逐行的实扣明细，不是分摊汇总。'
             : '当前窗口没有明细行：没有可导出的数据；空窗口用屏上的计数说明，不导一个只含表头的文件。',
@@ -2037,7 +2038,7 @@ export function MetricsModulePage() {
       title: refreshBusy
         ? '刷新进行中，导出等这一批结束。'
         : pageFailed
-          ? '整页读取失败，这份导出暂时不生成；先重试上面的读取，读到数据再导。'
+          ? `整页${failureCopy('label').headline}，这份导出暂时不生成；先重试上面的读取，读到数据再导。`
           : shareView.kind === 'loading'
             ? '分摊数据还在读取，读到之后才能导出。'
             : shareView.kind === 'unavailable'
@@ -2051,7 +2052,7 @@ export function MetricsModulePage() {
       title: refreshBusy
         ? '刷新进行中，摘要等这一批结束。'
         : pageFailed
-          ? '整页读取失败，摘要里的数字不完整，先重试上面的读取。'
+          ? `整页${failureCopy('label').headline}，摘要里的数字不完整，先重试上面的读取。`
           : usageView.kind !== 'ready'
             ? '还没读到运行数据，读到之后才能复制摘要。'
             : '把当前窗口的关键数字复制成纯文本。',
@@ -2096,7 +2097,7 @@ export function MetricsModulePage() {
           </Button>
           <span className="metR-state" data-testid="metR-copy-state">
             {pageFailed
-              ? '摘要不可复制：整页读取失败'
+              ? `摘要不可复制：整页${failureCopy('label').headline}`
               : usageView.kind !== 'ready'
                 ? '摘要不可复制：还没读到运行数据'
                 : '摘要可复制'}
@@ -2296,12 +2297,12 @@ export function MetricsModulePage() {
                 * 互斥=usageDown/空态分支单值 if 链；rid 可复制（RequestId 复制钮）与
                 * 技术信息只进 title tooltip 为既有达标，本笔截图实测复核。 */}
               <CardContent className="flex min-w-0 flex-col gap-[var(--space-2)] px-[var(--space-4)] py-[var(--space-6)]">
-                <p className="text-base font-medium">{usageDenied ? '这几项数据暂时读不到' : '这次没能读取用量与成本'}</p>
+                <p className="text-base font-medium">{failureCopy('label').headline}</p>
                 <p className="text-sm text-muted-foreground" data-testid="metD-card-reason">
                   {usageLeadReason ??
                     (usageDenied
-                      ? '这项数据当前读不到：可能还没有接入，也可能当前账号没有查看权限。'
-                      : '这次没能读取这项数据，请稍后重试。')}
+                      ? failureCopy('forbidden').headline
+                      : failureCopy('read_failed').headline)}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   上面这句和「数据来源与新鲜度」里对应读口的那句是同一句，请求编号也是同一个——两处不各说一词。
@@ -2672,7 +2673,7 @@ export function MetricsModulePage() {
                 ) : null}
                 <span className="metR-state" data-testid="metR-export-state">
                   {pageFailed
-                    ? '导出：整页读取失败，两处 CSV 都暂停'
+                    ? `导出：整页${failureCopy('label').headline}，两处 CSV 都暂停`
                     : `导出：明细可导 ${detailRows.length} 行${detailGaps.length > 0 ? `（含 ${detailGaps.length} 处缺块注记）` : ''}；分摊${
                         shareView.kind === 'ready'
                           ? `可导 ${shareRows.length} 行`
@@ -3247,7 +3248,7 @@ export function MetricsModulePage() {
               </span>
               {pageFailed ? (
                 <span className="metI-gap" data-testid="metI-share-blocked">
-                  整页读取失败，分摊导出暂不生成。
+                  整页{failureCopy('label').headline}，分摊导出暂不生成。
                 </span>
               ) : null}
             </div>
@@ -3678,7 +3679,7 @@ export function MetricsModulePage() {
           {/* UI-B 错误态细化：同 met6 口径——令牌留白（数值不变）+ 标题 text-base 台阶；
             * 唯一实心主操作=「全部重试」（上笔已抬起），单项 CardRetryButton 保持次级。 */}
           <CardContent className="flex min-w-0 flex-col gap-[var(--space-2)] px-[var(--space-4)] py-[var(--space-6)]">
-            <p className="text-base font-medium">这次没能读取运行活动</p>
+            <p className="text-base font-medium">{failureCopy('label').headline}</p>
             <div data-testid="metH-card-error-heat">
               <p className="text-sm text-muted-foreground" title={view.gap ?? undefined}>{view.message}</p>
               <RequestId id={view.requestId} />
