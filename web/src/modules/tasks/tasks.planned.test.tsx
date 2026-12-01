@@ -15,6 +15,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
+import { pickOption } from "@/shell/selectHarness";
 import { must, mustText } from "@/test/must";
 
 const fetchJSON = vi.fn();
@@ -309,6 +310,11 @@ function submitForm() {
   });
 }
 
+/** 指派是建单必填（域侧缺 assignee 直接 400），所以发请求前先选上。 */
+async function pickAssignee() {
+  await pickOption("tsk4-create-assignee", "小鲤");
+}
+
 async function flush() {
   for (let i = 0; i < 4; i += 1) {
     await act(async () => {
@@ -337,6 +343,7 @@ describe("建单表单的计划开始时间与域侧 400 专码", () => {
     renderForm();
     setValue(field("tsk4-create-title"), "带计划的活");
     setValue(field("tsk4-create-planned"), "2026-12-05T17:00");
+    await pickAssignee();
     submitForm();
     await flush();
     expect(fetchJSON).toHaveBeenCalledTimes(1);
@@ -352,6 +359,7 @@ describe("建单表单的计划开始时间与域侧 400 专码", () => {
     fetchJSON.mockClear();
     renderForm();
     setValue(field("tsk4-create-title"), "没有计划的活");
+    await pickAssignee();
     submitForm();
     await flush();
     expect(sentBody()).not.toHaveProperty("plannedAt");
@@ -369,6 +377,7 @@ describe("建单表单的计划开始时间与域侧 400 专码", () => {
     renderForm();
     setValue(field("tsk4-create-title"), "脏计划时间");
     setValue(field("tsk4-create-planned"), "2026-12-05T17:00");
+    await pickAssignee();
     submitForm();
     await flush();
     const block = must(container.querySelector('[data-testid="tsk4-create-error"]'), "建单错误块");
@@ -392,6 +401,7 @@ describe("建单表单的计划开始时间与域侧 400 专码", () => {
     );
     renderForm();
     setValue(field("tsk4-create-title"), "每天跑一次的活");
+    await pickAssignee();
     submitForm();
     await flush();
     const block = must(container.querySelector('[data-testid="tsk4-create-error"]'), "建单错误块");
@@ -416,6 +426,7 @@ describe("建单表单的计划开始时间与域侧 400 专码", () => {
     setValue(field("tsk4-create-due"), "2026-12-08T09:00");
     setValue(field("tsk4-create-planned"), "2026-12-05T17:00");
     setValue(area("tsk4-create-note"), "先看数据再定");
+    await pickAssignee();
     submitForm();
     await flush();
     const body = sentBody();

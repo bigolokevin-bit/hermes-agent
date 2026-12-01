@@ -19,6 +19,8 @@ import { csrfFailureCopy, csrfWriteHeaders } from "@/lib/csrf";
 import { RequestIdCopy } from "@/components/RequestIdCopy";
 
 import {
+  ASSIGNEE_REQUIRED_COPY,
+  ASSIGNEE_REQUIRED_HINT,
   CRON_PATH,
   employeeLabel,
   errorInfo,
@@ -82,6 +84,12 @@ export function TaskCreateForm({
     const t = title.trim();
     if (!t) {
       setState({ k: "error", message: "标题是必填的，先写一句话说明这个任务。", requestId: null });
+      return;
+    }
+    // 域侧建单必填 assignee（缺该键 400 "assignee is required"）：没选员工就不发请求，
+    // 发出去必定被打回，不如在这里说清原因。
+    if (!assignee) {
+      setState({ k: "error", message: ASSIGNEE_REQUIRED_COPY, requestId: null });
       return;
     }
     if (state.k === "submitting") return;
@@ -211,20 +219,25 @@ export function TaskCreateForm({
           </label>
 
           <label className="flex min-w-0 flex-col gap-1 text-xs">
-            <span className="text-muted-foreground">指派给</span>
+            <span className="text-muted-foreground">指派给员工（必填）</span>
             <ConsoleSelect
               className="min-w-0 rounded-sm border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white/90"
               value={assignee}
               onChange={(next) => setAssignee(next)}
               data-testid="tsk4-create-assignee"
               options={[
-                { value: "", label: "暂不指派" },
+                // 没有「暂不指派」这条选项：域侧建单必填 assignee，选了也必定吃 400。
+                { value: "", label: "选择员工" },
                 ...employeeIds.map((id) => ({ value: id, label: employeeLabel(id, nameMap[id]) })),
               ]}
             />
+            {/* 常显一行：指派是派发器认领的前提，不只是悬停才看得见。 */}
+            <span className="text-muted-foreground" data-testid="tsk4-create-assignee-hint">
+              {ASSIGNEE_REQUIRED_HINT}
+            </span>
             {employeeIds.length === 0 ? (
-              <span className="text-muted-foreground">
-                员工目录还没读到，可先不指派，创建后再在看板里核对。
+              <span className="text-muted-foreground" data-testid="tsk4-create-assignee-empty">
+                员工目录还没读到：没有可选的员工，这条任务暂时建不了，刷新看板后再试。
               </span>
             ) : null}
           </label>
@@ -314,7 +327,8 @@ export function TaskCreateForm({
             <Button
               size="sm"
               type="submit"
-              disabled={busy}
+              disabled={busy || !assignee}
+              title={assignee ? undefined : ASSIGNEE_REQUIRED_HINT}
               data-testid="tsk4-create-submit"
             >
               {busy ? "提交中…" : "建立任务"}

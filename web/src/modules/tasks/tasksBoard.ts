@@ -497,6 +497,16 @@ export interface TaskActionFailure {
 }
 
 /**
+ * 建单必填指派：域侧 T1 缺 `assignee` 直接 400（`task.py:582`
+ * `if "assignee" not in body: raise _invalid_body("assignee is required")`），
+ * 而派发器的入口本就是指派——没指派对象的任务不会被认领。
+ */
+export const ASSIGNEE_REQUIRED_HINT = "任务必须指派给一名员工，派发器才会认领";
+/** 已经发出去了却被后台按缺指派退回时，上屏的那句人话。 */
+export const ASSIGNEE_REQUIRED_COPY =
+  "需要先指派员工：派发器只认领已指派的任务，这条任务没有提交。";
+
+/**
  * 建单 400 的专码话术：域侧 `task.invalid_planned_at` 与
  * `task.periodic_not_supported` 是两个不同的原因，各给一句人话——
  * 都落进「保存失败」等于让用户自己猜是时间写错还是周期不支持。
@@ -524,19 +534,43 @@ function domainCode(bodyText: string | null | undefined): string | null {
   return null;
 }
 
+/** 错误体里的原句（域侧用 message 点名是哪个字段）；取不到给空串。 */
+function domainMessage(bodyText: string | null | undefined): string {
+  if (!bodyText) return "";
+  try {
+    const parsed: unknown = JSON.parse(bodyText);
+    if (parsed && typeof parsed === "object") {
+      const rec = parsed as Record<string, unknown>;
+      for (const key of ["message", "detail"]) {
+        const v = rec[key];
+        if (typeof v === "string" && v.trim()) return v;
+      }
+    }
+  } catch {
+    return "";
+  }
+  return "";
+}
+
 /**
  * 命中域侧专码时返回那句人话（含请求编号）；没命中返回 null，
- * 由调用方走它自己的泛化映射。绝不回显 `task.*` 代号。
+ * 由调用方走它自己的泛化映射。绝不回显 `task.*` / `request.*` 代号。
  */
 export function taskCreateCopy(
   err: unknown,
 ): { message: string; code: string; requestId: string | null } | null {
   const status = err instanceof ApiError ? err.status : 0;
   if (status !== 400) return null;
+  const body = err instanceof ApiError ? err.body : null;
   const requestId = err instanceof ApiError ? err.requestId ?? null : null;
-  const code = domainCode(err instanceof ApiError ? err.body : null);
+  const code = domainCode(body) ?? "";
   if (code === "task.invalid_planned_at") return { message: PLANNED_AT_BAD_COPY, code, requestId };
   if (code === "task.periodic_not_supported") return { message: PERIODIC_REJECT_COPY, code, requestId };
+  // 缺指派走的是通用 request.invalid_body，只有 message 点名 assignee 才算这一条，
+  // 别的字段问题不许套用这句（否则会误导用户去改指派）。
+  if (/\bassignee\b/i.test(domainMessage(body))) {
+    return { message: ASSIGNEE_REQUIRED_COPY, code: code || "request.invalid_body", requestId };
+  }
   return null;
 }
 
