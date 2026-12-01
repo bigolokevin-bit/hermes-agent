@@ -1,7 +1,7 @@
 import { Link2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
 
-import { RowsSkeleton } from "@/pages/EmployeesPage";
+import { RowsSkeleton } from "@/components/console/RowsSkeleton";
 
 import { NotWiredBlock, cell, useNotWiredRead } from "./notWiredLeg";
 

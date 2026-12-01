@@ -22,7 +22,7 @@ import {
   pickStr,
   requestIdOf,
   type Rec,
-} from "@/pages/EmployeesPage";
+} from "@/modules/employees/fields";
 
 export type WiringState =
   | { k: "loading" }

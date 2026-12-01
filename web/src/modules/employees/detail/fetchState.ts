@@ -18,7 +18,7 @@ import {
   requestIdOf,
   type BlockState,
   type Rec,
-} from "@/pages/EmployeesPage";
+} from "@/modules/employees/fields";
 
 /** 护栏文案：数据归属对不上时的唯一说法，与 PE-02 钉死的句子逐字一致。 */
 export const MISMATCH_MESSAGE = "返回数据不属于该员工，已停止显示以防串数据。";

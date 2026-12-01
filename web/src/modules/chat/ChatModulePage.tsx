@@ -25,7 +25,7 @@ import {
   requestIdOf,
   type BlockState,
   type Rec,
-} from "@/pages/EmployeesPage";
+} from "@/modules/employees/fields";
 import { EmptyBlock } from "@/components/console/EmptyBlock";
 
 import { ErrorStateBlock } from "@/components/console/ErrorStateBlock";

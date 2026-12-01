@@ -5,7 +5,7 @@ import { StatePlaceholder } from "@/shell/StatePlaceholder";
 
 /**
  * 空态块：一句「现在没有东西」+ 一句原因，下面铺占位条（设计车道 ④，375 不再
- * 是一屏一句 + 大片空白）。实现从 `pages/EmployeesPage` 搬来，逐字保留；
+ * 是一屏一句 + 大片空白）。实现从数字员工列表页搬来，逐字保留；
  * `testId` 是本轮唯一新增的可选 prop（极小变体），只给取证与既有断言一个锚点，
  * 不传时 DOM 与搬前完全一致。
  */

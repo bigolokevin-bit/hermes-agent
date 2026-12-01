@@ -12,8 +12,6 @@ import { H2 } from "@nous-research/ui/ui/components/typography/h2";
 import { cn } from "@/lib/utils";
 
 import {
-  RowsSkeleton,
-  StatusBadge,
   WORK,
   beijing,
   countDash,
@@ -24,7 +22,9 @@ import {
   pickStr,
   refLabel,
   type Rec,
-} from "@/pages/EmployeesPage";
+} from "@/modules/employees/fields";
+import { StatusBadge } from "@/modules/employees/StatusBadge";
+import { RowsSkeleton } from "@/components/console/RowsSkeleton";
 import { EmptyBlock } from "@/components/console/EmptyBlock";
 
 import { ErrorStateBlock } from "@/components/console/ErrorStateBlock";

@@ -88,9 +88,6 @@ const SHOW_PLUGIN_NAV = false;
 
 const ConfigPage = lazy(() => import("@/pages/ConfigPage"));
 const DocsPage = lazy(() => import("@/pages/DocsPage"));
-const EmployeesPage = lazy(() => import("@/pages/EmployeesPage"));
-// R38: /employees 列表 tab 挂 T12 模块页（带 ?q=&lifecycle= 真筛选）；
-// legacy pages/EmployeesPage 不再作为 live slot。
 const EmployeesModulePage = lazy(() => import("@/modules/employees/EmployeesModulePage"));
 const EmployeeDetailPage = lazy(() => import("@/pages/EmployeeDetailPage"));
 const ApprovalsPage = lazy(() => import("@/pages/ApprovalsPage"));
@@ -358,7 +355,6 @@ const BUILTIN_ROUTES_CORE: Record<string, ComponentType> = {
   "/config": ConfigPage,
   "/env": EnvPage,
   "/docs": DocsPage,
-  "/employees": EmployeesPage,
   "/employees/:employeeId": EmployeeDetailPage,
   "/approvals": ApprovalsPage,
   "/runs": RunsPage,

@@ -4,8 +4,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/c
 
 import {
   LIFECYCLE,
-  RowsSkeleton,
-  StatusBadge,
   beijing,
   displayName,
   idOf,
@@ -16,7 +14,9 @@ import {
   pickStr,
   refLabel,
   type Rec,
-} from "@/pages/EmployeesPage";
+} from "@/modules/employees/fields";
+import { StatusBadge } from "@/modules/employees/StatusBadge";
+import { RowsSkeleton } from "@/components/console/RowsSkeleton";
 import { EmptyBlock } from "@/components/console/EmptyBlock";
 
 import { ErrorStateBlock } from "@/components/console/ErrorStateBlock";

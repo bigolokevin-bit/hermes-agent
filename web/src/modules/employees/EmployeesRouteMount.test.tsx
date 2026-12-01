@@ -2,7 +2,7 @@
 // R38: proves the /employees ROUTE MOUNT CHAIN renders the module page
 // (ConsoleModulePage module="employees" + live.list=<EmployeesModulePage/>)
 // with working search + lifecycle filter + URL as the single source —
-// not the legacy pages/EmployeesPage. 9122 is not rebuilt (禁重建), so this
+// not the legacy employees list page. 9122 is not rebuilt (禁重建), so this
 // jsdom mount is the authoritative DOM readback for the ticket.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
