@@ -45,3 +45,18 @@ What each surface (`serve`, `dashboard`, `webapp`) may do is one table,
 - Tests: Python in `tests/hermes_cli/` (routers, pty bridge); JS in the `web/` vitest suite. Python
   tests must not assert about `package.json` / `.tsx` sources (root testing rules). Root TypeScript
   style rules apply.
+
+## Console read façades (`/agent-api/*` BFF): per-route limits
+
+Each façade has its **own** parameter bounds; do not copy a number from a sibling route. Read the
+bound from the server's 422 message, then pin it with a test that asserts the literal query string.
+
+- `/agent-api/api/runs` — `limit` is **1..100** (larger → HTTP 422
+  `{"code":"request.invalid_query","message":"limit must be between 1 and 100"}`), and `since` must
+  be an ISO-8601 **UTC** timestamp (`…Z`; an offset like `+08:00` is rejected with
+  "since must be an ISO-8601 UTC timestamp"). To read more rows, page through `nextCursor` with a
+  page cap — never raise `limit` (2026-12-01: the overview 24-hour heatmap sent `limit=200` and every
+  read failed, so the card showed 读取失败 forever; `web/src/modules/overview/api.ts`
+  `TODAY_RUNS_LIMIT` is pinned at 100 by `overview.todayRuns.test.ts`).
+- `/agent-api/api/audit` — `limit` 50 / 200 are both accepted; a request without any filter key still
+  400s (`console.missing_filter`).
