@@ -144,8 +144,10 @@ export function timeseriesStats(body: unknown): RunStatsBody {
   const totalsValue =
     isRecord(body) && isRecord(body.totals) ? num(body.totals.value) : null;
   const known = buckets.filter((b): b is typeof b & { runs: number } => b.runs !== null);
-  const runs =
-    totalsValue ?? (known.length > 0 ? known.reduce((sum, b) => sum + b.runs, 0) : null);
+  // 合计只认两种来源：上游自己给的 totals.value，或者**每一个桶都有读数**时的算术和。
+  // 有桶缺读数时不给合计——部分和不是合计，屏上会把缺的那几天算成「没有运行」。
+  const closed = buckets.length > 0 && known.length === buckets.length;
+  const runs = totalsValue ?? (closed ? known.reduce((sum, b) => sum + b.runs, 0) : null);
   // 读口自带窗口（window.start/end）：趋势要按整窗铺日格，缺读数的日子才能占位。
   const win = isRecord(body) && isRecord(body.window) ? body.window : null;
   return {

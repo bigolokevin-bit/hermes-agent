@@ -4,7 +4,7 @@
  *
  * 派工单前提与实代的差（如实记录，不编造面）：
  *  - `?toolset=` 本代无人读：`git grep 'toolset=|params.get("toolset")|toolsetQuery|drilldown'` 全仓只两处，
- *    一处是 legacy `pages/SkillsPage.tsx:713` 的 JSX prop，一处是 knowledge 的注释；没有任何查询参数读取点。
+ *    一处是 legacy 管理页（`pages/SkillsPage.tsx`，已于 2026-12-01 随死实现删除）当年的静态 JSX prop，一处是 knowledge 的注释；没有任何查询参数读取点。
  *  - 能力页没有「工具集卡片」也没有「子表」：tools 只有两段列表（`tol5-list` 工具集段 + `tol5-mcp-section` MCP 段），
  *    行是按工具铺开的 `tol5-row`，唯一的下钻是行详情 `cap7-detail-tools`（`?row=tools:<名称>` 深链）。
  *  - `capF` 只有状态锚一族（`capF-state-*`/`capF-state-text`/`capF-state-detail`/`capF-state-empty-text`/`capF-retry`）；

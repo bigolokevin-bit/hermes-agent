@@ -20,7 +20,7 @@
  *
  * 三处前提与本代产品不符，如实记录（沿 R91/R93/R94/R96/R98/R101/R103/R104 的先例）：
  *  1. `?toolset=` 无人读：`git grep 'toolset=|get("toolset")'` 在基线 `aa56db15` 上只命中
- *     legacy 管理页的 JSX prop `pages/SkillsPage.tsx:713` 与我自己两处测试注释。行定位符的真机制是
+ *     legacy 管理页（`pages/SkillsPage.tsx`，已于 2026-12-01 随死实现删除）当年的静态 JSX prop 与我自己两处测试注释。行定位符的真机制是
  *     `?row=<tab>:<name>`（`capabilities/rowLink.tsx`）。
  *  2. 没有「工具集卡片」也没有「子表」：tools 只有两段列表（`tol5-list` / `tol5-mcp-section`），
  *     唯一的下钻是行详情 `cap7-detail-tools`（R184/R103 已钉）。

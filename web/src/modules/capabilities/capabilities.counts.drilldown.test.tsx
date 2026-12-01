@@ -4,7 +4,7 @@
  *
  * 派工单前提的现查更正（`git grep` 于基线 `109585f2`，上游 tip `916b943b`）：
  *  - `?toolset=` 本代仍无人读（第 13 条道确认）：全仓只命中 legacy
- *    `web/src/pages/SkillsPage.tsx:713` 的 JSX prop `toolset={configToolset}`，以及我自己
+ *    已删除的 `web/src/pages/SkillsPage.tsx`（2026-12-01 随死实现删除）当年的静态 JSX prop `toolset={configToolset}`，以及我自己
  *    五处测试注释（`capabilities.drilldown.test.tsx:6`、`capabilities.export.test.tsx:13`、
  *    `capabilities.requests.test.tsx:22`/`:44`、`capabilities.tab.persist.test.tsx:22`）。
  *    没有 `params.get("toolset")`，所以 ③ 的「toolset 深链」只能落在真实机制

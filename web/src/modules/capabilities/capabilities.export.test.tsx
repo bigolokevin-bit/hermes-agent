@@ -12,7 +12,7 @@
  *    本文件不重写，只在例① 里把导出等式扩到四个面时沿用同一零请求判据。
  *    `?kind=` / `?toolset=` 本代无人读：`git grep 'get("kind")|kind=|get("toolset")|toolset='` 全仓命中的
  *    是 React 的 `kind` prop（`SystemHealthSurface.tsx`、`ToolsPage.tsx`、`RunsModulePage.tsx`）、
- *    knowledge/evidence 的注释与 `pages/SkillsPage.tsx:713` 的旧版 JSX prop，没有任何 URL 参读取。
+ *    knowledge/evidence 的注释与 已删除的 `pages/SkillsPage.tsx`（2026-12-01 随死实现删除）当年的静态 JSX prop，没有任何 URL 参读取。
  *    所以 ② 的「按 kind / toolset 筛选导出」在这一代没有对应机制，如实记录，不编造。
  *  - ③ 缺字段两面各自逐字：`csv.test.ts` 已在 helper 层钉了 null → 空单元格（`'"带""引号""",,待核实,'`），
  *    `rowparity` 例② 已在页面层钉了复制写「—」。缺口是「同一行在同一夹具里，导出空单元格与屏上/复制
