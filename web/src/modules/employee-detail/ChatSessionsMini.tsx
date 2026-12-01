@@ -59,6 +59,7 @@ export function ChatSessionsMini() {
   const active = params.get("resume");
   const [rows, setRows] = useState<HermesSession[] | null>(null);
   const [workspace, setWorkspace] = useState<WorkspacesResp | null>(null);
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
 
@@ -76,10 +77,15 @@ export function ChatSessionsMini() {
       });
     fetchJSON<WorkspacesResp>("/api/chat/workspaces")
       .then((r) => {
-        if (alive) setWorkspace(r ?? null);
+        if (!alive) return;
+        setWorkspace(r ?? null);
+        setWorkspaceError(null);
       })
-      .catch(() => {
-        if (alive) setWorkspace(null);
+      .catch((e: Error) => {
+        if (!alive) return;
+        // 审计 D-05：读失败不许静默降级成「没有工作区」——筛选器会凭空消失。
+        setWorkspace(null);
+        setWorkspaceError(e.message || "工作区读口不可用");
       });
     return () => {
       alive = false;
@@ -131,12 +137,25 @@ export function ChatSessionsMini() {
         </button>
       </div>
 
-      <p className="edw-sessions-ws" title={ws.root ?? undefined}>
+      <p className="edw-sessions-ws" title={workspaceError ?? ws.root ?? undefined}>
         <span className="edw-sessions-ws-label">工作区</span>
-        <span className="edw-sessions-ws-value">
-          {ws.root ? ws.root.split("/").slice(-2).join("/") : "—"}
-        </span>
-        {ws.count !== null && <span className="edw-sessions-ws-count">{ws.count} 个会话</span>}
+        {workspaceError ? (
+          <>
+            <span className="edw-sessions-ws-value" data-testid="ed5-sessions-ws-error">
+              读取失败
+            </span>
+            <button type="button" className="edw-sessions-new" onClick={() => setTick((n) => n + 1)}>
+              重试
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="edw-sessions-ws-value">
+              {ws.root ? ws.root.split("/").slice(-2).join("/") : "—"}
+            </span>
+            {ws.count !== null && <span className="edw-sessions-ws-count">{ws.count} 个会话</span>}
+          </>
+        )}
       </p>
 
       <div className="edw-sessions-body">

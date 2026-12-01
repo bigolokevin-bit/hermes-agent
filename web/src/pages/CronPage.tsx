@@ -138,6 +138,9 @@ interface CronJobFormResources {
   availableToolsets: ToolsetInfo[];
   modelOptions: ModelOptionsResult | null;
   deliveryTargets: CronDeliveryTarget[];
+  /** 清单读失败时的原因（空/未给＝读取成功，空清单就是真空清单）。 */
+  skillsError?: string | null;
+  toolsetsError?: string | null;
 }
 
 function emptyCronJobForm(): CronJobEditorState {
@@ -200,12 +203,14 @@ function CronAdvancedFields({
   onChange,
   modelOptions,
   availableToolsets,
+  toolsetsError,
 }: {
   idPrefix: string;
   form: CronJobEditorState;
   onChange: (form: CronJobEditorState) => void;
   modelOptions: ModelOptionsResult | null;
   availableToolsets: ToolsetInfo[];
+  toolsetsError?: string | null;
 }) {
   const update = <K extends keyof CronJobEditorState,>(
     key: K,
@@ -330,6 +335,11 @@ function CronAdvancedFields({
               onChange={(v) => update("enabled_toolsets", v)}
               emptyLabel="No toolsets available."
             />
+            {toolsetsError ? (
+              <p className="text-xs text-destructive" data-testid={`${idPrefix}-toolsets-error`}>
+                工具集清单读取失败：{toolsetsError}（不是「没有工具集」）
+              </p>
+            ) : null}
           </div>
         </div>
       </div>
@@ -430,6 +440,11 @@ function CronJobFormFields({
           onChange={(skills) => update("skills", skills)}
           emptyLabel="No skills installed for this profile."
         />
+        {resources.skillsError ? (
+          <p className="text-xs text-destructive" data-testid={`${idPrefix}-skills-error`}>
+            技能清单读取失败：{resources.skillsError}（不是「没有安装技能」）
+          </p>
+        ) : null}
         <p className="text-xs text-muted-foreground">
           Selected skills are loaded before the prompt runs — the cron
           sets when, the skill sets how.
@@ -442,6 +457,7 @@ function CronJobFormFields({
         onChange={onChange}
         modelOptions={modelOptions}
         availableToolsets={availableToolsets}
+        toolsetsError={resources.toolsetsError}
       />
     </>
   );
@@ -613,6 +629,10 @@ export default function CronPage() {
   const [availableSkills, setAvailableSkills] = useState<SkillInfo[]>([]);
   const [availableToolsets, setAvailableToolsets] = useState<ToolsetInfo[]>([]);
   const [modelOptions, setModelOptions] = useState<ModelOptionsResult | null>(null);
+  // 审计 D-02：技能/工具集清单读失败原先被 `.catch(() => [])` 吞成空数组，
+  // 选择器读起来就是「你没有技能」。现在失败态单独留一句，与真·空清单可分。
+  const [skillsLoadError, setSkillsLoadError] = useState<string | null>(null);
+  const [toolsetsLoadError, setToolsetsLoadError] = useState<string | null>(null);
 
   const resourceProfile = editJob ? getJobProfile(editJob) : createProfile;
 
@@ -703,9 +723,17 @@ export default function CronPage() {
   // redirect a default-profile cron form to some other profile.
   useEffect(() => {
     let cancelled = false;
+    setSkillsLoadError(null);
+    setToolsetsLoadError(null);
     Promise.all([
-      api.getSkills(resourceProfile).catch(() => []),
-      api.getToolsets(resourceProfile).catch(() => []),
+      api.getSkills(resourceProfile).catch((e: unknown) => {
+        if (!cancelled) setSkillsLoadError(errorMessage(e));
+        return [];
+      }),
+      api.getToolsets(resourceProfile).catch((e: unknown) => {
+        if (!cancelled) setToolsetsLoadError(errorMessage(e));
+        return [];
+      }),
       api.getModelOptions(resourceProfile).catch(() => null),
     ]).then(([skills, toolsets, options]) => {
       if (cancelled) return;
@@ -999,6 +1027,8 @@ export default function CronPage() {
                   availableToolsets,
                   modelOptions,
                   deliveryTargets,
+                  skillsError: skillsLoadError,
+                  toolsetsError: toolsetsLoadError,
                 }}
               />
 
@@ -1059,6 +1089,8 @@ export default function CronPage() {
                   availableToolsets,
                   modelOptions,
                   deliveryTargets,
+                  skillsError: skillsLoadError,
+                  toolsetsError: toolsetsLoadError,
                 }}
               />
 

@@ -1621,9 +1621,11 @@ export function RunsModulePage() {
 
   // 首屏只留一句口径（12px 弱色，表格上方一行）：其余解释都收进下面的「口径」折叠。
   const asofKnown = asof.text !== "—";
+  // 审计 E-01/C-06：有游标时不能既写「共 N 条」又写「还有更多」——那样 N 被读成全量。
   const caliberLine = countsKnown
-    ? `${sinceLabel(sinceKey)} · 共 ${rows.length} 条运行 · 失败 ${failedCount}` +
-      `${phase === "ready" && cursor ? " · 还有更多" : ""}` +
+    ? `${sinceLabel(sinceKey)} · ${
+        phase === "ready" && cursor ? `已加载 ${rows.length} 条（另有更多）` : `共 ${rows.length} 条运行`
+      } · 失败 ${failedCount}` +
       `${asofKnown ? ` · 数据截至 ${asof.text}` : ""}`
     : `${sinceLabel(sinceKey)} · ${statusLine}`;
 

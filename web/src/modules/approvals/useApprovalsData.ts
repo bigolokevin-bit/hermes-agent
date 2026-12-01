@@ -281,30 +281,65 @@ export function useApprovalDetail(id: string | null, forced: ForcedState): Detai
  * 强制出来的版面里。两个读口各自失败只让对应版面缺席，不合成一次「整页错」。
  * ------------------------------------------------------------------ */
 
+/**
+ * 每条腿的三态必须可分（审计 D-03）：`error` 是「这次没答成」（带原因与请求编号），
+ * `absent` 是「读口没接上」（答了但没有这份数），`idle` 是「本页没问」（队列非空，
+ * 沿用队列自己的行）——屏上三种文案各不相同，禁止统一写成「缺读口」。
+ */
+export type OverviewLegState = "idle" | "loading" | "ok" | "absent" | "error";
+
+export interface OverviewLeg {
+  state: OverviewLegState;
+  /** 只在 state==="error" 时非 null。 */
+  failure: FailureCopy | null;
+}
+
+const OVERVIEW_IDLE: OverviewLeg = { state: "idle", failure: null };
+
 export interface OverviewApi {
   stats: ApprovalStats | null;
   rows: ApprovalRow[] | null;
-  /** loading＝还没回话；ready＝两个读口都问过（任一 null 即为缺读口）。 */
+  /** loading＝还没回话；ready＝两个读口都问过。 */
   phase: "loading" | "ready";
+  statsLeg: OverviewLeg;
+  rowsLeg: OverviewLeg;
   reload: () => void;
+}
+
+function legOf<T>(value: T | null, failure: FailureCopy | null): OverviewLeg {
+  if (failure) return { state: "error", failure };
+  return value === null ? { state: "absent", failure: null } : { state: "ok", failure: null };
 }
 
 export function useApprovalOverview(forced: ForcedState, enabled: boolean): OverviewApi {
   const [stats, setStats] = useState<ApprovalStats | null>(null);
   const [rows, setRows] = useState<ApprovalRow[] | null>(null);
+  const [statsLeg, setStatsLeg] = useState<OverviewLeg>(OVERVIEW_IDLE);
+  const [rowsLeg, setRowsLeg] = useState<OverviewLeg>(OVERVIEW_IDLE);
   const [phase, setPhase] = useState<OverviewApi["phase"]>("loading");
   const seq = useRef(0);
 
   const load = useCallback((): void => {
     const ticket = ++seq.current;
+    setStatsLeg({ state: "loading", failure: null });
+    setRowsLeg({ state: "loading", failure: null });
     void (async () => {
-      const [nextStats, nextRows] = await Promise.all([
-        fetchApprovalStats().catch(() => null),
-        fetchAllApprovals().catch(() => null),
+      // 两读口分开收集：抛错＝这条腿「读取失败」，答了却是 null＝读口没接上。
+      const [statsResult, rowsResult] = await Promise.all([
+        fetchApprovalStats().then(
+          (value): { value: ApprovalStats | null; failure: FailureCopy | null } => ({ value, failure: null }),
+          (error: unknown) => ({ value: null, failure: copyOf(error) }),
+        ),
+        fetchAllApprovals().then(
+          (value): { value: ApprovalRow[] | null; failure: FailureCopy | null } => ({ value, failure: null }),
+          (error: unknown) => ({ value: null, failure: copyOf(error) }),
+        ),
       ]);
       if (ticket !== seq.current) return;
-      setStats(nextStats);
-      setRows(nextRows);
+      setStats(statsResult.value);
+      setRows(rowsResult.value);
+      setStatsLeg(legOf(statsResult.value, statsResult.failure));
+      setRowsLeg(legOf(rowsResult.value, rowsResult.failure));
       setPhase("ready");
     })();
   }, []);
@@ -316,6 +351,8 @@ export function useApprovalOverview(forced: ForcedState, enabled: boolean): Over
       ++seq.current;
       setStats(null);
       setRows(null);
+      setStatsLeg(OVERVIEW_IDLE);
+      setRowsLeg(OVERVIEW_IDLE);
       setPhase("ready");
       return;
     }
@@ -323,5 +360,5 @@ export function useApprovalOverview(forced: ForcedState, enabled: boolean): Over
     load();
   }, [forced, enabled, load]);
 
-  return { stats, rows, phase, reload: load };
+  return { stats, rows, phase, statsLeg, rowsLeg, reload: load };
 }

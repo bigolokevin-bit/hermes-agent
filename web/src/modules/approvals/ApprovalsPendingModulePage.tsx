@@ -1277,12 +1277,19 @@ export function ApprovalsPendingModulePage(): ReactNode {
           <BatchSkeletonCard />
         )}
 
-        <TodayDoneCard rows={overview.rows} phase={overview.phase} />
+        <TodayDoneCard rows={overview.rows} phase={overview.phase} leg={overview.rowsLeg} />
         </div>
 
         {list.phase === "ready" || list.phase === "empty" ? (
           <div className="apr5-rail">
-            <LoadCard stats={overview.stats} rows={visibleRows} allRows={overview.rows} phase={overview.phase} />
+            <LoadCard
+            stats={overview.stats}
+            statsLeg={overview.statsLeg}
+            rows={visibleRows}
+            allRows={overview.rows}
+            rowsLeg={overview.rowsLeg}
+            phase={overview.phase}
+          />
             <WaitersCard rows={visibleRows} phase={overview.phase} />
             <PolicyNotice />
           </div>
@@ -1292,7 +1299,7 @@ export function ApprovalsPendingModulePage(): ReactNode {
       {list.phase === "ready" || list.phase === "empty" ? (
         <>
           <div className="apr5-g2">
-            <RecentRequestsCard rows={overview.rows} phase={overview.phase} />
+            <RecentRequestsCard rows={overview.rows} phase={overview.phase} leg={overview.rowsLeg} />
             <ReleaseGateCard />
           </div>
 

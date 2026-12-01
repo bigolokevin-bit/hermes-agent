@@ -55,7 +55,7 @@ function text(value: unknown): string | null {
   return null;
 }
 
-/** ISO 时刻 → 本机时区 `YYYY-MM-DD HH:mm:ss`；解析失败如实回 null。 */
+/** ISO 时刻 → 北京时间（UTC+8）`YYYY-MM-DD HH:mm:ss`；解析失败如实回 null。 */
 export function fmtInstant(iso: unknown): string | null {
   const raw = text(iso);
   if (!raw) return null;

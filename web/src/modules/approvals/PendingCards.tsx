@@ -18,6 +18,7 @@ import { Pill, type PillTone } from "@/components/console/Pill";
 
 import type { ApprovalStats } from "./api";
 import type { ApprovalRow } from "./model";
+import type { OverviewLeg } from "./useApprovalsData";
 import { useNowOnce, WAIT_SLA_MS, waitOf } from "./PendingReadouts";
 import { epochOf, plainMinute } from "./RelativeTime";
 
@@ -120,9 +121,40 @@ function CardFoot({ children, testId }: { children: ReactNode; testId?: string }
   );
 }
 
+/**
+ * 一条只读腿的卡底句：失败（带原因/请求编号）≠ 缺读口 ≠ 本页没问。
+ * 三种必须写不同的话，否则「读取失败」会被读成「上游没有这口」。
+ */
+function legSentence(leg: OverviewLeg, what: string): string {
+  if (leg.state === "error") {
+    const reason = leg.failure?.sentence ? `：${leg.failure.sentence}` : "";
+    const ticket = leg.failure?.requestId ? `（请求编号 ${leg.failure.requestId}）` : "";
+    return `${what}这次读取失败${reason}${ticket}。`;
+  }
+  if (leg.state === "absent") return `缺读口：${what}没有接上，这一项不报。`;
+  return "";
+}
+
+/** 卡头动作位的腿态短语（卡头不摆假 0，也不拿「缺读口」冒充失败）。 */
+function legBadge(leg: OverviewLeg): string {
+  if (leg.state === "loading") return "读取中";
+  if (leg.state === "error") return "读取失败";
+  if (leg.state === "absent") return "缺读口";
+  if (leg.state === "idle") return "未查询";
+  return "";
+}
+
 /* ── 今日办结 ─────────────────────────────────────────────── */
 
-export function TodayDoneCard({ rows, phase }: { rows: readonly ApprovalRow[] | null; phase: "loading" | "ready" }): ReactNode {
+export function TodayDoneCard({
+  rows,
+  phase,
+  leg,
+}: {
+  rows: readonly ApprovalRow[] | null;
+  phase: "loading" | "ready";
+  leg: OverviewLeg;
+}): ReactNode {
   const now = useNowOnce();
   const today = now === null ? null : plainMinute(now).slice(0, 10);
   const done = today === null || rows === null
@@ -147,7 +179,15 @@ export function TodayDoneCard({ rows, phase }: { rows: readonly ApprovalRow[] | 
   return (
     <SkelCard
       label="今日办结"
-      action={<span className="apr5-minilink is-plain">{average === null ? `${done.length} 项` : `${done.length} 项 · 平均 ${average} 分钟`}</span>}
+      action={
+        <span className="apr5-minilink is-plain">
+          {leg.state === "ok"
+            ? average === null
+              ? `本页 ${done.length} 项`
+              : `本页 ${done.length} 项 · 平均 ${average} 分钟`
+            : legBadge(leg)}
+        </span>
+      }
       data-testid="apr5-today-card"
     >
       <TableHead variant="apr5-t5" columns={["时间", "事项", "审批人", "结果", "耗时"]} />
@@ -174,8 +214,9 @@ export function TodayDoneCard({ rows, phase }: { rows: readonly ApprovalRow[] | 
         </>
       )}
       <CardFoot testId="apr5-today-foot">
-        范围：只列今天已办结的申请；处理时间由读口给出才计入，平均耗时只对有起止时间的行求均值。
-        {phase === "ready" && done.length === 0 ? " 今天还没有办结任何申请；耗时只算提交与处理两端都有时间的行。" : null}
+        来源：审批无状态列表（单页，不追游标）· 窗口：北京日今日。这里是<strong>本页已加载行内</strong>的计数，不是全量；处理时间由读口给出才计入，平均耗时只对有起止时间的行求均值。
+        {phase === "ready" && leg.state === "ok" && done.length === 0 ? " 今天还没有办结任何申请。" : null}
+        {legSentence(leg, "今日办结") ? ` ${legSentence(leg, "今日办结")}` : null}
       </CardFoot>
     </SkelCard>
   );
@@ -183,7 +224,15 @@ export function TodayDoneCard({ rows, phase }: { rows: readonly ApprovalRow[] | 
 
 /* ── 近 7 天申请（骨架「我发起的申请」） ─────────────────── */
 
-export function RecentRequestsCard({ rows, phase }: { rows: readonly ApprovalRow[] | null; phase: "loading" | "ready" }): ReactNode {
+export function RecentRequestsCard({
+  rows,
+  phase,
+  leg,
+}: {
+  rows: readonly ApprovalRow[] | null;
+  phase: "loading" | "ready";
+  leg: OverviewLeg;
+}): ReactNode {
   const now = useNowOnce();
   const requests = rows === null
     ? []
@@ -224,8 +273,9 @@ export function RecentRequestsCard({ rows, phase }: { rows: readonly ApprovalRow
         </>
       )}
       <CardFoot testId="apr5-mine-foot">
-        范围：近 7 天提交的申请（含已过期与已消费）。当前审批节点没有读口，该列不渲染；本租户的控制台身份与申请发起人之间也没有绑定，所以不写「我」。
-        {phase === "ready" && requests.length === 0 ? " 近 7 天没有读到申请；最多列最近 6 条。" : null}
+        范围：近 7 天提交的申请（含已过期与已消费），来源是同一条单页无状态列表，不追游标。当前审批节点没有读口，该列不渲染；本租户的控制台身份与申请发起人之间也没有绑定，所以不写「我」。
+        {phase === "ready" && leg.state === "ok" && requests.length === 0 ? " 近 7 天没有读到申请；最多列最近 6 条。" : null}
+        {legSentence(leg, "近 7 天申请") ? ` ${legSentence(leg, "近 7 天申请")}` : null}
       </CardFoot>
     </SkelCard>
   );
@@ -235,18 +285,24 @@ export function RecentRequestsCard({ rows, phase }: { rows: readonly ApprovalRow
 
 export function LoadCard({
   stats,
+  statsLeg,
   rows,
   allRows,
+  rowsLeg,
   phase,
 }: {
   stats: ApprovalStats | null;
+  statsLeg: OverviewLeg;
   rows: readonly ApprovalRow[];
   allRows: readonly ApprovalRow[] | null;
+  rowsLeg: OverviewLeg;
   phase: "loading" | "ready";
 }): ReactNode {
   const now = useNowOnce();
   const queueReady = phase === "ready" && now !== null;
-  const pending = stats?.pending ?? (phase === "ready" ? rows.filter((row) => row.status.pending).length : null);
+  // 审计 C-05：待批总数只来自审批统计读口。读口失败/没接上时**不再**拿队列页
+  // 已加载行数顶替——页长不是总数，换脚注也不行。
+  const pending = stats?.pending ?? null;
   const overdue = queueReady ? rows.filter((row) => row.status.pending && (waitOf(epochOf(row.submittedAt), now)?.overdue ?? false)).length : null;
 
   const waits = queueReady
@@ -312,8 +368,19 @@ export function LoadCard({
         <dd>{Math.round(WAIT_SLA_MS / 3_600_000)} 小时</dd>
       </dl>
       <CardFoot testId="apr5-load-foot">
-        范围：待批数来自审批统计读口，超时按 2 小时阈值从待办行计；近 7 天通过与驳回按无状态列表里已决的单计。
-        {phase === "ready" && allRows === null ? " 缺读口：全部申请清单此刻读不到，这一卡只报待批队列里的数。" : null}
+        {statsLeg.state === "idle"
+          ? "范围：待办队列有条目时这一卡不再另读统计口，待批数按缺项不报；超时按 2 小时阈值从本页已加载的待办行计。"
+          : statsLeg.state === "error"
+            ? `范围：待批数只来自审批统计读口，${legSentence(statsLeg, "审批统计读口")}本卡不报待批总数（不拿队列页行数顶替）；超时按 2 小时阈值从本页已加载的待办行计。`
+            : statsLeg.state === "absent"
+              ? "范围：审批统计读口未接入，本卡不报待批总数（不拿队列页行数顶替）；超时按 2 小时阈值从本页已加载的待办行计。"
+              : statsLeg.state === "loading"
+                ? "范围：审批统计读口还在读，待批数先不报。"
+                : stats?.pending === null
+                  ? "范围：审批统计读口这次没有给出待批数，本卡不报总数。"
+                  : "范围：待批数来自审批统计读口；超时按 2 小时阈值从本页已加载的待办行计。"}
+        {" "}近 7 天通过与驳回按无状态列表（单页，不追游标）里已决的单计。
+        {rowsLeg.state !== "ok" ? ` ${legSentence(rowsLeg, "全部申请清单")}` : ""}
       </CardFoot>
     </SkelCard>
   );

@@ -128,7 +128,8 @@ function useHeaderInfo(employeeId: string): HeaderInfo {
  *  - 近 7 天运行：/api/run-stats（8103 /v1/runs/stats），窗按北京日、`to` 排他
  *    （含今天须取明天），回包 from/to 是 UTC ISO（1.2 实测）。
  *  - 成功率：同一回包现算 succeeded ÷ (succeeded + failed)；分母 0 写「—」
- *    并注明「窗口内无成功/失败样本」，不写 0%。
+ *    并注明「窗口内无成功/失败样本」，不写 0%。卡面还会写出分子/分母与
+ *    「不含取消、中断与运行中」——这个比率不是全部运行的占比。
  *  - 今日成本：/api/budget-usage（BFF 把 GET 合成上游只读 POST），
  *    `missingEmployeeIds` 命中或 items 为空 ⇒「今日无台账行」，不写 $0。
  *  - 待办：/api/tasks?assignee=employee:<id>&status=all，前端按非终态
@@ -208,7 +209,10 @@ function useHeaderStats(employeeId: string): HeaderStats {
             ? { phase: "missing", reason: "回包缺 totals.succeeded / totals.failed" }
             : denom === 0
               ? { phase: "ok", value: "—", detail: "窗口内无成功/失败样本" }
-              : { phase: "ok", value: `${((succeeded / denom) * 100).toFixed(1)}%` };
+              : { phase: "ok", value: `${((succeeded / denom) * 100).toFixed(1)}%`,
+        // 审计 C-04：标签叫「成功率」就必须在卡面写清分母——取消/中断/运行中不进分母，
+        // 否则读者会把它当成「全部运行里成功的比例」。
+        detail: `成功 ${succeeded} / 失败 ${failed}（样本 ${denom}）；成功率＝成功÷(成功＋失败)，不含取消、中断与运行中` };
         return { runs: runsPhase, success: successPhase };
       })
       .catch((error): { runs: StatPhase; success: StatPhase } => ({

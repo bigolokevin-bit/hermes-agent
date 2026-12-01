@@ -121,6 +121,11 @@ export default function ConfigPage() {
   const [configPath, setConfigPath] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>("");
   const [confirmReset, setConfirmReset] = useState(false);
+  // 审计 D-01：五个读口原先各自 `.catch(() => {})`，失败后表单以空值渲染，
+  // 与「本就没有配置」不可区分（config 恒 null 时还会停在永久的加载圈里）。
+  // 现在收成一个可见的失败态，带原因与重试。
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const { toast, showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { t } = useI18n();
@@ -163,10 +168,14 @@ export default function ConfigPage() {
   }
 
   useEffect(() => {
+    setLoadError(null);
+    const failed = (what: string) => (e: unknown) => {
+      setLoadError(`${what}：${errorMessage(e)}`);
+    };
     api
       .getConfig()
       .then(setConfig)
-      .catch(() => {});
+      .catch(failed("配置"));
     api
       .getSchema()
       .then((resp) => {
@@ -182,11 +191,11 @@ export default function ConfigPage() {
         setSchema(fields);
         setCategoryOrder(resp.category_order ?? []);
       })
-      .catch(() => {});
+      .catch(failed("配置字段说明"));
     api
       .getDefaults()
       .then(setDefaults)
-      .catch(() => {});
+      .catch(failed("默认值"));
     // getConfigRaw is profile-scoped (fetchJSON appends ?profile=), so its
     // `path` reflects the switched profile's config.yaml. /api/status's
     // config_path is machine-global (the dashboard's own profile) — wrong
@@ -196,12 +205,12 @@ export default function ConfigPage() {
       .then((resp) => {
         if (resp.path) setConfigPath(resp.path);
       })
-      .catch(() => {});
+      .catch(failed("配置文件路径"));
     api
       .getStatus()
       .then((resp) => setConfigPath((prev) => prev ?? resp.config_path))
-      .catch(() => {});
-  }, []);
+      .catch(failed("服务状态"));
+  }, [loadAttempt]);
 
   // Set active category when categories load
   useEffect(() => {
@@ -368,6 +377,25 @@ export default function ConfigPage() {
   };
 
   /* ---- Loading ---- */
+  if (loadError) {
+    return (
+      <div className="flex flex-col gap-4">
+        <div
+          role="alert"
+          data-testid="cfg-load-error"
+          className="flex flex-wrap items-center gap-3 border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm"
+        >
+          <span className="min-w-0 flex-1 break-words">读取失败：{loadError}</span>
+          <Button size="sm" onClick={() => setLoadAttempt((n) => n + 1)}>
+            重试
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          这表示配置读口这次没有答成，不是「尚未配置」；表单没有用空值顶替。
+        </p>
+      </div>
+    );
+  }
   if (!config || !schema) {
     return (
       <div className="flex items-center justify-center py-24">

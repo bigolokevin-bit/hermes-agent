@@ -138,4 +138,25 @@ describe("EmployeeDetailWorkbench 头部四统计（2.2）", () => {
       expect(text(`ed5-stat-${key}-meta`)).toContain("console.unauthenticated");
     }
   });
+
+  it("成功率卡面写出分子/分母与「不含取消、中断与运行中」（审计 C-04）", async () => {
+    mockApi(async (url) => {
+      if (url.includes("/api/run-stats")) {
+        return {
+          totals: { runs: 14, succeeded: 9, failed: 3, cancelled: 1, running: 1 },
+        };
+      }
+      if (url.includes("/api/budget-usage")) return { items: [] };
+      if (url.includes("/api/tasks")) return { items: [] };
+      return {};
+    });
+    await render();
+
+    expect(text("ed5-stat-success-value")).toBe("75.0%");
+    const meta = text("ed5-stat-success-meta");
+    // 分母定义必须在卡面可读：取消/中断/运行中不进分母。
+    expect(meta).toContain("成功 9 / 失败 3");
+    expect(meta).toContain("不含取消、中断与运行中");
+    expect(meta).toContain("成功率＝成功÷(成功＋失败)");
+  });
 });

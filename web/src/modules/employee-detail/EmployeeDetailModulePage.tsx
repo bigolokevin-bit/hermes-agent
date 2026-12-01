@@ -76,6 +76,7 @@ import {
 } from "@/modules/duty/readiness";
 import { fetchJSON } from "@/lib/api";
 import { API_UNREACHABLE_MESSAGE, ApiError, humanizeStatus } from "@/lib/api-error";
+import { runCostSummary } from "@/modules/employee-detail/runCost";
 import {
   DEPARTMENT_MAX,
   GRANT_SOURCES,
@@ -2700,8 +2701,9 @@ function BudgetSection({ empId }: { empId: string }) {
         title="运行成本汇总"
         prefix="edcfg-runcost"
         render={(page) => {
-          const sum = page.rows.reduce((acc, r) => acc + (r.cost ?? 0), 0);
-          const anyCost = page.rows.some((r) => r.cost !== null);
+          // 审计 B-07：不能把「没有 costUsd」的行当 $0 相加——只有真带金额的行进合计，
+          // 缺值行单独计数上屏；一行都没有金额时合计写「—」。
+          const { pricedRows, missingRows, sum } = runCostSummary(page.rows);
           return (
             <Card data-testid="edcfg-runcost">
               <CardContent className="p-0">
@@ -2712,7 +2714,8 @@ function BudgetSection({ empId }: { empId: string }) {
                   prefix="edcfg-runcost-field"
                   rows={[
                     { id: "count", label: "取数运行", num: true, value: `${page.rows.length} 次`, title: "口径：/api/runs 按 employeeId 真过滤，本页取最近 100 次" },
-                    { id: "sum", label: "costUsd 合计", num: true, value: anyCost ? money(sum) : "—", title: anyCost ? "按运行明细 costUsd 前端求和；与预算账本口径相互独立。" : "运行明细里没有任何 costUsd 字段：缺值不作 $0.00。" },
+                    { id: "sum", label: "costUsd 合计", num: true, value: pricedRows === 0 ? "—" : money(sum), title: pricedRows === 0 ? "运行明细里没有任何 costUsd 字段：缺值不作 $0.00。" : `只对带 costUsd 的 ${pricedRows} 行求和；与预算账本口径相互独立。` },
+                  { id: "missing", label: "缺金额行", num: true, value: missingRows === 0 ? "0 行" : `${missingRows} 行（未计入合计）`, title: "这些运行没有 costUsd 字段：不计入合计，也不按 $0.00 补。" },
                     { id: "cap", label: "截断披露", value: page.capped ? "服务端提示还有更多运行（本页仅最近 100 次的合计）" : "无（运行已读完）", title: undefined },
                   ]}
                 />
