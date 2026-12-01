@@ -126,3 +126,26 @@
   line-height: 1.6;
   color: var(--color-text-faint-ls, inherit);
 }
+/* 2026-12-01：卡内多了改派/取消两个动作，卡本体从 button 改成容器，
+ * 标题按钮复位成纯文本，动作按钮沿用骨架 chip。点击进详情的仍然只有标题。 */
+[data-testid^="tsk4-card-"] {
+  cursor: default;
+}
+[data-testid^="tsk4-card-"] .console-board__open {
+  all: unset;
+  display: block;
+  min-width: 0;
+  cursor: pointer;
+  border-radius: var(--radius-ls-1);
+}
+[data-testid^="tsk4-card-"] .console-board__open:focus-visible {
+  outline: var(--focus-ring-ls);
+  outline-offset: var(--focus-ring-offset-ls);
+}
+[data-testid^="tsk4-card-"] .console-board__actions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}

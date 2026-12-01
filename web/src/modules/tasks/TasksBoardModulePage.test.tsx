@@ -101,7 +101,7 @@ describe("TasksBoardModulePage", () => {
       Promise.resolve(url.includes("/task-detail") ? resolveDetail() : url.includes("/api/matrix") ? resolveDirectory() : resolveBoard(url)),
     );
     await render();
-    for (const label of ["待分配", "进行中", "今日完成"]) {
+    for (const label of ["未开始", "进行中", "今日完成"]) {
       expect(container.querySelector('[data-testid="tsk4-columns"]')?.textContent).toContain(label);
     }
     expect(container.querySelectorAll('[data-testid^="tsk4-col-"]')).toHaveLength(3);
@@ -169,7 +169,7 @@ describe("TasksBoardModulePage", () => {
       Promise.resolve(url.includes("/task-detail") ? resolveDetail() : url.includes("/api/matrix") ? resolveDirectory() : resolveBoard(url)),
     );
     await render();
-    const card = container.querySelector('[data-testid="tsk4-card-tsk_open_1"]');
+    const card = container.querySelector('[data-testid="tsk4-open-tsk_open_1"]');
     expect(card).toBeTruthy();
     await act(async () => {
       (card as HTMLElement).click();
@@ -204,7 +204,7 @@ describe("TasksBoardModulePage", () => {
       ),
     );
     await render();
-    const card = container.querySelector('[data-testid="tsk4-card-tsk_open_1"]');
+    const card = container.querySelector('[data-testid="tsk4-open-tsk_open_1"]');
     expect(card).toBeTruthy();
     await act(async () => {
       (card as HTMLElement).click();
@@ -247,9 +247,9 @@ describe("TasksBoardModulePage", () => {
     );
     await render();
     const text = container.textContent ?? "";
-    // 假零整改：失败时是「—」，不是「待分配 0 / 阻塞 0」；附原因行。
-    expect(text).toContain("待分配 — · 阻塞 —");
-    expect(text).not.toContain("待分配 0");
+    // 假零整改：失败时是「—」，不是「未开始 0 / 阻塞 0」；附原因行。
+    expect(text).toContain("未开始 — · 阻塞 —");
+    expect(text).not.toContain("未开始 0");
     expect(text).not.toContain("阻塞 0");
     // 设计车道⑤：主句只讲人话，「接口不可达 / 数字不作零处理」进「详情」折叠（默认关闭）。
     expect(text).toContain("暂时读不到任务数据，请稍后重试");
@@ -269,7 +269,7 @@ describe("TasksBoardModulePage", () => {
   it("a successful read with no tasks still shows zero, honestly", async () => {
     fetchJSON.mockImplementation(() => Promise.resolve({ items: [] }));
     await render();
-    expect(container.textContent).toContain("待分配 0 · 阻塞 0");
+    expect(container.textContent).toContain("未开始 0 · 阻塞 0");
     expect(container.querySelector('[data-testid="tsk4-empty"]')).toBeTruthy();
     expect(container.textContent).not.toContain("数字不作零处理");
     // 读取成功就没有「详情」折叠可展开。
@@ -336,7 +336,7 @@ describe("TasksBoardModulePage", () => {
     expect(urls).toHaveLength(5);
     for (const u of urls) expect(u).toContain("assignee=employee%3Aemp_1a2b3c4d");
     expect(container.querySelectorAll('[data-testid^="tsk4-col-"]')).toHaveLength(3);
-    const openCol = container.querySelector('[data-testid="tsk4-col-unassigned"]');
+    const openCol = container.querySelector('[data-testid="tsk4-col-open"]');
     expect(openCol?.textContent).toContain("1 条（本页已加载）");
     expect(container.querySelector('[data-testid="tsk4-card-tk_aff_1"]')).toBeTruthy();
     expect(container.querySelector('[data-testid="tsk4-emptycol-in_progress"]')?.textContent).toContain("本列暂无任务");
@@ -365,7 +365,7 @@ describe("TasksBoardModulePage", () => {
     const ids = cards.map((c) => c.getAttribute("data-testid"));
     expect(ids[0]).toBe("tsk4-card-tk_high_new");
     expect(ids.indexOf("tsk4-card-tk_low_new")).toBeLessThan(ids.indexOf("tsk4-card-tk_low_old"));
-    expect(container.querySelector('[data-testid="tsk4-col-unassigned"]')?.textContent).toContain("3 条（本页已加载）");
+    expect(container.querySelector('[data-testid="tsk4-col-open"]')?.textContent).toContain("3 条（本页已加载）");
   });
 
   it("R41: the denied board keeps a copyable rid and a live retry (no dead controls)", async () => {
@@ -415,7 +415,7 @@ describe("TasksBoardModulePage", () => {
   it("R40: opening from the board writes ?task= into the URL and state survives a refresh", async () => {
     fetchJSON.mockImplementation(DETAIL_MOCK);
     await render();
-    const card = container.querySelector('[data-testid="tsk4-card-tsk_open_1"]') as HTMLElement;
+    const card = container.querySelector('[data-testid="tsk4-open-tsk_open_1"]') as HTMLElement;
     await act(async () => {
       card.click();
     });

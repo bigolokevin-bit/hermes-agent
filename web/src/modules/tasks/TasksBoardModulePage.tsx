@@ -13,9 +13,12 @@ import { AlertTriangle, Inbox, RefreshCw, ShieldAlert, TriangleAlert, X } from "
 import { Button } from "@nous-research/ui/ui/components/button";
 import { Card, CardContent } from "@nous-research/ui/ui/components/card";
 import {
+  actionFailure,
   actorLabel,
+  assignTask,
   beijing,
   BOARD_STATUSES,
+  cancelTask,
   detailError,
   EMPTY_BOARD,
   loadBoard,
@@ -28,8 +31,11 @@ import {
   shortRef,
   sourceLabel,
   statusLabel,
+  statusLabelTitle,
+  statusValueLabel,
   type BoardState,
   type FilterResult,
+  type TaskActionFailure,
   type TaskDetail,
   type TaskRow,
 } from "./tasksBoard";
@@ -42,12 +48,12 @@ import "./tasks-density.css";
 /** 组内排序键：优先级高→低，同级按更新时间新→旧；未知按最后。 */
 const PRIORITY_RANK: Record<string, number> = { high: 0, urgent: 0, normal: 1, low: 2 };
 
-/** 骨架三列：待分配（后端 open）/ 进行中 / 今日完成（done 且北京今天关闭）。 */
-const BOARD_COLUMNS = ["unassigned", "in_progress", "done_today"] as const;
+/** 骨架三列：未开始（后端 open，不论是否已指派）/ 进行中 / 今日完成（done 且北京今天关闭）。 */
+const BOARD_COLUMNS = ["open", "in_progress", "done_today"] as const;
 type BoardColumn = (typeof BOARD_COLUMNS)[number];
 
 const COLUMN_LABEL: Record<BoardColumn, string> = {
-  unassigned: "待分配",
+  open: "未开始",
   in_progress: "进行中",
   done_today: "今日完成",
 };
@@ -163,7 +169,7 @@ function TaskDetailCard({
             </p>
             {state.k === "ready" ? (
               <p className="ui-c-head-sub ui-c-num">
-                {statusLabel(state.data.status)} · 更新 {beijing(state.data.updatedAt)}
+                {statusLabel(state.data.status, state.data.assignee)} · 更新 {beijing(state.data.updatedAt)}
               </p>
             ) : null}
           </div>
@@ -261,6 +267,160 @@ function TaskDetailCard({
   );
 }
 
+/**
+ * 行内两个动作：改派（选员工 → POST task-assign）与取消（二次确认 → POST
+ * task-cancel）。成功后由看板重新拉列表（不做乐观更新）；失败只在行内报原因，
+ * 行上的状态文本保持与失败前逐字相同——状态只由服务端回答决定。
+ */
+function TaskRowActions({
+  row,
+  employees,
+  onChanged,
+}: {
+  row: TaskRow;
+  employees: { id: string; label: string }[];
+  onChanged: () => void;
+}) {
+  const [mode, setMode] = useState<"idle" | "reassign" | "cancel">("idle");
+  const [pick, setPick] = useState(row.assignee?.id ?? "");
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<TaskActionFailure | null>(null);
+
+  const run = useCallback(
+    async (kind: "reassign" | "cancel") => {
+      if (busy) return;
+      if (kind === "reassign" && !pick) {
+        setFailure({ message: "先选一位员工再确认改派。", requestId: null });
+        return;
+      }
+      setBusy(true);
+      setFailure(null);
+      try {
+        if (kind === "reassign") await assignTask(row.taskId, pick);
+        else await cancelTask(row.taskId);
+        setMode("idle");
+        onChanged();
+      } catch (err: unknown) {
+        // 行不改：失败时状态文本原样留在屏上，只有这块多出一行原因。
+        setFailure(actionFailure(err));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, pick, row.taskId, onChanged],
+  );
+
+  const openReassign = () => {
+    setFailure(null);
+    setPick(row.assignee?.id ?? "");
+    setMode("reassign");
+  };
+
+  return (
+    <div className="console-board__actions" data-testid={`tsk4-actions-${row.taskId}`}>
+      {mode === "idle" ? (
+        <>
+          <button
+            type="button"
+            className="console-chip-btn"
+            data-testid={`tsk4-reassign-${row.taskId}`}
+            disabled={busy}
+            onClick={openReassign}
+          >
+            改派
+          </button>
+          {row.status !== "cancelled" ? (
+            <button
+              type="button"
+              className="console-chip-btn"
+              data-testid={`tsk4-cancel-${row.taskId}`}
+              disabled={busy}
+              onClick={() => {
+                setFailure(null);
+                setMode("cancel");
+              }}
+            >
+              取消任务
+            </button>
+          ) : null}
+        </>
+      ) : mode === "reassign" ? (
+        <div className="flex min-w-0 flex-col gap-1">
+          <ConsoleSelect
+            aria-label={`把任务改派给：${row.title}`}
+            data-testid={`tsk4-reassign-pick-${row.taskId}`}
+            className="console-select"
+            value={pick}
+            onChange={setPick}
+            options={[
+              { value: "", label: "选择员工" },
+              ...employees.map((emp) => ({ value: emp.id, label: emp.label })),
+            ]}
+          />
+          {employees.length === 0 ? (
+            <span className="console-sub">员工目录还没读到，暂时不能改派。</span>
+          ) : null}
+          <div className="flex flex-wrap gap-1">
+            <button
+              type="button"
+              className="console-chip-btn"
+              data-testid={`tsk4-reassign-ok-${row.taskId}`}
+              disabled={busy || employees.length === 0}
+              onClick={() => void run("reassign")}
+            >
+              {busy ? "提交中…" : "确认改派"}
+            </button>
+            <button
+              type="button"
+              className="console-chip-btn"
+              data-testid={`tsk4-reassign-abort-${row.taskId}`}
+              disabled={busy}
+              onClick={() => setMode("idle")}
+            >
+              放弃
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="console-sub" data-testid={`tsk4-cancel-warn-${row.taskId}`}>
+            取消后状态变为已取消，且当前域服务不支持重开。
+          </span>
+          <div className="flex flex-wrap gap-1">
+            <button
+              type="button"
+              className="console-chip-btn"
+              data-testid={`tsk4-cancel-ok-${row.taskId}`}
+              disabled={busy}
+              onClick={() => void run("cancel")}
+            >
+              {busy ? "提交中…" : "确认取消"}
+            </button>
+            <button
+              type="button"
+              className="console-chip-btn"
+              data-testid={`tsk4-cancel-abort-${row.taskId}`}
+              disabled={busy}
+              onClick={() => setMode("idle")}
+            >
+              放弃
+            </button>
+          </div>
+        </div>
+      )}
+      {failure ? (
+        <p className="console-sub" role="alert" data-testid={`tsk4-action-error-${row.taskId}`}>
+          {failure.message}
+          <RequestIdCopy
+            requestId={failure.requestId}
+            fallback="本次请求未记录编号，可复制时间与操作路径反馈"
+          />
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function TasksBoardModulePage() {
   const [params, setParams] = useSearchParams();
   const forced = params.get("state");
@@ -355,6 +515,16 @@ export function TasksBoardModulePage() {
     () =>
       Object.entries(board.nameMap).map(([id, name]) => ({
         value: `employee:${id}`,
+        label: `${name} · ${short8(id)}`,
+      })),
+    [board.nameMap],
+  );
+
+  // 改派动作直接用员工目录（与筛选、新建表单同源），不新造数据源。
+  const employeeChoices = useMemo(
+    () =>
+      Object.entries(board.nameMap).map(([id, name]) => ({
+        id,
         label: `${name} · ${short8(id)}`,
       })),
     [board.nameMap],
@@ -484,7 +654,7 @@ export function TasksBoardModulePage() {
     const map = new Map<BoardColumn, TaskRow[]>();
     for (const column of BOARD_COLUMNS) map.set(column, []);
     const inColumn = (row: TaskRow): BoardColumn | null => {
-      if (row.status === "open") return "unassigned";
+      if (row.status === "open") return "open";
       if (row.status === "in_progress") return "in_progress";
       if (row.status === "done" && closedToday(row)) return "done_today";
       return null;
@@ -548,7 +718,7 @@ export function TasksBoardModulePage() {
   const countsUnreadable = board.phase === "error" || board.phase === "denied";
   const boardReady = board.phase === "ready" || board.phase === "empty";
   const subLine = boardReady
-    ? `${board.rows.length} 个任务 · ${counts.open} 待分配 · ${counts.inProgress} 进行中 · ${todayDone} 今日完成`
+    ? `${board.rows.length} 个任务 · ${counts.open} 未开始 · ${counts.inProgress} 进行中 · ${todayDone} 今日完成`
     : null;
 
   const retry = useCallback(() => {
@@ -600,6 +770,12 @@ export function TasksBoardModulePage() {
           任务读口现有字段：标题、指派对象、来源、状态、优先级、截止时间、进度备注；没有候选人、预算与排期时刻，所以这一栏不画建议人选。
         </p>
       </section>
+
+      {/* 看板顶部常显声明：写口是真的，执行体还没接入。这句是用户唯一能读到
+          真相的地方，不随筛选、空集或读失败消失。 */}
+      <p className="console-sub" data-testid="tasks-summary-caveat">
+        任务是指派台账：改派与取消会写回服务端；但执行体尚未接入——指派不会让任务自动开始运行
+      </p>
 
       {createOpen ? (
         <TaskCreateForm
@@ -659,7 +835,7 @@ export function TasksBoardModulePage() {
             options={[
               { value: "", label: "状态：按看板列展示" },
               { value: "all", label: "全部（单查询聚合）" },
-              ...BOARD_STATUSES.map((st) => ({ value: st, label: statusLabel(st) })),
+              ...BOARD_STATUSES.map((st) => ({ value: st, label: statusValueLabel(st) })),
             ]}
           />
           <ConsoleSelect
@@ -698,10 +874,10 @@ export function TasksBoardModulePage() {
           </Button>
           <span className="console-grow" />
           <span className="console-sub console-mono" data-testid="status">
-            {countsUnknown ? "待分配 — · 阻塞 —" : `待分配 ${counts.open} · 阻塞 ${counts.blocked}`}
+            {countsUnknown ? "未开始 — · 阻塞 —" : `未开始 ${counts.open} · 阻塞 ${counts.blocked}`}
           </span>
           {countsUnreadable ? (
-            <span data-testid="tasks-summary-caveat" className="console-sub">
+            <span data-testid="tasks-summary-unreadable" className="console-sub">
               {board.phase === "denied" ? "暂时读不到任务数据（没有查看权限）" : "暂时读不到任务数据，请稍后重试"}
             </span>
           ) : null}
@@ -792,7 +968,7 @@ export function TasksBoardModulePage() {
                       </button>
                       <span className="min-w-0 truncate text-xs text-muted-foreground">{actorLabel(row.assignee, board.nameMap)}</span>
                       <span className="text-xs">{priorityLabel(row.priority).text}</span>
-                      <span className="text-xs" title={row.status ?? undefined}>{statusLabel(row.status)}</span>
+                      <span className="text-xs" title={row.status ?? undefined}>{statusLabel(row.status, row.assignee)}</span>
                       <span className="font-mono text-xs text-muted-foreground">{beijing(row.updatedAt)}</span>
                       <span className="text-xs">{money(row.cost)}</span>
                     </li>
@@ -948,18 +1124,37 @@ export function TasksBoardModulePage() {
                       const priority = priorityLabel(row.priority);
                       const tone = priority.tone === "warning" ? "warn" : "mut";
                       return (
-                        <button
+                        <div
                           key={row.taskId}
-                          type="button"
                           data-testid={`tsk4-card-${row.taskId}`}
-                          aria-label={`查看任务 ${row.title}`}
                           className="console-board__card"
-                          onClick={() => openTask(row.taskId)}
                         >
-                          <h3 className="console-board__name">{row.title}</h3>
+                          <button
+                            type="button"
+                            data-testid={`tsk4-open-${row.taskId}`}
+                            aria-label={`查看任务 ${row.title}`}
+                            className="console-board__open"
+                            onClick={() => openTask(row.taskId)}
+                          >
+                            <h3 className="console-board__name">{row.title}</h3>
+                          </button>
                           <div className="console-board__meta">
                             <span className="truncate">{actorLabel(row.assignee, board.nameMap)}</span>
-                            <Pill tone={tone} dot={false} title={`优先级：${priority.text}`}>{priority.text}</Pill>
+                            <Pill
+                              tone={tone}
+                              dot={false}
+                              title={`优先级：${priority.text}`}
+                            >
+                              {priority.text}
+                            </Pill>
+                            <Pill
+                              tone="mut"
+                              dot={false}
+                              title={statusLabelTitle(row.status, row.assignee)}
+                              data-testid={`tsk4-status-${row.taskId}`}
+                            >
+                              {statusLabel(row.status, row.assignee)}
+                            </Pill>
                           </div>
                           <div className="console-board__foot">
                             <span>
@@ -972,7 +1167,12 @@ export function TasksBoardModulePage() {
                               <span title={row.progressNote}>{row.progressNote}</span>
                             </div>
                           ) : null}
-                        </button>
+                          <TaskRowActions
+                            row={row}
+                            employees={employeeChoices}
+                            onChanged={retry}
+                          />
+                        </div>
                       );
                     })
                   )}

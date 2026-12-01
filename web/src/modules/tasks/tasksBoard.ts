@@ -5,6 +5,7 @@
  */
 import { fetchJSON } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
+import { csrfWriteHeaders } from "@/lib/csrf";
 
 export const BOARD_STATUSES = ["open", "in_progress", "blocked", "done", "cancelled"] as const;
 export type BoardStatus = (typeof BOARD_STATUSES)[number];
@@ -289,10 +290,15 @@ export function beijing(iso?: string): string {
   return y && mo && da ? `${y}-${mo}-${da} ${hh}:${mi}` : "—";
 }
 
-export function statusLabel(value: string): string {
+/** 「已指派」的悬停说明：指派不等于开跑，这句话是当前唯一讲真相的地方。 */
+export const ASSIGNED_NOT_RUNNING_TITLE =
+  "任务已指派给员工，但执行体尚未接入：指派不会让任务自动开始";
+
+export function statusLabel(value: string, assignee?: Actor | null): string {
   switch (value) {
-    // 骨架看板把 status=open 这一档叫「待分配」；标签随骨架口径。
-    case "open": return "待分配";
+    // status=open 只说明「还没开始」：有指派对象就如实叫「已指派」，
+    // 不再把已指派的任务说成「待分配」（用户投诉的根因）。
+    case "open": return assignee?.id ? "已指派" : "待分配";
     case "in_progress": return "进行中";
     case "blocked": return "阻塞";
     case "done": return "已完成";
@@ -300,6 +306,16 @@ export function statusLabel(value: string): string {
     // T14 R2: an API status we do not recognise is 待核实, never a guess.
     default: return "待核实";
   }
+}
+
+/** 行内状态 chip 的悬停说明；只有「已指派」需要解释，其余返回 undefined。 */
+export function statusLabelTitle(value: string, assignee?: Actor | null): string | undefined {
+  return value === "open" && assignee?.id ? ASSIGNED_NOT_RUNNING_TITLE : undefined;
+}
+
+/** 按状态值（不看具体某一行）的标签：open 是「未开始」，不是「待分配」。 */
+export function statusValueLabel(value: string): string {
+  return value === "open" ? "未开始" : statusLabel(value);
 }
 
 export function priorityLabel(value?: string): { text: string; tone: "warning" | "outline" | "secondary" } {
@@ -368,6 +384,55 @@ export function shortRef(id: string): string {
 }
 /** Detail errors use the same Chinese copy and request id as the board. */
 export const detailError = errorInfo;
+
+/* ------------------------------------------------------------------ *
+ * 写口：改派（只改 assignee）与取消（状态机到 cancelled）
+ * ------------------------------------------------------------------ */
+
+/** 写请求头：与 TaskCreateForm 同一套（CSRF 双提交 + 幂等键），没有会话就不发。 */
+function writeHeaders(): Record<string, string> {
+  const csrf = csrfWriteHeaders();
+  if (!csrf) {
+    throw new ApiError("需要登录后才能提交。", { status: 401, body: "", url: "console-csrf" });
+  }
+  return {
+    "content-type": "application/json",
+    ...csrf,
+    "Idempotency-Key": crypto.randomUUID(),
+  };
+}
+
+/** 改派：BFF `POST /api/task-assign`（id + employeeId，只改 assignee 不动状态）。 */
+export async function assignTask(taskId: string, employeeId: string): Promise<void> {
+  await fetchJSON<unknown>("/agent-api/api/task-assign", {
+    method: "POST",
+    headers: writeHeaders(),
+    body: JSON.stringify({ id: taskId, employeeId }),
+  });
+}
+
+/** 取消：BFF `POST /api/task-cancel`（id，走状态机到 cancelled）。 */
+export async function cancelTask(taskId: string): Promise<void> {
+  await fetchJSON<unknown>("/agent-api/api/task-cancel", {
+    method: "POST",
+    headers: writeHeaders(),
+    body: JSON.stringify({ id: taskId }),
+  });
+}
+
+export interface TaskActionFailure {
+  message: string;
+  requestId: string | null;
+}
+
+/** 写失败的行内说明：409 是状态机拒绝（服务端状态没变），都附请求编号。 */
+export function actionFailure(err: unknown): TaskActionFailure {
+  const status = err instanceof ApiError ? err.status : 0;
+  const requestId = err instanceof ApiError ? err.requestId ?? null : null;
+  if (status === 409) return { message: "当前状态不允许该操作", requestId };
+  if (status === 401) return { message: "需要重新登录后才能改派或取消。", requestId };
+  return { message: "操作没有成功。", requestId };
+}
 
 /* ------------------------------------------------------------------ *
  * P2: filtered list + real cursor paging (single-query leg)
