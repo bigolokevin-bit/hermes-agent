@@ -24,12 +24,12 @@ const pageSources = readdirSync(dutyDir)
   .filter((f) => f.endsWith(".tsx") && !f.includes(".test."))
   .map((f) => ({ name: f, src: readFileSync(join(dutyDir, f), "utf8") }));
 
-it("闸不是空转：三张 duty 页面的中文页名都在源码里", () => {
-  expect(pageSources.length).toBeGreaterThanOrEqual(3);
+it("闸不是空转：存活的 duty 页面中文页名都在源码里", () => {
+  // 2026-12-01：DutyPage / MatrixView 两张死路由页随零可达批次删除，
+  // duty 域只剩用量页这一张活 .tsx（其页名仍在源码里）。
+  expect(pageSources.length).toBeGreaterThanOrEqual(1);
   const all = pageSources.map((p) => p.src).join("\n");
-  expect(all).toContain("值班台");
   expect(all).toContain("用量与成本");
-  expect(all).toContain("能力与权限");
 });
 
 it("duty 组件不再自带 h1 开标签（全页唯一 h1 归顶栏）", () => {

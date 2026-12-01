@@ -98,9 +98,9 @@ const ApprovalsPage = lazy(() => import("@/pages/ApprovalsPage"));
 // console live maps below; manifests' reuse loaders stay metadata-only.
 /* OM-01 (总览挂载裁定, deep/01-overview.md D-1): #/overview 的 duty 标签页
  * 渲染运营总览本体 modules/overview/OverviewPage（ov6-*），不再复用
- * duty/DutyPage。DutyPage 保留文件——/duty 深链经 DutyRedirect 归一到
- * /overview（routes.ts EXPLICIT_ALIASES），其成本/健康元素由 duty 测试面
- * 继续锚定；是否退役另案（backlog OM-03+）。UsageConsolePage
+ * duty/DutyPage。DutyPage 已于 2026-12-01 零可达批次删除——/duty 深链经
+ * DutyRedirect 归一到 /overview（routes.ts EXPLICIT_ALIASES）；其成本/健康
+ * 元素现由 OverviewPage 与 duty 侧的纯函数测试面锚定。UsageConsolePage
  * （用量与成本 tab）不变。 */
 const OverviewConsolePage = lazy(() => import("@/modules/overview/OverviewPage"));
 const DemoOverviewConsolePage = lazy(() => import("@/modules/demo-tenant/DemoOverviewPage"));
@@ -226,17 +226,14 @@ const SessionsModulePage = lazy(() =>
 );
 const LogsPage = lazy(() => import("@/pages/LogsPage"));
 const AnalyticsPage = lazy(() => import("@/pages/AnalyticsPage"));
-const ModelsPage = lazy(() => import("@/pages/ModelsPage"));
 const CronPage = lazy(() => import("@/pages/CronPage"));
 const ProfilesPage = lazy(() => import("@/pages/ProfilesPage"));
 const ProfileBuilderPage = lazy(() => import("@/pages/ProfileBuilderPage"));
-const SkillsPage = lazy(() => import("@/pages/SkillsPage"));
 const PluginsPage = lazy(() => import("@/pages/PluginsPage"));
 const McpPage = lazy(() => import("@/pages/McpPage"));
 const PairingPage = lazy(() => import("@/pages/PairingPage"));
 const ChannelsPage = lazy(() => import("@/pages/ChannelsPage"));
 const WebhooksPage = lazy(() => import("@/pages/WebhooksPage"));
-const SystemPage = lazy(() => import("@/pages/SystemPage"));
 const ChatPage = lazy(() => import("@/pages/ChatPage"));
 // Lane-A console shell: the employee-scoped chat module page (import only —
 // never edited here; it lazy-mounts the upstream ChatPage as its host).
@@ -349,16 +346,13 @@ const BUILTIN_ROUTES_CORE: Record<string, ComponentType> = {
   "/sessions": ConsoleSessionsMount,
   "/files": FilesPage,
   "/analytics": AnalyticsPage,
-  "/models": ModelsPage,
   "/logs": LogsPage,
   "/cron": CronPage,
-  "/skills": SkillsPage,
   "/plugins": PluginsPage,
   "/mcp": McpPage,
   "/pairing": PairingPage,
   "/channels": ChannelsPage,
   "/webhooks": WebhooksPage,
-  "/system": SystemPage,
   "/profiles": ProfilesPage,
   "/profiles/new": ProfileBuilderPage,
   "/config": ConfigPage,
@@ -742,6 +736,19 @@ function buildRoutes(
     } else {
       routes.push({ key: `builtin:${path}`, path, element: <Component /> });
     }
+  }
+
+  // Overrides whose path has no builtin page (the console owns /system,
+  // /skills and /models itself) still mount: the console route for such a
+  // path stands down when it is overridden, so without this row the override
+  // would silently fall through to the `*` catch-all.
+  for (const [path, m] of byOverride) {
+    if (builtinRoutes[path]) continue;
+    routes.push({
+      key: `override:${m.name}`,
+      path,
+      element: <PluginPage name={m.name} />,
+    });
   }
 
   for (const m of addons) {

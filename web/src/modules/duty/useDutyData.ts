@@ -64,7 +64,8 @@ export type DutyLegKey = keyof DutyData;
 
 /**
  * OM-04④：本页读取的消费者开关。activity 只在有活动热力可渲染的消费面上
- * 才请求；默认（不传）为请求，DutyPage 因此保持原行为逐字不变。
+ * 才请求；默认（不传）为请求（DutyPage 删除前的默认档行为，OverviewPage 走
+ * { activity: false }）。
  */
 export interface DutyReadOpts {
   activity?: boolean;
@@ -285,8 +286,8 @@ function forcedBatch(state: ForcedState): DutyData {
  * Cards are independent: a failed endpoint yields an error for that card only.
  * OM-04④：activity 腿加消费者开关——总览没有活动热力可渲染，默认不请求；
  * 关掉时 data.activity 停在「loading」这个未发起请求的中性占位上（总览的
- * 空态/错误态/截至行只数 coreStates 与 stats14，从不消费它），DutyPage 走
- * 默认档行为逐字不变。开关经 legRequests 同一张表生效，重试与首读同路。
+ * 空态/错误态/截至行只数 coreStates 与 stats14，从不消费它），默认档行为
+ * 逐字不变。开关经 legRequests 同一张表生效，重试与首读同路。
  * DU-02：返回 { batch, counts }，counts 为三卡服务端真数（N 只从这里来）。
  */
 async function collect(rangeId: DutyRangeId, opts: DutyReadOpts = {}): Promise<{ batch: DutyData; counts: DutyCounts }> {
