@@ -60,3 +60,16 @@ bound from the server's 422 message, then pin it with a test that asserts the li
   `TODAY_RUNS_LIMIT` is pinned at 100 by `overview.todayRuns.test.ts`).
 - `/agent-api/api/audit` — `limit` 50 / 200 are both accepted; a request without any filter key still
   400s (`console.missing_filter`).
+## Failure-state copy goes through one table
+`src/components/console/failureCopy.ts` owns the seven failure keys (`not_wired`, `bad_shape`,
+`timeout`, `forbidden`, `detail_gone`, `read_failed`, `label`); each key also decides whether a
+request id and a retry control belong there. Do not write a new Chinese sentence for a failed read.
+
+- `pnpm --filter web check:failure-copy` (`web/scripts/check-failure-copy.mjs`) is a ratchet over the
+  remaining hand-written phrases: the count may go down, never up. When a site legitimately adds
+  wording, lower `RATCHET` and say why in the commit message.
+- The ratchet exists because a "unified" sentence re-worded per module is worse than an obvious
+  duplicate: `metrics` reads `这次没能读取运行活动，请稍后重试。` where the shared key says
+  `这项数据` — a ninth dialect that no test can pin.
+- Sites whose exact wording is pinned by an existing test stay as they are until the test is changed
+  first; never edit product copy to make a green run come back.
