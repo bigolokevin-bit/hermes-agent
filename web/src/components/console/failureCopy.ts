@@ -2,9 +2,9 @@
  * 失败态话术的公共判定：一个状态键一句话术，站点不再各写一套。
  *
  * 唯一事实源是 `docs/_artifacts/failure-copy-inventory.md` §2「建议唯一话术」：
- * 已迁 `not_wired` / `bad_shape` / `timeout`（批一）与 `forbidden` / `detail_gone`
- * （批二），话术逐字取自该表；`read_failed` / `label` 仍是 TODO（批三），
- * 调用它们会显式抛错，生产站点暂用原文。
+ * 已迁 `not_wired` / `bad_shape` / `timeout`（批一）、`forbidden` / `detail_gone`
+ * （批二）、`read_failed` / `label`（批三），七个状态键全部实现，话术逐字取自该表。
+ * 各站点逐步改调用这里；没迁的站点仍在用原文，改完一批少一批。
  *
  * 为什么要收在这里：同一句话在 141 个站点手搓，改一次要改 59 个文件；
  * 而且 `not_wired` / `bad_shape` 的站点大多挂着「重试」按钮——同一份回包重试
@@ -47,8 +47,8 @@ export interface FailureCopy {
 }
 
 /**
- * 按状态键取话术。`read_failed` / `label` 还是批三的事：未迁移的键显式抛错，
- * 免得有人顺手调用了还没定稿的键、把两套话术混进同一个页面。
+ * 按状态键取话术。七个键都已定稿（批一～批三），调用不会再抛错；
+ * 未迁移的站点用的是本地原文，改成调这里就等于并入统一口径。
  */
 export function failureCopy(key: FailureKey, ctx: FailureCopyContext = {}): FailureCopy {
   switch (key) {
@@ -92,10 +92,22 @@ export function failureCopy(key: FailureKey, ctx: FailureCopyContext = {}): Fail
         needRequestId: false,
         retryable: false,
       };
-    // TODO(批三)：read_failed / label 尚未迁移，
-    // 这些键的站点仍用原文；定稿前不要调用它们。
     case "read_failed":
+      // 读口失败里最长的那一类：整页/整卡读不到。盘点表原文，一字未改。
+      // 与 timeout 的区别是「有回包、但读不出这项数据」，重试可能有用（换一次请求）。
+      return {
+        headline: "这次没能读取这项数据，请稍后重试。",
+        detail: null,
+        needRequestId: true,
+        retryable: true,
+      };
     case "label":
-      throw new Error(`failureCopy：${key} 还没迁移（批三），站点仍用原文`);
+      // 芯片 / 单元格 / 表注专用短标；长句留给卡片（read_failed）。
+      return {
+        headline: "读取失败",
+        detail: null,
+        needRequestId: false,
+        retryable: false,
+      };
   }
 }

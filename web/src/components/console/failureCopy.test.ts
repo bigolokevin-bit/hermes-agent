@@ -46,8 +46,32 @@ describe("failureCopy（批一：not_wired / bad_shape / timeout；批二：forb
     expect(copy.retryable).toBe(false);
   });
 
-  it("未迁移的键显式拒绝，不静默返回半句话术", () => {
-    expect(() => failureCopy("read_failed")).toThrow("还没迁移");
-    expect(() => failureCopy("label")).toThrow("还没迁移");
+  it("read_failed：整页/整卡读不到，要请求编号且重试可能有用", () => {
+    const copy = failureCopy("read_failed");
+    expect(copy.headline).toBe("这次没能读取这项数据，请稍后重试。");
+    // 工程语言不上屏：句子不许带状态码/路由。
+    expect(copy.headline).not.toMatch(/HTTP|\/agent-api|\d{3}/);
+    expect(copy.needRequestId).toBe(true);
+    expect(copy.retryable).toBe(true);
+  });
+
+  it("label：芯片/单元格专用短标，不给编号也不给重试", () => {
+    const copy = failureCopy("label");
+    expect(copy.headline).toBe("读取失败");
+    expect(copy.needRequestId).toBe(false);
+    expect(copy.retryable).toBe(false);
+  });
+
+  it("七个状态键都实现了，没有键再抛错", () => {
+    const keys = [
+      "not_wired",
+      "bad_shape",
+      "timeout",
+      "read_failed",
+      "forbidden",
+      "detail_gone",
+      "label",
+    ] as const;
+    for (const key of keys) expect(() => failureCopy(key)).not.toThrow();
   });
 });
