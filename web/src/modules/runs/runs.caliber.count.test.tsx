@@ -54,7 +54,10 @@ async function mount(nextCursor: string | null) {
     root?.render(createElement(MemoryRouter, { initialEntries: ["/runs"] }, createElement(RunsModulePage)));
   });
   await waitFor(
-    () => (document.querySelector('[data-testid="run5-caliber"]')?.textContent ?? "").includes("条"),
+    () => {
+      const el = document.querySelector('[data-testid="run5-caliber"]');
+      return el !== null && (el.textContent ?? "").includes("条");
+    },
     "caliber line",
   );
 }
