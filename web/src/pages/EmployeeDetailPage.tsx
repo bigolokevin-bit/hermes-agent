@@ -5,7 +5,6 @@ import { Tabs, TabsList, TabsTrigger } from "@nous-research/ui/ui/components/tab
 
 import { fetchJSON } from "@/lib/api";
 import {
-  EmptyBlock,
   LIFECYCLE,
   RowsSkeleton,
   StatusBadge,
@@ -20,6 +19,7 @@ import {
   type BlockState,
   type Rec,
 } from "@/pages/EmployeesPage";
+import { EmptyBlock } from "@/components/console/EmptyBlock";
 
 import { ErrorStateBlock } from "@/components/console/ErrorStateBlock";
 

@@ -1,0 +1,266 @@
+[
+ {
+  "phase": "before",
+  "target": "employees",
+  "source": "web/src/pages/EmployeesPage.tsx 空态（现由 components/console/EmptyBlock 渲染）",
+  "variant": "before-employees",
+  "file": "docs/_artifacts/shell-empty/before-employees-1440.png",
+  "viewport": "1440x900",
+  "selector": "[data-testid=\"empty-employees\"]",
+  "boundingBox": {
+   "x": 23,
+   "y": 23,
+   "width": 1395,
+   "height": 255
+  },
+  "cardTag": "div",
+  "cardClass": "border border-midground/15 bg-background-base/80 text-midground w-full",
+  "widths": {
+   "scrollWidth": 1440,
+   "innerWidth": 1440,
+   "equal": true
+  },
+  "textHits": [
+   {
+    "line": "暂无数字员工",
+    "hit": true
+   },
+   {
+    "line": "这台机器还没有接入任何数字员工。请联系管理员在后台开通后再刷新本页。",
+    "hit": true
+   }
+  ],
+  "pageErrors": []
+ },
+ {
+  "phase": "after",
+  "target": "employees",
+  "source": "web/src/pages/EmployeesPage.tsx 空态（现由 components/console/EmptyBlock 渲染）",
+  "variant": "after-employees",
+  "file": "docs/_artifacts/shell-empty/after-employees-1440.png",
+  "viewport": "1440x900",
+  "selector": "[data-testid=\"empty-employees\"]",
+  "boundingBox": {
+   "x": 23,
+   "y": 23,
+   "width": 1395,
+   "height": 255
+  },
+  "cardTag": "div",
+  "cardClass": "border border-midground/15 bg-background-base/80 text-midground w-full",
+  "widths": {
+   "scrollWidth": 1440,
+   "innerWidth": 1440,
+   "equal": true
+  },
+  "textHits": [
+   {
+    "line": "暂无数字员工",
+    "hit": true
+   },
+   {
+    "line": "这台机器还没有接入任何数字员工。请联系管理员在后台开通后再刷新本页。",
+    "hit": true
+   }
+  ],
+  "pageErrors": []
+ },
+ {
+  "phase": "before",
+  "target": "tenant",
+  "source": "web/src/modules/tenant/TenantQuotaPage.tsx 空态（?state=empty 与真空态共用一处块）",
+  "variant": "before-tenant",
+  "file": "docs/_artifacts/shell-empty/before-tenant-1440.png",
+  "viewport": "1440x900",
+  "selector": "[data-testid=\"ten4-empty\"]",
+  "boundingBox": {
+   "x": 23,
+   "y": 23,
+   "width": 1395,
+   "height": 99
+  },
+  "cardTag": "div",
+  "cardClass": "border border-midground/15 bg-background-base/80 text-midground w-full ten4-card",
+  "widths": {
+   "scrollWidth": 1440,
+   "innerWidth": 1440,
+   "equal": true
+  },
+  "textHits": [
+   {
+    "line": "这个账号当前还没有可展示的用量",
+    "hit": true
+   },
+   {
+    "line": "员工统计与运行统计都没有给出可用的当前用量；额度上限仍未接入，不用 0 代替缺失的额度。",
+    "hit": true
+   }
+  ],
+  "pageErrors": []
+ },
+ {
+  "phase": "after",
+  "target": "tenant",
+  "source": "web/src/modules/tenant/TenantQuotaPage.tsx 空态（?state=empty 与真空态共用一处块）",
+  "variant": "after-tenant",
+  "file": "docs/_artifacts/shell-empty/after-tenant-1440.png",
+  "viewport": "1440x900",
+  "selector": "[data-testid=\"ten4-empty\"]",
+  "boundingBox": {
+   "x": 23,
+   "y": 23,
+   "width": 1395,
+   "height": 255
+  },
+  "cardTag": "div",
+  "cardClass": "border border-midground/15 bg-background-base/80 text-midground w-full",
+  "widths": {
+   "scrollWidth": 1440,
+   "innerWidth": 1440,
+   "equal": true
+  },
+  "textHits": [
+   {
+    "line": "这个账号当前还没有可展示的用量",
+    "hit": true
+   },
+   {
+    "line": "员工统计与运行统计都没有给出可用的当前用量；额度上限仍未接入，不用 0 代替缺失的额度。",
+    "hit": true
+   }
+  ],
+  "pageErrors": []
+ },
+ {
+  "phase": "before",
+  "target": "employees",
+  "source": "web/src/pages/EmployeesPage.tsx 空态（现由 components/console/EmptyBlock 渲染）",
+  "variant": "before-employees",
+  "file": "docs/_artifacts/shell-empty/before-employees-375.png",
+  "viewport": "375x812",
+  "selector": "[data-testid=\"empty-employees\"]",
+  "boundingBox": {
+   "x": 23,
+   "y": 23,
+   "width": 330,
+   "height": 255
+  },
+  "cardTag": "div",
+  "cardClass": "border border-midground/15 bg-background-base/80 text-midground w-full",
+  "widths": {
+   "scrollWidth": 375,
+   "innerWidth": 375,
+   "equal": true
+  },
+  "textHits": [
+   {
+    "line": "暂无数字员工",
+    "hit": true
+   },
+   {
+    "line": "这台机器还没有接入任何数字员工。请联系管理员在后台开通后再刷新本页。",
+    "hit": true
+   }
+  ],
+  "pageErrors": []
+ },
+ {
+  "phase": "after",
+  "target": "employees",
+  "source": "web/src/pages/EmployeesPage.tsx 空态（现由 components/console/EmptyBlock 渲染）",
+  "variant": "after-employees",
+  "file": "docs/_artifacts/shell-empty/after-employees-375.png",
+  "viewport": "375x812",
+  "selector": "[data-testid=\"empty-employees\"]",
+  "boundingBox": {
+   "x": 23,
+   "y": 23,
+   "width": 330,
+   "height": 255
+  },
+  "cardTag": "div",
+  "cardClass": "border border-midground/15 bg-background-base/80 text-midground w-full",
+  "widths": {
+   "scrollWidth": 375,
+   "innerWidth": 375,
+   "equal": true
+  },
+  "textHits": [
+   {
+    "line": "暂无数字员工",
+    "hit": true
+   },
+   {
+    "line": "这台机器还没有接入任何数字员工。请联系管理员在后台开通后再刷新本页。",
+    "hit": true
+   }
+  ],
+  "pageErrors": []
+ },
+ {
+  "phase": "before",
+  "target": "tenant",
+  "source": "web/src/modules/tenant/TenantQuotaPage.tsx 空态（?state=empty 与真空态共用一处块）",
+  "variant": "before-tenant",
+  "file": "docs/_artifacts/shell-empty/before-tenant-375.png",
+  "viewport": "375x812",
+  "selector": "[data-testid=\"ten4-empty\"]",
+  "boundingBox": {
+   "x": 23,
+   "y": 23,
+   "width": 330,
+   "height": 145
+  },
+  "cardTag": "div",
+  "cardClass": "border border-midground/15 bg-background-base/80 text-midground w-full ten4-card",
+  "widths": {
+   "scrollWidth": 375,
+   "innerWidth": 375,
+   "equal": true
+  },
+  "textHits": [
+   {
+    "line": "这个账号当前还没有可展示的用量",
+    "hit": true
+   },
+   {
+    "line": "员工统计与运行统计都没有给出可用的当前用量；额度上限仍未接入，不用 0 代替缺失的额度。",
+    "hit": true
+   }
+  ],
+  "pageErrors": []
+ },
+ {
+  "phase": "after",
+  "target": "tenant",
+  "source": "web/src/modules/tenant/TenantQuotaPage.tsx 空态（?state=empty 与真空态共用一处块）",
+  "variant": "after-tenant",
+  "file": "docs/_artifacts/shell-empty/after-tenant-375.png",
+  "viewport": "375x812",
+  "selector": "[data-testid=\"ten4-empty\"]",
+  "boundingBox": {
+   "x": 23,
+   "y": 23,
+   "width": 330,
+   "height": 255
+  },
+  "cardTag": "div",
+  "cardClass": "border border-midground/15 bg-background-base/80 text-midground w-full",
+  "widths": {
+   "scrollWidth": 375,
+   "innerWidth": 375,
+   "equal": true
+  },
+  "textHits": [
+   {
+    "line": "这个账号当前还没有可展示的用量",
+    "hit": true
+   },
+   {
+    "line": "员工统计与运行统计都没有给出可用的当前用量；额度上限仍未接入，不用 0 代替缺失的额度。",
+    "hit": true
+   }
+  ],
+  "pageErrors": []
+ }
+]

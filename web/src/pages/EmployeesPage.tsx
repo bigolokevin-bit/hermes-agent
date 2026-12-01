@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { Inbox, RefreshCw, Users } from "lucide-react";
+import { RefreshCw, Users } from "lucide-react";
 import { Badge } from "@nous-research/ui/ui/components/badge";
 import { Card, CardContent } from "@nous-research/ui/ui/components/card";
 
+import { EmptyBlock } from "@/components/console/EmptyBlock";
 import { ErrorStateBlock } from "@/components/console/ErrorStateBlock";
 import { fetchJSON } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { ConsoleButton } from "@/shell/ConsoleButton";
-import { StatePlaceholder } from "@/shell/StatePlaceholder";
 
 /**
  * 数字员工列表页（只读）。
@@ -458,7 +458,11 @@ export default function EmployeesPage() {
       )}
       {state.k === "ready" &&
         (state.data.length === 0 ? (
-          <EmptyBlock text="暂无数字员工" hint="这台机器还没有接入任何数字员工。请联系管理员在后台开通后再刷新本页。" />
+          <EmptyBlock
+            text="暂无数字员工"
+            hint="这台机器还没有接入任何数字员工。请联系管理员在后台开通后再刷新本页。"
+            testId="empty-employees"
+          />
         ) : (
           <EmployeesTable rows={state.data} />
         ))}
@@ -596,20 +600,6 @@ export function RowsSkeleton({ rows = 6 }: { rows?: number }) {
             <div className="hidden h-4 flex-[2] animate-pulse rounded-sm bg-muted/20 sm:block" />
           </div>
         ))}
-      </CardContent>
-    </Card>
-  );
-}
-
-export function EmptyBlock({ text, hint }: { text: string; hint: string }) {
-  return (
-    <Card>
-      <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
-        <Inbox className="h-6 w-6 text-muted-foreground" />
-        <p className="text-sm font-medium">{text}</p>
-        <p className="max-w-sm text-xs text-muted-foreground">{hint}</p>
-        {/* 设计车道 ④：空态文案之下铺占位条，375 不再是一屏一句 + 大片空白。 */}
-        <StatePlaceholder />
       </CardContent>
     </Card>
   );

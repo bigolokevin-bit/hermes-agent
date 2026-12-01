@@ -3,7 +3,6 @@ import { CircleDollarSign, History, Tag } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
 
 import {
-  EmptyBlock,
   LIFECYCLE,
   RowsSkeleton,
   StatusBadge,
@@ -18,6 +17,7 @@ import {
   refLabel,
   type Rec,
 } from "@/pages/EmployeesPage";
+import { EmptyBlock } from "@/components/console/EmptyBlock";
 
 import { ErrorStateBlock } from "@/components/console/ErrorStateBlock";
 

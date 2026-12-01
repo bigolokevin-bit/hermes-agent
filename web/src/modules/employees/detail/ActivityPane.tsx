@@ -12,7 +12,6 @@ import { H2 } from "@nous-research/ui/ui/components/typography/h2";
 import { cn } from "@/lib/utils";
 
 import {
-  EmptyBlock,
   RowsSkeleton,
   StatusBadge,
   WORK,
@@ -26,6 +25,7 @@ import {
   refLabel,
   type Rec,
 } from "@/pages/EmployeesPage";
+import { EmptyBlock } from "@/components/console/EmptyBlock";
 
 import { ErrorStateBlock } from "@/components/console/ErrorStateBlock";
 

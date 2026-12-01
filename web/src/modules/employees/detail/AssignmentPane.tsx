@@ -1,12 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/components/card";
 
 import {
-  EmptyBlock,
   RowsSkeleton,
   idOf,
   pickStr,
   type Rec,
 } from "@/pages/EmployeesPage";
+import { EmptyBlock } from "@/components/console/EmptyBlock";
 
 import { ErrorStateBlock } from "@/components/console/ErrorStateBlock";
 

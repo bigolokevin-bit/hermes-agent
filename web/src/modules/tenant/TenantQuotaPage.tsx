@@ -11,6 +11,7 @@ import { Copy, RefreshCw } from 'lucide-react';
 import { Button } from '@nous-research/ui/ui/components/button';
 import { Card, CardContent } from '@nous-research/ui/ui/components/card';
 
+import { EmptyBlock } from '@/components/console/EmptyBlock';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { fetchJsonStrict } from '@/modules/models/fetchJson';
 
@@ -338,12 +339,7 @@ export function TenantQuotaPage() {
         </header>
         <p className="ten4-preview" data-testid="ten4-preview-note">预览状态 · 仅用于检查空态样式，未读取接口。</p>
         <TenantProfile />
-        <Card className="ten4-card" data-testid="ten4-empty">
-          <CardContent className="ten4-card-body">
-            <h2>这个账号当前还没有可展示的用量</h2>
-            <p>员工统计与运行统计都没有给出可用的当前用量；额度上限仍未接入，不用 0 代替缺失的额度。</p>
-          </CardContent>
-        </Card>
+        <EmptyBlock text="这个账号当前还没有可展示的用量" hint="员工统计与运行统计都没有给出可用的当前用量；额度上限仍未接入，不用 0 代替缺失的额度。" testId="ten4-empty" />
       </div>
     );
   }
@@ -393,12 +389,7 @@ export function TenantQuotaPage() {
       {state.kind === 'empty' ? (
         <>
           <TenantProfile />
-          <Card className="ten4-card" data-testid="ten4-empty">
-            <CardContent className="ten4-card-body">
-              <h2>这个账号当前还没有可展示的用量</h2>
-              <p>员工统计与运行统计都没有给出可用的当前用量；额度上限仍未接入，不用 0 代替缺失的额度。</p>
-            </CardContent>
-          </Card>
+          <EmptyBlock text="这个账号当前还没有可展示的用量" hint="员工统计与运行统计都没有给出可用的当前用量；额度上限仍未接入，不用 0 代替缺失的额度。" testId="ten4-empty" />
         </>
       ) : null}
 

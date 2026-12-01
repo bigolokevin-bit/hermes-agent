@@ -19,7 +19,6 @@ import {
 } from "./employeeProfile";
 import "./chat-module.css";
 import {
-  EmptyBlock,
   errStatus,
   humanize,
   isRecord,
@@ -27,6 +26,7 @@ import {
   type BlockState,
   type Rec,
 } from "@/pages/EmployeesPage";
+import { EmptyBlock } from "@/components/console/EmptyBlock";
 
 import { ErrorStateBlock } from "@/components/console/ErrorStateBlock";
 

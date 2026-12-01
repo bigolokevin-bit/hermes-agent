@@ -6,7 +6,6 @@ import { fetchJSON } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 
 import {
-  EmptyBlock,
   RowsSkeleton,
   beijing,
   countDash,
@@ -16,6 +15,7 @@ import {
   humanize,
   type Rec,
 } from "@/pages/EmployeesPage";
+import { EmptyBlock } from "@/components/console/EmptyBlock";
 
 import { ErrorStateBlock } from "@/components/console/ErrorStateBlock";
 
