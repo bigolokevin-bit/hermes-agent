@@ -31,6 +31,7 @@ import { fetchJsonStrict } from "@/modules/models/fetchJson";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { ApiError } from "@/lib/api-error";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
+import { failureCopy } from "@/components/console/failureCopy";
 import { Pill } from "@/components/console/Pill";
 
 import {
@@ -3896,7 +3897,7 @@ function SourcesPane({ nonce }: { nonce: string }): ReactNode {
   // 副行只写读到的数：读口没接通时直说数量读不到，不拿四个「—」占位。
   const head = ready
     ? `${rows.length} 个连接器 · ${okCount} 正常 · ${warnRows.length} 需重新授权 · ${writeOnly} 只写`
-    : "连接器读口没有接入 · 数量、同步与状态都读不到";
+    : failureCopy("not_wired", { port: "连接器读口" }).headline;
 
   return (
     <div className="knv-pane">

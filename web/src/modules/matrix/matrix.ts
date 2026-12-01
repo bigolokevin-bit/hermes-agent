@@ -36,6 +36,7 @@ import {
   type IntersectionResult,
   type StationBinding,
 } from "../duty/readiness";
+import { failureCopy } from "@/components/console/failureCopy";
 
 // ---------------------------------------------------------------- 读口四态
 
@@ -61,7 +62,7 @@ export function readTitle(status: number, code: string | null, requestId: string
 export function missingNote(status: number, code: string | null): string {
   const tag = code ?? "";
   if (/upstream_unavailable/i.test(tag)) return "工具登记上游此刻不可达，本次未取到数";
-  if (status === 0) return "服务没有回应，这一项此刻读不到";
+  if (status === 0) return failureCopy("timeout").headline;
   if (status === 502 || status === 504) return "上游此刻不可达，本次未取到数";
   if (status === 503 || status === 501) return "上游还没有提供这一项";
   if (/not_wired/i.test(tag)) return "这一项的读口尚未接线";

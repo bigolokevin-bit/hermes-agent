@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { Pill, type PillTone } from "@/components/console/Pill";
 import { CardFoot } from "@/components/console/CardFoot";
+import { failureCopy } from "@/components/console/failureCopy";
 import { CardHead, GapNote, PaneHead } from "./PaneBits";
 import { DASH, asOfLabel, count, gapText, listOf, recordOf, textOf, usePort } from "./paneApi";
 
@@ -549,7 +550,7 @@ export function CapToolsPane() {
         <div className="console-card">
           <CardHead title="工具命名冲突" action="按服务器:工具" />
           <div className="console-card__body">
-            <GapNote>缺读口：冲突检测依赖服务器工具清单，本控制台读不到这份清单。</GapNote>
+            <GapNote>{failureCopy("not_wired", { port: "服务器工具清单" }).headline}</GapNote>
             <p className="cap-para">
               员工侧按「服务器:工具」命名；控制台展示短名时需带来源，否则排查会串。
             </p>

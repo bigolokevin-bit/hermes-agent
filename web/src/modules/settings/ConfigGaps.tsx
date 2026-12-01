@@ -17,6 +17,7 @@
 
 import { useEffect, useState } from "react";
 import { fetchJSON } from "@/lib/api";
+import { failureCopy } from "@/components/console/failureCopy";
 
 type GapState = "loading" | "missing" | "zero" | "provided" | "failed";
 
@@ -118,7 +119,7 @@ export function keystoreGap(config: Record<string, unknown>): Gap {
     return {
       ...base,
       state: "missing",
-      detail: "上游回包里没有 providers 这一段，读不到任何 provider 的密钥元数据。",
+      detail: failureCopy("bad_shape", { segment: "providers", field: "provider 密钥元数据" }).headline,
       rows: [],
     };
   }
@@ -137,7 +138,7 @@ export function keystoreGap(config: Record<string, unknown>): Gap {
     ...base,
     state: "missing",
     detail: missingField
-      ? "provider 有行，但行里没有 key_alg / key_created_at 字段，加密方式与建立时刻读不到。"
+      ? failureCopy("bad_shape", { segment: "key_alg / key_created_at", field: "加密方式与建立时刻" }).headline
       : "provider 行里有字段名但本次取值为空，属真空集，按真 0 处理。",
     rows: [],
   };
@@ -173,7 +174,7 @@ export function rotationGap(config: Record<string, unknown>): Gap {
     };
   }
   if (!present) {
-    return { ...base, state: "missing", detail: "上游回包里没有 providers 这一段，轮换记录无从谈起。", rows: [] };
+    return { ...base, state: "missing", detail: failureCopy("bad_shape", { segment: "providers", field: "轮换记录" }).headline, rows: [] };
   }
   if (entries.length === 0) {
     return {
@@ -203,7 +204,7 @@ export function snapshotGap(config: Record<string, unknown>): Gap {
   };
   const hasCheckpoints = Object.prototype.hasOwnProperty.call(config, "checkpoints");
   if (!hasCheckpoints) {
-    return { ...base, state: "missing", detail: "上游回包里没有 checkpoints 这一段，快照清单读不到。", rows: [] };
+    return { ...base, state: "missing", detail: failureCopy("bad_shape", { segment: "checkpoints", field: "快照清单" }).headline, rows: [] };
   }
   const checkpoints = record(config.checkpoints);
   const hasSnapshots = Object.prototype.hasOwnProperty.call(checkpoints, "snapshots");

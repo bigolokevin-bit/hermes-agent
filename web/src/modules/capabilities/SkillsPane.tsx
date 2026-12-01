@@ -10,6 +10,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { Pill } from "@/components/console/Pill";
 import { CardFoot, GapRow } from "@/components/console/CardFoot";
+import { failureCopy } from "@/components/console/failureCopy";
 import { CardHead, GapNote, PaneHead } from "./PaneBits";
 import { DASH, asOfLabel, beijingMinute, count, gapText, listOf, recordOf, textOf, usePort } from "./paneApi";
 
@@ -556,7 +557,7 @@ export function CapSkillsPane() {
           <div className="console-card">
             <CardHead title="准入线" action="技能升级" />
             <div className="console-card__body">
-              <GapNote>缺读口：准入评测与门槛读数都由提案详情回传，本控制台读不到。</GapNote>
+              <GapNote>{failureCopy("not_wired", { port: "提案准入门槛读数" }).headline}</GapNote>
               <p className="cap-para">
                 批准前要看五项：评测得分、成本增幅、延迟增幅、回滚方案、影响员工通知。
               </p>

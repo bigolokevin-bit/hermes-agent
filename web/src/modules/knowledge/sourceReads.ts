@@ -13,6 +13,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { ApiError } from "@/lib/api-error";
+import { failureCopy } from "@/components/console/failureCopy";
 import {
   DOCUMENTS_URL,
   SPACES_URL,
@@ -197,7 +198,7 @@ export function settleKnwFail(id: KnmId, path: string, cause: unknown): void {
       : upstreamDown
         ? "上游知识服务这次没有答上来（不是缺读口）：登录态失效或服务不可达，重试前先确认上游在跑。"
       : unwired
-        ? "这个读口未接入或没有权限，新鲜度读不到；数据面的状态见上方主面板。"
+        ? failureCopy("not_wired", { port: "新鲜度读口" }).headline
         : notReached
           ? "请求没有到达服务端：断网或网关不通（不是缺读口，也不是真空集），网络恢复后重试即可。"
           : "这次读取没有成功，新鲜度读不到；数据面的状态见上方主面板。",

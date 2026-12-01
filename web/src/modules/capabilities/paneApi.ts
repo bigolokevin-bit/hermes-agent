@@ -9,6 +9,7 @@
 // missing 与 error 都渲染成「—」+ 卡底一行缺读口说明；工程语言（路由、状态码、
 // 上游代号）只进 title，不进句子层。任何情况下都不补 0、不补百分比、不摆示例行。
 import { useCallback, useEffect, useState } from "react";
+import { failureCopy } from "@/components/console/failureCopy";
 
 export const DASH = "—";
 
@@ -77,7 +78,8 @@ async function request(url: string): Promise<Envelope> {
 
 /** 人话缺读口：说「这一项现在没有读口」，不把状态码或路由放到屏上。 */
 function missingNote(env: Envelope): string {
-  if (env.status === 0) return "缺读口：这项数据此刻读不到（服务没有回应）";
+  // status 0 = 请求根本没到服务端，是超时/断网，不是「读口没接」：这句话术归 timeout。
+  if (env.status === 0) return failureCopy("timeout").headline;
   if (env.status === 502 || /upstream_unavailable/.test(env.code ?? "")) {
     return "缺读口：上游服务此刻不可达，本次未取到数";
   }

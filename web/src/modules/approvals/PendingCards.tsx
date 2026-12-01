@@ -15,6 +15,7 @@ import { Link } from "react-router";
 import { Button } from "@nous-research/ui/ui/components/button";
 
 import { Pill, type PillTone } from "@/components/console/Pill";
+import { failureCopy } from "@/components/console/failureCopy";
 
 import type { ApprovalStats } from "./api";
 import type { ApprovalRow } from "./model";
@@ -451,7 +452,7 @@ export function ReleaseGateCard(): ReactNode {
       <GhostRow variant="apr5-t6" columns={6} testId="apr5-release-row" />
       <GhostRow variant="apr5-t6" columns={6} />
       <CardFoot testId="apr5-release-missing">
-        缺读口：配置发布审批没有列表读口，员工、版本、校验结果、审批人与发起时刻都读不到；这一卡只保留骨架列形，不写示例行。
+        {failureCopy("not_wired", { port: "配置发布审批列表" }).headline}
       </CardFoot>
     </SkelCard>
   );

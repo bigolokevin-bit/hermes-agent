@@ -27,6 +27,7 @@
  */
 
 import { updatedText } from "./updated";
+import { failureCopy } from "@/components/console/failureCopy";
 export const KNOWLEDGE_GAP = "GAP-03";
 
 /**
@@ -644,7 +645,7 @@ export function knAsOfFacts(body: unknown): KnAsOfFacts {
   const rec = isRecord(body) ? body : null;
   const source = rec ? pickString(rec.asOfSource, rec.as_of_source) : null;
   if (rec === null) {
-    return { asOf: null, asOfIso: null, asOfAlias: null, asOfSource: source, asOfReason: "响应不是对象，读不到顶层采集时间。" };
+    return { asOf: null, asOfIso: null, asOfAlias: null, asOfSource: source, asOfReason: failureCopy("bad_shape", { segment: "顶层对象", field: "顶层采集时间" }).headline };
   }
   for (const key of KN_AS_OF_KEYS) {
     const raw = pickString(rec[key]);

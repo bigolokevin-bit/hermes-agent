@@ -943,4 +943,32 @@ describe("R100 row detail copy (apd11-*)", () => {
     );
     expect(api.fetchJSON.mock.calls.length).toBe(base);
   });
+
+  it("无标识单：只写回包里缺了单据标识，且不再给「刷新列表」按钮", async () => {
+    await mount(async (url) => {
+      if (url.startsWith("/agent-api/api/approval?")) return { items: [] };
+      return { items: [{ title: "没有标识的申请", status: "pending" }], nextCursor: null };
+    });
+    const card = must(
+      Array.from(document.querySelectorAll<HTMLElement>("[data-testid^='apr5-row-']")).find(
+        (el) => !(el.getAttribute("data-testid") ?? "").includes("-details-"),
+      ),
+      "无标识单的行卡",
+    );
+    await act(async () => {
+      card.click();
+    });
+    await waitFor(
+      () => document.querySelector("[data-testid='apr5-detail-unaddressable']") !== null,
+      "无标识详情",
+    );
+    const drawer = must(document.querySelector("[data-testid='apr5-detail-unaddressable']"), "无标识详情");
+    expect(must(drawer.querySelector("p"), "句子节点").textContent).toBe(
+      "详情没有打开：回包里没有单据标识这一段，详情读不到。",
+    );
+    expect(
+      Array.from(drawer.querySelectorAll("button")).some((b) => b.textContent?.includes("刷新列表") === true),
+      "bad_shape 不给重试",
+    ).toBe(false);
+  });
 });

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Badge, Button } from "@nous-research/ui";
 import { fetchJSON } from "@/lib/api";
+import { failureCopy } from "@/components/console/failureCopy";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { sysRowCopyText } from "./rowCopy";
 import {
@@ -118,6 +119,9 @@ function tone(state: Sys3State): "success" | "warning" | "destructive" | "outlin
   if (state === "不可达") return "destructive";
   return "outline";
 }
+
+/** 回包形状不认识时的唯一句子：站内三处（state / 上报 / 台账）共用，不各写一版。 */
+const HEALTH_SHAPE_COPY = failureCopy("bad_shape", { segment: "服务清单", field: "健康读数" }).headline;
 
 export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, onRefreshResult, hideRefresh = false }: { preview?: Preview; onRetry?: () => void; refreshTick?: number; onRefreshResult?: (failure: RefreshFailure | null) => void; hideRefresh?: boolean }) {
   const [state, setState] = useState<State>(() => {
@@ -256,11 +260,11 @@ export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, 
         if (!live) return;
         const read = readSystemHealth(payload);
         if (read === null) {
-          if (!hasDataRef.current) setState({ k: "error", message: "健康接口返回的内容无法解析为服务清单。", requestId: null });
-          if (refreshTick > 0) onResultRef.current?.({ message: "健康接口返回的内容无法解析为服务清单。", requestId: null });
+          if (!hasDataRef.current) setState({ k: "error", message: HEALTH_SHAPE_COPY, requestId: null });
+          if (refreshTick > 0) onResultRef.current?.({ message: HEALTH_SHAPE_COPY, requestId: null });
           publishSourceRead("health", {
             status: "failed",
-            statusReason: "健康接口返回的内容无法解析为服务清单。",
+            statusReason: HEALTH_SHAPE_COPY,
             durationMs,
             durationReason: null,
             asOf: null,

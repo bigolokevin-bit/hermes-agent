@@ -25,6 +25,7 @@ import { Button } from "@nous-research/ui/ui/components/button";
 import { Spinner } from "@nous-research/ui/ui/components/spinner";
 
 import { STATUS_FILTERS, approvalSortKeyOf, approvalsRowSearchText, isKnownStatus, sortApprovalRows, type ApprovalSortDir, type ApprovalSortKey } from "./model";
+import { failureCopy } from "@/components/console/failureCopy";
 import { actionGates, announcement, crossPageLoadHint } from "./gates";
 import { QueueSummaryBar, denominatorReadout } from "./QueueSummaryBar";
 import { clearFilterParams, hasActiveFilters, resetTitle } from "./FilterReset";
@@ -351,13 +352,11 @@ export function ApprovalsHistoryModulePage(): ReactNode {
       return (
         <InlineFailure
           failure={{
-            sentence: "这条记录没有给出可打开的单据标识，详情读不到。请刷新列表后再试。",
+            sentence: failureCopy("bad_shape", { segment: "单据标识", field: "详情" }).headline,
             requestId: null,
             technical: null,
           }}
           action="详情没有打开"
-          onRetry={list.reload}
-          retryLabel="刷新列表"
           testId="apr5-detail-unaddressable"
         />
       );

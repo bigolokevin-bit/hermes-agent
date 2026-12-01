@@ -31,6 +31,7 @@ import { Spinner } from "@nous-research/ui/ui/components/spinner";
 
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { failureCopy } from "@/components/console/failureCopy";
 import { failureInfo, postDecision, readBackDecisionTicket, type Verdict } from "./api";
 import { writeFailure, type FailureCopy } from "./copy";
 import { submitDecisionWithRecovery } from "./decisionOutcome";
@@ -591,13 +592,11 @@ export function ApprovalsPendingModulePage(): ReactNode {
       return (
         <InlineFailure
           failure={{
-            sentence: "这条记录没有给出可打开的单据标识，详情读不到。请刷新列表后再试。",
+            sentence: failureCopy("bad_shape", { segment: "单据标识", field: "详情" }).headline,
             requestId: null,
             technical: null,
           }}
           action="详情没有打开"
-          onRetry={list.reload}
-          retryLabel="刷新列表"
           testId="apr5-detail-unaddressable"
         />
       );

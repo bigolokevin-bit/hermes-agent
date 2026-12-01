@@ -10,6 +10,7 @@
 // 的截断形制。校验与真验证各自把三种结局分开表达，不许把「没校验」写成「通过」。
 import { useState } from "react";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
+import { failureCopy } from "@/components/console/failureCopy";
 import { Pill } from "@/components/console/Pill";
 import { CardTitle, GapNote } from "./PaneBits";
 import { DASH, count, readPort, recordOf, textOf, usePort, type Read } from "./paneApi";
@@ -361,10 +362,10 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
 
   const availability = [
     ...(env.read.k === "missing" || env.read.k === "error"
-      ? [{ label: "供应商目录", reason: "读不到环境变量清单，第一步与写 key 都不可用" }]
+      ? [{ label: "供应商目录", reason: failureCopy("not_wired", { port: "供应商目录读口" }).headline }]
       : []),
     ...(endpoints.read.k === "missing" || endpoints.read.k === "error"
-      ? [{ label: "自定义端点清单", reason: "读不到已建好的端点，只能新建" }]
+      ? [{ label: "自定义端点清单", reason: failureCopy("not_wired", { port: "自定义端点清单读口" }).headline }]
       : []),
     ...(info.read.k === "missing" || info.read.k === "error"
       ? [{ label: "正在生效的模型", reason: "上游没有可用的生效读数" }]
@@ -524,7 +525,9 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
                 </p>
               ) : (
                 <p className="cap-prov-desc">
-                  {customRows === null ? "自定义端点清单读不到，只能新建。" : "还没有建过自定义端点。"}
+                  {customRows === null
+                    ? failureCopy("not_wired", { port: "自定义端点清单读口" }).headline
+                    : "还没有建过自定义端点。"}
                 </p>
               )}
             </>

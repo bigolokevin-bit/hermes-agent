@@ -13,6 +13,7 @@
 // （见 ProviderAccessCard 第 2 步），往池里加手工行只是补一条备选。
 import { useState } from "react";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
+import { failureCopy } from "@/components/console/failureCopy";
 import { CardTitle } from "./PaneBits";
 import { DASH, count, gapText, recordOf, textOf, type Read } from "./paneApi";
 import { maskSecret, sendJson, upstreamError, type Note } from "./paneWrite";
@@ -173,7 +174,7 @@ export function CredentialPoolCard({ read, reload, env }: CredentialPoolCardProp
       label={<CardTitle title="正在服务的凭据" />}
       availability={
         read.k === "missing" || read.k === "error"
-          ? [{ label: "凭据池", reason: "读不到凭据池，列表与删除暂时不可用" }]
+          ? [{ label: "凭据池", reason: failureCopy("not_wired", { port: "凭据池" }).headline }]
           : []
       }
       note="env 导出的那条 priority 0、手工条目 priority 1：池按 fill_first 先取 env 行，所以换 key 要写环境变量（上面第 2 步），只加手工条目等于没换。"
