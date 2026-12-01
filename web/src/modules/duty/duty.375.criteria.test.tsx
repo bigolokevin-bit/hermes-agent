@@ -113,10 +113,10 @@ function ok(url: string, activity: "full" | "empty" = "full"): unknown {
   return { items: [] };
 }
 
-async function mountReady(activity: "full" | "empty" = "full"): Promise<void> {
+async function mountReady(activity: "full" | "empty" = "full", entry = "/"): Promise<void> {
   fetchJSON.mockImplementation((url: unknown) => Promise.resolve(ok(String(url), activity)));
   await act(async () => {
-    root.render(<MemoryRouter><DutyPage /></MemoryRouter>);
+    root.render(<MemoryRouter initialEntries={[entry]}><DutyPage /></MemoryRouter>);
   });
   await act(async () => {});
 }
@@ -276,7 +276,8 @@ describe("DU-07④ 折叠态判据与单列 DOM 骨架", () => {
 
 describe("DU-07⑤ 缺数显示「—」＋原因，绝不裸 0", () => {
   it("热力无行可读：24 格全「—」或「未发生」，文字替代同串且不出现「· 0 次」", async () => {
-    await mountReady("empty");
+    // future 标记只在单周窗口成立（多周剖面里每个小时都已发生）；这里用 7d 窗口。
+    await mountReady("empty", "/?range=7d");
     const cur = beijingHour();
     const pad = (n: number) => String(n).padStart(2, "0");
     const expectText = (hh: number) => (hh > cur ? `${pad(hh)}:00 · 未发生` : `${pad(hh)}:00 · — 次`);

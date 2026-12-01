@@ -177,6 +177,20 @@ describe("real reads", () => {
     expect(planned.getAttribute("title")).toContain("还没有工具写入口");
   });
 
+  it("keeps the tab count at the unfiltered total when a search matches nothing", async () => {
+    // 计数条报的是清单条数，不是这次筛中的条数：搜不到东西时环上不许变成 0。
+    await mount(answer, "/capabilities?tab=tools&q=zzz-no-such-tool");
+    await waitFor(
+      () => document.querySelector("[data-testid='cap4-count-tools']")?.textContent?.includes("6") ?? false,
+      "tools count stays at the total",
+    );
+    const count = must(document.querySelector("[data-testid='cap4-count-tools']"), "计数条");
+    expect(count.textContent).toContain("6");
+    expect(count.textContent).toContain("有源");
+    expect(count.textContent).not.toContain("0 个");
+    expect(rows()).toHaveLength(0);
+  });
+
   it("renders toolset and MCP rows with type, enabled state, credential state and last-call gap", async () => {
     await mount();
     expect(rows()).toHaveLength(6);

@@ -461,7 +461,8 @@ export interface RetrievalRow {
 export interface SessionSummary {
   sessionId: string;
   employeeId: string | null;
-  messageCount: number;
+  /** `null` = 上游没有给出这条会话的消息数（不是 0）：既不能证明它空，也不能当它空。 */
+  messageCount: number | null;
   updatedAt: string | null;
 }
 
@@ -472,8 +473,13 @@ export interface SurfaceValue<T> {
   stampReason: string | null;
   /** Sessions actually read, for a surface that had to read sessions to find rows. */
   scanned: number | null;
-  /** 游标分页信封（只有文档读口给）。缺字段时 hasMore/totalKnown 皆 false——不猜下一页，也不猜总数。 */
+/** 游标分页信封（只有文档读口给）。缺字段时 hasMore/totalKnown 皆 false——不猜下一页，也不猜总数。 */
   page?: DocPage;
+  /**
+   * 会话扫描里「缺 messageCount、因而没有进扫描目标」的条数。`null` = 连这个数
+   * 也算不出来（会话清单没读全），这时只能写「另有缺消息计数的会话未纳入」而不上数字。
+   */
+  skippedSessions?: number | null;
 }
 
 /**
@@ -2219,7 +2225,7 @@ export function readSessions(body: unknown): SessionSummary[] {
       const sessionId = pickString(row.sessionId, row.session_id, row.id);
       if (!sessionId) return null;
       const employeeId = pickString(row.employeeId, row.employee_id);
-      const count = pickNumber(row.messageCount, row.message_count) ?? 0;
+      const count = pickNumber(row.messageCount, row.message_count);
       const updatedAt = pickString(row.updatedAt, row.updated_at);
       return { sessionId, employeeId, messageCount: count, updatedAt };
     })
@@ -2282,7 +2288,10 @@ export function sessionCitations(
     { stamp: null, stampReason: null },
     "接口已响应，但会话和引用都没有给出可用时间，数据截至时间未知。",
   );
-  return { rows: citations, ...newest, scanned: sessions.length };
+  // 缺消息数的会话进不了扫描目标（没法证明它有话），这个数必须跟着读数上屏，
+  // 否则「已扫描 N 条」看起来像扫过了全部会话。
+  const skippedSessions = sessions.filter((row) => row.messageCount === null).length;
+  return { rows: citations, ...newest, scanned: sessions.length, skippedSessions };
 }
 
 function decisionLabel(raw: string | null): string {

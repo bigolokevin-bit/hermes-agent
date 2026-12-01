@@ -151,7 +151,7 @@ describe("DutyPage", () => {
     });
     await render(<DutyPage />);
     const text = container.textContent ?? "";
-    for (const title of ["可上岗", "今日运行", "今日成本", "近 14 天运行", "近 14 天活跃", "阻塞", "待我处理", "最近运行"]) {
+    for (const title of ["可上岗", "今日运行", "今日成本", "近 14 天运行", "周内剖面（星期×小时，近 2 周）", "阻塞", "待我处理", "最近运行"]) {
       expect(text).toContain(title);
     }
     expect(container.querySelectorAll('[data-card="duty"]')).toHaveLength(8);
@@ -676,6 +676,41 @@ describe("DutyPage time range", () => {
     expect(urls.filter((u) => u.includes("/workbench/timeseries")).length).toBe(1);
     expect(urls.some((u) => u.includes("/workbench/timeseries") && u.includes("range=30d"))).toBe(true);
     expect(urls.some((u) => u.includes("/run-activity") && u.includes("weeks=2"))).toBe(true);
+  });
+
+  it("the activity card names the weekday×hour shape and its own week window", async () => {
+    fetchJSON.mockImplementation((url: string) => Promise.resolve(ok(url)));
+    await render(<DutyPage />);
+    const card = must(container.querySelector('[data-duty-testid="duty-activity"]'), "活跃卡");
+    const twoWeeks = card.textContent ?? "";
+    expect(twoWeeks).toContain("周内剖面（星期×小时，近 2 周）");
+    expect(twoWeeks).toContain("近 2 周同小时分布");
+    expect(twoWeeks).not.toContain("当前时段之后留空");
+    // 两周一格：每个小时都已经发生过，逐时文字里不许出现「未发生」。
+    const toggle = must(
+      card.querySelector('[data-testid="duty-activity-text-toggle"]'),
+      "逐时文字开关",
+    ) as HTMLButtonElement;
+    await act(async () => {
+      toggle.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    const list = must(card.querySelector('[data-testid="duty-activity-text-list"]'), "逐时文字列表");
+    expect(list.textContent ?? "").not.toContain("未发生");
+
+    // 一周窗口才谈得上「尚未发生的时段」，脚注也换成一周。
+    act(() => root.unmount());
+    root = createRoot(container);
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={["/?range=24h"]}>
+          <DutyPage />
+        </MemoryRouter>,
+      );
+    });
+    await act(async () => {});
+    const oneWeek = must(container.querySelector('[data-duty-testid="duty-activity"]'), "活跃卡").textContent ?? "";
+    expect(oneWeek).toContain("周内剖面（星期×小时，近 1 周）");
+    expect(oneWeek).toContain("近 1 周同小时分布 · 当前时段之后留空 · 不补零");
   });
 
   it("switching to 7d re-reads only the two time-dependent readers, once each", async () => {

@@ -473,6 +473,7 @@ export function activity24(
   body: ActivityBody | null,
   weekday: number,
   currentHour: number,
+  markFuture: boolean,
 ): { cells: ActivityCellView[]; peakHour: number | null; peak: number | null; max: number | null } {
   const all = Array.isArray(body?.cells) ? body.cells : null;
   if (!all) {
@@ -487,8 +488,12 @@ export function activity24(
   const max = Math.max(0, ...row.map((c) => num(c.count) ?? 0));
   const cells = Array.from({ length: 24 }, (_, hour) => {
     const cell = row.find((c) => c.hour === hour);
-    const count = cell ? num(cell.count) ?? 0 : null;
-    const future = hour > currentHour;
+    // A cell the upstream did send without a count is missing, not zero: keep
+    // null so the card keeps its "—" branch (same discipline as dailyBuckets).
+    const count = cell ? num(cell.count) : null;
+    // Only a one-week window is "this weekday, hours not reached yet". Over
+    // several weeks every hour has already happened, so nothing is future.
+    const future = markFuture && hour > currentHour;
     const ratio = count !== null && max > 0 ? count / max : 0;
     const level: ActivityCellView["level"] =
       count === null || future || count === 0 ? 0 : ratio > 0.75 ? 4 : ratio > 0.5 ? 3 : ratio > 0.25 ? 2 : 1;

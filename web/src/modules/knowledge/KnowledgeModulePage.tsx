@@ -4232,6 +4232,18 @@ function EvidencePane({ nonce }: { nonce: string }): ReactNode {
 }
 
 /**
+ * 会话扫描的范围读数：扫了多少条，以及有多少条会话因为**上游没给消息数**而没能
+ * 进扫描目标。后者算不出来时就只写「另有…未纳入」不上数字。
+ */
+function sessionScanScope(value: SurfaceValue<CitationRow>): string {
+  const scanned = value.scanned ?? 0;
+  const skipped = value.skippedSessions;
+  if (skipped === null || skipped === undefined) return `已扫描 ${scanned} 条（另有缺消息计数的会话未纳入）`;
+  if (skipped === 0) return `已扫描 ${scanned} 条`;
+  return `已扫描 ${scanned} 条（另有 ${skipped} 条缺消息计数未纳入）`;
+}
+
+/**
  * Citations left inside recent sessions. This surface reads sessions first and then
  * each session body: a session list without a single readable body is a failure, not
  * an empty answer.
@@ -4239,7 +4251,11 @@ function EvidencePane({ nonce }: { nonce: string }): ReactNode {
 function SessionCitationsSurface({ nonce }: { nonce: string }): ReactNode {
   const surface = useSurface<CitationRow>(async () => {
     const sessions = readSessions(await fetchJsonStrict(SESSIONS_URL));
-    const targets = sessions.filter((row) => row.messageCount > 0).slice(0, SESSION_SCAN_LIMIT);
+    // 缺消息数（null）的会话不能冒充「0 条消息」被静默丢掉；这里只把「已知有消息」
+    // 的会话当扫描目标，缺数的条数由下面的读数句如实报出（不补 0）。
+    const targets = sessions
+      .filter((row) => row.messageCount !== null && row.messageCount > 0)
+      .slice(0, SESSION_SCAN_LIMIT);
     if (targets.length === 0) return sessionCitations(sessions, []);
     const settled = await Promise.allSettled(
       targets.map((row: SessionSummary) =>
@@ -4277,7 +4293,14 @@ function SessionCitationsSurface({ nonce }: { nonce: string }): ReactNode {
               })}
         </EmptyNote>
       )}
-      render={(value) => <RefList rows={value.rows} testid="knw5-session-cites-list" />}
+      render={(value) => (
+        <>
+          <p className="knw5-note" data-testid="knw5-session-cites-scope">
+            {sessionScanScope(value)}
+          </p>
+          <RefList rows={value.rows} testid="knw5-session-cites-list" />
+        </>
+      )}
     />
   );
 }

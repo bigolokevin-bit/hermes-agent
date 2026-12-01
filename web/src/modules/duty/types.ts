@@ -204,7 +204,8 @@ export function normalizeTask(v: unknown): TaskRow | null {
 export interface ActivityCell {
   dow: number;
   hour: number;
-  count: number;
+  /** 上游可以只给格子不给读数；缺读数时是「不知道」，不是 0。 */
+  count?: number;
 }
 
 export interface ActivityBody {

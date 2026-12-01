@@ -1555,6 +1555,46 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(text).not.toContain("样例引用");
   });
 
+  it("keeps sessions without messageCount out of the zero bucket and reports how many it left out", async () => {
+    const fetched: string[] = [];
+    fetchMock.mockImplementation((url: string) => {
+      if (url === CITATIONS) return fail(404, "这个数据接口还没有接入。", "rid-cit");
+      if (url === SESSIONS) {
+        return Promise.resolve({
+          items: [
+            { sessionId: "cs_counted", messageCount: 2, updatedAt: "2026-11-19T06:01:00Z" },
+            { sessionId: "cs_unknown", updatedAt: "2026-11-19T05:01:00Z" },
+          ],
+        });
+      }
+      if (url.startsWith("/agent-api/api/console-sessions/")) {
+        fetched.push(url);
+        return Promise.resolve({
+          messages: [
+            { seq: 1, role: "user", content: "问", requestId: "req-a", createdAt: "2026-11-19T05:59:00Z" },
+            {
+              seq: 2,
+              role: "assistant",
+              content: "答",
+              requestId: "req-a",
+              createdAt: "2026-11-19T06:00:00Z",
+              citations: [{ doc: "季度报告.pdf" }],
+            },
+          ],
+        });
+      }
+      return fail(404, "这个数据接口还没有接入。");
+    });
+
+    await render("/knowledge?tab=spaces&panel=evidence");
+    expect(attr("knw5-session-cites", "data-state")).toBe("ready");
+    // 缺消息数的会话没有被当成「0 条消息」，扫描范围必须把它们的条数说出来，
+    // 否则「已扫描 N 条」看起来像扫过了全部会话。
+    expect(fetched).toEqual(["/agent-api/api/console-sessions/cs_counted"]);
+    const scope = must(byTestid("knw5-session-cites-scope"), "扫描范围读数").textContent ?? "";
+    expect(scope).toContain("已扫描 2 条（另有 1 条缺消息计数未纳入）");
+  });
+
   it("renders one row per source: 来源名称 / 类型 / 最近同步 / 状态人话 / 条目数", async () => {
     fetchMock.mockImplementation((url: string) => {
       if (url === TASKS) {

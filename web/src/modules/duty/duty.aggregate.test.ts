@@ -20,7 +20,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: (...args: unknown[]) => fetchJSON(...ar
 vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: vi.fn(() => Promise.resolve(true)) }));
 
 import DutyPage from "./DutyPage";
-import { dailyBuckets, trendSummary, type DayBucketView } from "./aggregate";
+import { activity24, dailyBuckets, trendSummary, type DayBucketView } from "./aggregate";
 import { timeseriesStats } from "./workbench";
 
 let container: HTMLDivElement;
@@ -276,5 +276,25 @@ describe("duty aggregate — collection time comes from the payload only", () =>
     expect(txt("ov6-trend-stamp")).toContain("数据截至 —");
     expect(q("ov6-trend-stamp")?.getAttribute("title") ?? "").toContain("不用本机时间顶替");
     expect(container.textContent ?? "").not.toContain("2031");
+  });
+});
+describe("duty aggregate — the weekday×hour heat keeps missing readings missing", () => {
+  it("a cell the upstream sent without a count stays null instead of becoming a real zero", () => {
+    // 上游「有这一格」但没给 count：与「这一格真的是 0 次」必须分得开。
+    const body = { cells: [{ dow: 2, hour: 10 }, { dow: 2, hour: 11, count: 3 }] };
+    const view = activity24(body as never, 2, 23, false);
+    expect(view.cells[10].count).toBeNull();
+    expect(view.cells[11].count).toBe(3);
+    expect(view.peakHour).toBe(11);
+    expect(view.peak).toBe(3);
+  });
+
+  it("marks hours as future only when asked; a multi-week window has no un-occurred hour", () => {
+    const body = { cells: [{ dow: 2, hour: 10, count: 3 }] };
+    const oneWeek = activity24(body, 2, 10, true);
+    expect(oneWeek.cells[11].future).toBe(true);
+    expect(oneWeek.cells[10].future).toBe(false);
+    const manyWeeks = activity24(body, 2, 10, false);
+    expect(manyWeeks.cells.some((c) => c.future)).toBe(false);
   });
 });

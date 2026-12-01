@@ -1040,15 +1040,26 @@ function heatCellText(c: { hour: number; count: number | null; future: boolean }
     : `${String(c.hour).padStart(2, "0")}:00 · ${c.count ?? "—"} 次`;
 }
 
-function ActivityCard({ activity, onRetry, label }: { activity: Loadable<ActivityBody>; onRetry: () => void; label: string }) {
+function ActivityCard({
+  activity,
+  onRetry,
+  weeks,
+}: {
+  activity: Loadable<ActivityBody>;
+  onRetry: () => void;
+  weeks: number;
+}) {
   const [textOpen, setTextOpen] = useState(false);
+  const markFuture = weeks === 1;
+  const title = `周内剖面（星期×小时，近 ${weeks} 周）`;
   const view = activity24(
     activity.k === "ready" ? activity.data : null,
     beijingWeekday(),
     beijingHour(),
+    markFuture,
   );
   return (
-    <HCard title={`${label}活跃`} meta="每格 1 小时" testid="duty-activity" stamp={stampOf(activity.k === "ready" ? asOfOf(activity.data) : null, `${label}活跃统计`, [activity])} action={
+    <HCard title={title} meta="每格 1 小时" testid="duty-activity" stamp={stampOf(activity.k === "ready" ? asOfOf(activity.data) : null, `${title}统计`, [activity])} action={
       <Link className="duty-link duty-card-foot" to="/runs" data-testid="duty-route-activity">
         查看明细
         <ArrowRight className="h-3.5 w-3.5" />
@@ -1060,9 +1071,13 @@ function ActivityCard({ activity, onRetry, label }: { activity: Loadable<Activit
           <em>{view.peak === null ? "峰值时段" : `峰值 ${view.peak} 次`}</em>
         </p>
         <p className="duty-say">
-          {view.peak === null ? "活动数据未返回，暂不判断高峰" : "虚线之后为尚未发生的时段"}
+          {view.peak === null
+            ? "活动数据未返回，暂不判断高峰"
+            : markFuture
+              ? "虚线之后为尚未发生的时段"
+              : `按星期×小时汇总近 ${weeks} 周，每小时都已发生`}
         </p>
-        <div className="duty-heat" role="img" aria-label="24 小时活跃热力">
+        <div className="duty-heat" role="img" aria-label="周内活跃热力（星期×小时）">
           {view.cells.map((c) => (
             <span
               key={c.hour}
@@ -1078,7 +1093,11 @@ function ActivityCard({ activity, onRetry, label }: { activity: Loadable<Activit
           <span>18</span>
           <span>24</span>
         </div>
-        <p className="duty-note">近 7 天同小时分布 · 当前时段之后留空 · 不补零</p>
+        <p className="duty-note">
+        {markFuture
+          ? "近 1 周同小时分布 · 当前时段之后留空 · 不补零"
+          : `近 ${weeks} 周同小时分布 · 不补零`}
+      </p>
         {/* DU-07①③：热力图的文字替代腿（与趋势「以表格查看」同形制）。逐时读数
             与格上 title 同串，点开即得——关键数字不再只存在于悬停。 */}
         <Button
@@ -1679,7 +1698,7 @@ export default function DutyPage() {
               : null
           }
         />
-        <ActivityCard activity={data.activity} onRetry={retry(["activity"])} label={range.label} />
+        <ActivityCard activity={data.activity} onRetry={retry(["activity"])} weeks={range.weeks} />
       </div>
 
       <div className="duty-grid duty-grid-3">

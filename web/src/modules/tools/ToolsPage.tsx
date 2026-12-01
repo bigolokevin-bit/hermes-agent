@@ -447,8 +447,10 @@ export function ToolsPage(): ReactNode {
     if (forced !== null) return;
     if (phase === "ready" && tools.issues.length === 0) {
       publishCapabilityCount("tools", {
-        value: visibleRows.length,
-        source: visibleRows.length ? "ready" : "empty",
+        // 计数条报的是「清单有多少条」，不是「这次筛选命中几条」：搜索为空时
+        // 环上不许变成 0（与 SkillsPage 用未过滤的 rows.length 同形制）。
+        value: rows.length,
+        source: rows.length ? "ready" : "empty",
         reason: gates.counts.title,
         gap: null,
       });
@@ -464,7 +466,7 @@ export function ToolsPage(): ReactNode {
       reason: gates.counts.title,
       gap: null,
     });
-  }, [forced, phase, visibleRows.length, gates.counts.title, tools.issues.length]);
+  }, [forced, phase, rows.length, gates.counts.title, tools.issues.length]);
 
   useEffect(() => {
     if (!linkTarget) return;
