@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { PageHeaderContext } from "./page-header-context";
 import { SessionExpiredBanner } from "@/shell/SessionExpiredBanner";
-import { isConsoleShellPath, resolvePageTitle } from "@/lib/resolve-page-title";
+import { isConsoleOffshellPage, isConsoleShellPath, resolvePageTitle } from "@/lib/resolve-page-title";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n";
 
@@ -39,12 +39,16 @@ export function PageHeaderProvider({
   /** Env jump-nav is wide — stack below title on small screens so KEYS stays readable. */
   const isEnvRoute =
     pathname === "/env" || pathname.startsWith("/env/");
-  /** Design lane ③: console-shell pages carry their own Chinese breadcrumb
-   * (shell/console.tsx) — the global header drops the English/duplicate
-   * title <h1> there. A page-set title still wins; the bar, its actions and
-   * layout stay untouched. */
+  /** Design lane ③ + 2026-12-01 双 h1 修复。判据是「顶栏有没有出这一页的标题」：
+   * 路由表命中的行（tab/detail-zone/view/compat-tab，以及补上的 compat-module）
+   * 由 TopBar 用表内 label 出标题；账上的外壳页（/runs、/tasks/<id>、/collab、
+   * 占位页、/chat）由 TopBar 的 off-shell 兜底分支出标题。两种情形页头都不得
+   * 再渲染第二枚 h1。上游原生页（files/logs/…）与插件 tab 页的标题权仍在
+   * 上游页头，照旧渲染；页面自己 setTitle 的仍以页面为准。 */
   const hideTitle = useMemo(
-    () => isConsoleShellPath(pathname) && titleOverride === null,
+    () =>
+      (isConsoleShellPath(pathname) || isConsoleOffshellPage(pathname)) &&
+      titleOverride === null,
     [pathname, titleOverride],
   );
 

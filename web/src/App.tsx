@@ -1369,6 +1369,18 @@ export default function App() {
                             <Navigate to="/identity?tab=departments" replace />
                           }
                         />
+                        {/* routes.ts #49 把 /access 登记为 compat-module，目标
+                         * '#/identity?tab=roles'（bridge.test:63 钉住 hash 形制），
+                         * 但 App 此前没有这条 path：访问 /access 穿到 `*` 兜底、
+                         * 静默落到运营总览——比 404 更坏。按登记的 to 接线到已挂载的
+                         * roles tab（AdminsAwareIdentity 的 live.roles 就是访问控制
+                         * 面本体）。path 形制的全仓引用只有这条表行与深链收藏：
+                         * src 内 <Link>/<Navigate> 无产出点（App.tsx:450 的
+                         * /access-control 是另一条导航项，不在此列）。 */}
+                        <Route
+                          path="/access"
+                          element={<Navigate to="/identity?tab=roles" replace />}
+                        />
                         {/* R32 item 3: the seven bare paths no longer fall
                             through to /overview silently. duty IS the /overview
                             default tab; tasks/settings/events normalize onto

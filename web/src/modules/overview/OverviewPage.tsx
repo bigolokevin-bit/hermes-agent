@@ -1798,7 +1798,11 @@ function Blockers({
             <IconAlert className="ov5-i ov5-i-16" />
             阻塞
           </h2>
-          <Link to="/work?tab=tasks">查看全部 ({rows.length}) →</Link>
+          {/* `tasks` 不是 work 的登记 tab 键（routes.ts #5-#6 只有 board|runs；
+           * `?tab=tasks` 会让 findRoute 整体 miss、外壳面包屑丢失，落点等于
+           * 无壳文本）。阻塞的是任务，落点就是任务板正身：`?tab=board`（#5，
+           * 与 TasksBoardModulePage「返回任务板」同源）。 */}
+          <Link to="/work?tab=board">查看全部 ({rows.length}) →</Link>
         </div>
         <div className="ov5-statusline" data-testid="ov6-blocker-status">
           <span className="ov5-stat">
@@ -2041,9 +2045,13 @@ function RecentActivity({ data, onRetry }: { data: DutyData; onRetry: () => void
               const name = run.employeeId ? names.get(run.employeeId) : undefined;
               return (
                 <div className="ov5-hrow" key={run.runId} data-testid="ov6-activity-row">
+                  {/* 运行编号必须落进真页面：shell 只注册 `/runs`（App.tsx），路径形制
+                   * `/runs/<id>` 穿到 `*` 兜底、整页空白。规范址是查询形制
+                   * `/runs/?run=<id>`——RunsModulePage 行链同款（hrefOf，R29），
+                   * 可刷新、直开即选中该条运行。 */}
                   <Link
                     className="ov5-ht"
-                    to={`/runs/${encodeURIComponent(run.runId)}`}
+                    to={`/runs/?run=${encodeURIComponent(run.runId)}`}
                     title={`${run.runId}${run.startedAt ? ` · 开始 ${beijing(run.startedAt)}（北京时间）` : ''}`}
                   >
                     {runCode(run.runId)}

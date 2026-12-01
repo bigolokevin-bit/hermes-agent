@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// OM-07 最近活动：恒 ≤3 行（读 3 显 3 单源）、每行钻取 /runs/<id>、
+// OM-07 最近活动：恒 ≤3 行（读 3 显 3 单源）、每行钻取 /runs/?run=<id>（查询形制，
+// 路径形制 /runs/<id> 无注册路由＝死链）、
 // 状态四词表封闭（成功/失败/运行中/—，未知原值只进 title）、空态文案精确。
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -63,7 +64,7 @@ function activityCard() {
 const VOCAB = ['成功', '失败', '运行中', '—'];
 
 describe('OM-07 最近活动三行与状态词表', () => {
-  it('5 行输入只显 3 行，每行可点达 /runs/<id>', async () => {
+  it('5 行输入只显 3 行，每行可点达 /runs/?run=<id>', async () => {
     const rows = Array.from({ length: 5 }, (_, i) => ({
       runId: `run_${i}`,
       employeeId: 'emp_1',
@@ -77,9 +78,14 @@ describe('OM-07 最近活动三行与状态词表', () => {
     expect(listRows.length).toBe(3);
     for (const row of Array.from(listRows)) {
       const href = row.querySelector('a')?.getAttribute('href') ?? '';
-      expect(href).toContain('/runs/');
+      expect(href).toContain('/runs');
     }
-    expect(listRows[0].querySelector('a')?.getAttribute('href')).toContain('/runs/run_0');
+    // 查询形制而非路径形制：shell 只注册 `/runs`，`/runs/<id>` 是死链
+    // （穿到 `*` 兜底白屏）。规范址 `/runs/?run=<id>` 与 RunsModulePage
+    // 行链 hrefOf 同款，深链直开即选中该条。
+    expect(listRows[0].querySelector('a')?.getAttribute('href')).toBe(
+      '/runs/?run=run_0',
+    );
   });
 
   it('状态四词表封闭：completed/failed/running → 成功/失败/运行中；缺值 → 「—」', async () => {

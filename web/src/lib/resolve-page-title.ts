@@ -72,8 +72,39 @@ const RESIDUAL_ZH: Record<string, string> = {
   "/forms": "表单",
 };
 
-/** Row kinds served inside the console shell (its Chinese breadcrumb renders). */
-const SHELL_KINDS: readonly RouteKind[] = ["tab", "detail-zone", "view", "compat-tab"];
+/** Row kinds served inside the console shell: its TopBar renders the page's
+ * one <h1> from the table label for all of them — compat-module included
+ * (2026-12-01 双 h1 修复：漏这一类时 /metrics /audit /sessions 在顶栏标题
+ * 之外又渲染了一枚页头 h1)。 */
+const SHELL_KINDS: readonly RouteKind[] = ["tab", "detail-zone", "view", "compat-tab", "compat-module"];
+
+/**
+ * 顶栏出标题的 off-table 页面：不在 ROUTE_TABLE 里、却由外壳路由直接挂载的分叉页
+ * （运行页 /runs、任务详情 /tasks/<id>、协作委托、未接入占位、聊天）。它们的标题
+ * 走 TopBar 的 off-shell 兜底分支（resolvePageTitle），顶栏已经出出来了，页头不得
+ * 再重复一枚 h1。上游原生页（files/logs/plugins/mcp/pairing/webhooks/profiles/
+ * config/env/docs/analytics）不在账上：它们保留各自的上游标题条。判据是
+ * 「顶栏有没有出这一页的标题」，不是路径白名单堆砌——这份账与 App.tsx 外壳路由块
+ * 一一对应，加页先加路由。
+ */
+const CONSOLE_PAGE_PATHS: readonly string[] = [
+  "/runs", // ConsoleRunsAdapter → RunsModulePage
+  "/tasks", // TasksBoardConsolePage（/tasks/<id> 详情形制）
+  "/collab", // CollabDelegationsModulePage
+  "/collaboration", // 同页别名
+  "/calendar", // NotWiredPage
+  "/integrations", // NotWiredPage
+  "/forms", // NotWiredPage
+  "/chat", // 常驻聊天宿主（上游面，标题由顶栏出）
+];
+
+/** True when the shell top bar owns this page's title outside the route table. */
+export function isConsoleOffshellPage(pathname: string): boolean {
+  const normalized = pathname.replace(/\/$/, "") || "/";
+  return CONSOLE_PAGE_PATHS.some(
+    (base) => normalized === base || normalized.startsWith(`${base}/`),
+  );
+}
 
 /**
  * True for console-shell locations per shell/routes.ts: a ROUTE_TABLE hit of

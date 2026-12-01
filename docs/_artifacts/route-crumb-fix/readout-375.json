@@ -1,0 +1,41 @@
+{
+  "rows": [
+    {
+      "w": 375,
+      "p": "/runs",
+      "url": "/runs",
+      "h1": [
+        "Runs"
+      ],
+      "overflow": 0
+    },
+    {
+      "w": 375,
+      "p": "/work?tab=board",
+      "url": "/work?tab=board",
+      "h1": [
+        "任务与运行"
+      ],
+      "overflow": 0
+    },
+    {
+      "w": 375,
+      "p": "/identity?tab=roles",
+      "url": "/identity?tab=roles",
+      "h1": [
+        "人员与访问"
+      ],
+      "overflow": 0
+    },
+    {
+      "w": 375,
+      "p": "/metrics",
+      "url": "/metrics",
+      "h1": [
+        "运营总览",
+        "运行分析"
+      ],
+      "overflow": 0
+    }
+  ]
+}

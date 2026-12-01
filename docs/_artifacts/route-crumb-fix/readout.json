@@ -1,0 +1,233 @@
+{
+  "rows": [
+    {
+      "path": "/runs",
+      "finalUrl": "/runs",
+      "crumb": "数字员工控制台",
+      "topbarTitle": "Runs",
+      "h1": [
+        "Runs"
+      ],
+      "h1Count": 1,
+      "h1InMain": [],
+      "bannerH1": [],
+      "overflow375": null
+    },
+    {
+      "path": "/overview",
+      "activityHref": null,
+      "finalUrl": "/overview",
+      "crumb": "运营",
+      "topbarTitle": "运营总览",
+      "h1": [
+        "运营总览"
+      ],
+      "h1Count": 1,
+      "h1InMain": [],
+      "bannerH1": [],
+      "overflow375": null
+    },
+    {
+      "path": "/work?tab=board",
+      "finalUrl": "/work?tab=board",
+      "crumb": "运营",
+      "topbarTitle": "任务与运行",
+      "h1": [
+        "任务与运行"
+      ],
+      "h1Count": 1,
+      "h1InMain": [],
+      "bannerH1": [],
+      "overflow375": null
+    },
+    {
+      "path": "/access",
+      "finalUrl": "/identity?tab=roles",
+      "crumb": "治理",
+      "topbarTitle": "人员与访问",
+      "h1": [
+        "人员与访问"
+      ],
+      "h1Count": 1,
+      "h1InMain": [],
+      "bannerH1": [],
+      "overflow375": null
+    },
+    {
+      "path": "/metrics",
+      "finalUrl": "/metrics",
+      "crumb": "运营",
+      "topbarTitle": "运营总览",
+      "h1": [
+        "运营总览",
+        "运行分析"
+      ],
+      "h1Count": 2,
+      "h1InMain": [
+        "运行分析"
+      ],
+      "bannerH1": [],
+      "overflow375": null
+    },
+    {
+      "path": "/runs",
+      "finalUrl": "/runs",
+      "crumb": "数字员工控制台",
+      "topbarTitle": "Runs",
+      "h1": [
+        "Runs"
+      ],
+      "h1Count": 1,
+      "h1InMain": [],
+      "bannerH1": [],
+      "overflow375": null
+    },
+    {
+      "path": "/access",
+      "finalUrl": "/identity?tab=roles",
+      "crumb": "治理",
+      "topbarTitle": "人员与访问",
+      "h1": [
+        "人员与访问"
+      ],
+      "h1Count": 1,
+      "h1InMain": [],
+      "bannerH1": [],
+      "overflow375": null
+    },
+    {
+      "path": "/collab",
+      "finalUrl": "/collab",
+      "crumb": "数字员工控制台",
+      "topbarTitle": "Collaboration",
+      "h1": [
+        "Collaboration",
+        "协作委托"
+      ],
+      "h1Count": 2,
+      "h1InMain": [
+        "协作委托"
+      ],
+      "bannerH1": [],
+      "overflow375": null
+    },
+    {
+      "path": "/files",
+      "finalUrl": "/files",
+      "crumb": "数字员工控制台",
+      "topbarTitle": "Files",
+      "h1": [
+        "Files",
+        "Files"
+      ],
+      "h1Count": 2,
+      "h1InMain": [],
+      "bannerH1": [
+        "Files"
+      ],
+      "overflow375": null
+    },
+    {
+      "path": "/logs",
+      "finalUrl": "/logs",
+      "crumb": "数字员工控制台",
+      "topbarTitle": "Logs",
+      "h1": [
+        "Logs",
+        "Logs"
+      ],
+      "h1Count": 2,
+      "h1InMain": [],
+      "bannerH1": [
+        "Logs"
+      ],
+      "overflow375": null
+    },
+    {
+      "path": "/work?tab=tasks",
+      "finalUrl": "/work?tab=tasks",
+      "crumb": "数字员工控制台",
+      "topbarTitle": "Work",
+      "h1": [
+        "Work"
+      ],
+      "h1Count": 1,
+      "h1InMain": [],
+      "bannerH1": [],
+      "overflow375": null
+    },
+    {
+      "path": "/system?tab=security",
+      "finalUrl": "/system?tab=security",
+      "crumb": "系统",
+      "topbarTitle": "系统设置",
+      "h1": [
+        "系统设置",
+        "安全设置"
+      ],
+      "h1Count": 2,
+      "h1InMain": [
+        "安全设置"
+      ],
+      "bannerH1": [],
+      "overflow375": null
+    },
+    {
+      "path": "/files",
+      "finalUrl": "/files",
+      "crumb": "数字员工控制台",
+      "topbarTitle": "Files",
+      "h1": [
+        "Files",
+        "Files"
+      ],
+      "h1Count": 2,
+      "h1InMain": [],
+      "bannerH1": [
+        "Files"
+      ],
+      "overflow375": 0
+    },
+    {
+      "path": "/overview",
+      "finalUrl": "/overview",
+      "crumb": "运营",
+      "topbarTitle": "运营总览",
+      "h1": [
+        "运营总览"
+      ],
+      "h1Count": 1,
+      "h1InMain": [],
+      "bannerH1": [],
+      "overflow375": null,
+      "brand": false
+    }
+  ],
+  "built_asset": "index-BsqjjOBH.js",
+  "bundle_probes": {
+    "OverviewPage chunk contains /runs/?run=": true,
+    "OverviewPage chunk contains /work?tab=board": true,
+    "App chunk contains path:`/access`→Navigate /identity?tab=roles": true
+  },
+  "runs_click_30d": {
+    "href": "/runs/?window=30d&run=rn_01M7822XN781D2S9JASH5TX1XZ",
+    "finalUrl": "/runs/?window=30d&run=rn_01M7822XN781D2S9JASH5TX1XZ",
+    "detailRequest": "/agent-api/api/run-detail?id=rn_01M7822XN781D2S9JASH5TX1XZ",
+    "run5DetailRendered": true,
+    "h1": [
+      "Runs"
+    ],
+    "h1InMain": [],
+    "shot": "runs-detail-click-1440.png"
+  },
+  "old_dead_form_control": {
+    "visited": "/runs/rn_01M7822XN781D2S9JASH5TX1XZ",
+    "finalUrl": "/overview",
+    "note": "路径形制仍无注册路由——证明必须走 ?run= 查询形制（本拍已把总览链接改为该形制）"
+  },
+  "brand": {
+    "aside_text": "SEAKOI + Agent OS（两个 span 拼接）",
+    "check": "本拍未改品牌 DOM；9122 实测侧栏文本为 SEAKOI/Agent OS 分段渲染，非 sekoi AgentOS 单串——归并观察给总控，不在本拍写域"
+  },
+  "overview_activity_live_note": "验收机近 7 天无运行记录，/overview 活动卡 0 行；运行编号点击腿在 /runs?window=30d 上实测（30 行真数据）"
+}

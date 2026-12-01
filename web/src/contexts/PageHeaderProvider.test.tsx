@@ -13,6 +13,7 @@ vi.mock("@/i18n", () => ({ useI18n: () => ({ t: { common: { cancel: "Cancel", de
 vi.mock("@/lib/resolve-page-title", () => ({
   resolvePageTitle: (path: string) => path,
   isConsoleShellPath: () => false,
+  isConsoleOffshellPage: () => false,
 }));
 vi.mock("@/lib/api", () => ({
   api: {

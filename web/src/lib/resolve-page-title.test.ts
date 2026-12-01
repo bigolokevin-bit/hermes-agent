@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isConsoleShellPath, resolvePageTitle } from "./resolve-page-title";
+import { isConsoleOffshellPage, isConsoleShellPath, resolvePageTitle } from "./resolve-page-title";
 import type { Translations } from "@/i18n/types";
 
 // Minimal translations stub — only the fields resolvePageTitle touches.
@@ -94,14 +94,16 @@ describe("isConsoleShellPath (design lane ③ breadcrumb takeover)", () => {
     }
   });
 
+  it("compat-module 行也算外壳标题权（2026-12-01 双 h1 修复）", () => {
+    // 顶栏对表命中的行一律出 h1（表内 label）。此前 hideTitle 漏了
+    // compat-module，/metrics /audit /sessions 在顶栏之外又出一枚页头 h1。
+    for (const path of ["/metrics", "/audit", "/sessions", "/access"]) {
+      expect(isConsoleShellPath(path)).toBe(true);
+    }
+  });
   it("is false for native and redirect-only surfaces that keep the bar title", () => {
-    // compat-module rows stay native under App's authority (sessions) or
-    // render standalone module pages whose title bar shows Chinese via t
-    // (metrics/audit are covered by RESIDUAL_ZH, not the shell takeover).
+    // 上游原生页保留自己的标题条；redirect-only 源址由 App 改写、不在表命中里。
     for (const path of [
-      "/sessions",
-      "/metrics",
-      "/audit",
       "/cron",
       "/models",
       "/channels",
@@ -111,6 +113,44 @@ describe("isConsoleShellPath (design lane ③ breadcrumb takeover)", () => {
       "/",
     ]) {
       expect(isConsoleShellPath(path)).toBe(false);
+    }
+  });
+});
+
+describe("isConsoleOffshellPage（表外外壳页的标题权账）", () => {
+  it("外壳路由块直挂、顶栏出走兜底标题的页面在账上", () => {
+    for (const path of [
+      "/runs",
+      "/runs/",
+      "/tasks/tsk_001",
+      "/collab",
+      "/collaboration",
+      "/calendar",
+      "/integrations",
+      "/forms",
+      "/chat",
+    ]) {
+      expect(isConsoleOffshellPage(path)).toBe(true);
+    }
+  });
+  it("上游原生页与未知路径不在账上（保留页头标题，不删 legacy 页标题）", () => {
+    for (const path of [
+      "/files",
+      "/logs",
+      "/plugins",
+      "/mcp",
+      "/pairing",
+      "/webhooks",
+      "/profiles",
+      "/profiles/new",
+      "/config",
+      "/env",
+      "/docs",
+      "/analytics",
+      "/whatever",
+      "/",
+    ]) {
+      expect(isConsoleOffshellPage(path)).toBe(false);
     }
   });
 });
