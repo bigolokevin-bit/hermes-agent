@@ -7,7 +7,12 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OverviewPage, OverviewView } from './OverviewPage';
+import { shanghaiDayStart, TODAY_RUNS_LIMIT } from './api';
 import type { DutyData } from '../duty/useDutyData';
+
+// 今日逐时热力腿的身份标记：以前硬写 limit=200，而 200 会被 BFF 422 拒（上限 100），
+// 现在从 api 的常量取，调常量时这两处标记自动跟上，不再靠人记数字。
+const HEAT_LEG = `limit=${TODAY_RUNS_LIMIT}`;
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -84,11 +89,11 @@ describe('OM-04 ?range= 深链与标题随窗', () => {
     // 行为变更（今日 24 小时修复）：总览的逐时热力改读 /runs?since=本机今日 00:00，
     // 旧的星期×小时矩阵（/run-activity）在总览不再请求。
     expect(count('/run-activity')).toBe(0);
-    const heatUrl = urls.find((u) => u.includes('/runs?') && u.includes('limit=200'));
+    const heatUrl = urls.find((u) => u.includes('/runs?') && u.includes(HEAT_LEG));
     expect(heatUrl).toBeTruthy();
     const since = new URL(heatUrl!, 'http://localhost').searchParams.get('since');
     const now = new Date();
-    expect(since).toBe(new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString());
+    expect(since).toBe(shanghaiDayStart(now).toISOString());
   });
 
   it('切窗只重读时间敏感腿：14d→30d 新增 timeseries，今日逐时腿与员工腿都不重读', async () => {
@@ -105,7 +110,7 @@ describe('OM-04 ?range= 深链与标题随窗', () => {
     const added = urls.slice(before);
     expect(added.some((u) => u.includes('/workbench/timeseries') && u.includes('range=30d'))).toBe(true);
     // 今日逐时热力只认「本机今日」，与 ?range= 无关：切窗不重读它，也不复活旧矩阵腿。
-    expect(added.filter((u) => u.includes('/runs?') && u.includes('limit=200'))).toHaveLength(0);
+    expect(added.filter((u) => u.includes('/runs?') && u.includes(HEAT_LEG))).toHaveLength(0);
     expect(added.filter((u) => u.includes('/run-activity'))).toHaveLength(0);
     expect(added.filter((u) => u.includes('/employees')).length).toBe(0);
     expect(container.querySelector('[data-testid="ov6-trend"]')?.textContent).toContain('近 30 天运行趋势');

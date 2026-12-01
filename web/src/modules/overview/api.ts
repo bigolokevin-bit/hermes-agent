@@ -66,10 +66,18 @@ export function fetchOverviewSummary(): Promise<OverviewSummaryBody> {
   return fetchJSON<OverviewSummaryBody>(`${BFF}/overview/summary`);
 }
 
-/** 今日逐时热力的单页上限（BFF 的 limit 上限）；总条数封顶 TODAY_RUNS_MAX_PAGES 页。 */
-export const TODAY_RUNS_LIMIT = 200;
-/** 今日逐时热力最多翻几页：5 页 × 200 条 = 1000 条，防止游标异常时无限翻。 */
-export const TODAY_RUNS_MAX_PAGES = 5;
+/**
+ * 今日逐时热力的单页上限 = BFF `/api/runs` 的 limit 上限，**不是我们想要的条数**。
+ *
+ * 2026-12-01 实机取证：`GET /agent-api/api/runs?since=…&limit=200` 回 **422**
+ * `{"code":"request.invalid_query","message":"limit must be between 1 and 100"}`。
+ * 这里曾写 200（误以为与 /api/audit 的 50/200 同规），于是这个块每一次读取都必失败，
+ * 首页显示「读取失败」而不是数据。改回 100 并由下面的用例钉住：把常量调回 >100，
+ * `runs.behaviour.today.test.tsx` 的「请求形制」用例即红。
+ */
+export const TODAY_RUNS_LIMIT = 100;
+/** 今日逐时热力最多翻几页：10 页 × 100 条 = 1000 条，防止游标异常时无限翻。 */
+export const TODAY_RUNS_MAX_PAGES = 10;
 /** 今日逐时热力的条数硬上限；触顶即 truncated，页面不得再声称「今日合计」。 */
 export const TODAY_RUNS_MAX_ITEMS = TODAY_RUNS_LIMIT * TODAY_RUNS_MAX_PAGES;
 

@@ -1,0 +1,35 @@
+=== ALL /agent-api REQUESTS (unique) ===
+  /agent-api/api/employees?limit=200
+  /agent-api/api/tasks?limit=200
+  /agent-api/api/approval-stats
+  /agent-api/api/run-stats?from=2026-12-01&to=2026-12-02&bucket=day
+  /agent-api/api/matrix?limit=200
+  /agent-api/api/employees?limit=100
+  /agent-api/api/employee-stats
+  /agent-api/api/workbench/summary?range=1d
+  /agent-api/api/workbench/timeseries?range=30d&bucket=day&metric=runs
+  /agent-api/api/workbench/queue?page_size=100
+  /agent-api/api/runs?since=2026-11-30T16%3A00%3A00.000Z&limit=3
+  /agent-api/api/runs?since=2026-11-24T04%3A53%3A32.052Z&limit=3
+  /agent-api/api/runs?since=2026-11-30T04%3A53%3A32.052Z&limit=3&status=failed
+  /agent-api/api/tasks?status=blocked&limit=3
+  /agent-api/api/run-stats?from=2026-11-17T16%3A00%3A00.000Z&to=2026-12-01T04%3A53%3A32.058Z&bucket=day
+  /agent-api/api/matrix?limit=50
+  /agent-api/api/hermes-summary
+  /agent-api/api/health/sources
+  /agent-api/api/overview/summary
+  /agent-api/api/run-stats?from=2026-11-30T16%3A00%3A00.000Z&to=2026-12-01T04%3A53%3A32.059Z&bucket=day
+  /agent-api/api/runs?since=2026-11-30T16%3A00%3A00.000Z&limit=100
+  /agent-api/api/budget-usage?employeeId=emp_217A91BA995044DFBB3E2E940B%2Cemp_86A81CE8FF6F42E187BCF2B540%2Cemp_0166858D562149938FBDA22649&periodKind=day&period=2026-12-01
+  /agent-api/api/budget-usage?employeeId=emp_217A91BA995044DFBB3E2E940B%2Cemp_86A81CE8FF6F42E187BCF2B540%2Cemp_0166858D562149938FBDA22649&periodKind=month&period=2026-12
+  /agent-api/api/workstations?id=emp_86A81CE8FF6F42E187BCF2B540
+  /agent-api/api/effective-config?id=emp_86A81CE8FF6F42E187BCF2B540
+  /agent-api/api/workstations?id=emp_0166858D562149938FBDA22649
+  /agent-api/api/effective-config?id=emp_0166858D562149938FBDA22649
+=== requests total=27 ===
+=== RUNS RESPONSES ===
+=== limit=100 heat leg present? ===
+  YES
+=== HEAT CARD ===
+  {"found":true,"text":"今日 24 小时 每格 1 小时 · 按北京时间 运行活跃","hasFail":false,"hasEmpty":false,"hasDash":false,"cells":0,"retryBtn":false}
+=== LOADING WORDS ON PAGE === {"loadingWords":0}

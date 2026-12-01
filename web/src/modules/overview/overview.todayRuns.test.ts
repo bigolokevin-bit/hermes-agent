@@ -1,6 +1,6 @@
 // 今日 24 小时的读口：日界按 Asia/Shanghai，且必须跟着 nextCursor 翻页。
-// 单页 200 条只是下限：游标没取尽时返回 truncated=true，页面据此改口径；
-// 页数触顶（5 页 / 1000 条）也必须停下并标 truncated，不能无限翻。
+// 单页 100 条不是我们的偏好，是 BFF `/api/runs` 的 limit 上限（超了直接 422）；
+// 页数触顶（10 页 / 1000 条）也必须停下并标 truncated，不能无限翻。
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { fetchJSON } = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
@@ -30,6 +30,29 @@ describe('shanghaiDayStart：北京日界与浏览器本机时区无关', () => 
     expect(shanghaiDayStart(new Date('2026-12-01T20:00:00Z')).toISOString()).toBe(
       '2026-12-01T16:00:00.000Z',
     );
+  });
+});
+
+describe('请求形制：钉住 BFF /api/runs 的两条硬约束（2026-12-01 实机取证）', () => {
+  // 现网读数：`?since=…&limit=200` → 422 `request.invalid_query`
+  // 「limit must be between 1 and 100」。这条一旦失守，首页 24 小时块每次都显示读取失败。
+  it('limit 落在 1..100 区间，且 URL 里就是字面 100', async () => {
+    expect(TODAY_RUNS_LIMIT).toBeGreaterThanOrEqual(1);
+    expect(TODAY_RUNS_LIMIT).toBeLessThanOrEqual(100);
+    fetchJSON.mockResolvedValueOnce({ items: [], nextCursor: null });
+    await fetchTodayRuns(new Date('2026-12-02T01:00:00Z'));
+    const url = String(fetchJSON.mock.calls[0][0]);
+    expect(url).toContain('limit=100');
+    expect(url).not.toContain('limit=200');
+  });
+
+  // 现网读数：带 `+08:00` 偏移的 since 被拒（「since must be an ISO-8601 UTC timestamp」）。
+  it('since 用 UTC（Z 结尾），不拼本地时区偏移', async () => {
+    fetchJSON.mockResolvedValueOnce({ items: [], nextCursor: null });
+    await fetchTodayRuns(new Date('2026-12-02T01:00:00Z'));
+    const since = new URL(String(fetchJSON.mock.calls[0][0]), 'http://x').searchParams.get('since');
+    expect(since).toMatch(/Z$/);
+    expect(since).not.toContain('+08:00');
   });
 });
 
