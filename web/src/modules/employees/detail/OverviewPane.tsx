@@ -4,7 +4,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/c
 
 import {
   EmptyBlock,
-  ErrorStateBlock,
   LIFECYCLE,
   RowsSkeleton,
   StatusBadge,
@@ -19,6 +18,8 @@ import {
   refLabel,
   type Rec,
 } from "@/pages/EmployeesPage";
+
+import { ErrorStateBlock } from "@/components/console/ErrorStateBlock";
 
 import { useGuardedRows } from "./fetchState";
 import { NotWiredBlock, cell, useNotWiredRead } from "./notWiredLeg";

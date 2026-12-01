@@ -7,7 +7,6 @@ import { ApiError } from "@/lib/api-error";
 
 import {
   EmptyBlock,
-  ErrorStateBlock,
   RowsSkeleton,
   beijing,
   countDash,
@@ -17,6 +16,8 @@ import {
   humanize,
   type Rec,
 } from "@/pages/EmployeesPage";
+
+import { ErrorStateBlock } from "@/components/console/ErrorStateBlock";
 
 /**
  * 权限分区（PE-03 五分区之三）：读 /agent-api/api/effective-config?id=<enc>，

@@ -96,27 +96,6 @@ export function KvList({ rows, testId }: { rows: { k: string; v: ReactNode }[]; 
   );
 }
 
-/** 卡底一行：口径说明 + 右端小读数（基元不支持右端时的补充件）。 */
-export function CardFoot({ note, right }: { note: ReactNode; right?: ReactNode }) {
-  return (
-    <div className="id-foot">
-      <span className="id-foot__note">{note}</span>
-      {right === undefined ? null : <span className="id-foot__right">{right}</span>}
-    </div>
-  );
-}
-
-/** 表体整行：一行真读数都没有时，用这一行说清为什么没有。 */
-export function GapRow({ colSpan, children }: { colSpan: number; children: ReactNode }) {
-  return (
-    <tr className="id-gap-row">
-      <td colSpan={colSpan}>
-        <span className="id-gap-cell">{children}</span>
-      </td>
-    </tr>
-  );
-}
-
 /**
  * 表内单行声明：整行跨列、左对齐 11px，只陈述本轮读数面。
  * 纯无读口的表用它替代逐行空值，不做居中灰字空态。

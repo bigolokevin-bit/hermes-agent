@@ -5,7 +5,8 @@
 // 缺读口：没有读口的列（沙箱、7 天调用、出站、授权状态）整列不画，不摆示例工具名。
 import { useState } from "react";
 import { Pill, type PillTone } from "@/components/console/Pill";
-import { CardFoot, CardHead, GapNote, PaneHead } from "./PaneBits";
+import { CardFoot } from "@/components/console/CardFoot";
+import { CardHead, GapNote, PaneHead } from "./PaneBits";
 import { DASH, asOfLabel, count, gapText, listOf, recordOf, textOf, usePort } from "./paneApi";
 
 type ToolRow = {
@@ -313,6 +314,7 @@ export function CapToolsPane() {
           </div>
         )}
         <CardFoot
+          prefix="cap"
           note="沙箱与 7 天调用没有读口，整列不画；「默认」是新建员工时的初值，高风险工具永远需要门禁"
           right={toolCount === null ? undefined : `${toolCount} 个工具`}
         />
@@ -525,6 +527,7 @@ export function CapToolsPane() {
           </div>
         )}
         <CardFoot
+          prefix="cap"
           note="出站范围与 7 天调用没有读口，整列不画；关掉的工具在员工侧不可见"
           right={serverCount === null ? undefined : `${serverCount} 个服务器`}
         />

@@ -2,12 +2,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@nous-research/ui/ui/c
 
 import {
   EmptyBlock,
-  ErrorStateBlock,
   RowsSkeleton,
   idOf,
   pickStr,
   type Rec,
 } from "@/pages/EmployeesPage";
+
+import { ErrorStateBlock } from "@/components/console/ErrorStateBlock";
 
 import { useGuardedRows } from "./fetchState";
 

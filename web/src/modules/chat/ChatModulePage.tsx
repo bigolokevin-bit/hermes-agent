@@ -20,7 +20,6 @@ import {
 import "./chat-module.css";
 import {
   EmptyBlock,
-  ErrorStateBlock,
   errStatus,
   humanize,
   isRecord,
@@ -28,6 +27,8 @@ import {
   type BlockState,
   type Rec,
 } from "@/pages/EmployeesPage";
+
+import { ErrorStateBlock } from "@/components/console/ErrorStateBlock";
 
 /**
  * Chat module page — the employee-scoped 「对话」 surface (PRD v4.1 §9.2-B,

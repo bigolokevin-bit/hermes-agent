@@ -12,7 +12,8 @@
 import { Link } from "react-router";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { Pill } from "@/components/console/Pill";
-import { CardTitle, GapRow, PaneHead } from "./PaneBits";
+import { GapRow } from "@/components/console/CardFoot";
+import { CardTitle, PaneHead } from "./PaneBits";
 import { DASH, asOfLabel, count, gapText, listOf, recordOf, textOf, usePort, usd } from "./paneApi";
 import { CredentialPoolCard, parseCredentials } from "./credentials";
 import { ProviderAccessCard } from "./ProviderAccessCard";
@@ -305,7 +306,7 @@ export function CapModelsPane() {
                 );
               })}
               {modelRows.length === 0 ? (
-                <GapRow colSpan={modelCols}>
+                <GapRow prefix="cap" colSpan={modelCols}>
                   {gapText(models.read, "正在读取模型目录…", "模型目录是空的（真零）")}
                 </GapRow>
               ) : null}
@@ -400,7 +401,7 @@ export function CapModelsPane() {
                 </tr>
               ))}
               {priceRows.length === 0 ? (
-                <GapRow colSpan={priceCols}>
+                <GapRow prefix="cap" colSpan={priceCols}>
                   {gapText(prices.read, "正在读取价目表…", "价目表是空的（真零）")}
                 </GapRow>
               ) : null}

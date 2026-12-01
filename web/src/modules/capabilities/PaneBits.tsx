@@ -59,27 +59,6 @@ export function CardHead({ title, action }: { title: ReactNode; action?: ReactNo
   );
 }
 
-/** 卡脚：一行说明 + 右端一个等宽小读数。 */
-export function CardFoot({ note, right }: { note: ReactNode; right?: ReactNode }) {
-  return (
-    <div className="cap-foot">
-      <span className="cap-foot-note">{note}</span>
-      {right === undefined || right === null ? null : <span className="cap-foot-right">{right}</span>}
-    </div>
-  );
-}
-
-/** 缺读口整行：表格里没有一行真读数时，用一行说清为什么没有。 */
-export function GapRow({ colSpan, children }: { colSpan: number; children: ReactNode }) {
-  return (
-    <tr className="cap-gap-row">
-      <td colSpan={colSpan}>
-        <span className="cap-gap-cell">{children}</span>
-      </td>
-    </tr>
-  );
-}
-
 /** 卡内一句结论（无表格的卡用它承载缺读口说明）。 */
 export function GapNote({ children }: { children: ReactNode }) {
   return <p className="cap-gap-note">{children}</p>;

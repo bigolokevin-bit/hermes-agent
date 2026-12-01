@@ -12,7 +12,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { Pill } from "@/components/console/Pill";
-import { CardTitle, GapRow, PaneHead } from "./PaneBits";
+import { GapRow } from "@/components/console/CardFoot";
+import { CardTitle, PaneHead } from "./PaneBits";
 import { GateGapNote, GateRows, gateGaps } from "./ChannelGates";
 import { DASH, beijingMinute, count, gapText, recordOf, textOf, usePort } from "./paneApi";
 
@@ -293,7 +294,7 @@ export function CapChannelsPane() {
               </tr>
             </thead>
             <tbody>
-              <GapRow colSpan={6}>
+              <GapRow prefix="cap" colSpan={6}>
                 {gateway.read.k === "loading"
                   ? "正在读取网关运行摘要…"
                   : grounded

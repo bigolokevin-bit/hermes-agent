@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 
 import {
   EmptyBlock,
-  ErrorStateBlock,
   RowsSkeleton,
   StatusBadge,
   WORK,
@@ -27,6 +26,8 @@ import {
   refLabel,
   type Rec,
 } from "@/pages/EmployeesPage";
+
+import { ErrorStateBlock } from "@/components/console/ErrorStateBlock";
 
 import { useGuardedRows } from "./fetchState";
 
