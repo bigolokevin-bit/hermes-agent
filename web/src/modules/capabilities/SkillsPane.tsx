@@ -368,7 +368,7 @@ export function CapSkillsPane() {
                 </tr>
               ))}
               {visible.length === 0 ? (
-                <GapRow prefix="cap" colSpan={skillCols}>
+                <GapRow colSpan={skillCols}>
                   {gapText(
                     skills.read,
                     "正在读取技能台账…",
@@ -382,7 +382,7 @@ export function CapSkillsPane() {
           </table>
         </div>
         <CardFoot
-          prefix="cap"
+
           note="缺读口：来源、能力标签、7 天调用（台账只回传名称、版本、共享范围与挂载数，缺的列整列不画）"
           right={`${visible.length} / ${published === null ? DASH : published} 行`}
         />
@@ -531,7 +531,7 @@ export function CapSkillsPane() {
               </div>
             )}
             <CardFoot
-              prefix="cap"
+
               note="提案只能来自提案台账（类型与影响面上游未回传，两列不出现）；批准与驳回走提案服务真实写口，「要求补充」上游没有对应端点所以按钮不可用"
               right={
                 proposals.read.k === "ready" || proposals.read.k === "empty"

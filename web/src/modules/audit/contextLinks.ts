@@ -10,7 +10,6 @@
  * of the routing before it was written here, and the hit line is kept next to
  * the entry it proves (line numbers as of base db793b7b10):
  *   /employees/<id>  App.tsx:1376 (`path="/employees/:employeeId"`)
- *                    + App.tsx:361 (`"/employees/:employeeId": EmployeeDetailPage`)
  *   /identity?tab=people
  *                    App.tsx:1226 (`/identity` → AdminsAwareIdentity →
  *                    live slot people: <PeopleConsolePage />)

@@ -32,7 +32,7 @@
  *   `path` — the react-router pattern. `?tab=` forms keep the base path and
  *   carry the tab on the entry; the query survives parse (see parseHash).
  * Detail param is `:employeeId` everywhere (PRD writes ":id"; normalized per
- * correction — App L206 and the stage-2 EmployeeDetailPage useParams fix).
+ * correction — the stage-2 useParams fix, in the page that has since been deleted).
  *
  * `conflict` marks entries whose path form collides with an EXISTING App.tsx
  * route in a way stage 2 must arbitrate (precedence lives there, not here).

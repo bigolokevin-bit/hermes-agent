@@ -294,7 +294,7 @@ export function CapChannelsPane() {
               </tr>
             </thead>
             <tbody>
-              <GapRow prefix="cap" colSpan={6}>
+              <GapRow colSpan={6}>
                 {gateway.read.k === "loading"
                   ? "正在读取网关运行摘要…"
                   : grounded

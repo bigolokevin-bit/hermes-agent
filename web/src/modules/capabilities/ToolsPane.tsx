@@ -314,7 +314,7 @@ export function CapToolsPane() {
           </div>
         )}
         <CardFoot
-          prefix="cap"
+
           note="沙箱与 7 天调用没有读口，整列不画；「默认」是新建员工时的初值，高风险工具永远需要门禁"
           right={toolCount === null ? undefined : `${toolCount} 个工具`}
         />
@@ -527,7 +527,7 @@ export function CapToolsPane() {
           </div>
         )}
         <CardFoot
-          prefix="cap"
+
           note="出站范围与 7 天调用没有读口，整列不画；关掉的工具在员工侧不可见"
           right={serverCount === null ? undefined : `${serverCount} 个服务器`}
         />

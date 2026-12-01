@@ -306,19 +306,7 @@
 }
 
 /* ---- 缺读口整行 / 一句说明 ---- */
-.id-gap-row td {
-  height: auto;
-  padding: var(--space-ls-3);
-  white-space: normal;
-  background: color-mix(in srgb, var(--color-warning-ls) 4%, transparent);
-}
 
-.id-gap-cell {
-  display: block;
-  font-size: var(--font-size-ls-1);
-  line-height: var(--line-height-ls-2);
-  color: var(--color-text-muted-ls);
-}
 
 .id-gap-note {
   margin: 0;
@@ -333,30 +321,8 @@
 }
 
 /* ---- 卡底一行 11px：缺读口 / 口径 + 右端小读数 ---- */
-.id-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-ls-2);
-  min-width: 0;
-  padding: 7px var(--space-ls-3);
-  border-top: var(--border-ls-1);
-  font-size: 11px;
-  line-height: var(--line-height-ls-2);
-}
 
-.id-foot__note {
-  min-width: 0;
-  color: var(--color-text-subtle-ls);
-}
 
-.id-foot__right {
-  flex: none;
-  font-family: var(--font-family-mono-ls);
-  font-variant-numeric: var(--tabular-ls);
-  color: var(--color-text-faint-ls);
-  white-space: nowrap;
-}
 
 /* ---- 组织树（按成员台账部门字段拼出） ---- */
 .id-tree {
@@ -486,13 +452,7 @@
     margin-left: auto;
   }
 
-  .id-foot {
-    flex-wrap: wrap;
-  }
 
-  .id-foot__right {
-    margin-left: auto;
-  }
 
   .id-table th,
   .id-table td {

@@ -501,7 +501,7 @@ describe("ConsoleEmployeeDetailPage (hidden 23rd pane)", () => {
 
   it("bare detail: the workbench pane owns it (chat host on the left), fallback stays shadowed", async () => {
     await renderAtAsync(
-      detailRoute({ fallback: <div data-testid="existing-detail" /> }),
+      detailRoute({}),
       "/employees/emp_9f3a4b7c",
     );
     const pane = container.querySelector(".pane");
@@ -527,7 +527,6 @@ describe("ConsoleEmployeeDetailPage (hidden 23rd pane)", () => {
     );
     await renderAtAsync(
       detailRoute({
-        fallback: <div data-testid="existing-detail" />,
         renderChatHost,
       }),
       "/employees/emp_9f3a4b7c?zone=workbench",
@@ -557,7 +556,7 @@ describe("ConsoleEmployeeDetailPage (hidden 23rd pane)", () => {
     const STATES = ["error", "empty", "loading"] as const;
     const PANELS: (string | null)[] = ["retrieval", null];
     const RIDS: (string | null)[] = ["abc12345", null];
-    const routes = detailRoute({ fallback: <div data-testid="existing-detail" /> });
+    const routes = detailRoute({});
     let urls = 0;
     let links = 0;
     for (const zone of ZONES) {
@@ -614,7 +613,7 @@ describe("ConsoleEmployeeDetailPage (hidden 23rd pane)", () => {
   // value must not be stamped onto zone addresses; the four-state legs the pane
   // does read (?state=/?rid=) have to survive every zone switch.
   it("n4: zone links drop ?panel= while state/rid survive", async () => {
-    const routes = detailRoute({ fallback: <div data-testid="existing-detail" /> });
+    const routes = detailRoute({});
     await remountAtAsync(
       routes,
       "/employees/emp_9f3a4b7c?zone=config&panel=retrieval&state=error&rid=abc12345",

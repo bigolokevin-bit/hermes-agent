@@ -89,7 +89,6 @@ const SHOW_PLUGIN_NAV = false;
 const ConfigPage = lazy(() => import("@/pages/ConfigPage"));
 const DocsPage = lazy(() => import("@/pages/DocsPage"));
 const EmployeesModulePage = lazy(() => import("@/modules/employees/EmployeesModulePage"));
-const EmployeeDetailPage = lazy(() => import("@/pages/EmployeeDetailPage"));
 const ApprovalsPage = lazy(() => import("@/pages/ApprovalsPage"));
 // Wave-1 module pages (lanes T10/T13/T14/T15) — integration wiring into the
 // console live maps below; manifests' reuse loaders stay metadata-only.
@@ -355,7 +354,6 @@ const BUILTIN_ROUTES_CORE: Record<string, ComponentType> = {
   "/config": ConfigPage,
   "/env": EnvPage,
   "/docs": DocsPage,
-  "/employees/:employeeId": EmployeeDetailPage,
   "/approvals": ApprovalsPage,
   "/runs": RunsPage,
 };
@@ -1398,7 +1396,6 @@ export default function App() {
                               path="/employees/:employeeId"
                               element={
                                 <ConsoleEmployeeDetailPage
-                                  fallback={<EmployeeDetailPage />}
                                   renderChatHost={renderConsoleChatHost}
                                 />
                               }
@@ -1408,7 +1405,6 @@ export default function App() {
                               element={
                                 <ConsoleEmployeeDetailPage
                                   zone="config"
-                                  fallback={<EmployeeDetailPage />}
                                   renderChatHost={renderConsoleChatHost}
                                 />
                               }
@@ -1418,7 +1414,6 @@ export default function App() {
                               element={
                                 <ConsoleEmployeeDetailPage
                                   zone="tasks"
-                                  fallback={<EmployeeDetailPage />}
                                   renderChatHost={renderConsoleChatHost}
                                 />
                               }
@@ -1428,7 +1423,6 @@ export default function App() {
                               element={
                                 <ConsoleEmployeeDetailPage
                                   zone="runs"
-                                  fallback={<EmployeeDetailPage />}
                                   renderChatHost={renderConsoleChatHost}
                                 />
                               }
@@ -1438,7 +1432,6 @@ export default function App() {
                               element={
                                 <ConsoleEmployeeDetailPage
                                   zone="evidence"
-                                  fallback={<EmployeeDetailPage />}
                                   renderChatHost={renderConsoleChatHost}
                                 />
                               }

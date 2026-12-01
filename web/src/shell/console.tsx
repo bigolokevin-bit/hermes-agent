@@ -592,8 +592,6 @@ const ZONE_LABELS: Record<DetailZone, string> = {
 };
 
 export interface ConsoleEmployeeDetailPageProps {
-  /** Element for the existing upstream EmployeeDetailPage (fallback). */
-  fallback: ReactNode;
   /** Explicit zone for the segment routes /employees/:employeeId/<zone>. */
   zone?: DetailZone;
   /** App renders the only chat host element here (the attribute literal
@@ -628,7 +626,6 @@ function stripZoneOf(raw: string): DetailZone | null {
 }
 
 export function ConsoleEmployeeDetailPage({
-  fallback,
   zone,
   renderChatHost,
 }: ConsoleEmployeeDetailPageProps) {
@@ -660,7 +657,15 @@ export function ConsoleEmployeeDetailPage({
       <DetailModulePage employeeId={employeeId} />
     </Suspense>
   ) : (
-    fallback
+    // 模块页文件缺失（构建异常）才会到这里；旧 pages/EmployeeDetailPage
+    // 已随死实现删除，不再有第二套详情实现兜底，因此如实说没加载出来。
+    // 这里用外壳自有类名，不借用 ?state= 的强制态调试块（那块会印「强制态」）。
+    <div className="console-state-frame flex min-h-[12rem] flex-col items-center justify-center gap-2 p-6 text-sm">
+      <span className="console-state-error">详情面板没有随本次构建加载</span>
+      <span className="console-note text-xs">
+        员工详情模块缺失，该员工的分区内容无法显示。刷新页面重试；仍然如此请联系维护者。
+      </span>
+    </div>
   );
 
   const zoneHref = (z: DetailZone): { pathname: string; search: string } => ({

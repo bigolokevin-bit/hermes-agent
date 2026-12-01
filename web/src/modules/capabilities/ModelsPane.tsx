@@ -306,7 +306,7 @@ export function CapModelsPane() {
                 );
               })}
               {modelRows.length === 0 ? (
-                <GapRow prefix="cap" colSpan={modelCols}>
+                <GapRow colSpan={modelCols}>
                   {gapText(models.read, "正在读取模型目录…", "模型目录是空的（真零）")}
                 </GapRow>
               ) : null}
@@ -401,7 +401,7 @@ export function CapModelsPane() {
                 </tr>
               ))}
               {priceRows.length === 0 ? (
-                <GapRow prefix="cap" colSpan={priceCols}>
+                <GapRow colSpan={priceCols}>
                   {gapText(prices.read, "正在读取价目表…", "价目表是空的（真零）")}
                 </GapRow>
               ) : null}

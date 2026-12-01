@@ -17,7 +17,7 @@
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
@@ -59,15 +59,12 @@ import { fetchJSON } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import PeopleModulePage from "@/modules/people/PeopleModulePage";
 import OrgModulePage from "@/modules/org/OrgModulePage";
-import EmployeeDetailPage from "@/pages/EmployeeDetailPage";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 /** 标杆口径的 403/404 整页句（EmployeesPage.tsx:655 逐字）。 */
 const BENCH_DENIED = "该数据源尚未开放，或你没有查看权限。请确认后台已接入对应服务，或联系管理员开通权限。";
 
-const EMP = "emp_PE07FORCEDSTATE01";
-const DETAIL = { employeeId: EMP, name: "小鲤", lifecycleState: "active", createdAt: "2026-11-20T02:00:00Z" };
 
 let container: HTMLDivElement;
 let root: Root;
@@ -115,18 +112,6 @@ async function renderOrg(): Promise<void> {
   await settle();
 }
 
-async function renderDetail(entry: string): Promise<void> {
-  await act(async () => {
-    root.render(
-      <MemoryRouter initialEntries={[entry]}>
-        <Routes>
-          <Route path="/employees/:id" element={<EmployeeDetailPage />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-  });
-  await settle();
-}
 
 const noFetch = (): void => {
   expect(fetchJSON, "强制预览腿一根请求都不发").not.toHaveBeenCalled();
@@ -263,86 +248,3 @@ describe("PE-07 组织 ?state= 四态贯通", () => {
   });
 });
 
-// ── 员工详情 EmployeeDetailPage ──────────────────────────────────────────
-
-describe("PE-07 详情 ?state= 四态贯通（整块替换，分区 Tab 不渲染）", () => {
-  const preview = (): Element | null => q("emp-detail-preview");
-  const noZones = (): void => {
-    expect(container.querySelectorAll('[role="tab"]').length, "强制态下无分区 Tab").toBe(0);
-    expect(container.querySelector('[data-testid^="emp-detail-zone-"]')).toBeNull();
-  };
-
-  it("state=loading：骨架预览腿独占且零请求", async () => {
-    await renderDetail(`/employees/${EMP}?state=loading`);
-    expect(preview()?.getAttribute("data-phase")).toBe("loading");
-    expect(q("emp-detail-loading")).toBeTruthy();
-    expect(container.querySelector(".animate-pulse")).toBeTruthy();
-    noZones();
-    noFetch();
-  });
-
-  it("state=empty：空态腿专属文案，两套禁词都不沾", async () => {
-    await renderDetail(`/employees/${EMP}?state=empty`);
-    expect(preview()?.getAttribute("data-phase")).toBe("empty");
-    expect(text()).toContain("还没找到这位员工的档案");
-    expect(text()).not.toContain("未接入");
-    expect(text()).not.toContain("无权限");
-    noZones();
-    noFetch();
-  });
-
-  it("state=error&rid=：失败腿请求号上屏且可复制", async () => {
-    await renderDetail(`/employees/${EMP}?state=error&rid=PE07-DETAIL-ERR`);
-    expect(preview()?.getAttribute("data-phase")).toBe("error");
-    const alert = container.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain("该员工档案没能加载出来");
-    expect(alert?.textContent).toContain("请求编号：PE07-DETAIL-ERR");
-    expect(q("req-copy"), "rid 复制钮").toBeTruthy();
-    expect(alert?.textContent).toContain("重试");
-    noZones();
-    noFetch();
-  });
-
-  it("state=denied：无权限腿标杆口径，屏上永不出现「未接入」", async () => {
-    await renderDetail(`/employees/${EMP}?state=denied`);
-    expect(preview()?.getAttribute("data-phase")).toBe("denied");
-    const alert = container.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain("该员工档案暂不可见");
-    expect(alert?.textContent).toContain(BENCH_DENIED);
-    expect(q("req-copy"), "denied 腿也带 rid 复制钮").toBeTruthy();
-    expect(text(), "denied ⊄ 未接入").not.toContain("未接入");
-    expect(text()).not.toContain("GAP-");
-    noZones();
-    noFetch();
-  });
-
-  it("分区活体失败腿：X-Console-Request-Id 上屏，点击复制回环剪贴板", async () => {
-    vi.mocked(fetchJSON).mockImplementation((async (url: string) => {
-      const u = String(url);
-      if (u.startsWith("/agent-api/api/employees/")) return DETAIL;
-      if (u.includes("/api/workstations")) {
-        throw new ApiError("网关炸了", { status: 502, body: "", url: u, requestId: "req-ws-7" });
-      }
-      return { items: [] };
-    }) as never);
-    await renderDetail(`/employees/${EMP}?zone=assignment`);
-    const zone = q("emp-detail-zone-assignment");
-    expect(zone, "任职分区挂载").toBeTruthy();
-    const alert = zone?.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain("任职信息加载失败");
-    expect(alert?.textContent).toContain("请求编号：req-ws-7");
-    const copy = q("req-copy") as HTMLButtonElement | null;
-    expect(copy, "rid 可复制").toBeTruthy();
-    const written: string[] = [];
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: { writeText: (v: string) => (written.push(v), Promise.resolve()) },
-    });
-    await act(async () => {
-      copy!.click();
-    });
-    await act(async () => {});
-    expect(written, "剪贴板回环写入 rid").toEqual(["req-ws-7"]);
-    expect(q("req-copy-state")?.textContent).toContain("已复制");
-  });
-});
