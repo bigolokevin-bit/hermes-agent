@@ -16,6 +16,7 @@ import {
 } from "./readiness";
 import { buildReadiness } from "./aggregate";
 import type { EmployeeRow, Loadable } from "./types";
+import { EMPLOYEES_PAGE_LIMIT } from "./types";
 import type { ReadinessEvidence } from "./readiness";
 
 const NOW = Date.parse("2026-11-23T08:00:00Z");
@@ -238,12 +239,16 @@ describe("三分态与分母披露（DU-01）", () => {
   });
 
   it("目录单页拉满=证明不了全量：不给任何计数，整组按证据不完整并披露「非全量」", () => {
-    const rows = Array.from({ length: 100 }, (_, i) => ({
+    // 单页上限的真值只在 EMPLOYEES_PAGE_LIMIT 一处：调上限不该让这条判据失效。
+    const rows = Array.from({ length: EMPLOYEES_PAGE_LIMIT }, (_, i) => ({
       employeeId: `emp_${i}`,
       name: `员工${i}`,
       lifecycleState: "active",
     }));
-    const bigStats = { total: 100, byLifecycle: { draft: 0, active: 100, paused: 0, offboarding: 0 } };
+    const bigStats = {
+      total: EMPLOYEES_PAGE_LIMIT,
+      byLifecycle: { draft: 0, active: EMPLOYEES_PAGE_LIMIT, paused: 0, offboarding: 0 },
+    };
     const view = buildReadiness(rows, bigStats, evidence, "s", NOW);
     expect(view.buckets).toBeNull();
     expect(view.confirmed).toBeNull();

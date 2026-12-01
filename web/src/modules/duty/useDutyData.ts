@@ -8,6 +8,7 @@ import {
   fetchEmployees,
   fetchReadinessEvidence,
   fetchRuns,
+  fetchTodayRunRows,
   load,
 } from "./api";
 import {
@@ -69,6 +70,12 @@ export type DutyLegKey = keyof DutyData;
  */
 export interface DutyReadOpts {
   activity?: boolean;
+  /**
+   * 趋势回落腿（workbench/timeseries）的读取开关。默认 true（照旧首读就取）。
+   * 总览传 false：首选腿 run-stats 已带同日序列，只有它失败/空时才触发回落
+   * （`loadStats14`），于是首屏少一条重复读数，屏上口径不变。
+   */
+  stats14?: boolean;
 }
 
 const LEG_KEYS: readonly DutyLegKey[] = [
@@ -204,7 +211,7 @@ function legRequests(rangeId: DutyRangeId, deps: LegDeps, opts: DutyReadOpts = {
     budgetDay: () => load(() => fetchBudget(deps.employeeIds, "day", day.date)),
     budgetMonth: () => load(() => fetchBudget(deps.employeeIds, "month", month)),
     readiness: () => load(() => fetchReadinessEvidence(deps.denominatorIds)),
-    todayRuns: () => load(() => fetchRuns(DUTY_RUNS_PAGE_LIMIT, day.from)),
+    todayRuns: () => load(() => fetchTodayRunRows(DUTY_RUNS_PAGE_LIMIT)),
     recentRuns: () => load(() => fetchRuns(DUTY_RUNS_PAGE_LIMIT, w7.from)),
     failedRuns: () => load(() => fetchRuns(DUTY_RUNS_PAGE_LIMIT, w1.from, "failed")),
     blockedTasks: () => load(() => fetchBlockedTasks(3)),
@@ -290,13 +297,20 @@ function forcedBatch(state: ForcedState): DutyData {
  * 逐字不变。开关经 legRequests 同一张表生效，重试与首读同路。
  * DU-02：返回 { batch, counts }，counts 为三卡服务端真数（N 只从这里来）。
  */
-async function collect(rangeId: DutyRangeId, opts: DutyReadOpts = {}): Promise<{ batch: DutyData; counts: DutyCounts }> {
+async function collect(
+  rangeId: DutyRangeId,
+  opts: DutyReadOpts = {},
+  wantStats14 = true,
+): Promise<{ batch: DutyData; counts: DutyCounts }> {
   const reqs = legRequests(rangeId, NO_DEPS, opts);
 
   const employeesPageP = reqs.employees();
   const statsP = reqs.stats();
   const todayStatsP = reqs.todayStats();
-  const stats14P = reqs.stats14();
+  // 趋势回落腿：消费面没要求就停在「未发起」的中性占位，不替它发请求。
+  const stats14P: Promise<Loadable<RunStatsBody>> = wantStats14
+    ? reqs.stats14()
+    : Promise.resolve({ k: "loading" } as Loadable<RunStatsBody>);
   const activityP = reqs.activity();
   // 待审队列一次取数给两张卡：计数与前三行同源。
   const queue = fetchWorkbenchQueue();
@@ -398,6 +412,8 @@ export function useDutyData(
   data: DutyData;
   counts: DutyCounts;
   reload: () => void;
+  /** 点亮趋势回落腿（仅在 opts.stats14 === false 时有意义）。 */
+  loadStats14: () => void;
   loading: boolean;
   refreshState: DutyRefresh;
 } {
@@ -428,9 +444,12 @@ export function useDutyData(
   const retryingRef = useRef<Set<DutyLegKey>>(new Set());
   const forcedRef = useRef(forced);
   const wantActivityRef = useRef(opts.activity !== false);
+  // 趋势回落腿是否要读：opts 说不读就一直不读，直到 loadStats14 明确点亮它。
+  const wantStats14Ref = useRef(opts.stats14 !== false);
   rangeRef.current = rangeId;
   forcedRef.current = forced;
   wantActivityRef.current = opts.activity !== false;
+  if (opts.stats14 !== false) wantStats14Ref.current = true;
 
   useEffect(() => {
     dataRef.current = data;
@@ -489,7 +508,7 @@ export function useDutyData(
     const seq = ++batchSeqRef.current;
     busyRef.current = true;
     // OM-04④：首读同样经带消费者开关的新签名，与手动刷新/重试同一条路。
-    void collect(rangeRef.current, { activity: wantActivityRef.current }).then(({ batch, counts: next }) => {
+    void collect(rangeRef.current, { activity: wantActivityRef.current }, wantStats14Ref.current).then(({ batch, counts: next }) => {
       // 被更新的一批取代：既不写屏，也不替那一批解锁（锁归最新一批）。
       if (seq !== batchSeqRef.current) return;
       busyRef.current = false;
@@ -527,17 +546,24 @@ export function useDutyData(
     setRefreshAt(null);
     setRefreshDelta(null);
     const wantActivity = wantActivityRef.current;
-    setData((prev) => ({ ...prev, stats14: loading(), ...(wantActivity ? { activity: loading() as DutyData["activity"] } : {}) }));
+    const wantStats14 = wantStats14Ref.current;
+    setData((prev) => ({
+      ...prev,
+      ...(wantStats14 ? { stats14: loading() } : {}),
+      ...(wantActivity ? { activity: loading() as DutyData["activity"] } : {}),
+    }));
     void Promise.all([
-      load(async () => {
-        const range = dutyRange(rangeId);
-        return timeseriesStats(trimTimeseries(await fetchWorkbenchTimeseries({ range: range.tsRange, bucket: "day" }), range.days));
-      }),
+      wantStats14
+        ? load(async () => {
+            const range = dutyRange(rangeId);
+            return timeseriesStats(trimTimeseries(await fetchWorkbenchTimeseries({ range: range.tsRange, bucket: "day" }), range.days));
+          })
+        : Promise.resolve(null),
       wantActivity ? load(() => fetchActivity(dutyRange(rangeId).weeks)) : null,
     ]).then(([stats14, activity]) => {
       if (version !== rangeVersionRef.current) return;
       // 关掉的腿不重画：上一次的值（或占位）原样留在原处。
-      setData((prev) => ({ ...prev, stats14, ...(activity ? { activity } : {}) }));
+      setData((prev) => ({ ...prev, ...(stats14 ? { stats14 } : {}), ...(activity ? { activity } : {}) }));
     });
   }, [rangeId, forced]);
 
@@ -553,7 +579,7 @@ export function useDutyData(
     const startedAt = Date.now();
     const before = dataRef.current;
     const version = versionRef.current;
-    void collect(rangeRef.current, { activity: wantActivityRef.current }).then(({ batch, counts: next }) => {
+    void collect(rangeRef.current, { activity: wantActivityRef.current }, wantStats14Ref.current).then(({ batch, counts: next }) => {
       // A cancelled batch must not write a stale screen or a read stamp.
       if (version !== versionRef.current) return;
       setData((prev) => ({ ...prev, ...batch }));
@@ -614,6 +640,8 @@ export function useDutyData(
         reload();
         return;
       }
+      // 重试回落腿就是把这条腿点亮：此后的刷新/切窗也照常带上它。
+      if (targets.has("stats14")) wantStats14Ref.current = true;
       const version = rangeVersionRef.current;
       for (const k of targets) retryingRef.current.add(k);
       setData((p) => {
@@ -674,15 +702,41 @@ export function useDutyData(
     [reload],
   );
 
+  /**
+   * 趋势回落腿的点亮开关：首选腿（run-stats）失败/空时由消费面调用。
+   * 这条腿不占单飞锁——它多半发生在别的一批还在飞的时候，被 busy 挡掉就等于
+   * 永远不回落。重复调用无害（已经点亮就直接返回）。
+   */
+  const loadStats14 = useCallback(() => {
+    if (forcedRef.current !== null) return;
+    if (wantStats14Ref.current) return;
+    wantStats14Ref.current = true;
+    const version = rangeVersionRef.current;
+    setData((p) => ({ ...p, stats14: loading() }));
+    const range = dutyRange(rangeRef.current);
+    void load(async () =>
+      timeseriesStats(trimTimeseries(await fetchWorkbenchTimeseries({ range: range.tsRange, bucket: "day" }), range.days)),
+    ).then((leg) => {
+      if (version !== rangeVersionRef.current) return;
+      setData((p) => ({ ...p, stats14: leg }));
+    });
+  }, []);
+
   // activity 关闭时停在 loading 这个「未发起」占位；它不是本页还在读，不能算进 loading。
+  // 趋势回落腿同理：没被点亮前它是「未发起」，不是「还在读」。
   const activityIdle = data.activity.k === "loading" && opts.activity === false;
+  const stats14Idle = data.stats14.k === "loading" && !wantStats14Ref.current;
   const loadingAny = Object.entries(data).some(
-    ([key, leg]) => leg.k === "loading" && !(activityIdle && key === "activity"),
+    ([key, leg]) =>
+      leg.k === "loading" &&
+      !(activityIdle && key === "activity") &&
+      !(stats14Idle && key === "stats14"),
   );
   return {
     data,
     counts,
     reload,
+    loadStats14,
     loading: loadingAny,
     refreshState: {
       refreshing,

@@ -6,7 +6,11 @@
  */
 
 /** 员工目录单页读取上限；分母范围句在触顶时明写「非全量」（Q10 条目5）。 */
-export const EMPLOYEES_PAGE_LIMIT = 100;
+/**
+ * 员工目录单页上限。2026-12-01 起与侧栏同读一条 `limit=200`（合并 6 组重复读口），
+ * 页面的「单页上限」披露与触顶判据都跟着这个真值走，不再写 100 而实际读 200。
+ */
+export const EMPLOYEES_PAGE_LIMIT = 200;
 
 export type Loadable<T> =
   | { k: "loading" }

@@ -22,11 +22,15 @@
  */
 import { useEffect, useState } from "react";
 import { fetchJSON } from "@/lib/api";
+import {
+  readEmployeesPageBody,
+  readMatrixPageBody,
+  readMonthToDateRunStatsBody,
+  readTasksPageBody,
+  readTodayRunStatsBody,
+} from "@/modules/duty/sharedReads";
 
 const BFF = "/agent-api/api";
-
-/** 徽标取数用的一页上限：本树员工/任务规模远小于此，超出即视为取不到。 */
-const PAGE = 200;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -66,7 +70,8 @@ const TERMINAL_TASK_STATUS = new Set([
 ]);
 
 async function loadEmployees(): Promise<number | null> {
-  const body = await fetchJSON<unknown>(`${BFF}/employees?limit=${PAGE}`);
+  // 与总览员工腿共用同一条 `limit=200`（sharedReads）：本树只发一次。
+  const body = await readEmployeesPageBody();
   const items = itemsOf(body);
   if (items === null) return null;
   // 分页未取尽时长度只是下限，不能当全量报数（同 loadOpenTasks）。
@@ -75,7 +80,8 @@ async function loadEmployees(): Promise<number | null> {
 }
 
 async function loadOpenTasks(): Promise<number | null> {
-  const body = await fetchJSON<unknown>(`${BFF}/tasks?limit=${PAGE}`);
+  // 与总览阻塞卡共用同一条 `/tasks?limit=200`，各自消费。
+  const body = await readTasksPageBody();
   const items = itemsOf(body);
   if (items === null) return null;
   // 分页未取尽时长度只是下限，不能当全量报数。
@@ -91,17 +97,6 @@ async function loadOpenTasks(): Promise<number | null> {
 async function loadPendingApprovals(): Promise<number | null> {
   const body = await fetchJSON<unknown>(`${BFF}/approval-stats`);
   return isRecord(body) ? finiteNumber(body.pending) : null;
-}
-
-/** 北京时区的 YYYY-MM-DD（offsetDays 可跨日）。 */
-function beijingDate(offsetDays = 0): string {
-  const stamp = Date.now() + offsetDays * 86_400_000;
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Shanghai",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(stamp));
 }
 
 /** run-stats 一天的合计：优先 totals.costUsd；缺失时逐桶求和，任一桶缺 costUsd
@@ -125,15 +120,9 @@ function costOf(body: unknown): number | null {
   return seen ? sum : null;
 }
 
-async function loadWindowCost(from: string, to: string): Promise<number | null> {
-  const body = await fetchJSON<unknown>(
-    `${BFF}/run-stats?from=${from}&to=${to}&bucket=day`,
-  );
-  return costOf(body);
-}
-
 async function loadMonthlyQuota(): Promise<number | null> {
-  const body = await fetchJSON<unknown>(`${BFF}/matrix?limit=${PAGE}`);
+  // 与总览矩阵腿共用同一条 `limit=200`（原总览读 50）。
+  const body = await readMatrixPageBody();
   const items = itemsOf(body);
   if (items === null) return null;
   let sum = 0;
@@ -212,13 +201,11 @@ export function useSidebarUsage(): SidebarUsage {
 
   useEffect(() => {
     let alive = true;
-    const today = beijingDate(0);
-    const tomorrow = beijingDate(1);
-    const monthStart = `${today.slice(0, 8)}01`;
 
     const readToday = async () => {
+      // 与总览「今日运行」明细共用同一条北京日窗 run-stats（sharedReads）。
       const [todayCost] = await Promise.allSettled([
-        loadWindowCost(today, tomorrow),
+        readTodayRunStatsBody().then(costOf),
       ]);
       if (!alive) return;
       setUsage((prev) => ({
@@ -231,7 +218,7 @@ export function useSidebarUsage(): SidebarUsage {
 
     const readMonth = async () => {
       const [monthCost, quota] = await Promise.allSettled([
-        loadWindowCost(monthStart, tomorrow),
+        readMonthToDateRunStatsBody().then(costOf),
         loadMonthlyQuota(),
       ]);
       if (!alive) return;

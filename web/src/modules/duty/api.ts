@@ -22,6 +22,13 @@ import type {
 import { READINESS_FANOUT_LIMIT } from "./aggregate";
 import type { ServerRowCount } from "./dutySlots";
 import { serverRowsOf } from "./dutySlots";
+import {
+  TODAY_RUNS_LIMIT,
+  readEmployeesPageBody,
+  readMatrixPageBody,
+  readTasksPageBody,
+  readTodayRunsPage,
+} from "./sharedReads";
 
 /** 运行明细一页要几条；三卡的截断披露与请求上限共用这一个源（DU-02①）。 */
 export const DUTY_RUNS_PAGE_LIMIT = 3;
@@ -106,7 +113,8 @@ export function humanError(err: unknown): string {
 }
 
 export async function fetchEmployees(): Promise<RowPage<EmployeeRow>> {
-  const body = await get("/employees", { limit: EMPLOYEES_PAGE_LIMIT });
+  // 与侧栏徽标同一条请求（sharedReads）：两处消费各自归一化，取回一次。
+  const body = await readEmployeesPageBody();
   return pageOf(body, normalizeEmployee, EMPLOYEES_PAGE_LIMIT);
 }
 
@@ -151,14 +159,45 @@ export async function fetchRuns(limit: number, since: string, status?: string): 
   return pageOf(body, normalizeRun, limit);
 }
 
-export async function fetchBlockedTasks(limit = 3): Promise<TaskRow[]> {
-  const body = await get("/tasks", { status: "blocked", limit });
-  return asArray(body).map(normalizeTask).filter((x): x is TaskRow => x !== null);
+/**
+ * 今日运行卡的行：与今日逐时热力共用同一次翻页读（sharedReads），只切片渲染。
+ * 数据多取不等于多显——卡上仍只画前 `limit` 行；计数按「这一份响应真带回的行」
+ * 报（合并后请求上限是真发出的 100，不再谎称 3）。
+ */
+export async function fetchTodayRunRows(limit: number, now: Date = new Date()): Promise<RowPage<RunRow>> {
+  const page = await readTodayRunsPage(now);
+  const shown = page.items.slice(0, limit);
+  const rows = shown.map(normalizeRun).filter((x): x is RunRow => x !== null);
+  return {
+    rows,
+    count: {
+      serverRows: page.items.length,
+      unreadable: shown.length - rows.length,
+      requestLimit: TODAY_RUNS_LIMIT,
+    },
+  };
 }
 
-export async function fetchMatrix(limit = 50): Promise<MatrixBody> {
-  const body = await get("/matrix", { limit });
-  return body && typeof body === "object" ? (body as MatrixBody) : {};
+/**
+ * 阻塞任务前三行：与侧栏「任务与运行」共用一条 `/tasks?limit=200`，前端筛 blocked。
+ * 单页没取尽（nextCursor 非空）时前端筛不代表「服务端筛过的前三行」——退回服务端
+ * 筛选的原请求，宁可多一条也不换口径。
+ */
+export async function fetchBlockedTasks(limit = 3): Promise<TaskRow[]> {
+  const body = await readTasksPageBody();
+  if (isRecord(body) && body.nextCursor != null) {
+    const filtered = await get("/tasks", { status: "blocked", limit });
+    return asArray(filtered).map(normalizeTask).filter((x): x is TaskRow => x !== null);
+  }
+  return asArray(body)
+    .map(normalizeTask)
+    .filter((x): x is TaskRow => x !== null && x.status === "blocked")
+    .slice(0, limit);
+}
+
+export async function fetchMatrix(): Promise<MatrixBody> {
+  // 与侧栏本月配额共用一条 `/matrix?limit=200`（原先总览自己读 limit=50）。
+  return readMatrixPageBody();
 }
 
 /* ── 四门证据读口（PRD v4 §2）：V1 工位 / V2 有效配置 / V3 知识 / V6 审批 ── */

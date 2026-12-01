@@ -4,7 +4,8 @@ import { Badge } from '@nous-research/ui/ui/components/badge';
 import { Button } from '@nous-research/ui/ui/components/button';
 import { Card, CardContent } from '@nous-research/ui/ui/components/card';
 
-import { fetchMatrix, fetchRunStats, load } from '../duty/api';
+import { fetchMatrix, load } from '../duty/api';
+import { readTodayRunStatsBody } from '../duty/sharedReads';
 import { buildReadiness, buildCost } from '../duty/aggregate';
 import { DENOMINATOR_STATES, v1Verdict, v2Verdict, v3Verdict, v6Verdict } from '../duty/readiness';
 import { beijing, beijingDayWindow, dashed, duration, usd } from '../duty/format';
@@ -2506,7 +2507,7 @@ function LiveOverview({ rangeId, onRange, rangeInvalid }: { rangeId: DutyRangeId
   // 今日 24 小时：/runs 只能按 since 过滤，没有按日期的小时粒度。所以本卡单独
   // 读一条「本机今日 00:00 起」的原始 run 行，逐时落桶在前端纯函数里做。
   // duty 的 activity 腿（星期×小时矩阵）总览已不渲染，不再请求。
-  const { data, reload, loading } = useDutyData(rangeId, { activity: false });
+  const { data, reload, loading, loadStats14 } = useDutyData(rangeId, { activity: false, stats14: false });
   const [matrix, setMatrix] = useState<Loadable<MatrixBody>>({ k: 'loading' });
   // OM-15：服务探针独立腿；取不到就显示未接，不拿本页读数冒充服务健康。
   const [probe, setProbe] = useState<Loadable<HermesSummaryBody>>({ k: 'loading' });
@@ -2536,8 +2537,8 @@ function LiveOverview({ rangeId, onRange, rangeInvalid }: { rangeId: DutyRangeId
 
   const loadDayStats = useCallback(() => {
     setDayStats({ k: 'loading' });
-    const win = beijingDayWindow();
-    void load(() => fetchRunStats(win.from, win.to, 'day')).then(setDayStats);
+    // 与侧栏「今日成本」共用同一条北京日窗 run-stats（sharedReads），只取回一次。
+    void load(readTodayRunStatsBody).then(setDayStats);
   }, []);
 
   const loadProbe = useCallback(() => {
@@ -2568,6 +2569,15 @@ function LiveOverview({ rangeId, onRange, rangeInvalid }: { rangeId: DutyRangeId
     loadDayStats();
     loadTodayHours();
   }, [loadMatrix, loadProbe, loadHealth, loadSummary, loadDayStats, loadTodayHours]);
+
+  // 趋势首选腿（run-stats，带 totals）落定后仍不可用（失败或没有桶）才点亮回落腿：
+  // 两条腿读的是同一段日序列，首屏只发一条；口径不变——回落仍画同一张卡，只是
+  // 失败时才有那一次补读。只有在首选腿已经不是 loading 时才动手，不等白等。
+  const trendUsable = trend.k === 'ready' && (trend.data.buckets?.length ?? 0) > 0;
+  useEffect(() => {
+    if (trend.k === 'loading' || trendUsable) return;
+    loadStats14();
+  }, [trend, trendUsable, loadStats14]);
 
   const retry = useCallback(() => {
     loadMatrix();
