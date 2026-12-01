@@ -48,6 +48,7 @@ import { ConsoleSelect } from "@/shell/ConsoleSelect";
 import { RequestIdCopy } from "@/components/RequestIdCopy";
 import { Pill, type PillTone } from "@/components/console/Pill";
 import SessionDrawer from "@/modules/employee-detail/SessionDrawer";
+import { CommBridgeSection } from "@/modules/employee-detail/CommBridgeSection";
 import { employeeProfileName } from "@/modules/chat/employeeProfile";
 import { priorityLabel, short8, statusLabel } from "@/modules/tasks/tasksBoard";
 import { riskView, statusView } from "@/modules/approvals/model";
@@ -586,7 +587,7 @@ function sessionStatusLabel(raw: string | null): { text: string; title?: string 
  * ------------------------------------------------------------------ */
 
 type ZoneKey = "workbench" | "config" | "tasks" | "runs" | "evidence";
-type ConfigSub = "identity" | "lifecycle" | "permission" | "capability" | "tools" | "budget" | "versions" | "knowledge" | "model";
+type ConfigSub = "identity" | "lifecycle" | "permission" | "capability" | "tools" | "budget" | "versions" | "knowledge" | "model" | "channels";
 type EvidenceSub = "approvals" | "audit" | "sessions";
 
 /** 配置左竖栏九节（飞书设置式：一列文字分类 + 右侧对应内容）。 */
@@ -604,6 +605,8 @@ const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boole
   { id: "versions", label: "历史版本与对比", writable: false },
   { id: "knowledge", label: "知识与范围", writable: true },
   { id: "model", label: "模型与提示词", writable: true },
+  // 第 10 节：每员工一份 profile，通信桥（飞书 / 企微…）按 profile 读；本期只读。
+  { id: "channels", label: "通信桥", writable: false },
 ];
 
 const EVIDENCE_SUBS: ReadonlyArray<{ id: EvidenceSub; label: string }> = [
@@ -642,6 +645,9 @@ function parseShellZone(raw: string): {
     // 子节变化会重挂载，深链成立）。
     case "permission":
       return { zone: "config", ...base, configSub: "permission" };
+    // 第 10 节「通信桥」：深链 `?zone=channels` 直接落在这一节。
+    case "channels":
+      return { zone: "config", ...base, configSub: "channels" };
     case "tasks":
     case "tasklist":
       return { zone: "tasks", ...base };
@@ -3432,6 +3438,7 @@ function ConfigZone({ empId, initial }: { empId: string; initial: ConfigSub }) {
       {sub === "versions" ? <VersionsSection empId={empId} /> : null}
       {sub === "knowledge" ? <KnowledgeSection empId={empId} /> : null}
       {sub === "model" ? <ModelSection empId={empId} /> : null}
+      {sub === "channels" ? <CommBridgeSection empId={empId} /> : null}
     </RailGrid>
   );
 }
