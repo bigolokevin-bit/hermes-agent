@@ -72,7 +72,7 @@ const count = (needle: string) => urls.filter((u) => u.includes(needle)).length;
 const rangeSelect = () => container.querySelector('[data-testid="ov6-range"]') as HTMLSelectElement;
 
 describe('OM-04 ?range= 深链与标题随窗', () => {
-  it('?range=7d：趋势标题为「近 7 天」，卡内无「近 14 天」，活动腿按档位读一次', async () => {
+  it('?range=7d：趋势标题为「近 7 天」，卡内无「近 14 天」，今日逐时腿按本机今晨读一次', async () => {
     stubFetch();
     await render(<OverviewPage />, '/overview?range=7d');
     const trend = container.querySelector('[data-testid="ov6-trend"]')?.textContent ?? '';
@@ -81,13 +81,17 @@ describe('OM-04 ?range= 深链与标题随窗', () => {
     expect(rangeSelect().value).toBe('7d');
     expect(count('/workbench/timeseries')).toBe(1);
     expect(urls[urls.findIndex((u) => u.includes('/workbench/timeseries'))]).toContain('range=7d');
-    // 行为变更（OM-17 申报）：总览新增 7×24 活动热力 ⇒ 活动腿不再是「死腿」，
-    // 按档位读一次；7d 与 24h 同读 1 周（dutyRange.weeks）。
-    expect(count('/run-activity')).toBe(1);
-    expect(urls[urls.findIndex((u) => u.includes('/run-activity'))]).toContain('weeks=1');
+    // 行为变更（今日 24 小时修复）：总览的逐时热力改读 /runs?since=本机今日 00:00，
+    // 旧的星期×小时矩阵（/run-activity）在总览不再请求。
+    expect(count('/run-activity')).toBe(0);
+    const heatUrl = urls.find((u) => u.includes('/runs?') && u.includes('limit=200'));
+    expect(heatUrl).toBeTruthy();
+    const since = new URL(heatUrl!, 'http://localhost').searchParams.get('since');
+    const now = new Date();
+    expect(since).toBe(new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString());
   });
 
-  it('切窗只重读时间敏感腿：14d→30d 新增 timeseries 与活动腿（weeks=4），不重读员工腿', async () => {
+  it('切窗只重读时间敏感腿：14d→30d 新增 timeseries，今日逐时腿与员工腿都不重读', async () => {
     stubFetch();
     await render(<OverviewPage />, '/overview');
     expect(container.querySelector('[data-testid="ov6-trend"]')?.textContent).toContain('近 14 天运行趋势');
@@ -100,11 +104,9 @@ describe('OM-04 ?range= 深链与标题随窗', () => {
     await act(async () => {});
     const added = urls.slice(before);
     expect(added.some((u) => u.includes('/workbench/timeseries') && u.includes('range=30d'))).toBe(true);
-    // 行为变更（OM-17 申报）：热力窗口随档位走（14d=2 周 → 30d=4 周），故切窗重读一次活动腿；
-    // 非时间敏感的员工腿仍不重读。
-    const addedActivity = added.filter((u) => u.includes('/run-activity'));
-    expect(addedActivity).toHaveLength(1);
-    expect(addedActivity[0]).toContain('weeks=4');
+    // 今日逐时热力只认「本机今日」，与 ?range= 无关：切窗不重读它，也不复活旧矩阵腿。
+    expect(added.filter((u) => u.includes('/runs?') && u.includes('limit=200'))).toHaveLength(0);
+    expect(added.filter((u) => u.includes('/run-activity'))).toHaveLength(0);
     expect(added.filter((u) => u.includes('/employees')).length).toBe(0);
     expect(container.querySelector('[data-testid="ov6-trend"]')?.textContent).toContain('近 30 天运行趋势');
   });

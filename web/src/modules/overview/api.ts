@@ -66,6 +66,27 @@ export function fetchOverviewSummary(): Promise<OverviewSummaryBody> {
   return fetchJSON<OverviewSummaryBody>(`${BFF}/overview/summary`);
 }
 
+/** 今日逐时热力的读口上限：一天的运行条数，超过这一页就不再声称「合计」。 */
+export const TODAY_RUNS_LIMIT = 200;
+
+/** 本机时区的今日 00:00（时间戳）。 */
+export function localDayStart(now: Date = new Date()): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+/**
+ * 今日 24 小时专用读口：`/api/runs` 只能按 since 过滤，没有按日期的小时粒度
+ * （run-activity 只给星期不给日期）。所以以本机今日 00:00 为界取原始 run 行，
+ * 逐时落桶的事留在前端纯函数 todayHourly 里做。
+ */
+export function fetchTodayRuns(now: Date = new Date()): Promise<unknown> {
+  const q = new URLSearchParams({
+    since: localDayStart(now).toISOString(),
+    limit: String(TODAY_RUNS_LIMIT),
+  });
+  return fetchJSON<unknown>(`${BFF}/runs?${q.toString()}`);
+}
+
 /**
  * 趋势块专用读口：`/api/run-stats` 按北京日窗返回逐日桶 + totals。
  * 与 workbench/timeseries 的差别只有一个：这里保留 totals，于是「未返回的日子」

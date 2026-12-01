@@ -178,7 +178,10 @@ describe('OM-07 读 3 显 3 单源（LiveOverview 真腿）', () => {
     await render(<OverviewPage />, '/overview');
     const runsUrls = urls.filter((u) => u.includes('/runs?'));
     expect(runsUrls.length).toBeGreaterThan(0);
-    for (const u of runsUrls) expect(u).toContain('limit=3');
+    // 今日逐时热力腿（limit=200）是另一条读数；本页「最近活动」只认 limit=3 的那些。
+    const listUrls = runsUrls.filter((u) => !u.includes('limit=200'));
+    expect(listUrls.length).toBeGreaterThan(0);
+    for (const u of listUrls) expect(u).toContain('limit=3');
     const rows = container.querySelectorAll('[data-testid="ov6-activity-row"]');
     expect(rows.length).toBeLessThanOrEqual(3);
     expect(rows.length).toBe(3);

@@ -673,7 +673,11 @@ export function useDutyData(
     [reload],
   );
 
-  const loadingAny = Object.values(data).some((v) => v.k === "loading");
+  // activity 关闭时停在 loading 这个「未发起」占位；它不是本页还在读，不能算进 loading。
+  const activityIdle = data.activity.k === "loading" && opts.activity === false;
+  const loadingAny = Object.entries(data).some(
+    ([key, leg]) => leg.k === "loading" && !(activityIdle && key === "activity"),
+  );
   return {
     data,
     counts,

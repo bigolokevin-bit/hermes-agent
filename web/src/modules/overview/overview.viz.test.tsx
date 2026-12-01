@@ -44,13 +44,29 @@ const BUCKETS = [
   { bucketStart: '2026-11-04T00:00:00Z', runs: 5, failed: 2 },
 ];
 
-// 同一个星期行内放四档读数（0/1–2/3–4/5+ 全覆盖），24 格热力取读数最多的一天。
+// 同一个星期行内放四档读数（0/1–2/3–4/5+ 全覆盖）；旧的矩阵剖面仍留在夹具里，
+// 供 duty 的 activity 腿使用（总览已不再渲染它）。
 const HEAT_CELLS = [
   { dow: 5, hour: 12, count: 1 },
   { dow: 5, hour: 13, count: 3 },
   { dow: 5, hour: 14, count: 5 },
   { dow: 5, hour: 15, count: 8 },
 ];
+
+/** 本机今日某小时的第 n 条 run：createdAt 用本地时刻，逐时落桶按本机时区。 */
+function todayRun(hour: number, n: number): { createdAt: string } {
+  const now = new Date();
+  return { createdAt: new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, n).toISOString() };
+}
+
+/** 今日逐时 run 行：{小时: 条数} → /runs 回包形状。 */
+function todayRuns(counts: Record<number, number>): { items: Array<{ createdAt: string }> } {
+  const items: Array<{ createdAt: string }> = [];
+  for (const [hour, n] of Object.entries(counts)) {
+    for (let i = 0; i < n; i += 1) items.push(todayRun(Number(hour), i));
+  }
+  return { items };
+}
 
 function fixture(cells: Array<{ dow: number; hour: number; count: number }> = HEAT_CELLS): DutyData {
   return {
@@ -70,11 +86,15 @@ function fixture(cells: Array<{ dow: number; hour: number; count: number }> = HE
   } as unknown as DutyData;
 }
 
-function view(cells?: Array<{ dow: number; hour: number; count: number }>) {
+function view(
+  cells?: Array<{ dow: number; hour: number; count: number }>,
+  today: unknown = todayRuns({ 12: 1, 13: 3, 14: 5, 15: 8 }),
+) {
   return (
     <OverviewView
       data={fixture(cells)}
       matrix={ready({ items: [] })}
+      todayHours={ready(today)}
       loading={false}
       onRetry={() => {}}
       rangeId="7d"
@@ -154,25 +174,25 @@ describe('OM-17 视觉层：火花／点阵／趋势／热力', () => {
     expect(missing.querySelector('.ov5-bar-track i')).toBeNull();
   });
 
-  it('热力：24 格单排，档位随次数分档，峰值格描边，aria-label 带窗口合计', async () => {
+  it('今日热力：24 格单排，档位随次数分档，峰值格描边，aria-label 带今日合计', async () => {
     await render(view());
     const grid = container.querySelector('[data-testid="ov6-heat"] svg.ov5-heat-svg');
     expect(grid).toBeTruthy();
     expect(grid?.querySelectorAll('rect.ov5-heat-cell')).toHaveLength(24);
-    expect(grid?.getAttribute('aria-label')).toContain('合计 17 次');
-    // 1 → 1 档；3 → 2 档；5 与 8 → 3 档（5+）；其余 20 个小时画斜线。
+    expect(grid?.getAttribute('aria-label')).toContain('今日合计 17 次');
+    // 1 → 1 档；3 → 2 档；5 与 8 → 3 档（5+）；其余 20 个小时是今日真 0（不画斜线）。
     expect(grid?.querySelectorAll('rect.ov5-heat-lv3')).toHaveLength(2);
     expect(grid?.querySelectorAll('rect.ov5-heat-lv2')).toHaveLength(1);
     expect(grid?.querySelectorAll('rect.ov5-heat-lv1')).toHaveLength(1);
     expect(grid?.querySelectorAll('rect.ov5-heat-cell.is-peak')).toHaveLength(1);
-    expect(grid?.querySelectorAll('rect.ov5-heat-cell.is-void')).toHaveLength(24 - 4);
+    expect(grid?.querySelectorAll('rect.ov5-heat-cell.is-void')).toHaveLength(0);
   });
 
-  it('活动腿没有读数时热力不画空格（24 格不出现），走诚实空态', async () => {
-    await render(view([]));
+  it('今日逐时没有可读结构时热力不画空格（24 格不出现），走诚实空态', async () => {
+    await render(view(undefined, {}));
     const heat = container.querySelector('[data-testid="ov6-heat"]')!;
     expect(heat.querySelector('svg.ov5-heat-svg')).toBeNull();
-    expect(heat.textContent).toContain('没有运行活跃读数');
+    expect(heat.textContent).toContain('没有可读的逐时记录');
   });
 
   it('判据④：页内 + 曲线件内联 <svg> 站点 ≥ 20（视觉层真的在源码里）', () => {

@@ -11,16 +11,16 @@ import { beijing, beijingDayWindow, dashed, duration, usd } from '../duty/format
 import { useDutyData, type DutyData } from '../duty/useDutyData';
 import { DUTY_RANGES, DEFAULT_DUTY_RANGE, dutyRange, parseDutyRange, type DutyRangeId } from '../duty/dutyRange';
 import { num } from '../duty/types';
-import type { ActivityBody, EmployeeRow, Loadable, MatrixBody, RunStatsBody } from '../duty/types';
+import type { EmployeeRow, Loadable, MatrixBody, RunStatsBody } from '../duty/types';
 import {
   buildKpis,
   blockerRows,
-  dayActivity,
   miniDays,
   monthQuota,
   overviewSummaryText,
   provenZeroFill,
   sourceStamp,
+  todayHourly,
   trendWindow,
   OVERVIEW_GAP,
   type MiniDay,
@@ -30,6 +30,7 @@ import {
   fetchHealthSources,
   fetchHermesSummary,
   fetchOverviewSummary,
+  fetchTodayRuns,
   fetchTrendRuns,
   type HealthSourcesBody,
   type HermesSummaryBody,
@@ -1621,59 +1622,54 @@ function Trend({
 }
 
 /* ============================================================================
- * 24 小时活跃：大字（峰值时段）+ 24 格热力条（未发生时段画斜线）+ 图例 + 脚注
+ * 今日 24 小时：大字（今日峰值时段）+ 24 格逐时热力 + 图例 + 脚注
  * ========================================================================== */
-function HourActivity({
-  activity,
-  label,
-  onRetry,
-}: {
-  activity: Loadable<ActivityBody>;
-  label: string;
-  onRetry: () => void;
-}) {
-  const view = activity.k === 'ready' ? dayActivity(activity.data.cells) : null;
+function HourActivity({ today, onRetry }: { today: Loadable<unknown>; onRetry: () => void }) {
+  const view = today.k === 'ready' ? todayHourly(today.data) : null;
   const hourLabel = (hour: number) => (hour < 10 ? `0${hour}` : `${hour}`);
-  // 活动腿回包不自带 asOf 时，Freshness 会沿用本页统一采集时刻（见 PageStampContext），
-  // 同页不再出现「采集时刻未返回」与「采集 14:19」两套读数。
+  // 今日零 run 时 24 格全是真 0（不是缺读数）：不画斜线，也不亮峰值大字。
   return (
     <Card className="ov5-block ov5-heat" data-testid="ov6-heat" data-duty-testid="duty-heat">
       <CardContent className="ov5-block-bd">
         <div className="ov5-block-hd">
           <h2>
             <IconActivity className="ov5-i ov5-i-16" />
-            24 小时活跃
-            <span className="ov5-hd-note">每格 1 小时</span>
+            今日 24 小时
+            <span className="ov5-hd-note">每格 1 小时 · 按本机时区</span>
           </h2>
           <Source>运行活跃</Source>
         </div>
-        {activity.k === 'loading' ? (
-          <div className="ov5-skeleton" aria-busy="true" aria-label="24 小时活跃加载中"><span /><span /><span /></div>
-        ) : activity.k === 'error' ? (
+        {today.k === 'loading' ? (
+          <div className="ov5-skeleton" aria-busy="true" aria-label="今日 24 小时加载中"><span /><span /><span /></div>
+        ) : today.k === 'error' ? (
           <div className="ov5-inline-error" role="alert">
             <IconAlert className="ov5-i ov5-i-16" />
-            <span>24 小时活跃没有读出来。</span>
-            <RequestId id={activity.requestId} />
+            <span>今日 24 小时没有读出来。</span>
+            <RequestId id={today.requestId} />
             <Button size="sm" outlined onClick={onRetry} data-testid="ov6-heat-retry">重试</Button>
           </div>
         ) : !view || !view.hasRead ? (
           <div className="ov5-empty-line">
             <IconInbox className="ov5-i ov5-i-16" />
-            <span>{label}没有运行活跃读数，热力不画空格。</span>
+            <span>今日运行没有可读的逐时记录，热力不画空格。</span>
             <Link to="/work?tab=runs">去看运行记录<IconArrowRight className="ov5-i ov5-i-14" /></Link>
           </div>
         ) : (
           <>
-            <div className="ov5-hnum">
-              <span className="ov5-hnum-v">{view.peak ? `${hourLabel(view.peak.hour)}:00` : '无'}</span>
-              <em>峰值时段</em>
-            </div>
-            <p
-              className="ov5-hsay"
-              title={view.dayLabel ? `取窗口内最活跃的一天：${view.dayLabel}` : undefined}
-            >
-              峰值 <b>{view.peak ? view.peak.count : '无'}</b> 次/时 · 取窗口内最活跃的一天 · 合计{' '}
-              <b>{view.windowTotal}</b> 次
+            {view.peak ? (
+              <div className="ov5-hnum">
+                <span className="ov5-hnum-v">{hourLabel(view.peak.hour)}:00</span>
+                <em>今日峰值时段</em>
+              </div>
+            ) : null}
+            <p className="ov5-hsay">
+              {view.peak ? (
+                <>
+                  峰值 <b>{view.peak.count}</b> 次/时 · 今日合计 <b>{view.windowTotal}</b> 次
+                </>
+              ) : (
+                '今日暂无运行记录'
+              )}
             </p>
             <div className="ov5-heat24">
               <svg
@@ -1681,7 +1677,11 @@ function HourActivity({
                 viewBox="0 0 480 30"
                 preserveAspectRatio="none"
                 role="img"
-                aria-label={`按小时统计的运行次数，峰值 ${view.peak ? view.peak.count : '无'} 次/时，窗口合计 ${view.windowTotal} 次`}
+                aria-label={
+                  view.peak
+                    ? `今日逐时运行次数，峰值 ${view.peak.count} 次/时，今日合计 ${view.windowTotal} 次`
+                    : '今日逐时运行次数，今日暂无运行记录'
+                }
               >
                 <defs>
                   <pattern id="ov5-heat-na" patternUnits="userSpaceOnUse" width="5" height="5">
@@ -1719,10 +1719,10 @@ function HourActivity({
               <span><i className="h1" />1–2</span>
               <span><i className="h2" />3–4</span>
               <span><i className="h3" />5+</span>
-              <span className="ov5-legend-note">斜线＝未发生时段 · 峰值格描边</span>
+              <span className="ov5-legend-note">0 次＝该小时今日确实没有运行 · 峰值格描边</span>
             </div>
-            <BlockFoot items={[{ source: '运行活跃', state: activity }]} testid="ov6-heat-stamp">
-              每格 1 小时；没有读数的小时画斜线，不当 0。
+            <BlockFoot items={[{ source: '运行活跃', state: today }]} testid="ov6-heat-stamp">
+              每格 1 小时（本机时区）；今日 00:00 起逐时计数，读不到的时段才不画格子、不折 0。
             </BlockFoot>
           </>
         )}
@@ -2064,8 +2064,10 @@ export function OverviewView({
   summary,
   trend,
   dayStats,
+  todayHours,
   loading,
   onRetry,
+  onRetryToday,
   rangeId = DEFAULT_DUTY_RANGE,
   onRange,
   rangeInvalid = null,
@@ -2082,8 +2084,12 @@ export function OverviewView({
   trend?: Loadable<RunStatsBody>;
   /** 今日运行明细读口（/run-stats 北京日窗，带 succeeded/cancelled/p95/窗口）。 */
   dayStats?: Loadable<RunStatsBody>;
+  /** 今日 24 小时读口（/runs?since=本机今日 00:00）；缺席按读取中。 */
+  todayHours?: Loadable<unknown>;
   loading: boolean;
   onRetry: () => void;
+  /** 今日逐时腿自己的重试（只重读这一条，不整批重读）。 */
+  onRetryToday?: () => void;
   /** OM-04：?range= 四档窗口；onRange 缺席时（夹具直渲染）不画分段控件。 */
   rangeId?: DutyRangeId;
   onRange?: (id: DutyRangeId) => void;
@@ -2420,9 +2426,8 @@ export function OverviewView({
       <div className="ov5-homegrid r2">
         <Trend stats={data.stats14} trend={trend} label={range.label} days={range.days} onRetry={onRetry} />
         <HourActivity
-          activity={data.activity}
-          label={range.label}
-          onRetry={onRetry}
+          today={todayHours ?? { k: 'loading' }}
+          onRetry={onRetryToday ?? onRetry}
         />
       </div>
 
@@ -2470,8 +2475,10 @@ export function OverviewView({
 }
 
 function LiveOverview({ rangeId, onRange, rangeInvalid }: { rangeId: DutyRangeId; onRange: (id: DutyRangeId) => void; rangeInvalid: string | null }) {
-  // OM-17：本页新增 24 小时活跃，活动腿改为按档位真读（weeks 随 range 走）。
-  const { data, reload, loading } = useDutyData(rangeId, { activity: true });
+  // 今日 24 小时：/runs 只能按 since 过滤，没有按日期的小时粒度。所以本卡单独
+  // 读一条「本机今日 00:00 起」的原始 run 行，逐时落桶在前端纯函数里做。
+  // duty 的 activity 腿（星期×小时矩阵）总览已不渲染，不再请求。
+  const { data, reload, loading } = useDutyData(rangeId, { activity: false });
   const [matrix, setMatrix] = useState<Loadable<MatrixBody>>({ k: 'loading' });
   // OM-15：服务探针独立腿；取不到就显示未接，不拿本页读数冒充服务健康。
   const [probe, setProbe] = useState<Loadable<HermesSummaryBody>>({ k: 'loading' });
@@ -2482,6 +2489,8 @@ function LiveOverview({ rangeId, onRange, rangeInvalid }: { rangeId: DutyRangeId
   const [trend, setTrend] = useState<Loadable<RunStatsBody>>({ k: 'loading' });
   // 今日运行明细腿：/run-stats 北京日窗；今日运行卡浮层的成功/取消/P95/窗口都靠它。
   const [dayStats, setDayStats] = useState<Loadable<RunStatsBody>>({ k: 'loading' });
+  // 今日逐时热力腿：/runs?since=本机今日 00:00（见 fetchTodayRuns）。
+  const [todayHours, setTodayHours] = useState<Loadable<unknown>>({ k: 'loading' });
 
   const loadMatrix = useCallback(() => {
     setMatrix({ k: 'loading' });
@@ -2518,14 +2527,19 @@ function LiveOverview({ rangeId, onRange, rangeInvalid }: { rangeId: DutyRangeId
     void load(fetchOverviewSummary).then(setSummary);
   }, []);
 
+  const loadTodayHours = useCallback(() => {
+    setTodayHours({ k: 'loading' });
+    void load(fetchTodayRuns).then(setTodayHours);
+  }, []);
+
   useEffect(() => {
     loadMatrix();
     loadProbe();
     loadHealth();
     loadSummary();
-    loadTrend();
     loadDayStats();
-  }, [loadMatrix, loadProbe, loadHealth, loadSummary, loadTrend, loadDayStats]);
+    loadTodayHours();
+  }, [loadMatrix, loadProbe, loadHealth, loadSummary, loadDayStats, loadTodayHours]);
 
   const retry = useCallback(() => {
     loadMatrix();
@@ -2534,14 +2548,16 @@ function LiveOverview({ rangeId, onRange, rangeInvalid }: { rangeId: DutyRangeId
     loadSummary();
     loadTrend();
     loadDayStats();
+    loadTodayHours();
     reload();
-  }, [loadMatrix, loadProbe, loadHealth, loadSummary, loadTrend, loadDayStats, reload]);
+  }, [loadMatrix, loadProbe, loadHealth, loadSummary, loadTrend, loadDayStats, loadTodayHours, reload]);
 
   const hasError =
     matrix.k === 'error' ||
     probe.k === 'error' ||
     health.k === 'error' ||
     summary.k === 'error' ||
+    todayHours.k === 'error' ||
     Object.values(data).some((state) => state.k === 'error');
 
   // The domain service can restart underneath us. Keep one quiet retry in
@@ -2562,8 +2578,10 @@ function LiveOverview({ rangeId, onRange, rangeInvalid }: { rangeId: DutyRangeId
       summary={summary}
       trend={trend}
       dayStats={dayStats}
+      todayHours={todayHours}
       loading={loading}
       onRetry={retry}
+      onRetryToday={loadTodayHours}
       rangeId={rangeId}
       onRange={onRange}
       rangeInvalid={rangeInvalid}

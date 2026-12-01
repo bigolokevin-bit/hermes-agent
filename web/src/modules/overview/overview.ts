@@ -297,80 +297,54 @@ export interface DayActivityCellView {
   level: number;
 }
 
+/** 「某一天 24 小时」的视图形状：今日逐时热力与旧的星期×小时剖面复用同一形制。 */
 export interface DayActivityView {
   cells: DayActivityCellView[];
   peak: { hour: number; count: number } | null;
+  /** 旧矩阵视图的「最活跃的星期」，今日视图恒为 null。 */
   day: number | null;
   dayLabel: string | null;
-  /** 整个读取窗口的合计（不只是被选中那一天的）。 */
+  /** 今日合计（逐时桶之和）。 */
   windowTotal: number;
   hasRead: boolean;
 }
 
-const DOW_LABEL: Record<number, string> = {
-  0: '周日',
-  1: '周一',
-  2: '周二',
-  3: '周三',
-  4: '周四',
-  5: '周五',
-  6: '周六',
-  7: '周日',
-};
-
 /**
- * 24 小时活跃：从 run-activity 的星期×小时矩阵里取「读数最多的一天」铺成
- * 24 格。返回形状的每一格都只来自真读数；没有格子的小时是 null（画斜线），
- * 不当 0。为什么不是「今天」：读口只给星期不给日期，窗口内也不保证今天有
- * 读数，不拿浏览器时钟猜一个「今天」出来。
+ * 今日 24 小时：以**本机时区**今日 00:00 为界，把 `/runs` 每项的 createdAt
+ * 落进 24 个本地小时桶（不再是「近 N 周里读数最多的那个星期」的剖面）。
+ *
+ * - 今日确实零 run：hasRead=true，24 格全是真 0，peak=null —— 卡片改说
+ *   「今日暂无运行记录」，0 与「没读到」在屏上不同形。
+ * - 回包没有可读的 items 数组（读口没给结构）才 hasRead=false，走诚实空态。
+ * - 本地昨日 23:59 / 明日 00:01 的时间戳落在界外，一律不计入。
  */
-export function dayActivity(cells: unknown): DayActivityView {
-  const list = Array.isArray(cells) ? cells : [];
-  const rows = new Map<number, Map<number, number>>();
-  let windowTotal = 0;
-  for (const raw of list) {
-    if (!raw || typeof raw !== 'object') continue;
-    const cell = raw as { dow?: unknown; hour?: unknown; count?: unknown };
-    const dow = num(cell.dow);
-    const hour = num(cell.hour);
-    const count = num(cell.count);
-    if (dow === null || hour === null || count === null) continue;
-    if (hour < 0 || hour > 23) continue;
-    if (!rows.has(dow)) rows.set(dow, new Map());
-    rows.get(dow)!.set(hour, count);
-    windowTotal += count;
-  }
-  if (rows.size === 0) {
+export function todayHourly(body: unknown, now: Date = new Date()): DayActivityView {
+  const list = Array.isArray(body)
+    ? body
+    : isRecord(body) && Array.isArray(body.items)
+      ? body.items
+      : null;
+  if (list === null) {
     return { cells: [], peak: null, day: null, dayLabel: null, windowTotal: 0, hasRead: false };
   }
-  let bestDay: number | null = null;
-  let bestTotal = -1;
-  for (const [dow, hours] of rows) {
-    let total = 0;
-    for (const count of hours.values()) total += count;
-    if (total > bestTotal) {
-      bestTotal = total;
-      bestDay = dow;
-    }
+  const startMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const endMs = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  const counts = new Array<number>(24).fill(0);
+  for (const raw of list) {
+    if (!raw || typeof raw !== 'object') continue;
+    const stamp = (raw as { createdAt?: unknown }).createdAt;
+    const ms = typeof stamp === 'string' ? Date.parse(stamp) : NaN;
+    if (!Number.isFinite(ms) || ms < startMs || ms >= endMs) continue;
+    counts[new Date(ms).getHours()] += 1;
   }
-  const hours = bestDay === null ? null : rows.get(bestDay) ?? null;
-  const dayCells: DayActivityCellView[] = Array.from({ length: 24 }, (_, hour) => {
-    const count = hours?.has(hour) ? (hours.get(hour) as number) : null;
-    return { hour, count, level: count === null ? 0 : heatLevel(count) };
-  });
+  let windowTotal = 0;
   let peak: DayActivityView['peak'] = null;
-  for (const cell of dayCells) {
-    if (cell.count === null) continue;
-    if (peak === null || cell.count > peak.count) peak = { hour: cell.hour, count: cell.count };
-  }
-  return {
-    cells: dayCells,
-    peak,
-    day: bestDay,
-    dayLabel: bestDay === null ? null : DOW_LABEL[bestDay] ?? null,
-    windowTotal,
-    hasRead: true,
-  };
+  const cells: DayActivityCellView[] = counts.map((count, hour) => {
+    windowTotal += count;
+    if (count > 0 && (peak === null || count > peak.count)) peak = { hour, count };
+    return { hour, count, level: heatLevel(count) };
+  });
+  return { cells, peak, day: null, dayLabel: null, windowTotal, hasRead: true };
 }
 
 /**
