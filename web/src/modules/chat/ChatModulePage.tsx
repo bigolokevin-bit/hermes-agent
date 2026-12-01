@@ -125,7 +125,7 @@ function failed(err: unknown): GuardState {
 
 /**
  * Does this employee exist and may this user see it? Same endpoint ladder
- * and envelope unwrap as EmployeeDetailPage.tsx:78-91 — the BFF may serve
+ * and envelope unwrap as the employee-detail probes did — the BFF may serve
  * the record from either route, and neither answer is fabricated.
  *
  * Also owns host arming (CHAT-04): a resolved fetch rotates this tab's
