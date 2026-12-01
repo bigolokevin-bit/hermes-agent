@@ -19,20 +19,28 @@ import {
   beijing,
   BOARD_STATUSES,
   cancelTask,
+  CRON_PATH,
   detailError,
+  DISPATCH_CONDITION_COPY,
+  DISPATCH_RETRY_COPY,
   EMPTY_BOARD,
   loadBoard,
   loadDetail,
   loadFiltered,
   loadNamesOnly,
   money,
+  PERIODIC_ONESHOT_COPY,
+  plannedLabel,
   priorityLabel,
+  progressParts,
+  runHref,
   short8,
   shortRef,
   sourceLabel,
   statusLabel,
   statusLabelTitle,
   statusValueLabel,
+  ASSIGNED_WAIT_COPY,
   type BoardState,
   type FilterResult,
   type TaskActionFailure,
@@ -134,6 +142,33 @@ function DetailField({ label, children, num }: { label: string; children: React.
   );
 }
 
+/**
+ * progressNote 原文：字符逐字保留，只把 `rn_` 形制的 run id 变成链接
+ * （运行页已支持 /runs?run=<id>，不另发明路径）。
+ */
+function ProgressText({ text, testId }: { text: string; testId?: string }) {
+  const parts = progressParts(text);
+  return (
+    <span className="min-w-0 break-words" data-testid={testId}>
+      {parts.map((part, i) =>
+        part.t === "run" ? (
+          <Link
+            key={`${part.v}-${i}`}
+            to={runHref(part.v)}
+            className="underline underline-offset-2"
+            title={`到运行页看这条 run：${part.v}`}
+            data-testid="tsk4-run-link"
+          >
+            {part.v}
+          </Link>
+        ) : (
+          <span key={`t-${i}`}>{part.v}</span>
+        ),
+      )}
+    </span>
+  );
+}
+
 function TaskDetailCard({
   state,
   nameMap,
@@ -200,6 +235,13 @@ function TaskDetailCard({
             <DetailField label="优先级">{priorityLabel(state.data.priority).text}</DetailField>
             <DetailField label="负责人">{actorLabel(state.data.assignee, nameMap)}</DetailField>
             <DetailField label="截止时间" num>{beijing(state.data.dueAt)}</DetailField>
+            {/* 计划开始时间（不是截止）：域侧有值才回这个键，缺失就明说未设置，
+                绝不留空白、也不按 0 或「已到期」推断。 */}
+            <DetailField label="计划开始" num>
+              <span data-testid="tsk4-detail-planned" title="计划开始时间＝最早可以开始的时间，不是截止">
+                {plannedLabel(state.data.plannedAt)}
+              </span>
+            </DetailField>
             <DetailField label="成本" num>
               {typeof state.data.cost === "number" && Number.isFinite(state.data.cost)
                 ? money(state.data.cost)
@@ -213,7 +255,16 @@ function TaskDetailCard({
             <DetailField label="任务编号">
               <span className="ui-c-id" title={state.data.taskId}>{shortRef(state.data.taskId)}</span>
             </DetailField>
-            <DetailField label="完成时间" num>{beijing(state.data.closedAt)}</DetailField>
+            <DetailField label="完成时间" num>
+              {/* 有 closedAt 就按北京时区给时间；没有就点名缺，不拿更新时间顶。 */}
+              <span data-testid="tsk4-detail-closed">
+                {state.data.closedAt
+                  ? beijing(state.data.closedAt)
+                  : state.data.status === "done" || state.data.status === "cancelled"
+                    ? "后台没有回传完成时间"
+                    : "尚未完成"}
+              </span>
+            </DetailField>
             <DetailField label="关联任务" num>
               {state.data.relatedTaskIds?.length ? `${state.data.relatedTaskIds.length} 项` : "—"}
             </DetailField>
@@ -221,7 +272,16 @@ function TaskDetailCard({
               <DetailField label="说明">{state.data.description ?? "—"}</DetailField>
             </div>
             <div className="ui-c-field--span">
-              <DetailField label="最近进展">{state.data.progressNote ?? "—"}</DetailField>
+              <DetailField label="最近进展">
+                {/* 原文逐字上屏；其中的 rn_ run id 变成运行页链接，不改写文字。 */}
+                {state.data.progressNote ? (
+                  <ProgressText text={state.data.progressNote} testId="tsk4-detail-progress" />
+                ) : (
+                  <span data-testid="tsk4-detail-progress" title="后台没有回传这条任务的进展说明。">
+                    后台没有回传进展说明
+                  </span>
+                )}
+              </DetailField>
             </div>
             {state.data.status === "blocked" || state.data.status === "cancelled" ? (
               <div className="ui-c-field--span">
@@ -246,6 +306,48 @@ function TaskDetailCard({
             </div>
           </dl>
         )}
+        {/* 详情抽屉的只读「执行链路」：讲清任务与周期怎么分工、什么时候会被认领、
+            跑砸了会发生什么。工程语言（域端点、错误代号）只进 title，不上屏。 */}
+        {state.k === "ready" ? (
+          <div className="ui-c-section space-y-2" data-testid="tsk4-exec-chain">
+            <p className="ui-c-field-label" data-testid="tsk4-exec-chain-title">执行链路</p>
+            {state.data.status === "open" && state.data.assignee?.id ? (
+              <p className="text-xs text-muted-foreground" data-testid="tsk4-detail-assigned-note">
+                {ASSIGNED_WAIT_COPY}
+              </p>
+            ) : null}
+            <ul className="ui-c-rows min-w-0">
+              <li
+                className="ui-c-row"
+                data-testid="tsk4-exec-1"
+                title="建单带上 schedule / cron / repeat / every 任一键，后台会拒收（task.periodic_not_supported）"
+              >
+                {PERIODIC_ONESHOT_COPY}
+              </li>
+              <li
+                className="ui-c-row"
+                data-testid="tsk4-exec-2"
+                title="派发器按指派对象与计划开始时间认领；计划时间未到就留在未开始列"
+              >
+                {DISPATCH_CONDITION_COPY}
+              </li>
+              <li
+                className="ui-c-row"
+                data-testid="tsk4-exec-3"
+                title="认领后进入运行；连续两次执行失败由后台把任务迁到已阻塞（需人工处理）"
+              >
+                {DISPATCH_RETRY_COPY}
+              </li>
+            </ul>
+            <p className="text-xs text-muted-foreground" data-testid="tsk4-detail-periodic-hint">
+              要每天或每周重复做一件事，这里建不出来——
+              <Link to={CRON_PATH} className="ml-1 underline underline-offset-2" data-testid="tsk4-cron-link">
+                去定时任务页建定时任务
+              </Link>
+              。
+            </p>
+          </div>
+        ) : null}
         {state.k === "ready" ? (
           <div className="ui-c-section flex flex-wrap items-center gap-2">
             <Button
@@ -764,17 +866,25 @@ export function TasksBoardModulePage() {
         data-missing="candidates,budget,schedule"
       >
         <p className="tsk4-plan-gap__title" data-testid="tsk4-plan-gap-title">
-          本视图不提供派人建议：上游任务读口没有候选人与预算字段，只有一个截止时间。排期需在任务系统里做。
+          本视图不提供派人建议：上游任务读口没有候选人与预算字段，只有截止时间与计划开始时间。周期请建定时任务。
         </p>
         <p className="tsk4-plan-gap__detail" data-testid="tsk4-plan-gap-detail">
-          任务读口现有字段：标题、指派对象、来源、状态、优先级、截止时间、进度备注；没有候选人、预算与排期时刻，所以这一栏不画建议人选。
+          任务读口现有字段：标题、指派对象、来源、状态、优先级、截止时间、计划开始时间、进度备注；没有候选人、预算与排期时刻，所以这一栏不画建议人选。
+        </p>
+        {/* 周期诉求的出口：这里建不了，点名去定时任务页。 */}
+        <p className="tsk4-plan-gap__detail" data-testid="tsk4-plan-gap-cron">
+          {PERIODIC_ONESHOT_COPY}——
+          <Link to={CRON_PATH} className="underline underline-offset-2" data-testid="tsk4-board-cron-link">
+            定时任务页
+          </Link>
+          才能设每天或每周重复。
         </p>
       </section>
 
       {/* 看板顶部常显声明：写口是真的，执行体还没接入。这句是用户唯一能读到
           真相的地方，不随筛选、空集或读失败消失。 */}
       <p className="console-sub" data-testid="tasks-summary-caveat">
-        任务是指派台账：改派与取消会写回服务端；但执行体尚未接入——指派不会让任务自动开始运行
+        任务是指派台账：改派与取消会写回服务端；已指派的任务由派发器认领（计划时间到点或未设计划时间）后才进入运行
       </p>
 
       {createOpen ? (
@@ -966,9 +1076,28 @@ export function TasksBoardModulePage() {
                       >
                         {row.title}
                       </button>
+                      {/* 单查询视图同样如实呈现计划开始时间：域侧缺键＝未设置，说人话。 */}
+                      <span
+                        className="ui-c-num block min-w-0 truncate text-xs text-muted-foreground"
+                        data-testid={`tsk4-filter-planned-${row.taskId}`}
+                      >
+                        {plannedLabel(row.plannedAt)}
+                      </span>
                       <span className="min-w-0 truncate text-xs text-muted-foreground">{actorLabel(row.assignee, board.nameMap)}</span>
                       <span className="text-xs">{priorityLabel(row.priority).text}</span>
-                      <span className="text-xs" title={row.status ?? undefined}>{statusLabel(row.status, row.assignee)}</span>
+                      <span className="text-xs">
+                        <span data-testid={`tsk4-filter-status-${row.taskId}`} title={statusLabelTitle(row.status, row.assignee)}>
+                          {statusLabel(row.status, row.assignee)}
+                        </span>
+                        {row.status === "open" && row.assignee?.id ? (
+                          <span
+                            className="block truncate text-xs text-muted-foreground"
+                            data-testid={`tsk4-filter-assigned-${row.taskId}`}
+                          >
+                            {ASSIGNED_WAIT_COPY}
+                          </span>
+                        ) : null}
+                      </span>
                       <span className="font-mono text-xs text-muted-foreground">{beijing(row.updatedAt)}</span>
                       <span className="text-xs">{money(row.cost)}</span>
                     </li>
@@ -1162,9 +1291,29 @@ export function TasksBoardModulePage() {
                               {costCoverage.any && typeof row.cost === "number" ? ` · 成本 ${money(row.cost)}` : ""}
                             </span>
                           </div>
+                          {/* 计划开始时间如实呈现：域侧回包只在有值时给该键，
+                              键缺失就是「未设置计划时间」，不摆 0 也不留空白。 */}
+                          <div className="console-board__foot">
+                            <span className="ui-c-num" data-testid={`tsk4-planned-${row.taskId}`}>
+                              {plannedLabel(row.plannedAt)}
+                            </span>
+                          </div>
+                          {row.status === "done" ? (
+                            // 完成时间只在已完成行出现；缺 closedAt 就说缺，不拿更新时间顶。
+                            <div className="console-board__foot">
+                              <span className="ui-c-num" data-testid={`tsk4-closed-${row.taskId}`}>
+                                {row.closedAt ? `完成 ${beijing(row.closedAt)}` : "后台没有回传完成时间"}
+                              </span>
+                            </div>
+                          ) : null}
+                          {row.status === "open" && row.assignee?.id ? (
+                            <p className="console-board__footnote" data-testid={`tsk4-assigned-note-${row.taskId}`}>
+                              {ASSIGNED_WAIT_COPY}
+                            </p>
+                          ) : null}
                           {row.progressNote ? (
                             <div className="console-board__foot">
-                              <span title={row.progressNote}>{row.progressNote}</span>
+                              <ProgressText text={row.progressNote} testId={`tsk4-progress-${row.taskId}`} />
                             </div>
                           ) : null}
                           <TaskRowActions

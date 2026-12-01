@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // 覆盖规格 Scenario: 提示字段无读口（看板卡声明派人建议的能力边界）
 // console-overview-runs 1.2：派人/排期的能力边界声明必须常显。
-// 上游任务读口只有截止时间（dueAt），没有候选人、预算与排期字段，所以这块
-// 写死一句「本视图不提供派人建议」，不随筛选、空集或读失败消失，也不编人选。
+// 上游任务读口只有截止时间（dueAt）与计划开始时间（plannedAt），没有候选人、
+// 预算与排期字段，所以这块写死一句「本视图不提供派人建议」，不随筛选、空集或读
+// 失败消失，也不编人选；周期诉求给一句引导并给出定时任务页入口。
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -65,7 +66,7 @@ describe("看板派人/排期能力边界 1.2", () => {
     expect(block?.getAttribute("data-capability")).toBe("assignee-schedule");
     expect(block?.getAttribute("data-missing")).toBe("candidates,budget,schedule");
     expect(text("tsk4-plan-gap-title")).toBe(
-      "本视图不提供派人建议：上游任务读口没有候选人与预算字段，只有一个截止时间。排期需在任务系统里做。",
+      "本视图不提供派人建议：上游任务读口没有候选人与预算字段，只有截止时间与计划开始时间。周期请建定时任务。",
     );
     expect(text("tsk4-plan-gap-detail")).toContain("没有候选人、预算与排期时刻");
     // 有任务也不许冒出「建议人选」这类编造：整页不含建议句式。

@@ -159,13 +159,14 @@ describe("tasks 行内动作与 open 标签", () => {
     expect(container.querySelectorAll('[data-testid="tsk4-card-tk_assigned"]')).toHaveLength(1);
   });
 
-  it("看板顶部的声明写明：写口是真的，执行体还没接入", async () => {
+  it("看板顶部的声明写明：写口是真的，开跑要等派发器认领", async () => {
     serveWrites();
     await render();
     const caveat = mustText("tasks-summary-caveat");
     expect(caveat).toContain("改派与取消会写回服务端");
-    expect(caveat).toContain("执行体尚未接入");
-    expect(caveat).toContain("指派不会让任务自动开始运行");
+    expect(caveat).toContain("已指派的任务由派发器认领");
+    // 派发链路已实测接通（2026-12-01），不能再对用户说执行体没接入。
+    expect(caveat).not.toContain("执行体尚未接入");
   });
 
   it("改派成功后重新拉列表，行上显示新员工（不做乐观更新）", async () => {

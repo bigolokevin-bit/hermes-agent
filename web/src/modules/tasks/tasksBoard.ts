@@ -24,6 +24,12 @@ export interface TaskRow {
   priority?: string;
   assignee?: Actor | null;
   dueAt?: string;
+  /**
+   * 计划开始时刻（TASK@v1.1）：「最早可以开始的时间」，不是截止。
+   * 域侧 task_public 只在**有值**时给这个键——键缺失就是「未设置计划时间」，
+   * 不是 0、不是已到期，所以这里保持 undefined 而不是任何占位值。
+   */
+  plannedAt?: string;
   updatedAt?: string;
   progressNote?: string;
   /** 列表行的来源种类（manual / system …），仅用于来源筛选与计数。 */
@@ -111,6 +117,7 @@ export function normalizeTask(v: unknown): TaskRow | null {
     priority: str(v.priority),
     assignee: actor(v.assignee),
     dueAt: str(v.dueAt),
+    plannedAt: str(v.plannedAt),
     updatedAt: str(v.updatedAt),
     progressNote: str(v.progressNote),
     sourceKind: record(v.source) ? str(v.source.kind) : undefined,
@@ -291,9 +298,72 @@ export function beijing(iso?: string): string {
   return y && mo && da ? `${y}-${mo}-${da} ${hh}:${mi}` : "—";
 }
 
-/** 「已指派」的悬停说明：指派不等于开跑，这句话是当前唯一讲真相的地方。 */
+/**
+ * 「已指派」的悬停说明。派发链路已接通（2026-12-01 实测：open→in_progress→done
+ * 由派发器认领），所以这里讲的是**派发条件**，不再说「执行体尚未接入」。
+ */
 export const ASSIGNED_NOT_RUNNING_TITLE =
-  "任务已指派给员工，但执行体尚未接入：指派不会让任务自动开始";
+  "已指派不等于在跑：派发条件＝已指派，且计划开始时间为空或已到（域 task_public / 派发器）";
+
+/** 已指派且未开跑时上屏的那句说明（不只在 title 里）。 */
+export const ASSIGNED_WAIT_COPY = "等派发器认领（计划时间到点或未设计划时间）";
+
+/** 计划开始时间的「没有值」上屏话术：域侧键缺失＝未设置，绝不显示 0 或空白。 */
+export const MISSING_PLANNED_COPY = "未设置计划时间";
+
+/**
+ * 计划开始时间的呈现（北京时区逐字）。三种状态互相独立：
+ * 键缺失 → 「未设置计划时间」；有值但读不懂 → 点名读不懂（不假装未设置）；
+ * 有值 → 「计划开始 YYYY-MM-DD HH:mm（北京时间）」。
+ */
+export function plannedLabel(iso?: string): string {
+  if (!iso) return MISSING_PLANNED_COPY;
+  if (!Number.isFinite(Date.parse(iso))) return "计划时间读不到：后台回传的值无法解析";
+  return `计划开始 ${beijing(iso)}（北京时间）`;
+}
+
+/** 一次性容器与周期诉求的分工（域侧硬拒 schedule/cron/repeat/every）。 */
+export const PERIODIC_ONESHOT_COPY = "任务是一次性容器；周期请建定时任务";
+export const DISPATCH_CONDITION_COPY = "派发条件：已指派，且计划时间为空或已到";
+export const DISPATCH_RETRY_COPY = "派发后进入运行；连续两次失败自动转『已阻塞』，等人工处理";
+/** 定时任务页入口（详情与建单表单共用一个常量，避免两处各写一套路径）。 */
+export const CRON_PATH = "/cron";
+
+/**
+ * datetime-local 的裸墙上时间 → 域侧要的 UTC ISO（带 `Z`）。
+ * 空值返回 null：建单体里**不带**该键（带空串会被域侧判成非法形制）。
+ * naive 串按本机时区解释——域侧要求带时区，所以这里必须转换后再发。
+ */
+export function toUtcIso(localValue?: string): string | null {
+  const v = (localValue ?? "").trim();
+  if (!v) return null;
+  const ms = Date.parse(v);
+  if (!Number.isFinite(ms)) return null;
+  return new Date(ms).toISOString();
+}
+
+/** 运行面按 run 深链：/runs?run=<runId> 已被运行页支持（params.get("run")）。 */
+export function runHref(runId: string): string {
+  return `/runs?run=${encodeURIComponent(runId)}`;
+}
+
+/**
+ * 把 progressNote 原文切成「文本 / run id」片段：`rn_` 形制的 run id
+ * 要能点进运行页，其余字符逐字保留（原文不许被改写或截短）。
+ */
+export function progressParts(text: string): Array<{ t: "text" | "run"; v: string }> {
+  const parts: Array<{ t: "text" | "run"; v: string }> = [];
+  const re = /\brn_[0-9A-Za-z]+\b/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) parts.push({ t: "text", v: text.slice(last, m.index) });
+    parts.push({ t: "run", v: m[0] });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) parts.push({ t: "text", v: text.slice(last) });
+  return parts;
+}
 
 export function statusLabel(value: string, assignee?: Actor | null): string {
   switch (value) {
@@ -424,6 +494,50 @@ export async function cancelTask(taskId: string): Promise<void> {
 export interface TaskActionFailure {
   message: string;
   requestId: string | null;
+}
+
+/**
+ * 建单 400 的专码话术：域侧 `task.invalid_planned_at` 与
+ * `task.periodic_not_supported` 是两个不同的原因，各给一句人话——
+ * 都落进「保存失败」等于让用户自己猜是时间写错还是周期不支持。
+ * BFF 原样透传上游 4xx 体（apps/console/server.py `_resource_write`），
+ * 所以 code 就在 ApiError.body 里；工程代号（task.*）只进 title，不上屏。
+ */
+export const PLANNED_AT_BAD_COPY = "计划时间格式不对：要用带时区的完整时间（例如 2026-12-01T09:00:00Z），任务没有提交。";
+export const PERIODIC_REJECT_COPY = "任务只做一次性，周期请建定时任务；这条任务没有提交。";
+
+/** 从错误体里取域侧错误代号（顶层 code，或 detail.code）；取不到不猜。 */
+function domainCode(bodyText: string | null | undefined): string | null {
+  if (!bodyText) return null;
+  try {
+    const parsed: unknown = JSON.parse(bodyText);
+    if (!parsed || typeof parsed !== "object") return null;
+    const rec = parsed as Record<string, unknown>;
+    if (typeof rec.code === "string") return rec.code;
+    const nested = rec.detail;
+    if (nested && typeof nested === "object" && typeof (nested as Record<string, unknown>).code === "string") {
+      return (nested as Record<string, unknown>).code as string;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/**
+ * 命中域侧专码时返回那句人话（含请求编号）；没命中返回 null，
+ * 由调用方走它自己的泛化映射。绝不回显 `task.*` 代号。
+ */
+export function taskCreateCopy(
+  err: unknown,
+): { message: string; code: string; requestId: string | null } | null {
+  const status = err instanceof ApiError ? err.status : 0;
+  if (status !== 400) return null;
+  const requestId = err instanceof ApiError ? err.requestId ?? null : null;
+  const code = domainCode(err instanceof ApiError ? err.body : null);
+  if (code === "task.invalid_planned_at") return { message: PLANNED_AT_BAD_COPY, code, requestId };
+  if (code === "task.periodic_not_supported") return { message: PERIODIC_REJECT_COPY, code, requestId };
+  return null;
 }
 
 /** 写失败的行内说明：409 是状态机拒绝（服务端状态没变），都附请求编号。 */

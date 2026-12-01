@@ -9,6 +9,7 @@
  * 成功后换新键。端点不存在/未授权时如实报错，绝不本地伪造成功。
  */
 import { useRef, useState } from "react";
+import { Link } from "react-router";
 
 import { Button } from "@nous-research/ui/ui/components/button";
 import { Card, CardContent } from "@nous-research/ui/ui/components/card";
@@ -17,7 +18,15 @@ import { ApiError } from "@/lib/api-error";
 import { csrfFailureCopy, csrfWriteHeaders } from "@/lib/csrf";
 import { RequestIdCopy } from "@/components/RequestIdCopy";
 
-import { employeeLabel, errorInfo, shortRef } from "./tasksBoard";
+import {
+  CRON_PATH,
+  employeeLabel,
+  errorInfo,
+  PERIODIC_ONESHOT_COPY,
+  shortRef,
+  taskCreateCopy,
+  toUtcIso,
+} from "./tasksBoard";
 import { ConsoleSelect } from "@/shell/ConsoleSelect";
 
 const CREATE_URL = "/agent-api/api/tasks";
@@ -26,7 +35,7 @@ type SubmitState =
   | { k: "idle" }
   | { k: "submitting" }
   | { k: "success"; id: string | null }
-  | { k: "error"; message: string; requestId: string | null };
+  | { k: "error"; message: string; requestId: string | null; code?: string };
 
 /** 域响应的新任务 id 字段拼写未冻结，容错提取；取不到不编造。 */
 function createdId(body: unknown): string | null {
@@ -60,6 +69,7 @@ export function TaskCreateForm({
   const [assignee, setAssignee] = useState("");
   const [priority, setPriority] = useState("normal");
   const [dueAt, setDueAt] = useState("");
+  const [plannedAt, setPlannedAt] = useState("");
   const [note, setNote] = useState("");
   const [state, setState] = useState<SubmitState>({ k: "idle" });
   // 幂等键：一开场就生成，重试复用；成功（或用户重开表单）后才换新键。
@@ -93,8 +103,15 @@ export function TaskCreateForm({
       source: { kind: "manual" },
     };
     if (assignee) body["assignee"] = { type: "employee", id: assignee };
-    if (dueAt) body["due_at"] = new Date(dueAt).toISOString();
-    if (note.trim()) body["note"] = note.trim();
+    // 域侧写口的键名是 camelCase（services/domain/task.py 读 body["dueAt"]，
+    // TASK.md §3 T3 可改字段同样写 dueAt/plannedAt）。此前发 due_at 是发给
+    // 一个没人读的键：期限填了也不落库，这里一并纠正。
+    if (dueAt) body["dueAt"] = new Date(dueAt).toISOString();
+    // 计划开始时间：空则**不带该键**（域侧空值＝无计划，建单后即可派发）。
+    const planned = toUtcIso(plannedAt);
+    if (planned) body["plannedAt"] = planned;
+    // 建单侧的说明落 description（域 T1 不读 note，progress_note 恒为 None）。
+    if (note.trim()) body["description"] = note.trim();
     try {
       const res = await fetchJSON<unknown>(CREATE_URL, {
         method: "POST",
@@ -116,19 +133,24 @@ export function TaskCreateForm({
         info.status,
         err instanceof ApiError ? err.body : null,
       );
-      // 401 的通用文案是给读场景的，这里补一句写场景的话。
+      // 域侧的两个 400 专码各有自己的话术，必须排在泛化 400 之前——
+      // 否则「计划时间格式不对」和「任务不做周期」都变成同一句保存失败。
+      const domainCopy = taskCreateCopy(err);
       setState({
         k: "error",
+        code: domainCopy?.code,
         message: csrfCopy
           ? csrfCopy.sentence
-          : info.status === 401
+          : domainCopy
+            ? domainCopy.message
+            : info.status === 401
             ? "需要登录：登录状态已失效，任务没有提交。重新登录后再试。"
             : info.status === 403
               ? "这个写入没有被后台允许，任务没有提交。需要开通时，请联系工作区管理员。"
               : info.status === 400
                 ? "提交的内容后台没有接受，任务没有提交。请检查标题与指派后重试。"
                 : `任务没有创建成功：${info.message}`,
-        requestId: csrfCopy?.requestId ?? info.requestId,
+        requestId: csrfCopy?.requestId ?? domainCopy?.requestId ?? info.requestId,
       });
     }
   }
@@ -233,6 +255,33 @@ export function TaskCreateForm({
             />
           </label>
 
+          {/* 计划开始时间（TASK@v1.1）：最早可以开始的时间，不是截止；留空＝无计划，
+              建单后就能被派发器认领。提交转成带 Z 的 UTC，空则整个键都不发。 */}
+          <label className="flex min-w-0 flex-col gap-1 text-xs">
+            <span className="text-muted-foreground">计划开始时间（可选，留空＝建单后即可派发）</span>
+            <input
+              type="datetime-local"
+              className="min-w-0 rounded-sm border border-white/10 bg-white/5 px-2 py-1.5 text-sm text-white/90"
+              value={plannedAt}
+              onChange={(e) => setPlannedAt(e.target.value)}
+              data-testid="tsk4-create-planned"
+              title="计划开始时间＝最早可以开始的时间，不是截止时间（写口键名 plannedAt，UTC ISO）"
+            />
+            <span className="text-muted-foreground" data-testid="tsk4-create-planned-hint">
+              填了它，任务要等到这个时间点才会被认领；留空则不安排具体时间。
+            </span>
+          </label>
+
+          {/* 周期诉求在这张表单里没有对应的写口（域侧硬拒），所以点名去哪做。 */}
+          <p className="text-xs text-muted-foreground" data-testid="tsk4-create-periodic-hint">
+            {PERIODIC_ONESHOT_COPY}
+            {"——每天/每周这样的重复，请到"}
+            <Link to={CRON_PATH} className="ml-1 underline underline-offset-2" data-testid="tsk4-create-cron-link">
+              定时任务
+            </Link>
+            里建。
+          </p>
+
           <label className="flex min-w-0 flex-col gap-1 text-xs">
             <span className="text-muted-foreground">说明（可选）</span>
             <textarea
@@ -249,6 +298,7 @@ export function TaskCreateForm({
               className="flex min-w-0 flex-col gap-1 rounded-sm border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive"
               role="alert"
               data-testid="tsk4-create-error"
+              title={state.code ? `后台判定：${state.code}` : undefined}
             >
               <span>{state.message}</span>
               <span className="text-muted-foreground">
