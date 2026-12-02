@@ -238,6 +238,17 @@ export const CITATIONS_URL = "/agent-api/api/knowledge/citations?limit=20";
  * are both ignored), so its rows are not knowledge ingestion and must not appear here.
  */
 export const TASKS_URL = "/agent-api/api/knowledge/sources?limit=20";
+
+/**
+ * 追连接器游标。读口若给了 `nextCursor`/`next_cursor`，同一条读口就能翻页；
+ * 没给就仍只读首页（不猜、不自造游标）。
+ */
+export function tasksUrl(cursor: string): string {
+  const params = new URLSearchParams();
+  params.set("limit", "20");
+  params.set("cursor", cursor);
+  return `/agent-api/api/knowledge/sources?${params.toString()}`;
+}
 /**
  * 入库状态. Probed 2026-11-20 with the login cookie: this path is NOT one of the
  * three the BFF names for itself — it answers the generic
@@ -481,6 +492,11 @@ export interface SurfaceValue<T> {
    * 也算不出来（会话清单没读全），这时只能写「另有缺消息计数的会话未纳入」而不上数字。
    */
   skippedSessions?: number | null;
+  /**
+   * 会话扫描上限：只有扫描目标被 `limit` 截断时才带。`limit` 是本次用的上限，
+   * `excluded` 是被上限挡在门外、没有读正文的会话条数（`null` = 算不出来）。
+   */
+  scanLimit?: { limit: number; excluded: number | null };
 }
 
 /**
@@ -1518,14 +1534,14 @@ function momentOf(row: Rec): { atRaw: string | null; timeLabel: string | null } 
 export function readTasks(body: unknown): SurfaceValue<IngestTaskRow> {
   const envelope = stampOf(body);
   const rows = rowsOf(body);
-  if (rows === null) return { rows: [], ...envelope, scanned: null };
+  if (rows === null) return { rows: [], ...envelope, scanned: null, page: pageOf(body) };
   const mapped = rows.map(taskOf);
   const newest = newestOf(
     mapped.map((row) => row.atRaw),
     envelope,
     "上游响应没有带采集时间，任务也没有给出可用时间，数据截至时间未知。",
   );
-  return { rows: mapped, ...newest, scanned: null };
+  return { rows: mapped, ...newest, scanned: null, page: pageOf(body) };
 }
 
 /** 空间状态的人话；认不出来或没给都落到「待核实」，不猜一个好听的。 */
@@ -2283,6 +2299,7 @@ export function citationsFromDetail(body: unknown, session: SessionSummary): Cit
 export function sessionCitations(
   sessions: SessionSummary[],
   citations: CitationRow[],
+  scope?: { limit: number; excluded: number | null },
 ): SurfaceValue<CitationRow> {
   const newest = newestOf(
     [...citations.map((row) => row.atRaw), ...sessions.map((row) => row.updatedAt)],
@@ -2292,7 +2309,13 @@ export function sessionCitations(
   // 缺消息数的会话进不了扫描目标（没法证明它有话），这个数必须跟着读数上屏，
   // 否则「已扫描 N 条」看起来像扫过了全部会话。
   const skippedSessions = sessions.filter((row) => row.messageCount === null).length;
-  return { rows: citations, ...newest, scanned: sessions.length, skippedSessions };
+  return {
+    rows: citations,
+    ...newest,
+    scanned: sessions.length,
+    skippedSessions,
+    ...(scope ? { scanLimit: scope } : {}),
+  };
 }
 
 function decisionLabel(raw: string | null): string {

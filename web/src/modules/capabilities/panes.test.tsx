@@ -634,7 +634,8 @@ describe("能力与接入 · 模型凭据写口", () => {
     await act(async () => {});
     expect(deletes()).toHaveLength(1);
     expect(String(deletes()[0]![0])).toBe("/api/credentials/pool/alibaba/1");
-    expect(text()).toContain("已删除 alibaba 的第 1 条凭据");
+    // 回读仍能读到这一条 ⇒ 结论必须是「删除未生效」，不能说已删除。
+    expect(text()).toContain("删除未生效：alibaba 的第 1 条仍在池里");
   });
 });
 

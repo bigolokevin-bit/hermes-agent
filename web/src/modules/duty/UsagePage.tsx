@@ -52,7 +52,7 @@ import { TrendCurve } from "@/components/charts/TrendCurve";
 import { usd } from "./format";
 import { panelUrls, useUsagePanels, type NearDayPanel, type Panel, type TrendPanel } from "./usagePanels";
 import { legShortText, type SourceLeg } from "./usageSources";
-import { type TrendDay } from "./usageTrend";
+import { estimatedRunsNote, type TrendDay } from "./usageTrend";
 
 /** 请求编号's own honest word when the answer carried none. */
 const NO_REQUEST_ID = "未提供";
@@ -445,8 +445,10 @@ function TrendCardBody({ panel }: { panel: Panel<TrendPanel> }): ReactNode {
         {offWindow > 0 ? (
           <p className="console-sub pt-1">{`${offWindow} 个桶落在窗外或读不出日期，没有画。`}</p>
         ) : null}
-        {days.some((day) => day.estimatedRuns > 0) ? (
-          <p className="console-sub pt-1">{`其中 ${days.reduce((sum, day) => sum + day.estimatedRuns, 0)} 条运行被标为估算，成本列按服务原值呈现。`}</p>
+        {estimatedRunsNote(days) ? (
+          <p className="console-sub pt-1" data-testid="usg4-trend-estimated">
+            {estimatedRunsNote(days)}
+          </p>
         ) : null}
       </div>
     </>

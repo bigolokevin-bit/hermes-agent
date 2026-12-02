@@ -230,6 +230,36 @@ describe("EmployeeDetailModulePage — 逐节生效声明（P0-2）", () => {
     expect(tag.getAttribute("title")).toBe("本节有写口，可在本节修改并保存；生效时机见本节内的说明");
   });
 
+  it("P1-9: 通信桥元数据是可写节，左栏不再标只读，并真有保存口", async () => {
+    serveAll((url) => {
+      if (url.includes("/api/messaging/platforms?profile=default")) {
+        return Promise.resolve({ platforms: [] });
+      }
+      if (url.includes("/api/messaging/platforms?profile=")) {
+        return Promise.resolve({
+          platforms: [{ id: "feishu", name: "飞书", enabled: true, configured: true, is_set: ["FEISHU_APP_ID"] }],
+        });
+      }
+      return null;
+    });
+    await renderAt(at("channels"));
+    const tag = must(qid("edcfg-rail-tag-channels"), "左栏通信桥标签");
+    expect(tag.textContent).toBe("可改");
+    expect(tag.getAttribute("title")).toBe("本节有写口，可在本节修改并保存；生效时机见本节内的说明");
+    expect(tag.getAttribute("title")).not.toContain("只读");
+    expect(qid("edcfg-bridge-save-feishu"), "通信桥保存口").toBeTruthy();
+  });
+
+  it("P1-10: 工具组开关成功给「已保存」与真实生效条件，不写「立即生效」", async () => {
+    serveAll();
+    await openSub("tools");
+    await press("edcfg-tools-toggle-0");
+    const saved = must(qid("edcfg-tools-toggle-saved"), "工具组保存反馈").textContent ?? "";
+    expect(saved).toContain("已保存");
+    expect(saved).toContain("下一次新会话生效");
+    expect(saved).not.toContain("立即生效");
+  });
+
   it("版本节只读：不承诺任何生效时机", async () => {
     serveAll();
     await openSub("versions");

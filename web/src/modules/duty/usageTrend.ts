@@ -103,7 +103,8 @@ export interface TrendDay {
   costUsd: number | null;
   /** 成本 ÷ 运行的派生比值；任一真值缺失即 null。 */
   avgCostUsd: number | null;
-  estimatedRuns: number;
+  /** null = 这一天没有读数（缺桶 / 字段缺失），不是 0。 */
+  estimatedRuns: number | null;
   /** 服务端给了这一天的桶。 */
   hasBucket: boolean;
   /** 桶里至少有一个可读量（runs 或 costUsd）。 */
@@ -152,7 +153,7 @@ export function trendDays(body: unknown, slots: DaySlot[]): { days: TrendDay[]; 
         runs: null,
         costUsd: null,
         avgCostUsd: null,
-        estimatedRuns: 0,
+        estimatedRuns: null,
         hasBucket: false,
         hasReading: false,
       };
@@ -164,7 +165,7 @@ export function trendDays(body: unknown, slots: DaySlot[]): { days: TrendDay[]; 
       runs,
       costUsd,
       avgCostUsd: runs !== null && runs > 0 && costUsd !== null ? costUsd / runs : null,
-      estimatedRuns: field(bucket, "estimatedRuns", "estimated_runs") ?? 0,
+      estimatedRuns: field(bucket, "estimatedRuns", "estimated_runs"),
       hasBucket: true,
       hasReading: runs !== null || costUsd !== null,
     };
@@ -252,4 +253,23 @@ export function tickText(value: number, decimals: number): string {
 export function scaleY(value: number, top: number, height: number): number {
   if (!(top > 0)) return height;
   return height - (Math.max(0, value) / top) * height;
+}
+
+/**
+ * 「其中 N 条运行被标为估算」的合计句。
+ *
+ * `estimatedRuns` 是上游可选字段：缺字段（null）不等于当天估算 0 条。只要有桶
+ * 没上报这个字段，合计就不成立——宁可只报「有 N 天未上报估算条数」，也不把缺失
+ * 当 0 求部分和。没有桶的日子不参与判定（那天的运行数本身也没有读数）。
+ */
+export function estimatedRunsNote(days: TrendDay[]): string | null {
+  const withBucket = days.filter((day) => day.hasBucket);
+  if (withBucket.length === 0) return null;
+  const missing = withBucket.filter((day) => day.estimatedRuns === null).length;
+  if (missing > 0) {
+    return `有 ${missing} 天未上报估算条数，合计不成立；成本列按服务原值呈现。`;
+  }
+  const sum = withBucket.reduce<number>((total, day) => total + (day.estimatedRuns ?? 0), 0);
+  if (sum === 0) return null;
+  return `其中 ${sum} 条运行被标为估算，成本列按服务原值呈现。`;
 }

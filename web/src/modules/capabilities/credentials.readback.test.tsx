@@ -225,3 +225,71 @@ describe("凭据池写入以回读为准（P0-4）", () => {
     expect((document.querySelector('input[type="password"]') as HTMLInputElement).value).toBe("");
   });
 });
+
+describe("凭据池删除以回读为准（P2-2）", () => {
+  function stubDelete(readsAfter: CredentialRow[][]) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = (init?.method ?? "GET").toUpperCase();
+        if (url === "/api/credentials/pool" && method === "GET") {
+          // 挂载时用传入的 read，不发请求；这里只会被删除后的回读调用。
+          const rows = readsAfter[Math.min(readsAfter.length - 1, 0)];
+          return reply({ status: 200, body: { providers: [{ provider: "alibaba", entries: rows.map(toEntry) }] } });
+        }
+        if (url === "/api/credentials/pool/alibaba/1" && method === "DELETE") {
+          return reply({ status: 200, body: { ok: true }, requestId: "req-del-1" });
+        }
+        return reply({ status: 404, body: { code: "console.unknown_route" } });
+      }),
+    );
+  }
+
+  function toEntry(row: CredentialRow) {
+    return {
+      index: row.index,
+      id: `c${row.index}`,
+      label: row.label,
+      auth_type: "api_key",
+      source: row.source,
+      priority: row.priority,
+      last_status: row.lastStatus,
+      request_count: row.requestCount,
+      token_preview: row.tokenPreview,
+      has_refresh: false,
+    };
+  }
+
+  function buttonByText(label: string): HTMLButtonElement {
+    const node = Array.from(document.querySelectorAll("button")).find(
+      (el) => (el.textContent ?? "").trim() === label,
+    ) as HTMLButtonElement | undefined;
+    return must(node, `按钮 ${label}`);
+  }
+
+  async function deleteFirst() {
+    buttonByText("删除").click();
+    await act(async () => {});
+    buttonByText("确认删除").click();
+    await act(async () => {});
+    await act(async () => {});
+  }
+
+  it("回读里条目仍在：报「删除未生效」+ 请求编号，不说已删除", async () => {
+    stubDelete([[INITIAL_ROWS[0]]]);
+    mount();
+    await deleteFirst();
+    expect(noteText()).toContain("删除未生效");
+    expect(noteText()).toContain("req-del-1");
+    expect(noteText()).not.toContain("已删除");
+  });
+
+  it("回读里条目真的消失：才说已删除", async () => {
+    stubDelete([[]]);
+    mount();
+    await deleteFirst();
+    expect(noteText()).toContain("已删除 alibaba 的第 1 条凭据");
+    expect(noteText()).not.toContain("删除未生效");
+  });
+});

@@ -557,7 +557,7 @@ describe("接入模型供应商 · 第 3 段 选模型并真验证", () => {
     expect(text()).not.toContain(long);
   });
 
-  it("凭据池卡只读 + 删除，并写明 env 行排在手工条目前面", async () => {
+  it("凭据池卡只读 + 删除以回读为准，并写明 env 行排在手工条目前面", async () => {
     stub({
       ...BASE,
       "/api/env": { status: 200, body: envBody(false, null) },
@@ -575,6 +575,7 @@ describe("接入模型供应商 · 第 3 段 选模型并真验证", () => {
     click("确认删除");
     await act(async () => {});
     await act(async () => {});
-    expect(text()).toContain("已删除 alibaba 的第 1 条凭据");
+    // 池仍读得到这一条：回读没确认删除落地，结论必须照实说没生效。
+    expect(text()).toContain("删除未生效：alibaba 的第 1 条仍在池里");
   });
 });

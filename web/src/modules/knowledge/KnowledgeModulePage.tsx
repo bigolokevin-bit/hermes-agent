@@ -78,6 +78,7 @@ import {
   TAB_LABEL,
   TAB_ORDER,
   TASKS_URL,
+  tasksUrl,
   UNWIRED_HUMAN,
   citationsFromDetail,
   INGEST_STATUS_UNWIRED_HEAD,
@@ -127,6 +128,11 @@ import { KnowledgeSpaceBlocks } from "./KnowledgeSpaceBlocks";
 import "./knowledge.css";
 
 const SESSION_SCAN_LIMIT = 10;
+/**
+ * 连接器分页的页面上限：读口给了游标就翻到取尽或翻到该上限。
+ * 未取尽时头部必须说「还有更多未取」，不把已加载页当全集。
+ */
+const TASK_PAGE_CAP = 10;
 
 /**
  * Which citation row is drilled open. The URL carries it (`ref=`), exactly like the
@@ -3879,26 +3885,57 @@ function IngestStatusSurface({ nonce }: { nonce: string }): ReactNode {
 }
 
 /**
+ * 连接器读口取数：信封给了游标就追到取尽（或页面上限），并把最终信封留在
+ * `page` 上——头部据此决定写「本页已加载」还是「已取尽」，不把首页当全集。
+ * 上游若用坏游标重放首页，按 id 去重并在重复游标处停手，不静默累加。
+ */
+async function readAllTasks(): Promise<SurfaceValue<IngestTaskRow>> {
+  const first = await fetchJsonStrict(TASKS_URL).then(readTasks);
+  if (!first.page || !first.page.cursorFieldPresent) return first;
+  let rows = first.rows;
+  let page = first.page;
+  let pages = 1;
+  const seen = new Set<string>();
+  while (page.hasMore && page.nextCursor && pages < TASK_PAGE_CAP) {
+    if (seen.has(page.nextCursor)) break;
+    seen.add(page.nextCursor);
+    const next = await fetchJsonStrict(tasksUrl(page.nextCursor)).then(readTasks);
+    rows = [...rows, ...next.rows];
+    if (!next.page) break;
+    page = next.page;
+    pages += 1;
+  }
+  const byId = new Map<string, IngestTaskRow>();
+  for (const row of rows) if (!byId.has(row.id)) byId.set(row.id, row);
+  return { ...first, rows: [...byId.values()], page };
+}
+
+/**
  * 数据源 pane（骨架 sources 7 块）：连接器 / 清洗规则 / 问题 / 队列 / 切分 /
  * 失败处理 / 最近摄入。连接器读口是唯一真接的源；其余没有读口的块照骨架
  * 列出列名并写「缺读口」，不用样例连接器充数。
  */
 function SourcesPane({ nonce }: { nonce: string }): ReactNode {
-  const surface = useSurface<IngestTaskRow>(
-    () => fetchJsonStrict(TASKS_URL).then(readTasks),
-    `tasks|${nonce}`,
-  );
+  const surface = useSurface<IngestTaskRow>(() => readAllTasks(), `tasks|${nonce}`);
   const rows = surface.state.kind === "ready" ? surface.state.value.rows : [];
   const stamp = surface.state.kind === "ready" ? surface.state.value.stamp : null;
+  const page = surface.state.kind === "ready" ? surface.state.value.page : undefined;
   const ready = surface.state.kind === "ready";
   const okCount = rows.filter((row) => row.status === "已完成" || row.status === "正常" || row.status === "已同步").length;
   const warnRows = rows.filter((row) => row.status === "失败" || row.status === "部分完成" || /授权|过期/.test(row.failure ?? ""));
   const writeOnly = rows.filter((row) => /只写/.test(row.status)).length;
+  // 四个数都是**已加载行**的前端 filter 结果；头部必须限定范围，不能读成连接器全集。
+  // 只有读口给了游标且我们真的追到末页（nextCursor 为 null）时才敢写「已取尽」。
+  const paginated = !!page && page.cursorFieldPresent;
+  const exhausted = paginated && !page?.hasMore;
+  const capped = paginated && !!page?.hasMore;
+  const scopeWord = exhausted ? "已取尽" : "本页已加载";
   // 副行只写读到的数：读口没接通时直说数量读不到，不拿四个「—」占位。
   const head = ready
-    ? `${rows.length} 个连接器 · ${okCount} 正常 · ${warnRows.length} 需重新授权 · ${writeOnly} 只写`
+    ? `${scopeWord} ${rows.length} 个连接器 · ${okCount} 正常 · ${warnRows.length} 需重新授权 · ${writeOnly} 只写${
+        capped ? " · 还有更多未取" : ""
+      }`
     : failureCopy("not_wired", { port: "连接器读口" }).headline;
-
   return (
     <div className="knv-pane">
       <PaneSubline
@@ -4233,15 +4270,21 @@ function EvidencePane({ nonce }: { nonce: string }): ReactNode {
 }
 
 /**
- * 会话扫描的范围读数：扫了多少条，以及有多少条会话因为**上游没给消息数**而没能
- * 进扫描目标。后者算不出来时就只写「另有…未纳入」不上数字。
+ * 会话扫描的范围读数：扫了多少条、有没有被上限截断、以及有多少条会话因为
+ * **上游没给消息数**而没能进扫描目标。后者算不出来时就只写「另有…未纳入」不上数字；
+ * 连扫描条数都没回报时（`scanned: null`）不许写成「已扫描 0 条」。
  */
-function sessionScanScope(value: SurfaceValue<CitationRow>): string {
-  const scanned = value.scanned ?? 0;
+export function sessionScanScope(value: SurfaceValue<CitationRow>): string {
+  const scanned = value.scanned;
   const skipped = value.skippedSessions;
-  if (skipped === null || skipped === undefined) return `已扫描 ${scanned} 条（另有缺消息计数的会话未纳入）`;
-  if (skipped === 0) return `已扫描 ${scanned} 条`;
-  return `已扫描 ${scanned} 条（另有 ${skipped} 条缺消息计数未纳入）`;
+  const scope = value.scanLimit;
+  let text = scanned === null ? "本次读取没有回报扫描条数" : `已扫描 ${scanned} 条`;
+  if (scope && scope.excluded !== null && scope.excluded > 0) {
+    text += `（上限 ${scope.limit}，未覆盖全部会话；另有 ${scope.excluded} 条超出上限未扫描）`;
+  }
+  if (skipped === null || skipped === undefined) text += "（另有缺消息计数的会话未纳入）";
+  else if (skipped > 0) text += `（另有 ${skipped} 条缺消息计数未纳入）`;
+  return text;
 }
 
 /**
@@ -4254,10 +4297,11 @@ function SessionCitationsSurface({ nonce }: { nonce: string }): ReactNode {
     const sessions = readSessions(await fetchJsonStrict(SESSIONS_URL));
     // 缺消息数（null）的会话不能冒充「0 条消息」被静默丢掉；这里只把「已知有消息」
     // 的会话当扫描目标，缺数的条数由下面的读数句如实报出（不补 0）。
-    const targets = sessions
-      .filter((row) => row.messageCount !== null && row.messageCount > 0)
-      .slice(0, SESSION_SCAN_LIMIT);
-    if (targets.length === 0) return sessionCitations(sessions, []);
+    const eligible = sessions.filter((row) => row.messageCount !== null && row.messageCount > 0);
+    const targets = eligible.slice(0, SESSION_SCAN_LIMIT);
+    const excluded = eligible.length - targets.length;
+    const scope = excluded > 0 ? { limit: SESSION_SCAN_LIMIT, excluded } : undefined;
+    if (targets.length === 0) return sessionCitations(sessions, [], scope);
     const settled = await Promise.allSettled(
       targets.map((row: SessionSummary) =>
         fetchJsonStrict(`/agent-api/api/console-sessions/${encodeURIComponent(row.sessionId)}`),
@@ -4273,6 +4317,7 @@ function SessionCitationsSurface({ nonce }: { nonce: string }): ReactNode {
     return sessionCitations(
       sessions,
       details.flatMap((body, index) => citationsFromDetail(body, targets[index])),
+      scope,
     );
   }, `session-cites|${nonce}`);
 

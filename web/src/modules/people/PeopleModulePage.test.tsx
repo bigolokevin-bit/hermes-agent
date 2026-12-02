@@ -51,8 +51,8 @@ const serverError = (url: string) =>
 
 const ROWS = {
   items: [
-    { user_id: "u_1234567890abcdef", realname: "李鲤", user_name: "lili", dept_name: "客服中心", status: 1, last_login: "2026-11-18T02:30:00Z" },
-    { user_id: "u_0099887766554433", realname: "阿澜", user_name: "alan", status: 0 },
+    { user_id: "u_1234567890abcdef", realname: "李鲤", user_name: "lili", dept_name: "客服中心", lifecycleState: "active", last_login: "2026-11-18T02:30:00Z" },
+    { user_id: "u_0099887766554433", realname: "阿澜", user_name: "alan", lifecycleState: "inactive" },
   ],
 };
 
@@ -84,7 +84,7 @@ describe("people directory ppl5", () => {
     expect(list?.textContent).toContain("李鲤 · 90ABCDEF");
     expect(list?.textContent).toContain("lili");
     expect(list?.textContent).toContain("客服中心");
-    expect(list?.textContent).toContain("已启用");
+    expect(list?.textContent).toContain("在岗");
     expect(list?.textContent).toContain("2026-11-18 10:30");
     expect(list?.textContent).toContain("阿澜 · 66554433");
     expect(container.textContent).not.toContain("u_1234567890abcdef");
@@ -109,6 +109,18 @@ describe("people directory ppl5", () => {
     expect(activeCells[1]?.getAttribute("title")).toContain("上游未提供最后活跃时间");
   });
 
+  it("P1-8: 配置开关不当在岗——布尔 is_active 只进 title 并注明来源字段", async () => {
+    mockApi(() =>
+      Promise.resolve({ items: [{ user_id: "u_bool", realname: "布尔", is_active: false }] }),
+    );
+    await render();
+    const status = must(container.querySelector('[data-testid="ppl5-status"]'), "状态列");
+    expect(status.textContent).toContain("状态未上报");
+    expect(status.getAttribute("title")).toContain("来源字段 is_active");
+    expect(status.textContent).not.toContain("已停用");
+    expect(status.textContent).not.toContain("已启用");
+  });
+
   it("P0-4 ①: columns the source carries no values for drop out entirely", async () => {
     mockApi(() => Promise.resolve({ items: [{ user_id: "u_7", realname: "测试", status: 99 }] }));
     await render();
@@ -122,7 +134,7 @@ describe("people directory ppl5", () => {
     expect(container.querySelector('[data-testid="ppl5-last-active"]')).toBeNull();
     const row = container.querySelector('[data-testid="ppl5-row"]');
     expect(row?.textContent).toContain("测试");
-    expect(row?.textContent).toContain("待核实");
+    expect(row?.textContent).toContain("状态未上报");
     expect(row?.textContent).not.toContain("上游未提供");
     expect(row?.textContent).not.toContain("status");
   });

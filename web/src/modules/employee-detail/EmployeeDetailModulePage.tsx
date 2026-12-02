@@ -2390,6 +2390,9 @@ function ToolsSection({ empId }: { empId: string }) {
   );
   const [busy, setBusy] = useState<string | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
+  // 成功也要有反馈：回包只证明档案写入，生效条件沿用本节 `edcfg-effect-tools`
+  // 的「下一次新会话生效」，不写「立即生效」。
+  const [toggleSaved, setToggleSaved] = useState<string | null>(null);
 
   const toggleToolset = async (name: string, enabled: boolean) => {
     if (busy) return;
@@ -2399,6 +2402,7 @@ function ToolsSection({ empId }: { empId: string }) {
     }
     setBusy(name);
     setToggleError(null);
+    setToggleSaved(null);
     try {
       await fetchJSON<unknown>(`/api/tools/toolsets/${encodeURIComponent(name)}${profileQuery}`, {
         method: "PUT",
@@ -2406,6 +2410,9 @@ function ToolsSection({ empId }: { empId: string }) {
         body: JSON.stringify({ enabled, profile: profileName }),
       });
       toolsRefresh();
+      setToggleSaved(
+        `已保存：${name} 已${enabled ? "启用" : "停用"}；下一次新会话生效（已打开的会话仍用旧工具面）。`,
+      );
     } catch (err: unknown) {
       const e = writeErrorText(err, "工具组开关没有保存成功：");
       setToggleError(`${name}：${e.text}`);
@@ -2475,7 +2482,12 @@ function ToolsSection({ empId }: { empId: string }) {
           <p className="px-4 py-2 text-[11px] text-white/45">
             口径：按工具组（toolset）分组展示该员工档案的真回包字段；开关写的是这位员工的档案，下一次新会话生效（已打开的会话仍用旧工具面）。
           </p>
-          {toggleError ? (
+          {toggleSaved ? (
+          <p className="px-4 pb-2 text-[11px] text-emerald-300/80" role="status" data-testid="edcfg-tools-toggle-saved">
+            {toggleSaved}
+          </p>
+        ) : null}
+        {toggleError ? (
             <p className="px-4 pb-2 text-[11px] text-red-300/80" data-testid="edcfg-tools-toggle-error">
               {toggleError}
             </p>

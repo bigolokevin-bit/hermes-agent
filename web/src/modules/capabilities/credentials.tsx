@@ -206,14 +206,47 @@ export function CredentialPoolCard({ read, reload, env }: CredentialPoolCardProp
   async function onDelete(name: string, index: number) {
     setBusy("delete");
     const reply = await sendJson(`/api/credentials/pool/${encodeURIComponent(name)}/${index}`, "DELETE");
-    setBusy("");
-    setConfirmKey(null);
     if (!reply.ok) {
+      setBusy("");
+      setConfirmKey(null);
       setNote({ tone: "bad", text: upstreamError(reply, null) });
       return;
     }
-    setNote({ tone: "ok", text: `已删除 ${name} 的第 ${index} 条凭据` });
+    // 200 只说明删除请求被接受；条目是否真的从池里消失，必须由一次真回读说了算。
+    const after = await readPort("/api/credentials/pool", parseCredentials);
     reload();
+    setBusy("");
+    setConfirmKey(null);
+    if (after.k !== "ready") {
+      const rid =
+        after.k === "error"
+          ? after.requestId
+          : after.k === "missing"
+            ? (after.title?.match(/rid ([^\s·]+)/)?.[1] ?? null)
+            : reply.requestId ?? null;
+      const why =
+        after.k === "error"
+          ? `回读凭据池失败：${after.note}`
+          : after.k === "missing"
+            ? `没有读回凭据池（${after.note}）`
+            : "这次没有读回凭据池";
+      setNote({
+        tone: "bad",
+        text: `已提交删除，但${why}${rid ? `（请求编号 ${rid}）` : ""}；请刷新后核对池内是否仍有这一条`,
+      });
+      return;
+    }
+    const stillThere = after.data.some((row) => row.provider === name && row.index === index);
+    if (stillThere) {
+      setNote({
+        tone: "bad",
+        text: `删除未生效：${name} 的第 ${index} 条仍在池里${
+          reply.requestId ? `（请求编号 ${reply.requestId}）` : ""
+        }；上游回了成功，但没有落地`,
+      });
+      return;
+    }
+    setNote({ tone: "ok", text: `已删除 ${name} 的第 ${index} 条凭据（回读确认池内已无此条）` });
   }
 
   return (

@@ -109,25 +109,53 @@ function shortCode(row: Rec): string {
   return id ? id.slice(-8).toUpperCase() : "未指派";
 }
 
-function statusLabel(row: Rec): { text: string; tone: "success" | "warning" | "destructive" | undefined } {
-  const s = row.lifecycleState ?? row.lifecycle_state ?? row.status ?? row.state ?? row.is_active ?? row.enabled;
-  if (typeof s === "number") {
-    if (s === 1) return { text: "已启用", tone: "success" };
-    if (s === 0) return { text: "已停用", tone: "destructive" };
-    if (s === 2) return { text: "已删除", tone: "destructive" };
-    if (s === 3) return { text: "待审核", tone: "warning" };
-    return { text: "待核实", tone: undefined };
+/**
+ * 状态列只认服务端明确的生命周期字段（优先 `lifecycleState`/`lifecycle_state`）。
+ * `is_active`/`enabled` 是配置开关，不是「这个人当前能否接活」：这类布尔值不上屏成
+ * 「已启用/已停用」，只降级进 title 并写明来源字段；其它形态一律「状态未上报」。
+ */
+function statusLabel(row: Rec): {
+  text: string;
+  tone: "success" | "warning" | "destructive" | undefined;
+  title: string | null;
+} {
+  const lifecycle = row.lifecycleState ?? row.lifecycle_state;
+  if (typeof lifecycle === "number") {
+    if (lifecycle === 1) return { text: "在岗", tone: "success", title: null };
+    if (lifecycle === 0) return { text: "已停用", tone: "destructive", title: null };
+    if (lifecycle === 2) return { text: "已删除", tone: "destructive", title: null };
+    if (lifecycle === 3) return { text: "待审核", tone: "warning", title: null };
+    return { text: "状态未上报", tone: undefined, title: `生命周期字段是未识别的数值 ${lifecycle}` };
   }
-  if (typeof s === "boolean") return { text: s ? "已启用" : "已停用", tone: s ? "success" : "destructive" };
-  const word = (typeof s === "string" ? s : "").toLowerCase();
-  if (word === "active" || word === "enabled" || word === "true") return { text: "在岗", tone: "success" };
-  if (word === "disabled" || word === "inactive" || word === "false") return { text: "已停用", tone: "destructive" };
-  if (word === "draft") return { text: "草稿", tone: "warning" };
-  if (word === "paused") return { text: "暂停", tone: "warning" };
-  if (word === "offboarding") return { text: "离职中", tone: "warning" };
-  if (word === "archived") return { text: "已归档", tone: "destructive" };
-  if (word === "pending") return { text: "待审核", tone: "warning" };
-  return { text: "待核实", tone: undefined };
+  if (typeof lifecycle === "boolean") {
+    return {
+      text: "状态未上报",
+      tone: undefined,
+      title: `生命周期字段是布尔值，无法据此判断是否在岗（来源字段 lifecycleState）`,
+    };
+  }
+  const word = (typeof lifecycle === "string" ? lifecycle : "").toLowerCase();
+  if (word === "active" || word === "enabled") return { text: "在岗", tone: "success", title: null };
+  if (word === "disabled" || word === "inactive") return { text: "已停用", tone: "destructive", title: null };
+  if (word === "draft") return { text: "草稿", tone: "warning", title: null };
+  if (word === "paused") return { text: "暂停", tone: "warning", title: null };
+  if (word === "offboarding") return { text: "离职中", tone: "warning", title: null };
+  if (word === "archived") return { text: "已归档", tone: "destructive", title: null };
+  if (word === "pending") return { text: "待审核", tone: "warning", title: null };
+  // 没有生命周期字段：若上游给了配置开关，只把开关状态写进 title，屏上仍不冒充在岗。
+  const flagField =
+    row.is_active !== undefined ? "is_active" : row.enabled !== undefined ? "enabled" : null;
+  if (flagField) {
+    const flag = row[flagField];
+    const flagText =
+      typeof flag === "boolean" ? (flag ? "启用" : "停用") : String(flag);
+    return {
+      text: "状态未上报",
+      tone: undefined,
+      title: `配置开关：${flagText}（来源字段 ${flagField}；只说明配置，不代表当前是否在岗）`,
+    };
+  }
+  return { text: "状态未上报", tone: undefined, title: null };
 }
 
 interface PersonRow {
@@ -137,6 +165,8 @@ interface PersonRow {
   account: string | null;
   dept: string | null;
   status: { text: string; tone: "success" | "warning" | "destructive" | undefined };
+  /** 只在状态列不冒充在岗时说明来源字段（配置开关 / 未识别形态）。 */
+  statusTitle: string | null;
   lastActive: string | null;
   lastActiveReason: string | null;
   rawId: string;
@@ -156,13 +186,15 @@ function readPerson(row: Rec, index: number): PersonRow {
       : updated
         ? `上游未提供最后活跃时间（最后更新 ${updated}）`
         : "上游未提供最后活跃时间";
+  const status = statusLabel(row);
   return {
     key: rawId(row) || `row-${index}`,
     name,
     code: shortCode(row),
     account,
     dept: pickString(row.dept_name, row.deptName, row.department, row.dept),
-    status: statusLabel(row),
+    status: { text: status.text, tone: status.tone },
+    statusTitle: status.title,
     lastActive,
     lastActiveReason,
     rawId: rawId(row),
@@ -691,7 +723,9 @@ export default function PeopleModulePage() {
                         {r.dept ?? "—"}
                       </span>
                     ) : null}
-                    <span data-label="状态" data-testid="ppl5-status"><Badge tone={r.status.tone}>{r.status.text}</Badge></span>
+                    <span data-label="状态" data-testid="ppl5-status" title={r.statusTitle ?? undefined}>
+                  <Badge tone={r.status.tone}>{r.status.text}</Badge>
+                </span>
                     {showLastActive ? (
                       <span className="min-w-0 break-words text-xs text-white/55 md:text-sm md:text-white/60" data-label="最后活跃" data-testid="ppl5-last-active" title={r.lastActive ? undefined : r.lastActiveReason ?? "上游未提供最后活跃时间"}>
                         {r.lastActive ?? "—"}
