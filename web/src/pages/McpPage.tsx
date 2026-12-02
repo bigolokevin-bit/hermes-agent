@@ -185,17 +185,35 @@ export default function McpPage() {
   const handleAuthenticate = async (server: McpServer) => {
     setAuthenticating(server.name);
     try {
-      const result = await completeMcpDashboardOAuth({
+      const flow = await completeMcpDashboardOAuth({
         serverName: server.name,
         start: api.authMcpServer,
         status: api.getMcpOAuthFlow,
         open: window.open.bind(window),
       });
-      setTestResults((prev) => ({
-        ...prev,
-        [server.name]: { ok: true, tools: result.tools ?? [] },
-      }));
-      showToast(`${server.name}: OAuth authentication complete`, "success");
+      // 审计 2026-12-02 P2-4：旧代码把「OAuth 流程走完」直接写成测试 ok:true。
+      // 握手读数只能来自服务端：回包给了 tools 就用它，否则本页补跑一次真实
+      // testMcpServer；两者都拿不到就只说「已授权（未握手）」，不冒充测试结果。
+      if (flow.tools) {
+        setTestResults((prev) => ({
+          ...prev,
+          [server.name]: { ok: true, tools: flow.tools ?? [] },
+        }));
+        showToast(`${server.name}: 已授权，握手回读 ${flow.tools.length} 个工具`, "success");
+      } else {
+        try {
+          const probe = await api.testMcpServer(server.name);
+          setTestResults((prev) => ({ ...prev, [server.name]: probe }));
+          showToast(
+            probe.ok
+              ? `${server.name}: 已授权，握手成功（${probe.tools.length} 个工具）`
+              : `${server.name}: 已授权，但握手失败：${probe.error ?? "上游未报"}`,
+            probe.ok ? "success" : "error",
+          );
+        } catch {
+          showToast(`${server.name}: 已授权（未握手），请用「Test connection」核验`, "success");
+        }
+      }
     } catch (e) {
       showToast(`Could not sign in to the MCP server: ${errorMessage(e)}`, "error");
     } finally {

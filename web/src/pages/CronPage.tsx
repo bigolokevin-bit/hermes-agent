@@ -497,8 +497,39 @@ function getJobScheduleDisplay(
   );
 }
 
-function getJobState(job: CronJob): string {
-  return asText(job.state) || (job.enabled === false ? "disabled" : "scheduled");
+/**
+ * 上游回报的原始 state；缺失即 null。
+ * 审计 2026-12-02 P1-1：旧版在缺 `state` 时拿 `enabled` 旗标推成「scheduled」
+ * 并染绿——配置旗标证明不了调度器运行态，属于 B 类假状态。现在缺值就明说没上报。
+ */
+function getUpstreamJobState(job: CronJob): string | null {
+  return asText(job.state) || null;
+}
+
+/** 徽标映射：只翻译上游已知的值；未知的原值照实展示（那是服务端事实）。 */
+const JOB_STATE_LABELS: Record<string, string> = {
+  scheduled: "已调度",
+  enabled: "已启用",
+  paused: "已暂停",
+  error: "出错",
+  completed: "已完成",
+  disabled: "已停用",
+};
+
+function getJobStateBadge(state: string | null): {
+  label: string;
+  tone: "success" | "warning" | "destructive" | "secondary";
+  title: string;
+} {
+  if (!state) {
+    return {
+      label: "状态未上报",
+      tone: "secondary",
+      title: "上游回包没有 state；此页不由 enabled 旗标推断调度状态",
+    };
+  }
+  const tone = STATUS_TONE[state] ?? "secondary";
+  return { label: JOB_STATE_LABELS[state] ?? state, tone, title: `上游回报：${state}` };
 }
 
 function getRepeatDisplay(job: CronJob): string {
@@ -808,7 +839,7 @@ export default function CronPage() {
 
   const handlePauseResume = async (job: CronJob) => {
     try {
-      const isPaused = getJobState(job) === "paused";
+      const isPaused = getUpstreamJobState(job) === "paused";
       const profile = getJobProfile(job);
       if (isPaused) {
         await api.resumeCronJob(job.id, profile);
@@ -1162,7 +1193,8 @@ export default function CronPage() {
         )}
 
         {jobs.map((job) => {
-          const state = getJobState(job);
+          const state = getUpstreamJobState(job);
+        const stateBadge = getJobStateBadge(state);
           const promptText = getJobPrompt(job);
           const title = getJobTitle(job);
           const hasName = Boolean(getJobName(job));
@@ -1184,8 +1216,12 @@ export default function CronPage() {
                     <span className="font-medium text-sm truncate min-w-0">
                       {title}
                     </span>
-                    <Badge tone={STATUS_TONE[state] ?? "secondary"}>
-                      {state}
+                    <Badge
+                      tone={stateBadge.tone}
+                      title={stateBadge.title}
+                      data-testid={`cron-state-${jobKey}`}
+                    >
+                      {stateBadge.label}
                     </Badge>
                     {lastResult && lastResult.status !== "ok" && (
                       <Badge

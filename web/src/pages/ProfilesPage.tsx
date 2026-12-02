@@ -554,7 +554,14 @@ export default function ProfilesPage() {
     setSoulSaving(true);
     try {
       await api.updateProfileSoul(name, soulText);
-      showToast(`${t.profiles.soulSaved}: ${name}`, "success");
+      // 审计 2026-12-02 P2-6：SOUL.md 写完用现成读口回读比对；生效范围按
+      // 系统提示词的真实读取时机——正在进行的会话沿用旧值，只影响新会话。
+      const fresh = await api.getProfileSoul(name);
+      if (fresh.content !== soulText) {
+        showToast(`上游回了 200，这一改没落地：读回的 SOUL.md 与提交内容不一致`, "error");
+        return;
+      }
+      showToast(`${t.profiles.soulSaved}: ${name}，已读回 · 只影响新会话`, "success");
       activeSoulRequest.current = null;
       setEditingSoulFor(null);
     } catch (e) {
@@ -671,14 +678,19 @@ export default function ProfilesPage() {
     setModelSaving(true);
     try {
       await api.setProfileModel(name, picked.provider, picked.model);
-      showToast(`${L.modelSaved}: ${picked.model}`, "success");
-      setProfiles((prev) =>
-        prev.map((p) =>
-          p.name === name
-            ? { ...p, model: picked.model, provider: picked.provider }
-            : p,
-        ),
-      );
+      // 审计 2026-12-02 P1-2：200 只证明写请求成功。列表必须整页重读，
+      // 提示按读回的 model 出；前端自改列表会把「没落地」演成「已更新」。
+      const res = await api.getProfiles();
+      setProfiles(res.profiles);
+      const fresh = res.profiles.find((p) => p.name === name);
+      if (!fresh || fresh.model !== picked.model) {
+        showToast(
+          `上游回了 200，这一改没落地：读回 ${name} 的模型是 ${fresh ? fresh.model || "未设置" : "档案缺失"}`,
+          "error",
+        );
+        return;
+      }
+      showToast(`${L.modelSaved}并读回：${picked.model} · 新的运行/会话生效`, "success");
       setEditingModelFor(null);
     } catch (e) {
       showToast(`${t.status.error}: ${errorMessage(e)}`, "error");

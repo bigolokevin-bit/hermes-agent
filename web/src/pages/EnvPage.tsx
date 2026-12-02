@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import type { EnvVarInfo } from "@/lib/api";
-import { removeDeletedEnvVarFromState } from "@/lib/env-state";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { Toast } from "@nous-research/ui/ui/components/toast";
 import { useConfirmDelete } from "@nous-research/ui/hooks/use-confirm-delete";
@@ -749,26 +748,44 @@ export default function EnvPage() {
         setSaving(key);
         try {
           await api.deleteEnvVar(key);
-          setVars((prev) => removeDeletedEnvVarFromState(prev, key));
-          setEdits((prev) => {
-            const n = { ...prev };
-            delete n[key];
-            return n;
-          });
-          setRevealed((prev) => {
-            const n = { ...prev };
-            delete n[key];
-            return n;
-          });
-          showToast(`${key} ${t.common.removed}`, "success");
         } catch (e) {
           showToast(`${t.common.failedToRemove} ${key}: ${errorMessage(e)}`, "error");
           throw e;
-        } finally {
-          setSaving(null);
         }
+        // 删除与保存同源（审计 2026-12-02 P2-3）：200 只证明写请求成功，
+        // 屏上「已移除」必须来自一次真回读；不再本地删行自证。
+        try {
+          const fresh = await api.getEnvVars();
+          setVars(fresh);
+          if (fresh[key]?.is_set === true) {
+            showToast(
+              `上游回了 200，这一改没落地：回读 ${key} 仍是已设置`,
+              "error",
+            );
+            return;
+          }
+        } catch (e) {
+          setSaving(null);
+          showToast(
+            `${key} 已提交删除，但回读失败：${withRequestId(e, errorMessage(e))}，请刷新后核对`,
+            "error",
+          );
+          throw e;
+        }
+        setEdits((prev) => {
+          const n = { ...prev };
+          delete n[key];
+          return n;
+        });
+        setRevealed((prev) => {
+          const n = { ...prev };
+          delete n[key];
+          return n;
+        });
+        setSaving(null);
+        showToast(`${key} 已删除并读回 · 重启网关后生效`, "success");
       },
-      [showToast, t.common.removed, t.common.failedToRemove],
+      [showToast, t.common.failedToRemove],
     ),
   });
 

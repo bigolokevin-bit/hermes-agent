@@ -156,3 +156,66 @@ describe("环境变量保存以回读为准（P0-1）", () => {
     expect(row).not.toContain("sk-N...CRET");
   });
 });
+
+describe("环境变量删除以回读为准（P2-3）", () => {
+  async function openClearDialog(): Promise<void> {
+    // 分组默认折叠，先展开（与 openEditor 同一路子）。
+    const group = Array.from(document.querySelectorAll("button")).find(
+      (node) => (node.textContent ?? "").includes("Anthropic"),
+    );
+    click(group, "provider group");
+    await act(async () => {});
+    const row = must(document.querySelector("[data-testid='env-row-ANTHROPIC_API_KEY']"), "env row");
+    const clearBtn = Array.from(row.querySelectorAll("button")).find(
+      (b) => (b.textContent ?? "").trim() === "Clear",
+    );
+    click(clearBtn, "clear button");
+    await waitFor(() => !!document.querySelector('[role="alertdialog"]'), "confirm dialog");
+    const confirm = Array.from(document.querySelectorAll('[role="alertdialog"] button')).find(
+      (b) => /^(Delete|删除)$/.test((b.textContent ?? "").trim()),
+    );
+    click(confirm, "confirm delete");
+  }
+  it("DELETE 回 200 但回读仍是已设置：报「没落地」，不说已移除，行数据以回读为准", async () => {
+    // 服务端现值：键仍在（写请求被 BFF 吞掉的场景）。
+    api.getEnvVars.mockResolvedValueOnce(INITIAL).mockResolvedValueOnce(INITIAL);
+    api.deleteEnvVar.mockResolvedValue({ ok: true });
+    await render();
+    await openClearDialog();
+    await waitFor(() => !!document.querySelector('[role="status"]'), "toast");
+    const message = must(document.querySelector('[role="status"]'), "toast").textContent ?? "";
+    expect(message).toContain("上游回了 200，这一改没落地");
+    expect(message).toContain("ANTHROPIC_API_KEY");
+    expect(message).not.toContain("已删除");
+    // 旧代码本地删行：这行会整条消失（mustText 抛错即红）。
+    const row = mustText("env-row-ANTHROPIC_API_KEY");
+    expect(row).toContain("old...0000");
+  });
+  it("删除并读回消失：成功话术带生效条件「重启网关后生效」", async () => {
+    api.getEnvVars
+      .mockResolvedValueOnce(INITIAL)
+      .mockResolvedValueOnce({ ANTHROPIC_API_KEY: { ...INITIAL.ANTHROPIC_API_KEY, is_set: false, redacted_value: null } });
+    api.deleteEnvVar.mockResolvedValue({ ok: true });
+    await render();
+    await openClearDialog();
+    await waitFor(() => !!document.querySelector('[role="status"]'), "toast");
+    const message = must(document.querySelector('[role="status"]'), "toast").textContent ?? "";
+    expect(message).toContain("已删除并读回");
+    expect(message).toContain("重启网关后生效");
+  });
+  it("回读失败：报「回读失败」带请求编号，不当成功", async () => {
+    api.getEnvVars
+      .mockResolvedValueOnce(INITIAL)
+      .mockRejectedValueOnce(
+        new ApiError("upstream boom", { status: 500, body: "", url: "/api/env", requestId: "req-del-1" }),
+      );
+    api.deleteEnvVar.mockResolvedValue({ ok: true });
+    await render();
+    await openClearDialog();
+    await waitFor(() => !!document.querySelector('[role="status"]'), "toast");
+    const message = must(document.querySelector('[role="status"]'), "toast").textContent ?? "";
+    expect(message).toContain("回读失败");
+    expect(message).toContain("req-del-1");
+    expect(message).not.toContain("已删除并读回");
+  });
+});

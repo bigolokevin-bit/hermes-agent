@@ -306,8 +306,12 @@ export default function PluginsPage() {
           memorySelection ?? (p.memory_provider ? p.memory_provider : MEMORY_PROVIDER_BUILTIN),
         );
         setContextSel(p.context_engine || "compressor");
+        return h;
       })
-      .catch(() => showToast(t.common.loading, "error"));
+      .catch(() => {
+        showToast(t.common.loading, "error");
+        return undefined;
+      });
   }, [showToast, t.common.loading]);
 
   const loadCatalog = useCallback(() => {
@@ -461,8 +465,20 @@ export default function PluginsPage() {
         );
         await api.updateMemoryProviderConfig(provider, visibleValues);
       }
-      showToast(t.pluginsPage.savedProviders, "success");
-      await loadHub();
+      // 审计 2026-12-02 P2-5：toast 原先早于 loadHub，200 就当「已保存」收工。
+      // 改为重读 providers 后按回包定论；生效时机的依据是 config.yaml 的读取
+      // 时机（providersHint 亲口：下次会话生效），不是猜测。
+      const h = await loadHub();
+      if (!h) {
+        showToast("已保存，但重读运行时提供方失败，无法确认", "error");
+      } else if ((h.providers.memory_provider ?? "") !== provider) {
+        showToast(
+          `已保存，但当前提供方仍是 ${h.providers.memory_provider || "内置"}：这一改没按所选生效`,
+          "error",
+        );
+      } else {
+        showToast(`${t.pluginsPage.savedProviders}已读回 · 下次会话生效`, "success");
+      }
     } catch (e) {
       showToast(e instanceof Error ? e.message : "Save failed", "error");
     } finally {
@@ -515,11 +531,17 @@ export default function PluginsPage() {
     }
   };
 
-  const setRuntimeLoading = async (name: string, fn: () => Promise<unknown>) => {
+  const setRuntimeLoading = async (
+    name: string,
+    fn: () => Promise<unknown>,
+    skipReload = false,
+  ) => {
     setRowBusy(name);
     try {
       await fn();
-      await loadHub();
+      // skipReload：调用方已在出结论前自己 `await loadHub()`（写→重读→再提示），
+      // 不再于提示之后补一次刷新——那会让 toast 先于读数，正是审计 P1-3 的病灶。
+      if (!skipReload) await loadHub();
     } catch (e) {
       showToast(e instanceof Error ? e.message : "Failed", "error");
     } finally {
@@ -954,7 +976,7 @@ export default function PluginsPage() {
 
 
                   <PluginRowCard
-                    {...{ row, rowBusy, setRuntimeLoading, showToast, t }}
+                    {...{ row, rowBusy, setRuntimeLoading, loadHub, showToast, t }}
                   />
 
                 </li>
@@ -1037,7 +1059,10 @@ interface PluginRowCardProps {
   setRuntimeLoading: (
     name: string,
     fn: () => Promise<unknown>,
+    skipReload?: boolean,
   ) => Promise<void>;
+  /** 重读 hub：启停的结论必须以它为准（P1-3）。 */
+  loadHub: () => Promise<PluginsHubResponse | undefined>;
 
   showToast: (msg: string, variant: "success" | "error") => void;
   t: Translations;
@@ -1048,6 +1073,7 @@ function PluginRowCard(props: PluginRowCardProps) {
     row,
     rowBusy,
     setRuntimeLoading,
+    loadHub,
     showToast,
     t,
   } = props;
@@ -1108,13 +1134,19 @@ function PluginRowCard(props: PluginRowCardProps) {
                 onClick={() => {
                   void setRuntimeLoading(row.name, async () => {
                     const res = await api.disableAgentPlugin(row.name);
-                    showToast(
-                      res.restart_required
-                        ? t.pluginsPage.toggleTakesEffectAfterRestart
-                        : t.pluginsPage.disableRuntime,
-                      "success",
-                    );
-                  });
+                    // 审计 2026-12-02 P1-3：先重读再出结论；徽标以重读值为准（loadHub 已刷新 hub）。
+                    const h = await loadHub();
+                    const fresh = h?.plugins.find((p) => p.name === row.name)?.runtime_status;
+                    if (res.restart_required) {
+                      showToast(t.pluginsPage.toggleTakesEffectAfterRestart, "success");
+                    } else if (fresh === undefined) {
+                      showToast("已提交禁用，但重读清单里没有这个插件，状态未确认", "error");
+                    } else if (fresh !== "disabled") {
+                      showToast(`上游回了 200，这一改没落地：读回状态仍是 ${fresh}`, "error");
+                    } else {
+                      showToast("已禁用并读回（运行中即时生效）", "success");
+                    }
+                  }, true);
                 }}
               >
                 {t.pluginsPage.disableRuntime}
@@ -1127,13 +1159,19 @@ function PluginRowCard(props: PluginRowCardProps) {
                 onClick={() => {
                   void setRuntimeLoading(row.name, async () => {
                     const res = await api.enableAgentPlugin(row.name);
-                    showToast(
-                      res.restart_required
-                        ? t.pluginsPage.toggleTakesEffectAfterRestart
-                        : t.pluginsPage.enableRuntime,
-                      "success",
-                    );
-                  });
+                    // 审计 2026-12-02 P1-3：先重读再出结论；徽标以重读值为准（loadHub 已刷新 hub）。
+                    const h = await loadHub();
+                    const fresh = h?.plugins.find((p) => p.name === row.name)?.runtime_status;
+                    if (res.restart_required) {
+                      showToast(t.pluginsPage.toggleTakesEffectAfterRestart, "success");
+                    } else if (fresh === undefined) {
+                      showToast("已提交启用，但重读清单里没有这个插件，状态未确认", "error");
+                    } else if (fresh !== "enabled") {
+                      showToast(`上游回了 200，这一改没落地：读回状态仍是 ${fresh}`, "error");
+                    } else {
+                      showToast("已启用并读回（运行中即时生效）", "success");
+                    }
+                  }, true);
                 }}
               >
                 {t.pluginsPage.enableRuntime}

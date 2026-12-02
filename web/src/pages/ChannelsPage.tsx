@@ -191,8 +191,13 @@ export default function ChannelsPage() {
         setPlatforms(res.platforms);
         setEnvPath(res.env_path || "~/.hermes/.env");
         setGatewayStartCommand(res.gateway_start_command || "hermes gateway start");
+        // 写后要按回读出结论（P1-4），所以把回包也交回调用方。
+        return res;
       })
-      .catch((e) => showToast(`Could not load channels: ${errorMessage(e)}`, "error"));
+      .catch((e) => {
+        showToast(`Could not load channels: ${errorMessage(e)}`, "error");
+        return undefined;
+      });
   }, [showToast]);
 
   useEffect(() => {
@@ -256,16 +261,46 @@ export default function ChannelsPage() {
         ...(clearEnv.length ? { clear_env: clearEnv } : {}),
       };
       const result = await api.updateMessagingPlatform(editing.id, body);
-      showToast(
-        result.hot_served
-          ? `${editing.name} saved; the running gateway is connecting`
-          : `${editing.name} saved`,
-        "success",
-      );
       setEditing(null);
       if (!result.hot_served) setRestartNeeded(true);
-      await load();
-      if (result.hot_served) setTimeout(() => void load(), 4000);
+      // 审计 2026-12-02 P1-4：旧 toast「the running gateway is connecting」没有任何
+      // 连接读数支撑，只是把 hot_served（后端受理）说成网关动作。改为先回读、
+      // 按回包逐项核对 is_set，再出结论；生效条件按 hot_served 的真实语义分叉。
+      const res = await load();
+      if (!res) {
+        showToast(`${editing.name} 已提交保存，但回读失败，未能确认落地`, "error");
+      } else {
+        const row = res.platforms.find((p) => p.id === editing.id);
+        const unset = Object.keys(env).filter(
+          (k) => !row?.env_vars.find((x) => x.key === k)?.is_set,
+        );
+        const stillSet = clearEnv.filter(
+          (k) => row?.env_vars.find((x) => x.key === k)?.is_set,
+        );
+        if (!row) {
+          showToast(`${editing.name} 已提交保存，但回读里没有这个渠道，未能确认落地`, "error");
+        } else if (unset.length > 0 || stillSet.length > 0) {
+          showToast(
+            `上游回了 200，这一改没落地：${[
+              ...unset.map((k) => `${k} 回读仍未设置`),
+              ...stillSet.map((k) => `${k} 回读未清除`),
+            ].join("；")}`,
+            "error",
+          );
+        } else {
+          showToast(
+            `${editing.name} 已保存并读回 · ${
+              result.hot_served
+                ? "热加载已受理，连接状态以读回的 state 为准"
+                : "重启网关后生效"
+            }`,
+            "success",
+          );
+        }
+      }
+      if (result.hot_served) setTimeout(async () => {
+                      await load();
+                    }, 4000);
     } catch (e) {
       showToast(`Failed to save: ${errorMessage(e)}`, "error");
     } finally {
@@ -278,14 +313,32 @@ export default function ChannelsPage() {
     setTogglingId(platform.id);
     try {
       const result = await api.updateMessagingPlatform(platform.id, { enabled: next });
-      setPlatforms((prev) =>
-        prev.map((p) =>
-          p.id === platform.id
-            ? { ...p, enabled: next, state: next ? "pending_restart" : "disabled" }
-            : p,
-        ),
-      );
-      if (result.hot_served) setTimeout(() => void load(), 4000);
+      // 审计 2026-12-02 P1-4：删掉前端自写的 state（pending_restart 是网关回报的
+      // 契约值，不由这里伪造）。整表回读，enabled 与 state 都以服务端现值为准。
+      const res = await load();
+      const row = res?.platforms.find((p) => p.id === platform.id);
+      if (!res) {
+        showToast(`${platform.name} 已提交${next ? "启用" : "停用"}，但回读失败，未能确认落地`, "error");
+      } else if (!row) {
+        showToast(`${platform.name} 已提交${next ? "启用" : "停用"}，但回读里没有这个渠道`, "error");
+      } else if (row.enabled !== next) {
+        showToast(
+          `上游回了 200，这一改没落地：回读仍是${row.enabled ? "启用" : "停用"}`,
+          "error",
+        );
+      } else {
+        showToast(
+          `${platform.name} ${next ? "已启用" : "已停用"}并读回 · ${
+            result.hot_served
+              ? "热加载已受理，连接状态以读回的 state 为准"
+              : "重启网关后生效"
+          }`,
+          "success",
+        );
+      }
+      if (result.hot_served) setTimeout(async () => {
+                      await load();
+                    }, 4000);
       else setRestartNeeded(true);
     } catch (e) {
       showToast(`Could not update the channel: ${errorMessage(e)}`, "error");
@@ -313,7 +366,9 @@ export default function ChannelsPage() {
       showToast("Gateway restarting…", "success");
       setRestartNeeded(false);
       // Give the gateway a moment to come up, then refresh status.
-      setTimeout(() => void load(), 4000);
+      setTimeout(async () => {
+                      await load();
+                    }, 4000);
     } catch (e) {
       showToast(`Failed to restart: ${errorMessage(e)}`, "error");
     } finally {
@@ -701,7 +756,9 @@ export default function ChannelsPage() {
                 {platform.id === "telegram" && !viaRelay && (
                   <TelegramOnboardingPanel
                     onManualSetup={() => openConfig(platform)}
-                    onChanged={load}
+                    onChanged={async () => {
+                      await load();
+                    }}
                     onRestartNeeded={() => setRestartNeeded(true)}
                     platform={platform}
                     setRestartNeeded={setRestartNeeded}
@@ -710,7 +767,9 @@ export default function ChannelsPage() {
                 )}
                 {platform.id === "whatsapp" && !viaRelay && (
                   <WhatsAppOnboardingPanel
-                    onChanged={load}
+                    onChanged={async () => {
+                      await load();
+                    }}
                     onRestartNeeded={() => setRestartNeeded(true)}
                     platform={platform}
                     setRestartNeeded={setRestartNeeded}

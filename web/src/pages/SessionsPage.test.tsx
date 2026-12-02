@@ -13,6 +13,7 @@ const apiMocks = vi.hoisted(() => ({
   importSessions: vi.fn(),
   exportSessionUrl: vi.fn(),
   renameSession: vi.fn(),
+  getSessionDetail: vi.fn(),
   pruneSessions: vi.fn(),
   deleteSession: vi.fn(),
   deleteEmptySessions: vi.fn(),
@@ -110,6 +111,8 @@ beforeEach(() => {
   apiMocks.getSessionMessages.mockResolvedValue({ messages: [] });
   apiMocks.deleteSession.mockResolvedValue({ ok: true });
   apiMocks.renameSession.mockResolvedValue({ ok: true, title: "Renamed" });
+  // P1-5 之后改名以回读为准：读口默认回新标题，成功路径才闭合。
+  apiMocks.getSessionDetail.mockResolvedValue({ id: "sid-guanli", title: "Renamed" });
   apiMocks.exportSessionUrl.mockReturnValue("/api/sessions/x/export");
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 500 })));
   vi.stubGlobal("ResizeObserver", class { disconnect() {} observe() {} unobserve() {} });

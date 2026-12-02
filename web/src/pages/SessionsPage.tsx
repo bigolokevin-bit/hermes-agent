@@ -1438,19 +1438,40 @@ export default function SessionsPage() {
       const targetProfile = profile ?? rowProfile(id);
       try {
         await api.renameSession(id, title, targetProfile);
-        setSessions((prev) =>
-          prev.map((s) => (s.id === id ? { ...s, title } : s)),
-        );
-        setOverviewSessions((prev) =>
-          prev.map((s) => (s.id === id ? { ...s, title } : s)),
-        );
-        showToast("Session renamed", "success");
-        loadStats();
       } catch {
         showToast("Failed to rename session", "error");
+        return;
       }
+      // 审计 2026-12-02 P1-5：不再本地改两份列表就宣告成功——改名以读口回读
+      // 的 title 为准；被截断/没落盘时屏上显示的必须是服务端现值，不是草稿。
+      let freshTitle: string | null | undefined;
+      try {
+        freshTitle = (await api.getSessionDetail(id, targetProfile)).title;
+      } catch {
+        freshTitle = undefined;
+      }
+      if (freshTitle === undefined) {
+        loadSessions(pageRef.current, true);
+        showToast("已提交改名，但回读失败，请刷新后核对", "error");
+        return;
+      }
+      setSessions((prev) =>
+        prev.map((s) => (s.id === id ? { ...s, title: freshTitle } : s)),
+      );
+      setOverviewSessions((prev) =>
+        prev.map((s) => (s.id === id ? { ...s, title: freshTitle } : s)),
+      );
+      if (freshTitle !== title) {
+        showToast(
+          `上游回了 200，这一改没落地：读回标题是「${freshTitle || "空"}」`,
+          "error",
+        );
+        return;
+      }
+      showToast("已改名并读回", "success");
+      loadStats();
     },
-    [rowProfile, showToast, loadStats],
+    [rowProfile, showToast, loadStats, loadSessions],
   );
 
   const handleExport = useCallback(
