@@ -265,11 +265,13 @@ export function verifyResultOf(body: unknown): BridgeVerifyResult | null {
  */
 export interface BridgeReconnectResult {
   ok: boolean;
-  state: "reconnected" | "failed" | "unsupported";
+  state: "reconnected" | "connected" | "failed" | "unsupported";
   message: string | null;
 }
 
-const RECONNECT_STATES = new Set(["reconnected", "failed", "unsupported"]);
+// 后端 /reconnect 如实回 `state:"connected"`（gateway 的用词），前端历史词表用 reconnected；
+// 两者是同一次成功，都收，否则真成功会被判成「结果不明」。
+const RECONNECT_STATES = new Set(["reconnected", "connected", "failed", "unsupported"]);
 
 export function reconnectResultOf(body: unknown): BridgeReconnectResult | null {
   if (!isRecord(body) || typeof body.ok !== "boolean") return null;

@@ -779,3 +779,27 @@ describe("写口 13：reconnect failed / verify 缺席 / 未保存重校验", ()
     expect(mustText("edcfg-bridge-at-feishu")).toContain("未上报");
   });
 });
+
+describe("写口 14：后端 /reconnect 回 state=connected（gateway 的真实用词）也算重连成功", () => {
+  it("connected 与 reconnected 同为一次成功，必须显示「连接已验证」而不是「结果不明」", async () => {
+    verifyResp = { ok: true, checked: true, state: "accepted", code: null, message: "Credentials accepted by upstream." };
+    // 后端 hermes_cli/web_routers/messaging.py 回的是 `state:"connected"`；
+    // 只认 "reconnected" 会把真成功判成「结果不明」，这正是一线踩过的坑。
+    reconnectResp = { ok: true, state: "connected", message: "feishu reconnected with the saved credentials." };
+    onPut = () => {
+      mine = appliedVersion("2026-12-01T02:30:00.000Z");
+      return { ok: true, platform: "feishu", hot_served: true };
+    };
+    await mount();
+    await click("edcfg-bridge-enabled-feishu");
+    await type("edcfg-bridge-input-feishu-FEISHU_APP_SECRET", "good_secret");
+    await click("edcfg-bridge-save-feishu");
+    await waitFor(
+      () => textOf("edcfg-bridge-status-feishu").includes("连接已验证"),
+      "connected 也要判成功",
+    );
+    const status = mustText("edcfg-bridge-status-feishu");
+    expect(status).not.toContain("未确认");
+    expect(mustText("edcfg-bridge-verified-at-feishu")).not.toContain("未上报");
+  });
+});

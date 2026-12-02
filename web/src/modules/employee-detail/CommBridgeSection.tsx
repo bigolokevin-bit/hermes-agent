@@ -368,7 +368,7 @@ function BridgePlatformCard({
         return { k: "savedUnverified", row, probe: null, verifyAccepted: true };
       }
       const reconnect = await callReconnect();
-      if (reconnect && reconnect.ok && reconnect.state === "reconnected") {
+      if (reconnect && reconnect.ok && (reconnect.state === "reconnected" || reconnect.state === "connected")) {
         return { k: "verified", row, posture: null, verifiedAt: new Date().toISOString() };
       }
       if (reconnect && reconnect.state === "failed") {
@@ -555,7 +555,12 @@ function BridgePlatformCard({
     await readBack(update, submittedAt, "unbind");
   }
 
-  const label = bridgeStateLabel(liveRow);
+  // 保存后真校验已证明这条连接重建成功时，顶部读数必须跟上——否则会同时出现
+  // 「已配置 · 连接未确认」和「连接已验证」两句相反的话（一线实测踩到）。
+  const label =
+    phase.k === "verified"
+      ? { text: "连接已验证", tone: "ok" as const, title: "适配器已在本次保存后重新连接；凭据与连接都确认过。" }
+      : bridgeStateLabel(liveRow);
   const platformName = liveRow?.name || spec.name;
   const requiredFields = spec.fields.filter((field) => !field.advanced);
   const advancedFields = spec.fields.filter((field) => field.advanced);

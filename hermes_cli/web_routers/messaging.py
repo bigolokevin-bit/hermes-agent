@@ -1375,6 +1375,15 @@ def _reconnect_saved_platform(profile_name: str, platform_id: str) -> dict[str, 
         }
     answer = reconnect_gateway_platform(home, profile_name, platform_id)
     if not isinstance(answer, dict):
+        # A multiplexed profile home can look "live" while owning no control socket: the gateway
+        # that really holds the adapters is the one on the default root, and it serves every
+        # profile by name. Retry there before claiming the running gateway predates the verb.
+        from hermes_constants import get_default_hermes_root
+
+        root = Path(get_default_hermes_root())
+        if home.resolve() != root.resolve():
+            answer = reconnect_gateway_platform(root, profile_name, platform_id)
+    if not isinstance(answer, dict):
         return {
             "ok": False, "state": "gateway_unavailable",
             "message": "The running gateway cannot hot-reconnect platforms (restart it to apply the change).",
