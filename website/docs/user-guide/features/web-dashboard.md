@@ -624,6 +624,8 @@ same auth gate as the rest of `/api/`.
 | `GET /api/messaging/platforms` | List every messaging channel with status + per-platform setup fields |
 | `PUT /api/messaging/platforms/{id}` | Configure a channel. Body: `{enabled?, env?, clear_env?}` (env writes to `.env`, enabled to `config.yaml`) |
 | `POST /api/messaging/platforms/{id}/test` | Report whether a channel is configured, enabled, and connected |
+| `POST /api/messaging/platforms/{id}/verify?profile=` | Ask the vendor whether the SAVED credential is accepted (`accepted`/`rejected`/`unsupported`/`no_credentials`/`unreachable`, with the vendor's code). Never echoes a secret |
+| `POST /api/messaging/platforms/{id}/reconnect?profile=` | Stop this profile's adapter for this platform and reconnect it from the `.env` now on disk (other profiles/platforms untouched). `ok` only when a new adapter really connected |
 | `GET /api/pairing` | List pending + approved messaging users |
 | `POST /api/pairing/approve` | Approve a code. Body: `{platform, code}` |
 | `POST /api/pairing/revoke` | Revoke a user. Body: `{platform, user_id}` |

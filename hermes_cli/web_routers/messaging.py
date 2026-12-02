@@ -1291,3 +1291,118 @@ async def test_messaging_platform(platform_id: str, profile: Optional[str] = Non
     if payload.get("error_message"):
         return result(False, payload["error_message"])
     return result(False, "Setup looks complete, but the gateway has not reported a connection yet. Restart the gateway.")
+
+
+# ── credential check + single-platform reconnect ───────────────
+
+
+def _profile_credential_env(scoped_dir: Optional[Path]) -> dict[str, str]:
+    """The TARGET profile's saved credentials: its ``.env`` plus values its enabled secret sources
+    resolved. Call inside :func:`_profile_scope` (``load_env`` honors the HERMES_HOME contextvar).
+    The dashboard process's ``os.environ`` is never consulted: it carries the ROOT install's secrets."""
+    env = {key: str(value) for key, value in load_env().items() if str(value).strip()}
+    if scoped_dir is not None:
+        with contextlib.suppress(Exception):
+            for key, value in (get_secret_source_values(scoped_dir) or {}).items():
+                if str(value).strip() and key not in env:
+                    env[key] = str(value)
+    return env
+
+
+@router.post("/api/messaging/platforms/{platform_id}/verify")
+async def verify_messaging_platform(platform_id: str, profile: Optional[str] = None):
+    """Is the platform's SAVED credential accepted by the vendor right now?
+
+    Answers the question ``/test`` cannot: ``/test`` reports the running adapter's existing
+    connection, which still reflects the PREVIOUS secret until the adapter is rebuilt. This route
+    dials the vendor once with the values on disk. It never echoes a secret."""
+    from hermes_cli.messaging_verify import verify_platform_credentials
+
+    def _run() -> dict[str, Any]:
+        with _profile_scope(profile) as scoped_dir:
+            _require_platform(platform_id)
+            env = _profile_credential_env(scoped_dir)
+            return verify_platform_credentials(platform_id, env)
+
+    result = await asyncio.to_thread(_run)
+    # Names and verdicts only: an app secret must never reach a log line.
+    _log.info(
+        "Messaging credential check: platform=%s profile=%s state=%s code=%s",
+        platform_id, profile or "current", result.get("state"), result.get("code"),
+    )
+    return result
+
+
+def _gateway_home_serving(profile_name: str) -> Optional[Path]:
+    """Home of the live gateway that owns ``profile_name``'s adapters, or None.
+
+    A standalone per-profile gateway answers on the profile's own home; under multiplexing the
+    profile has no gateway of its own and the DEFAULT home's multiplexer owns its adapters."""
+    from gateway.status import live_gateway_pid_for_home
+    from hermes_constants import get_default_hermes_root
+
+    candidates: list[Path] = []
+    if profile_name and profile_name not in ("current", "custom"):
+        with contextlib.suppress(Exception):
+            from hermes_cli.profiles import get_profile_dir
+
+            candidates.append(Path(get_profile_dir(profile_name)))
+    candidates.append(Path(get_default_hermes_root()))
+    seen: set[str] = set()
+    for home in candidates:
+        key = str(home.resolve())
+        if key in seen:
+            continue
+        seen.add(key)
+        with contextlib.suppress(Exception):
+            if live_gateway_pid_for_home(home) is not None:
+                return home
+    return None
+
+
+def _reconnect_saved_platform(profile_name: str, platform_id: str) -> dict[str, Any]:
+    """Ask the live gateway to rebuild ONE platform for ONE profile from the ``.env`` on disk.
+
+    Returns ``{"ok", "state", "message"}``. ``ok`` is only ever the gateway's report of a NEW
+    adapter that really connected — never an inference from the save having succeeded."""
+    from gateway.control_socket import reconnect_gateway_platform
+
+    home = _gateway_home_serving(profile_name)
+    if home is None:
+        return {
+            "ok": False, "state": "gateway_unavailable",
+            "message": "Gateway is not running; the saved credentials apply when it starts.",
+        }
+    answer = reconnect_gateway_platform(home, profile_name, platform_id)
+    if not isinstance(answer, dict):
+        return {
+            "ok": False, "state": "gateway_unavailable",
+            "message": "The running gateway cannot hot-reconnect platforms (restart it to apply the change).",
+        }
+    state = str(answer.get("state") or ("connected" if answer.get("ok") else "failed"))
+    message = str(answer.get("message") or "")
+    return {"ok": bool(answer.get("ok")), "state": state, "message": message}
+
+
+@router.post("/api/messaging/platforms/{platform_id}/reconnect")
+async def reconnect_messaging_platform(platform_id: str, profile: Optional[str] = None):
+    """Rebuild this profile's adapter for this platform from the credentials now on disk.
+
+    The periodic reconcile deliberately skips live platforms (a second poller on one bot), so a
+    saved token otherwise waits for a gateway restart. This stops the one adapter and connects a
+    replacement built from the current ``.env``; other profiles and platforms are untouched."""
+    from hermes_cli.gateway import _current_profile_name
+
+    def _resolve_name() -> str:
+        with _profile_scope(profile):
+            _require_platform(platform_id)
+        return (profile or "").strip() or _current_profile_name()
+
+    name = await asyncio.to_thread(_resolve_name)
+    result = await asyncio.to_thread(_reconnect_saved_platform, name, platform_id)
+    _log.info(
+        "Messaging platform reconnect: platform=%s profile=%s state=%s",
+        platform_id, name or "current", result.get("state"),
+    )
+    return result
+

@@ -560,6 +560,17 @@ def request_serve_profile_hot(home: Path, name: str) -> Optional[dict[str, Any]]
     return query_gateway_control(home, "serve-profile", params={"name": name}, timeout=8.0)
 
 
+def reconnect_gateway_platform(home: Path, profile: str, platform: str, *,
+                               timeout: float = 25.0) -> Optional[dict[str, Any]]:
+    """Ask the gateway serving ``home`` to rebuild ONE platform's adapter for ONE profile from the
+    credentials now on disk (the dashboard's channel editor just saved a ``.env`` change).
+
+    Returns its ``{"ok", "state", "message"}`` answer, or None when no gateway answers / it predates
+    the verb — the caller then reports that a restart is what applies the change."""
+    return query_gateway_control(
+        home, "reconnect-platform", params={"profile": profile, "platform": platform}, timeout=timeout)
+
+
 def migrate_gateway_profile_identity(home: Path, old_name: str, new_name: str, *,
                                      timeout: float = 8.0) -> Optional[dict[str, Any]]:
     """Ask the multiplexer serving ``home`` to rekey a renamed profile's in-memory + on-disk routing
