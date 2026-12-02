@@ -482,8 +482,8 @@ describe("通信桥 8：身份未确认时不编继承结论", () => {
   });
 });
 
-describe("通信桥 6：空配置说「未绑定」，不给空表", () => {
-  it("三个平台都未启用、无键 ⇒ 未绑定通信桥 + 只读说明，且不渲染行", async () => {
+describe("通信桥 6：空配置也显示三张可编辑卡片", () => {
+  it("三个平台都未启用、无键 ⇒ 未绑定提示 + 三张卡（不再只读）", async () => {
     stubProfiles({
       [SLUG]: {
         status: 200,
@@ -513,8 +513,10 @@ describe("通信桥 6：空配置说「未绑定」，不给空表", () => {
     );
 
     const text = mustText("edcfg-bridge-empty");
-    expect(text).toContain("未绑定通信桥");
-    expect(text).toContain("绑定入口在配置侧，本期只读");
-    expect(container.querySelectorAll("[data-testid^='edcfg-bridge-row-']").length).toBe(0);
+    expect(text).toContain("尚未绑定任何通信桥");
+    expect(text).toContain("填写凭据并保存");
+    // 空配置不再隐藏表单：三张平台卡都在，且各有一个保存按钮。
+    expect(container.querySelectorAll("[data-testid^='edcfg-bridge-row-']").length).toBe(3);
+    expect(container.querySelectorAll("[data-testid^='edcfg-bridge-save-']").length).toBe(3);
   });
 });

@@ -33,6 +33,10 @@ export interface BridgeRow {
   configured: boolean | null;
   /** 只保留 is_set=true 的键名；值永不上屏。 */
   setKeys: string[];
+  /** 上游 error_code 原文（同一 bot 被其它 Agent 占用时的现场证据）。 */
+  errorCode: string | null;
+  /** 上游 error_message 原文。 */
+  errorMessage: string | null;
   /** 上游 updated_at 原文（含微秒，用于逐字比对）。 */
   updatedAt: string | null;
 }
@@ -74,6 +78,8 @@ export function bridgeRowsOf(body: unknown): BridgeRow[] {
       enabled: bool(row.enabled),
       configured: bool(row.configured),
       setKeys,
+      errorCode: text(row.error_code),
+      errorMessage: text(row.error_message),
       updatedAt: text(row.updated_at),
     };
   });

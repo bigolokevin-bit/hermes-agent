@@ -1,12 +1,13 @@
 /**
- * 员工详情「配置」左栏第 10 节：通信桥（只读）。
+ * 员工详情「配置」左栏第 10 节：通信桥（按员工绑定，可读写）。
  *
- * 用户问题原话：「Agent 的详情配置这里要有专门可以独立配置各个通信桥的地方」。
- * 本期只做「看得见」：这位员工的 profile 上，飞书 / 企微智能机器人 / 企微自建应用
- * 各自启没启用、凭据齐不齐、上游 state 是什么、哪些键已经有值、什么时候更新的。
+ * 用户拍板：每个员工是独立 Agent，飞书 / 企微应用各绑各的。这一节从只读升级为
+ * 可编辑，写口只有 `PUT /api/messaging/platforms/{id}`，**profile 只走 body**：
+ * 9122 的控制台代理会摘掉非法/不存在的 `?profile=` 并静默落 default（survey §6），
+ * 所以写前用 `GET /api/profiles` 校验 slug、写后重读目标与 default 两份回包，
+ * 不把「configured=true」当成「已绑定」，更不把提交 200 当成「保存成功」。
  *
- * 两条硬判据见 `commBridge.ts` 的文件头：profile 只用 slug；
- * 与 `?profile=default` 回包逐字相同 ⇒ 判回落、只说「身份未确认」。
+ * 两条读口硬判据见 `commBridge.ts` 文件头；写口键表与提交体见 `commBridgeWrite.ts`。
  */
 import { useEffect, useState } from "react";
 
@@ -28,6 +29,20 @@ import {
   type BridgeRow,
   type EffectiveCredentialFacts,
 } from "@/modules/employee-detail/commBridge";
+import {
+  BRIDGE_PLATFORM_SPECS,
+  bridgePutInit,
+  bridgeWriteUrl,
+  buildBridgeUnbind,
+  buildBridgeUpdate,
+  draftForRow,
+  fieldLabel,
+  intentOf,
+  verifyBridgeReadback,
+  type BridgeDraft,
+  type BridgePlatformSpec,
+  type BridgeUpdate,
+} from "@/modules/employee-detail/commBridgeWrite";
 
 type BridgeState =
   | { k: "loading" }
@@ -37,6 +52,18 @@ type BridgeState =
   /** 目标 profile 与 default 回包逐字相同：读到的可能不是这位员工的档。 */
   | { k: "unconfirmed" }
   | { k: "ready"; rows: BridgeRow[]; defaultRows: BridgeRow[] };
+
+/** 一张平台卡的写状态。 */
+type WritePhase =
+  | { k: "idle" }
+  | { k: "saving" }
+  | { k: "missing"; labels: string[] }
+  | { k: "unknownProfile" }
+  | { k: "failed"; text: string; requestId: string | null }
+  | { k: "saved"; row: BridgeRow | null }
+  | { k: "notApplied"; issues: string[]; row: BridgeRow | null }
+  | { k: "upstreamError"; row: BridgeRow }
+  | { k: "readbackUnconfirmed" };
 
 /** ISO → 北京时间到分；非法/缺失写「未上报时刻」，不拿页面时钟顶替。 */
 function beijingMinute(value: string | null): string {
@@ -88,6 +115,405 @@ function EffectiveCredentialNote({
   );
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** `GET /api/profiles` 里的 profile 名；形状不对就当空集（写前校验会据此拒绝）。 */
+function profileNamesOf(body: unknown): string[] {
+  if (!isRecord(body) || !Array.isArray(body.profiles)) return [];
+  return body.profiles
+    .filter(isRecord)
+    .map((row) => (typeof row.name === "string" ? row.name.trim() : ""))
+    .filter((name) => name !== "");
+}
+
+function writeErrorInfo(err: unknown): { text: string; requestId: string | null } {
+  if (err instanceof ApiError) {
+    return { text: err.message || "请求失败", requestId: err.requestId ?? null };
+  }
+  return { text: err instanceof Error && err.message ? err.message : "请求失败", requestId: null };
+}
+
+/** 读回行里的「实际状态」：屏上用中文短标，原始 state 只进 title。 */
+function readbackLine(
+  spec: BridgePlatformSpec,
+  row: BridgeRow | null,
+): { text: string; title: string } {
+  if (!row) {
+    return { text: "读回里没有这个平台", title: `平台 ${spec.id} 未出现在重读回包里。` };
+  }
+  const label = bridgeStateLabel(row.stateRaw);
+  const setLabels = row.setKeys.map((key) => fieldLabel(spec, key));
+  return {
+    text: `实际状态：${label.text}；已设置：${setLabels.length > 0 ? setLabels.join(" · ") : "无"}`,
+    title: `原始 state=${row.stateRaw ?? "未上报"}；enabled=${row.enabled === null ? "未上报" : String(row.enabled)}；configured=${row.configured === null ? "未上报" : String(row.configured)}；is_set 键：${row.setKeys.join(", ") || "无"}。`,
+  };
+}
+
+function UpstreamErrorNote({ spec, row }: { spec: BridgePlatformSpec; row: BridgeRow }) {
+  if (!row.errorCode && !row.errorMessage) return null;
+  return (
+    <p
+      className="text-[11px] text-rose-300"
+      data-testid={`edcfg-bridge-upstream-${spec.id}`}
+      title={`平台 ${spec.id} 的上游 error_code=${row.errorCode ?? "未上报"}；error_message=${row.errorMessage ?? "未上报"}。同一应用被另一个 Agent 占用时，这里会亮。`}
+    >
+      上游报错：{row.errorCode ?? "未给出错误码"}
+      {row.errorMessage ? `（${row.errorMessage}）` : ""}
+    </p>
+  );
+}
+
+/** 一张平台卡：启用开关 + 必填键 + 高级折叠 + 保存/解绑。 */
+function BridgePlatformCard({
+  spec,
+  row,
+  slug,
+}: {
+  spec: BridgePlatformSpec;
+  row: BridgeRow | null;
+  slug: string;
+}) {
+  const [liveRow, setLiveRow] = useState<BridgeRow | null>(row);
+  const [draft, setDraft] = useState<BridgeDraft>(() => draftForRow(spec, row));
+  const [phase, setPhase] = useState<WritePhase>({ k: "idle" });
+  const [confirmingUnbind, setConfirmingUnbind] = useState(false);
+
+  const saving = phase.k === "saving";
+  const setKeys = liveRow?.setKeys ?? [];
+  const setEnabled = (enabled: boolean) => setDraft((prev) => ({ ...prev, enabled }));
+  const setValue = (key: string, value: string) =>
+    setDraft((prev) => ({ ...prev, values: { ...prev.values, [key]: value } }));
+  const setClear = (key: string, cleared: boolean) =>
+    setDraft((prev) => ({ ...prev, clear: { ...prev.clear, [key]: cleared } }));
+
+  /** ① 写前校验：slug 必须真实存在于 `GET /api/profiles`。 */
+  async function profileExists(): Promise<boolean> {
+    const body = await fetchJSON<unknown>("/api/profiles");
+    return profileNamesOf(body).includes(slug);
+  }
+
+  /** ③ 保存后必重读（目标 + default），重跑身份判定与意图比对。 */
+  async function readBack(update: BridgeUpdate) {
+    let mineBody: unknown;
+    let baseBody: unknown;
+    try {
+      [mineBody, baseBody] = await Promise.all([
+        fetchJSON<unknown>(`/api/messaging/platforms?profile=${encodeURIComponent(slug)}`),
+        fetchJSON<unknown>("/api/messaging/platforms?profile=default"),
+      ]);
+    } catch (err: unknown) {
+      const e = writeErrorInfo(err);
+      setPhase({
+        k: "failed",
+        text: `已提交，但重读失败，无法确认是否生效：${e.text}`,
+        requestId: e.requestId,
+      });
+      return;
+    }
+    if (sameCatalogFingerprint(catalogFingerprint(mineBody), catalogFingerprint(baseBody))) {
+      // 读回内容与 default 逐字相同 ⇒ 不能拿它当这位员工的落点。
+      setPhase({ k: "readbackUnconfirmed" });
+      return;
+    }
+    const mine = bridgeRowsOf(mineBody).find((candidate) => candidate.id === spec.id) ?? null;
+    setLiveRow(mine);
+    setDraft(draftForRow(spec, mine));
+    const issues = verifyBridgeReadback(spec, intentOf(update), mine);
+    if (issues.length > 0) {
+      setPhase({ k: "notApplied", issues, row: mine });
+      return;
+    }
+    if (mine && (mine.errorCode || mine.errorMessage)) {
+      setPhase({ k: "upstreamError", row: mine });
+      return;
+    }
+    setPhase({ k: "saved", row: mine });
+  }
+
+  async function submit() {
+    if (saving) return;
+    const update = buildBridgeUpdate(spec, draft, setKeys);
+    if (update.missing.length > 0) {
+      setPhase({ k: "missing", labels: update.missing.map((field) => field.label) });
+      return;
+    }
+    setPhase({ k: "saving" });
+    let exists = false;
+    try {
+      exists = await profileExists();
+    } catch (err: unknown) {
+      const e = writeErrorInfo(err);
+      setPhase({
+        k: "failed",
+        text: `无法确认这位员工的运行时档案，已停止提交：${e.text}`,
+        requestId: e.requestId,
+      });
+      return;
+    }
+    if (!exists) {
+      setPhase({ k: "unknownProfile" });
+      return;
+    }
+    try {
+      // ② profile 只在 body 里；URL 不带 query（skipProfileScope 禁止全局管理档追加）。
+      await fetchJSON<unknown>(bridgeWriteUrl(spec.id), bridgePutInit(slug, update), {
+        skipProfileScope: true,
+      });
+    } catch (err: unknown) {
+      const e = writeErrorInfo(err);
+      setPhase({ k: "failed", text: e.text, requestId: e.requestId });
+      return;
+    }
+    await readBack(update);
+  }
+
+  async function unbind() {
+    if (saving) return;
+    setConfirmingUnbind(false);
+    setPhase({ k: "saving" });
+    let exists = false;
+    try {
+      exists = await profileExists();
+    } catch (err: unknown) {
+      const e = writeErrorInfo(err);
+      setPhase({
+        k: "failed",
+        text: `无法确认这位员工的运行时档案，已停止提交：${e.text}`,
+        requestId: e.requestId,
+      });
+      return;
+    }
+    if (!exists) {
+      setPhase({ k: "unknownProfile" });
+      return;
+    }
+    const update = buildBridgeUnbind(spec);
+    try {
+      await fetchJSON<unknown>(bridgeWriteUrl(spec.id), bridgePutInit(slug, update), {
+        skipProfileScope: true,
+      });
+    } catch (err: unknown) {
+      const e = writeErrorInfo(err);
+      setPhase({ k: "failed", text: e.text, requestId: e.requestId });
+      return;
+    }
+    await readBack(update);
+  }
+
+  const label = bridgeStateLabel(liveRow?.stateRaw ?? null);
+  const platformName = liveRow?.name || spec.name;
+  const requiredFields = spec.fields.filter((field) => !field.advanced);
+  const advancedFields = spec.fields.filter((field) => field.advanced);
+  const readback = phase.k === "notApplied" || phase.k === "upstreamError" ? readbackLine(spec, phase.row) : null;
+  const saveDisabled = saving || !liveRow;
+
+  function fieldControl(field: BridgePlatformSpec["fields"][number]) {
+    const cleared = draft.clear[field.key] === true;
+    const isSet = setKeys.includes(field.key);
+    return (
+      <div className="flex flex-wrap items-center gap-2" key={field.key}>
+        <label className="edw-form-field flex-1" title={field.key}>
+          <span className="edw-form-label">
+            {field.label}
+            {field.required ? "（必填）" : ""}
+          </span>
+          <input
+            className="edw-input"
+            type={field.secret ? "password" : "text"}
+            data-testid={`edcfg-bridge-input-${spec.id}-${field.key}`}
+            value={draft.values[field.key] ?? ""}
+            placeholder={isSet ? "已设置（不显示）" : "未设置"}
+            autoComplete="off"
+            spellCheck={false}
+            disabled={saving || !liveRow || cleared}
+            onChange={(e) => setValue(field.key, e.target.value)}
+          />
+        </label>
+        <label className="flex items-center gap-1 text-[11px] text-white/55" title={`清空 ${field.key}（只有勾选才会写 clear_env）`}>
+          <input
+            type="checkbox"
+            data-testid={`edcfg-bridge-clear-${spec.id}-${field.key}`}
+            checked={cleared}
+            disabled={saving || !liveRow}
+            onChange={(e) => setClear(field.key, e.target.checked)}
+          />
+          清除
+        </label>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2 border-t border-white/5 px-4 py-3" data-testid={`edcfg-bridge-row-${spec.id}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-white/85" title={spec.id}>
+          {platformName}
+        </span>
+        <Pill tone={label.tone} data-testid={`edcfg-bridge-state-${spec.id}`}>
+          {label.text}
+        </Pill>
+        <span className="text-[11px] text-white/50" data-testid={`edcfg-bridge-flag-${spec.id}`}>
+          {bridgeFlagText(liveRow?.enabled ?? null, "已启用", "未启用")} ·{" "}
+          {bridgeFlagText(liveRow?.configured ?? null, "已配置", "未配置")}
+        </span>
+      </div>
+
+      <p
+        className="text-[11px] text-white/45"
+        data-testid={`edcfg-bridge-keys-${spec.id}`}
+        title={setKeys.join(", ") || undefined}
+      >
+        {setKeys.length > 0 ? `已配置键：${setKeys.join(" · ")}` : "尚未配置任何凭据键"}
+      </p>
+      <p className="text-[11px] text-white/40" data-testid={`edcfg-bridge-at-${spec.id}`}>
+        更新于 {beijingMinute(liveRow?.updatedAt ?? null)}（北京时间）
+      </p>
+
+      {liveRow ? <UpstreamErrorNote spec={spec} row={liveRow} /> : null}
+
+      {!liveRow ? (
+        <p className="text-[11px] text-amber-300" data-testid={`edcfg-bridge-missing-${spec.id}`}>
+          上游没有上报这个平台，暂不能写入。
+        </p>
+      ) : (
+        <div className="edw-form">
+          <label className="flex items-center gap-2 text-xs text-white/70" title={`platforms.${spec.id}.enabled`}>
+            <input
+              type="checkbox"
+              data-testid={`edcfg-bridge-enabled-${spec.id}`}
+              checked={draft.enabled}
+              disabled={saving}
+              onChange={(e) => setEnabled(e.target.checked)}
+            />
+            为该员工启用这个渠道
+          </label>
+          <p className="edw-write-note" data-testid={`edcfg-bridge-enabled-note-${spec.id}`}>
+            关闭时只保存开关状态，不提交凭据；凭据留空表示不改动已保存的值，「清除」才删除。
+          </p>
+
+          <div className="edw-form-grid">{requiredFields.map(fieldControl)}</div>
+
+          {advancedFields.length > 0 ? (
+            <details data-testid={`edcfg-bridge-advanced-${spec.id}`}>
+              <summary className="cursor-pointer text-[11px] text-white/55">高级设置</summary>
+              <div className="edw-form-grid">{advancedFields.map(fieldControl)}</div>
+            </details>
+          ) : null}
+
+          <div className="edw-form-actions">
+            <Button
+              size="sm"
+              onClick={() => void submit()}
+              disabled={saveDisabled}
+              aria-disabled={saveDisabled ? "true" : undefined}
+              data-testid={`edcfg-bridge-save-${spec.id}`}
+            >
+              {saving ? "提交中…" : "保存"}
+            </Button>
+            {confirmingUnbind ? (
+              <Button
+                size="sm"
+                outlined
+                onClick={() => void unbind()}
+                disabled={saveDisabled}
+                data-testid={`edcfg-bridge-unbind-yes-${spec.id}`}
+              >
+                确认解绑
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                outlined
+                onClick={() => setConfirmingUnbind(true)}
+                disabled={saveDisabled}
+                data-testid={`edcfg-bridge-unbind-${spec.id}`}
+              >
+                解绑
+              </Button>
+            )}
+          </div>
+
+          {confirmingUnbind ? (
+            <p className="text-[11px] text-amber-300" data-testid={`edcfg-bridge-unbind-confirm-${spec.id}`}>
+              解绑后该员工不再接收该渠道消息；只清空这位员工自己的凭据，不会影响默认档案。确认后立即生效。
+            </p>
+          ) : null}
+
+          {phase.k === "missing" ? (
+            <p
+              role="alert"
+              className="edw-write-error"
+              data-testid={`edcfg-bridge-status-${spec.id}`}
+            >
+              还缺：{phase.labels.join("、")}。启用该渠道前必须填写或保留这些凭据。
+            </p>
+          ) : null}
+
+          {phase.k === "unknownProfile" ? (
+            <p
+              role="alert"
+              className="edw-write-error"
+              data-testid={`edcfg-bridge-unknown-${spec.id}`}
+            >
+              这位员工还没有独立的运行时档案，已停止提交，避免写进默认档案。
+            </p>
+          ) : null}
+
+          {phase.k === "failed" ? (
+            <p role="alert" className="edw-write-error" data-testid={`edcfg-bridge-error-${spec.id}`}>
+              {phase.text}
+              {phase.requestId ? <span className="edw-write-rid">请求编号 {phase.requestId}</span> : null}
+            </p>
+          ) : null}
+
+          {phase.k === "saved" ? (
+            <p role="status" className="edw-write-ok" data-testid={`edcfg-bridge-status-${spec.id}`}>
+              已保存并读回生效（{bridgeStateLabel(phase.row?.stateRaw ?? null).text}）。保存即生效，没有「草稿 → 发布」两步。
+            </p>
+          ) : null}
+
+          {phase.k === "notApplied" || phase.k === "upstreamError" ? (
+            <div className="space-y-1" data-testid={`edcfg-bridge-status-${spec.id}`}>
+              <p role="alert" className="edw-write-error">
+                {phase.k === "notApplied"
+                  ? "已提交，但读回未生效"
+                  : `已提交，但上游报错：${phase.row.errorCode ?? "未给出错误码"}`}
+              </p>
+              {phase.k === "notApplied"
+                ? phase.issues.map((issue) => (
+                    <p key={issue} className="edw-write-error">
+                      {issue}
+                    </p>
+                  ))
+                : null}
+              {readback ? (
+                <p
+                  className="text-[11px] text-white/60"
+                  data-testid={`edcfg-bridge-readback-${spec.id}`}
+                  title={readback.title}
+                >
+                  {readback.text}
+                </p>
+              ) : null}
+              <p className="text-[11px] text-white/40">
+                这通常表示同一个应用正被另一个 Agent 使用；同一应用不能同时绑定两个员工。
+              </p>
+            </div>
+          ) : null}
+
+          {phase.k === "readbackUnconfirmed" ? (
+            <p role="alert" className="edw-write-error" data-testid={`edcfg-bridge-status-${spec.id}`}>
+              已提交，但读回未生效：读回内容可能是默认档案，无法确认写入落在这位员工档案上。
+            </p>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function CommBridgeSection({ empId }: { empId: string }) {
   const slug = employeeProfileName(empId);
   const [state, setState] = useState<BridgeState>({ k: "loading" });
@@ -129,7 +555,7 @@ export function CommBridgeSection({ empId }: { empId: string }) {
       <CardContent className="p-0">
         <div className="ui-c-head">
           <h3 className="ui-c-head-title">通信桥</h3>
-          <Badge>只读</Badge>
+          <Badge>按员工绑定</Badge>
         </div>
 
         {state.k === "loading" ? (
@@ -152,7 +578,7 @@ export function CommBridgeSection({ empId }: { empId: string }) {
           </div>
         ) : state.k === "unconfirmed" ? (
           <p className="px-4 py-3 text-xs text-amber-300" data-testid="edcfg-bridge-unconfirmed">
-            通信桥身份未确认：读到的可能是默认 profile，这一节不显示绑定状态。
+            通信桥身份未确认：读到的可能是默认 profile，这一节不显示绑定状态，也不能在这里保存。
           </p>
         ) : (
           <>
@@ -161,48 +587,27 @@ export function CommBridgeSection({ empId }: { empId: string }) {
               slug={slug ?? "—"}
             />
             {!hasAnyBridgeConfig(state.rows) ? (
-              <div className="space-y-1 px-4 py-3" data-testid="edcfg-bridge-empty">
-                <p className="text-xs text-white/70">未绑定通信桥</p>
-                <p className="text-[11px] text-white/45">绑定入口在配置侧，本期只读。</p>
-              </div>
-            ) : (
-              <ul className="divide-y divide-white/5">
-                {state.rows.map((row) => {
-                  const label = bridgeStateLabel(row.stateRaw);
-                  return (
-                    <li key={row.id} className="space-y-1 px-4 py-3" data-testid={`edcfg-bridge-row-${row.id}`}>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm text-white/85" title={row.id}>
-                          {row.name || row.id}
-                        </span>
-                        <Pill tone={label.tone} data-testid={`edcfg-bridge-state-${row.id}`}>
-                          {label.text}
-                        </Pill>
-                        <span className="text-[11px] text-white/50" data-testid={`edcfg-bridge-flag-${row.id}`}>
-                          {bridgeFlagText(row.enabled, "已启用", "未启用")} ·{" "}
-                          {bridgeFlagText(row.configured, "已配置", "未配置")}
-                        </span>
-                      </div>
-                      <p
-                        className="text-[11px] text-white/45"
-                        data-testid={`edcfg-bridge-keys-${row.id}`}
-                        title={row.setKeys.join(", ") || undefined}
-                      >
-                        {row.setKeys.length > 0 ? `已配置键：${row.setKeys.join(" · ")}` : "尚未配置任何凭据键"}
-                      </p>
-                      <p className="text-[11px] text-white/40" data-testid={`edcfg-bridge-at-${row.id}`}>
-                        更新于 {beijingMinute(row.updatedAt)}（北京时间）
-                      </p>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+              <p className="px-4 py-2 text-xs text-white/70" data-testid="edcfg-bridge-empty">
+                尚未绑定任何通信桥；在下面按平台填写凭据并保存即可。
+              </p>
+            ) : null}
+            {BRIDGE_PLATFORM_SPECS.map((spec) => {
+              const row = state.rows.find((candidate) => candidate.id === spec.id) ?? null;
+              return (
+                <BridgePlatformCard
+                  // 父级重读换了行（updated_at 变化）时重挂卡片，草稿与状态一起重置。
+                  key={`${spec.id}:${row?.updatedAt ?? "none"}`}
+                  spec={spec}
+                  row={row}
+                  slug={slug ?? ""}
+                />
+              );
+            })}
           </>
         )}
 
         <p className="px-4 py-2 text-[11px] text-white/35" data-testid="edcfg-bridge-foot">
-          读口：/api/messaging/platforms?profile={slug ?? "—"}（只读；键名在各自行内，值不上屏）
+          读写口：/api/messaging/platforms?profile={slug ?? "—"}（键名在各自行内，值不上屏；写入时档案名随请求正文提交）
         </p>
       </CardContent>
     </Card>

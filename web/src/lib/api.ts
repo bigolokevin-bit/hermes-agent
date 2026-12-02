@@ -177,7 +177,7 @@ export function fetchJSON<T>(
   init?: RequestInit,
   options?: FetchJSONOptions,
 ): Promise<T> {
-  const scoped = withManagementProfile(url);
+  const scoped = options?.skipProfileScope ? url : withManagementProfile(url);
   // resolveSameOrigin 自己会对跨源 URL 抛结构化拒绝（evil.example 腿的既有契约），
   // 闸必须让那条校验留在原处：解析不了就原样交给 uncached 去抛正确的错。
   let target = "";
@@ -203,7 +203,7 @@ async function fetchJSONUncached<T>(
   init?: RequestInit,
   options?: FetchJSONOptions,
 ): Promise<T> {
-  url = withManagementProfile(url);
+  url = options?.skipProfileScope ? url : withManagementProfile(url);
   const target = resolveSameOrigin(BASE, url);
   // Inject the session token into all /api/ requests.
   const headers = new Headers(init?.headers);
@@ -1803,6 +1803,8 @@ export interface MessagingPlatformUpdate {
   enabled?: boolean;
   env?: Record<string, string>;
   clear_env?: string[];
+  /** Body-level target profile (employee-level writes). Never send it as `?profile=`. */
+  profile?: string;
 }
 
 export interface MessagingPlatformTestResult {
@@ -2057,6 +2059,11 @@ interface FetchJSONOptions {
    *  whose 401 is an expected signal (e.g. /api/auth/me in non-gated mode)
    *  rather than evidence of a rotated session token. */
   allowUnauthorized?: boolean;
+  /** Skip the global management-profile rewrite. Use when the endpoint takes
+   *  its target profile from the JSON body (employee-level messaging writes):
+   *  the 9122 console proxy strips an unknown `?profile=` and falls back to
+   *  `default`, so the URL must stay query-free. */
+  skipProfileScope?: boolean;
 }
 
 export interface ActionStatusResponse {
