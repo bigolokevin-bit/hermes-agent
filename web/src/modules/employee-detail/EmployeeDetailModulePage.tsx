@@ -3426,8 +3426,9 @@ function ConfigZone({ empId, initial }: { empId: string; initial: ConfigSub }) {
           用户此前反复问「保存了为什么版本没变」，根因是这层没说；2026-11-30
           用户拍板彻底弱化版本：改动记录归审计，版本只作历史快照。 */}
       <p className="edw-write-note" data-testid="edcfg-save-semantics">
-        本页保存直接写后端，没有「草稿 → 发布」两步；生效时机按节不同：身份、预算等档案改动立即生效，
-        通信桥的机器人连接要重启网关后才会换用新凭据。版本记录只作历史快照与对比，谁在何时改了什么，去「证据 → 审计」查看。
+        本页保存直接写后端，没有「草稿 → 发布」两步：身份、预算等档案改动立即生效；
+        通信桥保存后会当场校验凭据并重建这位员工的连接，只有重建失败时才需要重启网关（界面会给出那一步）。
+        版本记录只作历史快照与对比，谁在何时改了什么，去「证据 → 审计」查看。
       </p>
       {sub === "identity" ? <IdentitySection empId={empId} /> : null}
       {sub === "lifecycle" ? <LifecycleSection empId={empId} /> : null}
