@@ -157,7 +157,18 @@ const parsed = () => urls.map((u) => new URL(u, 'http://x'));
 const pick = (pred: (u: URL) => boolean) => parsed().filter(pred);
 const countOf = (pred: (u: URL) => boolean) => pick(pred).length;
 
-describe('首屏请求预算：6 组合并后 ≤23 条，且每组只发一次', () => {
+// 预算随日期分两档，别写死一个数（2026-12-01 写的 23 在 12-02 就红了：那天是月初，
+// 「本月至今」与「今日」恰好同日窗，两条被并成一条；月中起它们是两段真实不同的窗口，
+// 多发一条是应该的，不是重复读口）。
+const SH_OFFSET_MS = 8 * 3600 * 1000;
+const shanghaiMonthStart = (d: Date): Date => {
+  const sh = new Date(d.getTime() + SH_OFFSET_MS);
+  return new Date(Date.UTC(sh.getUTCFullYear(), sh.getUTCMonth(), 1) - SH_OFFSET_MS);
+};
+const FIRST_SCREEN_BUDGET =
+  shanghaiMonthStart(new Date()).toISOString() === shanghaiDayStart(new Date()).toISOString() ? 23 : 24;
+
+describe('首屏请求预算：6 组合并后 ≤23（月初）/≤24（月中），且每组只发一次', () => {
   it('侧栏 + 总览同挂一棵树：总请求 ≤23、无重复 URL、六组各一条', async () => {
     stubFetch();
     await render(
@@ -167,8 +178,8 @@ describe('首屏请求预算：6 组合并后 ≤23 条，且每组只发一次'
       </>,
     );
 
-    // ① 验收硬指标。
-    expect(urls.length, `实际请求：\n${urls.join('\n')}`).toBeLessThanOrEqual(23);
+    // ① 验收硬指标（月初 23 / 月中 24，见上方常量）。
+    expect(urls.length, `实际请求：\n${urls.join('\n')}`).toBeLessThanOrEqual(FIRST_SCREEN_BUDGET);
     // ② 同一个 URL 不该被发两次（重复读口被并掉的直接证据）。
     expect(new Set(urls).size).toBe(urls.length);
 
@@ -218,8 +229,8 @@ describe('趋势回落腿（C）：首选腿不可用才补一次，读到即画
     const trend = must(container.querySelector('[data-testid="ov6-trend"]'), '趋势卡');
     expect(trend.textContent).not.toContain('趋势数据没有读出来');
     expect(container.querySelectorAll('.ov5-bar')).toHaveLength(14);
-    // 回落只在首选腿不可用时补这一次：23 + 1 = 24，不是两条常态腿都发。
-    expect(urls.length).toBeLessThanOrEqual(24);
+    // 回落只在首选腿不可用时补这一次：常态预算 + 1，不是两条常态腿都发。
+    expect(urls.length).toBeLessThanOrEqual(FIRST_SCREEN_BUDGET + 1);
   });
 
   it('首选腿与回落腿都 500 ⇒ 趋势块仍是一条错误，不是「没有记录」', async () => {
