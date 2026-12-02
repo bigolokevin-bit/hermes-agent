@@ -24,6 +24,7 @@ vi.mock("@/lib/api", () => ({ api }));
 
 import ConfigPage from "@/pages/ConfigPage";
 import { PageHeaderProvider } from "@/contexts/PageHeaderProvider";
+import { ApiError } from "@/lib/api-error";
 import { must, mustText } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -99,5 +100,73 @@ describe("配置页读口失败可见（D-01）", () => {
     });
     await waitFor(() => !document.querySelector('[data-testid="cfg-load-error"]'), "error cleared");
     expect(api.getConfig).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("配置表单保存以回读为准（P0-3）", () => {
+  const schema = { "model.name": { type: "string", category: "model" } };
+
+  function saveButton(): HTMLButtonElement {
+    return must(
+      Array.from(document.querySelectorAll("button")).find(
+        (button) => (button.textContent ?? "").trim().toLowerCase() === "save",
+      ),
+      "保存按钮",
+    ) as HTMLButtonElement;
+  }
+
+  function inputWithValue(value: string): HTMLInputElement | null {
+    return (
+      Array.from(document.querySelectorAll("input")).find(
+        (input) => (input as HTMLInputElement).value === value,
+      ) as HTMLInputElement | undefined
+    ) ?? null;
+  }
+
+  beforeEach(() => {
+    api.getSchema.mockResolvedValue({ fields: schema, category_order: ["model"] });
+    api.getDefaults.mockResolvedValue({ model: { name: "old" } });
+  });
+
+  it("写成功但回读失败：显示失败与请求编号，不说「已保存并回读」", async () => {
+    api.getConfig
+      .mockResolvedValueOnce({ model: { name: "old" } })
+      .mockRejectedValueOnce(
+        new ApiError("read boom", {
+          status: 500,
+          body: "",
+          url: "/api/config",
+          requestId: "req-cfg-1",
+        }),
+      );
+    api.saveConfig.mockResolvedValue({ ok: true });
+    await render();
+    await waitFor(() => !!inputWithValue("old"), "config form");
+
+    await act(async () => {
+      saveButton().click();
+    });
+    await waitFor(() => !!document.querySelector('[role="status"]'), "toast");
+
+    const message = must(document.querySelector('[role="status"]'), "toast").textContent ?? "";
+    expect(message).toContain("回读失败");
+    expect(message).toContain("req-cfg-1");
+    expect(message).not.toContain("已保存并回读");
+  });
+
+  it("回读值与前值不同：表单换成服务端回读值，不保留本地草稿", async () => {
+    api.getConfig
+      .mockResolvedValueOnce({ model: { name: "old" } })
+      .mockResolvedValueOnce({ model: { name: "from-server" } });
+    api.saveConfig.mockResolvedValue({ ok: true });
+    await render();
+    await waitFor(() => !!inputWithValue("old"), "config form");
+
+    await act(async () => {
+      saveButton().click();
+    });
+    await waitFor(() => !!inputWithValue("from-server"), "readback value on screen");
+    expect(inputWithValue("old")).toBeNull();
+    expect(mustText("cfg-effect-note")).toContain("重启网关后生效");
   });
 });

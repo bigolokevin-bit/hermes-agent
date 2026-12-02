@@ -98,6 +98,12 @@ function CategoryIcon({
   return <Icon className={className ?? "h-4 w-4"} />;
 }
 
+/** 失败原因后面带上服务端请求编号，方便对账；没有编号就照实只写原因。 */
+function withRequestId(err: unknown, message: string): string {
+  const requestId = (err as { requestId?: string } | null)?.requestId;
+  return requestId ? `${message}（请求编号 ${requestId}）` : message;
+}
+
 /* ------------------------------------------------------------------ */
 /*  Component                                                          */
 /* ------------------------------------------------------------------ */
@@ -291,12 +297,26 @@ export default function ConfigPage() {
     setSaving(true);
     try {
       await api.saveConfig(config);
-      showToast(t.config.configSaved, "success");
     } catch (e) {
-      showToast(`${t.config.failedToSave}: ${errorMessage(e)}`, "error");
-    } finally {
+      showToast(`${t.config.failedToSave}: ${withRequestId(e, errorMessage(e))}`, "error");
       setSaving(false);
+      return;
     }
+    // 写成功只等于请求成功：界面换成回读到的服务端现值，而不是继续显示本地草稿。
+    let fresh: Record<string, unknown>;
+    try {
+      fresh = await api.getConfig();
+    } catch (e) {
+      showToast(
+        `配置已提交，但回读失败：${withRequestId(e, errorMessage(e))}；屏上仍是本地草稿，请刷新后核对`,
+        "error",
+      );
+      setSaving(false);
+      return;
+    }
+    setConfig(fresh);
+    setSaving(false);
+    showToast("已保存并回读：表单已换成服务端现值", "success");
   };
 
   const handleYamlSave = async () => {
@@ -551,6 +571,10 @@ export default function ConfigPage() {
           )}
         </div>
       </div>
+
+      <p className="text-xs text-text-tertiary" data-testid="cfg-effect-note">
+        保存后会先回读服务端现值。运行中的网关与已开会话仍按启动时读到的配置工作，重启网关后生效。
+      </p>
 
       {yamlMode ? (
         <Card>

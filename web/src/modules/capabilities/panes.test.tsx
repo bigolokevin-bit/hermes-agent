@@ -520,8 +520,51 @@ describe("能力与接入 · 模型凭据写口", () => {
     shapeGuards();
   });
 
-  it("保存成功：key 输入框立刻清空，列表重读，页面只说「已写入凭据池」", async () => {
-    stub({ ...credStubs, "POST /api/credentials/pool": { status: 200, body: { ok: true } } });
+  it("保存成功：回读到新条目后才清空 key，结论用回读的预览", async () => {
+    const poolBody = credStubs["/api/credentials/pool"].body as {
+      providers: Array<{ provider: string; entries: unknown[] }>;
+    };
+    const before = poolBody;
+    const after = {
+      providers: [
+        {
+          provider: "alibaba",
+          entries: [
+            ...(poolBody.providers[0]?.entries ?? []),
+            {
+              index: 3,
+              id: "new001",
+              label: "主账号",
+              auth_type: "api_key",
+              source: "manual",
+              priority: 1,
+              last_status: null,
+              request_count: 0,
+              token_preview: "sk-w...NEW3",
+              has_refresh: false,
+            },
+          ],
+        },
+      ],
+    };
+    let poolReads = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const method = (init?.method ?? "GET").toUpperCase();
+        if (url === "/api/credentials/pool" && method === "GET") {
+          poolReads += 1;
+          return reply(200, poolReads === 1 ? before : after);
+        }
+        if (url === "/api/credentials/pool" && method === "POST") {
+          return reply(200, { ok: true, provider: "alibaba", count: 3 });
+        }
+        const hit = credStubs[url as keyof typeof credStubs];
+        if (hit) return reply(hit.status, hit.body);
+        return reply(404, { code: "console.unknown_route" });
+      }),
+    );
     await mount(<CapModelsPane />);
 
     typeInto('input[placeholder="alibaba"]', "alibaba");
@@ -531,7 +574,8 @@ describe("能力与接入 · 模型凭据写口", () => {
     await act(async () => {});
     await act(async () => {});
 
-    expect(text()).toContain("已写入凭据池");
+    expect(text()).toContain("已写入并回读");
+    expect(text()).toContain("sk-w...NEW3");
     expect((q('input[type="password"]') as HTMLInputElement).value).toBe("");
     const post = calls().find(([url, init]) => String(url) === "/api/credentials/pool" && init?.method === "POST");
     expect(post).toBeTruthy();
@@ -539,7 +583,7 @@ describe("能力与接入 · 模型凭据写口", () => {
       provider: "alibaba",
       api_key: "sk-ws-SECRET-123456",
     });
-    expect(all('[data-testid="cap-cred-row"]')).toHaveLength(2);
+    expect(all('[data-testid="cap-cred-row"]')).toHaveLength(3);
     shapeGuards();
   });
 

@@ -15,7 +15,7 @@ import { useState } from "react";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { failureCopy } from "@/components/console/failureCopy";
 import { CardTitle } from "./PaneBits";
-import { DASH, count, gapText, recordOf, textOf, type Read } from "./paneApi";
+import { DASH, count, gapText, readPort, recordOf, textOf, type Read } from "./paneApi";
 import { maskSecret, sendJson, upstreamError, type Note } from "./paneWrite";
 import { parseValidateReply, validateNote, type ProviderEntry } from "./providerAccess";
 
@@ -141,19 +141,66 @@ export function CredentialPoolCard({ read, reload, env }: CredentialPoolCardProp
       api_key: secret,
     };
     if (label.trim()) body.label = label.trim();
+    // 写之前先记下池里已有的条目；回读失败或没出现新条目时据此照实报。
+    const beforeKeys = new Set(rows.map((row) => `${row.provider}:${row.index}`));
     setBusy("save");
     setNote(null);
     const reply = await sendJson("/api/credentials/pool", "POST", body);
-    setBusy("");
     if (!reply.ok) {
       // 失败不清空输入框：改完可以直接再存一次。
+      setBusy("");
       setNote({ tone: "bad", text: upstreamError(reply, secret) });
       return;
     }
+    // 200 只说明写请求被接受；结论必须来自一次真回读。
+    const after = await readPort("/api/credentials/pool", parseCredentials);
+    reload();
+    setBusy("");
+    if (after.k !== "ready") {
+      const rid =
+        after.k === "error"
+          ? after.requestId
+          : after.k === "missing"
+            ? (after.title?.match(/rid ([^\s·]+)/)?.[1] ?? null)
+            : null;
+      const why =
+        after.k === "error"
+          ? `回读凭据池失败：${after.note}`
+          : after.k === "missing"
+            ? `没有读回凭据池（${after.note}）`
+            : "这次没有读回凭据池";
+      setNote({
+        tone: "bad",
+        text: `已提交，但${why}${rid ? `（请求编号 ${rid}）` : ""}；输入未清空，请刷新后核对`,
+      });
+      return;
+    }
+    const replyCount = num(recordOf(reply.json).count);
+    const landed =
+      replyCount !== null
+        ? after.data.find((row) => row.provider === providerKey && row.index === replyCount)
+        : after.data.find(
+            (row) =>
+              row.provider === providerKey &&
+              row.source === "manual" &&
+              !beforeKeys.has(`${row.provider}:${row.index}`),
+          );
+    if (!landed) {
+      setNote({
+        tone: "bad",
+        text: `上游回了成功，但回读池里没出现 ${providerKey} 的这一条；输入未清空，请核对后再存`,
+      });
+      return;
+    }
+    // 只有回读确认这一条真的在池里，才清空明文。
     setApiKey("");
     setLabel("");
-    setNote({ tone: "ok", text: "已写入凭据池" });
-    reload();
+    setNote({
+      tone: "ok",
+      text: `已写入并回读：${landed.provider} 第 ${landed.index} 条${
+        landed.tokenPreview ? `（${landed.tokenPreview}）` : "（上游不回显预览）"
+      }；下一次取用按池内顺序（env 行优先）`,
+    });
   }
 
   async function onDelete(name: string, index: number) {
@@ -309,7 +356,7 @@ export function CredentialPoolCard({ read, reload, env }: CredentialPoolCardProp
           </div>
           <p className="cap-write-note" data-tone={note?.tone ?? "info"} role="status">
             {note?.text ??
-              "这一行进凭据池（auth.json），排在 env 行之后；保存成功即清空 key，页面只回显脱敏预览。"}
+              "这一行进凭据池（auth.json），排在 env 行之后；回读确认出现这一条后才会清空 key，页面只回显脱敏预览。"}
           </p>
         </div>
       </div>

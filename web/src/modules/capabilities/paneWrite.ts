@@ -7,7 +7,7 @@
 //   3. 不猜成功：非 2xx 就是失败，2xx 但形状不认识也按失败报（把 text 原样贴上）。
 import { recordOf } from "./paneApi";
 
-export type WriteReply = { ok: boolean; status: number; json: unknown; text: string };
+export type WriteReply = { ok: boolean; status: number; json: unknown; text: string; requestId?: string | null };
 
 export async function sendJson(url: string, method: string, body?: unknown): Promise<WriteReply> {
   const headers: Record<string, string> = { accept: "application/json" };
@@ -31,7 +31,9 @@ export async function sendJson(url: string, method: string, body?: unknown): Pro
   } catch {
     json = null;
   }
-  return { ok: response.ok, status: response.status, json, text };
+  const requestId =
+    response.headers.get("x-console-request-id") ?? response.headers.get("x-request-id") ?? null;
+  return { ok: response.ok, status: response.status, json, text, requestId };
 }
 
 /** 屏上任何位置都不许出现明文 key：上游原文里也要先抹掉。 */
@@ -55,7 +57,11 @@ export function upstreamError(reply: WriteReply, secret: string | null): string 
     })
     .filter((value) => value.length > 0);
   const message = parts.length > 0 ? parts.join(" · ") : reply.text.trim();
-  return maskSecret(message ? `${message}（HTTP ${reply.status}）` : `HTTP ${reply.status}`, secret);
+  const withStatus = message ? `${message}（HTTP ${reply.status}）` : `HTTP ${reply.status}`;
+  const withRequestId = reply.requestId
+    ? `${withStatus}（请求编号 ${reply.requestId}）`
+    : withStatus;
+  return maskSecret(withRequestId, secret);
 }
 
 export type Note = { tone: "ok" | "bad" | "info"; text: string };

@@ -82,6 +82,12 @@ function getProviderPriority(groupName: string): number {
   return entry?.priority ?? 99;
 }
 
+/** 失败原因后面带上服务端请求编号，方便对账；没有编号就照实只写原因。 */
+function withRequestId(err: unknown, message: string): string {
+  const requestId = (err as { requestId?: string } | null)?.requestId;
+  return requestId ? `${message}（请求编号 ${requestId}）` : message;
+}
+
 interface ProviderGroup {
   name: string;
   priority: number;
@@ -208,7 +214,10 @@ function EnvVarRow({
 
   // Full expanded row for set keys or keys being edited
   return (
-    <div className="grid gap-2 border border-border p-4 min-w-0 overflow-hidden">
+    <div
+      className="grid gap-2 border border-border p-4 min-w-0 overflow-hidden"
+      data-testid={`env-row-${varKey}`}
+    >
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
           <Label className="font-mono-ui text-xs">{varKey}</Label>
@@ -272,6 +281,7 @@ function EnvVarRow({
             size="sm"
             outlined
             prefix={<Pencil />}
+            data-testid={`env-edit-${varKey}`}
             onClick={() => setEdits((prev) => ({ ...prev, [varKey]: "" }))}
           >
             {info.is_set ? t.common.replace : t.common.set}
@@ -315,6 +325,7 @@ function EnvVarRow({
             size="sm"
             onClick={() => onSave(varKey)}
             prefix={<Save />}
+            data-testid={`env-save-${varKey}`}
             disabled={saving === varKey || !edits[varKey]}
           >
             {saving === varKey ? "..." : t.common.save}
@@ -688,34 +699,48 @@ export default function EnvPage() {
     setSaving(key);
     try {
       await api.setEnvVar(key, value);
-      setVars((prev) =>
-        prev
-          ? {
-              ...prev,
-              [key]: {
-                ...prev[key],
-                is_set: true,
-                redacted_value: value.slice(0, 4) + "..." + value.slice(-4),
-              },
-            }
-          : prev,
-      );
-      setEdits((prev) => {
-        const n = { ...prev };
-        delete n[key];
-        return n;
-      });
-      setRevealed((prev) => {
-        const n = { ...prev };
-        delete n[key];
-        return n;
-      });
-      showToast(`${key} ${t.common.save.toLowerCase()}d`, "success");
     } catch (e) {
-      showToast(`${t.config.failedToSave} ${key}: ${errorMessage(e)}`, "error");
-    } finally {
       setSaving(null);
+      showToast(
+        `${t.config.failedToSave} ${key}: ${withRequestId(e, errorMessage(e))}`,
+        "error",
+      );
+      return;
     }
+    // 保存只证明写请求成功；屏上的「已设置」与脱敏预览一律以服务端回读为准。
+    // 前端不知道真实密钥，绝不自己拼前 4 后 4。
+    let fresh: Record<string, EnvVarInfo>;
+    try {
+      fresh = await api.getEnvVars();
+    } catch (e) {
+      setSaving(null);
+      showToast(
+        `${key} 已写入，但回读失败：${withRequestId(e, errorMessage(e))}；输入未清空，请刷新后核对`,
+        "error",
+      );
+      return;
+    }
+    setVars(fresh);
+    if (fresh[key]?.is_set !== true) {
+      setSaving(null);
+      showToast(`上游回了成功，但回读 ${key} 仍是未设置；输入未清空，请核对后再存`, "error");
+      return;
+    }
+    setEdits((prev) => {
+      const n = { ...prev };
+      delete n[key];
+      return n;
+    });
+    setRevealed((prev) => {
+      const n = { ...prev };
+      delete n[key];
+      return n;
+    });
+    setSaving(null);
+    showToast(
+      `${key} 已写入并回读（${fresh[key].redacted_value ?? "上游不回显"}）`,
+      "success",
+    );
   };
 
   const keyClear = useConfirmDelete({
@@ -916,8 +941,8 @@ export default function EnvPage() {
           <p className="text-sm text-muted-foreground">
             {t.env.description} <code>~/.hermes/.env</code>
           </p>
-          <p className="text-xs text-text-tertiary">
-            {t.env.changesNote}
+          <p className="text-xs text-text-tertiary" data-testid="env-effect-note">
+            保存后先回读服务端现值，回读到才算写入成功。运行中的网关仍用旧值：重启网关（或重新加载环境）后，新会话才会用上新值。
           </p>
         </div>
         <Button
