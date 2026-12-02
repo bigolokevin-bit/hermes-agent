@@ -803,3 +803,35 @@ describe("写口 14：后端 /reconnect 回 state=connected（gateway 的真实�
     expect(mustText("edcfg-bridge-verified-at-feishu")).not.toContain("未上报");
   });
 });
+
+describe("写口 15：白名单口径说明（2026-12-03 只写 open_id ⇒ 私聊被静默丢弃）", () => {
+  it("提示块存在，且同一句里点明白名单比对的是 user_id、只写 open_id 不够", async () => {
+    await mount();
+    const hint = mustText("edcfg-bridge-allowlist-hint");
+    expect(hint).toContain("user_id");
+    expect(hint).toContain("open_id");
+    expect(hint).toContain("不够");
+  });
+
+  it("给了被拦时的检索关键词 unrecognized 与日志路径，能据此拿到 user_id", async () => {
+    await mount();
+    const hint = mustText("edcfg-bridge-allowlist-hint");
+    expect(hint).toContain("unrecognized");
+    expect(hint).toContain("gateway.log");
+  });
+
+  it("给了免手抄的配对路径：unauthorized_dm_behavior 设 pair + hermes pairing approve", async () => {
+    await mount();
+    const hint = mustText("edcfg-bridge-allowlist-hint");
+    expect(hint).toContain("unauthorized_dm_behavior");
+    expect(hint).toContain("pair");
+    expect(hint).toContain("hermes pairing approve");
+  });
+
+  it("这段话不承诺即时生效：不得出现「立即生效」「已连接」", async () => {
+    await mount();
+    const hint = mustText("edcfg-bridge-allowlist-hint");
+    expect(hint).not.toContain("立即生效");
+    expect(hint).not.toContain("已连接");
+  });
+});

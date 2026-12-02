@@ -180,6 +180,51 @@ function EffectiveCredentialNote({
   );
 }
 
+/** 白名单键 = 各平台的「允许使用的人员」（飞书 `FEISHU_ALLOWED_USERS` 等）。 */
+function allowlistKeyOf(spec: BridgePlatformSpec): string | null {
+  return spec.fields.find((field) => field.key.endsWith("_ALLOWED_USERS"))?.key ?? null;
+}
+
+/**
+ * 白名单口径说明。
+ *
+ * 由来（2026-12-03 实测）：网关授权层 `gateway/authz_mixin.py` 的
+ * `_is_user_authorized` 比对的是**平台 user_id**，不是 open_id；白名单只写了
+ * `ou_…` 时所有私聊被 `Unauthorized user (ignored)` 静默丢弃，用户连发三条
+ * 都「没回」，而页面上看不出任何异常。
+ *
+ * 这段说明对**所有平台是同一套授权逻辑**，所以只渲染一次（放在平台卡列表之上），
+ * 并且只在确实存在白名单键时才出现；文案按 spec 派生平台名与键名，不硬编码。
+ * testid 固定一个，不要按平台复制成两份（重复 testid 会让测试取第一个就算过）。
+ */
+function AllowlistHint() {
+  const withAllowlist = BRIDGE_PLATFORM_SPECS.map((spec) => ({
+    spec,
+    key: allowlistKeyOf(spec),
+  })).filter((entry): entry is { spec: BridgePlatformSpec; key: string } => entry.key !== null);
+  if (withAllowlist.length === 0) return null;
+  const keys = withAllowlist.map((entry) => entry.key).join(" / ");
+  const names = withAllowlist.map((entry) => entry.spec.name).join("、");
+  return (
+    <p
+      className="min-w-0 break-words px-4 pt-2 text-[11px] leading-relaxed text-white/55"
+      data-testid="edcfg-bridge-allowlist-hint"
+    >
+      <span className="text-white/45">白名单口径：</span>
+      <span className="break-all font-mono">{keys}</span>
+      （{names}的「允许使用的人员」）比对的是平台 user_id（8 位十六进制那种形制），只写 open_id（ou_…）不够。
+      不知道 user_id 时：先让本人私聊一次，被拦会在{" "}
+      <span className="break-all font-mono">~/.hermes/logs/gateway.log</span> 打出{" "}
+      <span className="break-all font-mono">unrecognized … (&lt;user_id&gt;)</span>
+      ，把括号里那串加进白名单。或在员工档案的{" "}
+      <span className="break-all font-mono">gateway.unauthorized_dm_behavior</span> 设为{" "}
+      <span className="break-all font-mono">pair</span>
+      ，陌生人首次私聊会收到配对码，终端执行{" "}
+      <span className="break-all font-mono">hermes pairing approve</span> 一次即永久放行。
+    </p>
+  );
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -977,6 +1022,7 @@ export function CommBridgeSection({ empId }: { empId: string }) {
               facts={effectiveCredentialFacts(state.rows, state.defaultRows)}
               slug={slug ?? "—"}
             />
+            <AllowlistHint />
             {!hasAnyBridgeConfig(state.rows) ? (
               <p className="px-4 py-2 text-xs text-white/70" data-testid="edcfg-bridge-empty">
                 尚未绑定任何通信桥；在下面按平台填写凭据并保存即可。
