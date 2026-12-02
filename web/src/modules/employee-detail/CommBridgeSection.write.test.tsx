@@ -44,6 +44,7 @@ vi.mock("@nous-research/ui", () => ({
 }));
 
 import { CommBridgeSection } from "@/modules/employee-detail/CommBridgeSection";
+import { ApiError } from "@/lib/api-error";
 import { BRIDGE_PLATFORM_SPECS } from "@/modules/employee-detail/commBridgeWrite";
 import { must, mustText } from "@/test/must";
 
@@ -104,8 +105,14 @@ let profiles: string[];
 let onPut: ((url: string, init: RequestInit) => unknown) | null;
 /** POST /test 的回包（默认：自测通过，但平台行 updated_at 不会因此前进）。 */
 let probe: unknown;
+/** 哨兵：该端点按 404 抛 ApiError（车道 A 的 verify/reconnect 还没上线的现网形状）。 */
+const ABSENT = Symbol("endpoint 404");
+/** POST /verify?profile= 的回包；默认 404（后端未上线 ⇒ 必须回退旧行为）。 */
+let verifyResp: unknown;
+/** POST /reconnect?profile= 的回包；默认 404。 */
+let reconnectResp: unknown;
 
-/** 按 URL / method 分发：GET platforms 按 profile 取，PUT 交给 onPut，POST /test 回 probe。 */
+/** 按 URL / method 分发：GET platforms 按 profile 取，PUT 交给 onPut，POST 各口回自己的桩。 */
 function installStub() {
   api.fetchJSON.mockImplementation((url: string, init?: RequestInit) => {
     const u = String(url);
@@ -117,6 +124,22 @@ function installStub() {
     }
     if (init?.method === "POST" && u.includes("/test?")) {
       return Promise.resolve(probe);
+    }
+    if (init?.method === "POST" && u.includes("/verify?")) {
+      if (verifyResp === ABSENT) {
+        return Promise.reject(
+          new ApiError("not found", { status: 404, body: "", url: u, requestId: "REQ-404" }),
+        );
+      }
+      return Promise.resolve(verifyResp);
+    }
+    if (init?.method === "POST" && u.includes("/reconnect?")) {
+      if (reconnectResp === ABSENT) {
+        return Promise.reject(
+          new ApiError("not found", { status: 404, body: "", url: u, requestId: "REQ-404" }),
+        );
+      }
+      return Promise.resolve(reconnectResp);
     }
     const profile = new URL(u, "http://x").searchParams.get("profile") ?? "";
     return Promise.resolve(profile === "default" ? def : mine);
@@ -143,6 +166,12 @@ const puts = () =>
   api.fetchJSON.mock.calls.filter(
     (call) => (call[1] as RequestInit | undefined)?.method === "PUT",
   ) as Array<[string, RequestInit]>;
+/** 按 URL 片段数请求（verify / reconnect / test 各走各的口，不许混）。 */
+const postCalls = (fragment: string) =>
+  api.fetchJSON.mock.calls.filter(
+    (call) =>
+      (call[1] as RequestInit | undefined)?.method === "POST" && String(call[0]).includes(fragment),
+  );
 const bodyOf = (init: RequestInit) => JSON.parse(String(init.body ?? "{}")) as Record<string, unknown>;
 
 async function mount(waitRow = true) {
@@ -178,6 +207,9 @@ beforeEach(() => {
   profiles = [SLUG];
   onPut = null;
   probe = { ok: true, state: "connected", message: "Connected.", auth_posture: "allowlist" };
+  // 默认按「车道 A 还没上线」建模：两个新口 404，旧用例必须原样走旧行为。
+  verifyResp = ABSENT;
+  reconnectResp = ABSENT;
   def = catalog(platform("feishu", "飞书", { state: "disabled", enabled: false, configured: false }));
   mine = catalog(
     platform("feishu", "飞书", {
@@ -498,7 +530,7 @@ describe("写口 9：保存后的连通性必须三态，不许把旧连接说�
       "已验证状态出现",
     );
     const status = textOf("edcfg-bridge-status-feishu");
-    expect(status).toContain("本次保存之后重新连接成功");
+    expect(status).toContain("已在本次保存后重新连接");
     expect(status).toContain("仅白名单用户可用");
   });
 });
@@ -527,5 +559,223 @@ describe("写口 10：「更新于」用本机保存时间，不用平台启用�
     expect(after).not.toContain("未上报");
     // 平台行的 2026-12-01 02:30 是旧状态时间，不能冒充凭据时间。
     expect(after).not.toContain("2026-12-01 10:30");
+  });
+});
+
+/**
+ * 保存后真校验状态机（verify + reconnect，车道 A 契约）。
+ *
+ * 钉住四条红线：
+ * - rejected 只说被拒（带上游码），绝不出现「已保存 / 已生效 / 已验证」；
+ * - verify 404 回退旧行为且**不报错**；
+ * - reconnect failed 说「凭据有效但连接没能重建」，重启命令降级为兜底；
+ * - 本机没有保存记录时点「重新校验」，绝不触发 reconnect。
+ */
+describe("写口 11：verify accepted + reconnect reconnected ⇒ 连接已验证（带校验时刻）", () => {
+  it("保存后按序 verify→reconnect，reconnected 才绿，并显示校验时刻", async () => {
+    verifyResp = {
+      ok: true,
+      checked: true,
+      state: "accepted",
+      code: null,
+      message: "Credentials accepted by upstream.",
+    };
+    reconnectResp = { ok: true, state: "reconnected", message: "Adapter reconnected." };
+    onPut = () => {
+      // 关键：平台行 updated_at 停在旧时刻 ⇒ 旧 /test 路径只能判「未确认」；
+      // 绿档必须由 reconnect 挣出来，不是靠时间戳巧合。
+      mine = appliedVersion("2026-12-01T02:30:00.000Z");
+      return { ok: true, platform: "feishu", hot_served: true };
+    };
+    await mount();
+    await click("edcfg-bridge-enabled-feishu");
+    await type("edcfg-bridge-input-feishu-FEISHU_APP_SECRET", "good_secret");
+    await click("edcfg-bridge-save-feishu");
+    await waitFor(
+      () => textOf("edcfg-bridge-status-feishu").includes("连接已验证"),
+      "已验证状态出现",
+    );
+
+    const status = mustText("edcfg-bridge-status-feishu");
+    expect(status).toContain("已在本次保存后重新连接");
+    // 校验走的是两个新口，profile 只走 query（与 /test 同为只认 query 的 POST）。
+    expect(postCalls(`/verify?profile=${SLUG}`).length).toBe(1);
+    expect(postCalls(`/reconnect?profile=${SLUG}`).length).toBe(1);
+    // 校验时刻单独一行：有值，不是「未上报时刻」。
+    const at = mustText("edcfg-bridge-verified-at-feishu");
+    expect(at).toContain("校验时刻");
+    expect(at).not.toContain("未上报时刻");
+  });
+});
+
+describe("写口 12：verify 各态如实，不许混说三个维度", () => {
+  it("rejected ⇒ 红色「凭据或连接被拒（上游码 10014）」+ 原文，且不出现已保存/已生效/已验证", async () => {
+    verifyResp = {
+      ok: false,
+      checked: true,
+      state: "rejected",
+      code: 10014,
+      message: "Feishu app_secret invalid (code 10014)",
+    };
+    onPut = () => {
+      mine = appliedVersion("2026-12-01T02:30:00.000Z");
+      return { ok: true, platform: "feishu", hot_served: true };
+    };
+    await mount();
+    await click("edcfg-bridge-enabled-feishu");
+    await type("edcfg-bridge-input-feishu-FEISHU_APP_SECRET", "invalid_secret");
+    await click("edcfg-bridge-save-feishu");
+    await waitFor(
+      () => textOf("edcfg-bridge-status-feishu").includes("凭据或连接被拒"),
+      "被拒状态出现",
+    );
+
+    const statusNode = must(node("edcfg-bridge-status-feishu"), "状态块");
+    const status = mustText("edcfg-bridge-status-feishu");
+    expect(status).toContain("凭据或连接被拒（上游码 10014）");
+    expect(statusNode.className).not.toContain("edw-write-ok");
+    // 原文 message 上屏（英文原样）。
+    expect(mustText("edcfg-bridge-reject-msg-feishu")).toContain("app_secret invalid");
+    // 红线：被拒档一个字都不许说成功。
+    expect(status).not.toContain("已保存");
+    expect(status).not.toContain("已生效");
+    expect(status).not.toContain("已验证");
+    // 被拒后不许再烧 reconnect。
+    expect(postCalls("/reconnect?").length).toBe(0);
+    // 保留重新校验按钮（改名后）。
+    const recheck = must(node("edcfg-bridge-recheck-feishu"), "重新校验按钮");
+    expect(recheck.textContent).toBe("重新校验");
+  });
+
+  it("no_credentials ⇒ 如实说没有可用凭据，不说成功", async () => {
+    verifyResp = {
+      ok: false,
+      checked: true,
+      state: "no_credentials",
+      code: null,
+      message: "no credentials on file",
+    };
+    onPut = () => {
+      mine = appliedVersion("2026-12-01T02:30:00.000Z");
+      return { ok: true, platform: "feishu", hot_served: true };
+    };
+    await mount();
+    await click("edcfg-bridge-enabled-feishu");
+    await type("edcfg-bridge-input-feishu-FEISHU_APP_SECRET", "not_landed");
+    await click("edcfg-bridge-save-feishu");
+    await waitFor(
+      () => textOf("edcfg-bridge-status-feishu").includes("没有可用凭据"),
+      "无凭据状态出现",
+    );
+
+    const status = mustText("edcfg-bridge-status-feishu");
+    expect(status).toContain("该平台没有可用凭据");
+    expect(status).toContain("no credentials on file");
+    expect(status).not.toContain("已生效");
+    expect(status).not.toContain("已验证");
+    expect(postCalls("/reconnect?").length).toBe(0);
+  });
+
+  it("unsupported ⇒ 明说该平台不支持自动校验，不说成功", async () => {
+    verifyResp = { ok: false, checked: false, state: "unsupported", code: null, message: null };
+    onPut = () => {
+      mine = appliedVersion("2026-12-01T02:30:00.000Z");
+      return { ok: true, platform: "feishu", hot_served: true };
+    };
+    await mount();
+    await click("edcfg-bridge-enabled-feishu");
+    await type("edcfg-bridge-input-feishu-FEISHU_APP_SECRET", "whatever");
+    await click("edcfg-bridge-save-feishu");
+    await waitFor(
+      () => textOf("edcfg-bridge-status-feishu").includes("不支持自动校验"),
+      "不支持校验状态出现",
+    );
+
+    const status = mustText("edcfg-bridge-status-feishu");
+    expect(status).toContain("该平台不支持自动校验");
+    expect(status).not.toContain("已生效");
+    expect(status).not.toContain("已验证");
+  });
+});
+
+describe("写口 13：reconnect failed / verify 缺席 / 未保存重校验", () => {
+  it("reconnect failed ⇒ 黄色「凭据有效，但连接没能重建」+ 失败原因 + 兜底命令（写明不是唯一路径）", async () => {
+    verifyResp = { ok: true, checked: true, state: "accepted", code: null, message: null };
+    reconnectResp = {
+      ok: false,
+      state: "failed",
+      message: "gateway refused: previous adapter still shutting down",
+    };
+    onPut = () => {
+      mine = appliedVersion("2026-12-01T02:30:00.000Z");
+      return { ok: true, platform: "feishu", hot_served: true };
+    };
+    await mount();
+    await click("edcfg-bridge-enabled-feishu");
+    await type("edcfg-bridge-input-feishu-FEISHU_APP_SECRET", "valid_secret");
+    await click("edcfg-bridge-save-feishu");
+    await waitFor(
+      () => textOf("edcfg-bridge-status-feishu").includes("连接没能重建"),
+      "重连失败状态出现",
+    );
+
+    const status = mustText("edcfg-bridge-status-feishu");
+    expect(status).toContain("凭据有效，但连接没能重建");
+    expect(status).toContain("gateway refused");
+    // 兜底命令保留，但明确不是唯一路径。
+    expect(status).toContain("hermes -p default gateway restart");
+    expect(status).toContain("这是兜底，不是唯一路径");
+    expect(status).not.toContain("连接已验证");
+    // 黄档不是红也不是绿。
+    const statusNode = must(node("edcfg-bridge-status-feishu"), "状态块");
+    expect(statusNode.querySelector('[class*="edw-write-error"]')).toBeNull();
+    expect(statusNode.querySelector('[class*="edw-write-ok"]')).toBeNull();
+  });
+
+  it("verify 404（后端未上线）⇒ 回退旧行为：已保存但连接未确认 + 重启命令，不报错", async () => {
+    // verifyResp/reconnectResp 默认就是 ABSENT（404）。
+    onPut = () => {
+      mine = appliedVersion("2026-12-01T02:30:00.000Z");
+      return { ok: true, platform: "feishu", hot_served: true };
+    };
+    await mount();
+    await click("edcfg-bridge-enabled-feishu");
+    await type("edcfg-bridge-input-feishu-FEISHU_APP_SECRET", "blind_save");
+    await click("edcfg-bridge-save-feishu");
+    await waitFor(
+      () => textOf("edcfg-bridge-status-feishu").includes("连接未确认"),
+      "回退到旧未确认态",
+    );
+
+    expect(postCalls("/verify?").length).toBe(1);
+    const status = mustText("edcfg-bridge-status-feishu");
+    expect(status).toContain("凭据已保存，但连接未确认。");
+    expect(status).toContain("hermes -p default gateway restart");
+    // 回退不是错误：错误块不出现，也不炸 reconnect。
+    expect(node("edcfg-bridge-error-feishu")).toBeNull();
+    expect(postCalls("/reconnect?").length).toBe(0);
+    // 旧 /test 自测仍被打（保持现状行为）。
+    expect(postCalls("/test?").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("未保存过时点「重新校验」⇒ 只 verify 不 reconnect，凭据/连接两维分开说", async () => {
+    verifyResp = { ok: true, checked: true, state: "accepted", code: null, message: null };
+    reconnectResp = { ok: true, state: "reconnected", message: "must not be called" };
+    await mount();
+    // localStorage 没有这台机器的保存记录 ⇒ 重校验不得替用户「补一次重连」。
+    await click("edcfg-bridge-recheck-feishu");
+    await waitFor(
+      () => textOf("edcfg-bridge-status-feishu").includes("连接未确认"),
+      "重校验结果出现",
+    );
+
+    expect(postCalls("/verify?").length).toBeGreaterThanOrEqual(1);
+    expect(postCalls("/reconnect?").length).toBe(0);
+    const status = mustText("edcfg-bridge-status-feishu");
+    // 凭据维度（对方接受）与连接维度（未确认）分开，且不与「何时保存」混写。
+    expect(status).toContain("凭据已通过对方校验，但运行中的连接未确认。");
+    expect(status).not.toContain("连接已验证");
+    expect(status).not.toContain("已生效");
+    expect(mustText("edcfg-bridge-at-feishu")).toContain("未上报");
   });
 });

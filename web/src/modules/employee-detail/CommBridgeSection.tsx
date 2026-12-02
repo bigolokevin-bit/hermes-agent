@@ -8,6 +8,11 @@
  * 不把「configured=true」当成「已绑定」，更不把提交 200 当成「保存成功」。
  *
  * 两条读口硬判据见 `commBridge.ts` 文件头；写口键表与提交体见 `commBridgeWrite.ts`。
+ *
+ * 保存凭据后的闭环状态机：先 `POST …/verify` 判凭据本身是否被对方接受，
+ * accepted 再 `POST …/reconnect` 让网关用新凭据重建适配器；reconnected 才允许
+ * 「连接已验证」。verify 口缺席（后端未上线 / 404）时回退旧的 /test 自测行为，
+ * 不报错。「重新校验」按钮走同一状态机；本机没有保存记录时绝不调 reconnect。
  */
 import { useEffect, useState } from "react";
 
@@ -28,9 +33,13 @@ import {
   connectedSince,
   effectiveCredentialFacts,
   hasAnyBridgeConfig,
+  reconnectResultOf,
   sameCatalogFingerprint,
+  verifyResultOf,
   type BridgeConnectProbe,
+  type BridgeReconnectResult,
   type BridgeRow,
+  type BridgeVerifyResult,
   type EffectiveCredentialFacts,
 } from "@/modules/employee-detail/commBridge";
 import {
@@ -66,12 +75,26 @@ type WritePhase =
   | { k: "failed"; text: string; requestId: string | null }
   /** 只保存了开关，没有提交凭据：不冒充「凭据已生效」。 */
   | { k: "savedOnly"; row: BridgeRow | null }
-  /** 连通性已确认：平台在本次保存之后重新报过状态，且服务端自测 passed。 */
-  | { k: "verified"; row: BridgeRow | null; posture: string | null }
-  /** 服务端自测明确失败：凭据或连接被拒。 */
+  /** 连接已验证：reconnect 回报重连成功，或（旧路径）平台在保存后重新报状态且自测 passed。 */
+  | { k: "verified"; row: BridgeRow | null; posture: string | null; verifiedAt: string }
+  /** 服务端自测明确失败（verify 口缺席的旧路径才会走到）。 */
   | { k: "rejected"; row: BridgeRow | null; probe: BridgeConnectProbe }
-  /** 已落盘，但无法证明运行中的适配器用了新凭据（需要重启网关）。 */
-  | { k: "savedUnverified"; row: BridgeRow | null; probe: BridgeConnectProbe | null }
+  /** verify 判凭据本身被拒：红色 + 上游码 + 原文，绝不写「已保存 / 已生效 / 已验证」。 */
+  | { k: "verifyRejected"; row: BridgeRow | null; code: number | null; message: string | null }
+  /** verify 回报该平台没有可用凭据：如实说明，不许说成功。 */
+  | { k: "verifyNoCredentials"; row: BridgeRow | null; message: string | null }
+  /** verify 回报该平台不支持自动校验：如实说明，不许说成功。 */
+  | { k: "verifyUnsupported"; row: BridgeRow | null; message: string | null }
+  /** verify 通过了（凭据有效），但 reconnect 没能重建连接：黄色 + 终端命令兜底。 */
+  | { k: "reconnectFailed"; row: BridgeRow | null; message: string | null }
+  /**
+   * 已落盘，但连接未确认。
+   *
+   * 三个维度分开说，不许混：凭据是否被对方接受（verifyAccepted）、适配器是否在跑
+   * （本态即未确认）、凭据何时保存（`edcfg-bridge-at` 行的本机保存时间）。
+   * verify 口缺席时保持旧行为（「已保存但连接未确认」+ 重启命令）。
+   */
+  | { k: "savedUnverified"; row: BridgeRow | null; probe: BridgeConnectProbe | null; verifyAccepted: boolean }
   | { k: "unbound"; row: BridgeRow | null }
   | { k: "notApplied"; issues: string[]; row: BridgeRow | null }
   | { k: "upstreamError"; row: BridgeRow }
@@ -274,27 +297,100 @@ function BridgePlatformCard({
         { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
       );
     } catch {
-      return { k: "savedUnverified", row, probe: null };
+      return { k: "savedUnverified", row, probe: null, verifyAccepted: false };
     }
     const probe = connectProbeOf(body);
-    if (!probe) return { k: "savedUnverified", row, probe: null };
+    if (!probe) return { k: "savedUnverified", row, probe: null, verifyAccepted: false };
     if (!probe.ok) return { k: "rejected", row, probe };
     const savedAtMs = new Date(savedAtIso).getTime();
     if (row && Number.isFinite(savedAtMs) && connectedSince(row, savedAtMs)) {
-      return { k: "verified", row, posture: probe.authPosture };
+      return { k: "verified", row, posture: probe.authPosture, verifiedAt: new Date().toISOString() };
     }
-    return { k: "savedUnverified", row, probe };
+    return { k: "savedUnverified", row, probe, verifyAccepted: false };
+  }
+
+  /** 凭据校验口（车道 A 新增）；404 / 坏形一律按「不可用」回退，不当任何一态。 */
+  async function callVerify(): Promise<BridgeVerifyResult | null> {
+    try {
+      const body = await fetchJSON<unknown>(
+        `/api/messaging/platforms/${encodeURIComponent(spec.id)}/verify?profile=${encodeURIComponent(slug)}`,
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
+      );
+      return verifyResultOf(body);
+    } catch {
+      return null;
+    }
+  }
+
+  /** 重连口（车道 A 新增）；失败/缺席一律回退到「连接未确认」，不许猜成成功。 */
+  async function callReconnect(): Promise<BridgeReconnectResult | null> {
+    try {
+      const body = await fetchJSON<unknown>(
+        `/api/messaging/platforms/${encodeURIComponent(spec.id)}/reconnect?profile=${encodeURIComponent(slug)}`,
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
+      );
+      return reconnectResultOf(body);
+    } catch {
+      return null;
+    }
   }
 
   /**
-   * 挂载时若本机有保存记录，就按记录核一次：重启网关后刷新页面即可看到真实结论，
-   * 不用每个人都去点按钮。
+   * 保存后的真校验状态机：verify 判凭据本身 → accepted 才 reconnect 判适配器。
+   *
+   * - `rejected` ⇒ 红色被拒（带上游码），**不写**「已保存 / 已生效 / 已验证」；
+   * - `no_credentials` / `unsupported` ⇒ 如实说明，不许说成功；
+   * - `accepted` 且 `mayReconnect` ⇒ reconnect：reconnected 绿、failed 黄 + 兜底命令；
+   * - verify 口缺席（404/坏形）⇒ 保持现状行为（旧 /test 自测 + 重启命令），不报错；
+   * - 本机没有保存记录（`savedAtIso=null`）⇒ 永不调 reconnect。
+   */
+  async function verifyThenReconnect(
+    row: BridgeRow | null,
+    savedAtIso: string | null,
+    mayReconnect: boolean,
+  ): Promise<WritePhase> {
+    const verdict = await callVerify();
+    if (verdict) {
+      if (verdict.state === "rejected") {
+        return { k: "verifyRejected", row, code: verdict.code, message: verdict.message };
+      }
+      if (verdict.state === "no_credentials") {
+        return { k: "verifyNoCredentials", row, message: verdict.message };
+      }
+      if (verdict.state === "unsupported") {
+        return { k: "verifyUnsupported", row, message: verdict.message };
+      }
+      // accepted 但 ok/checked 不齐 ⇒ 结论不可信，只说未确认。
+      if (!(verdict.ok && verdict.checked)) {
+        return { k: "savedUnverified", row, probe: null, verifyAccepted: false };
+      }
+      if (!mayReconnect || !savedAtIso) {
+        return { k: "savedUnverified", row, probe: null, verifyAccepted: true };
+      }
+      const reconnect = await callReconnect();
+      if (reconnect && reconnect.ok && reconnect.state === "reconnected") {
+        return { k: "verified", row, posture: null, verifiedAt: new Date().toISOString() };
+      }
+      if (reconnect && reconnect.state === "failed") {
+        return { k: "reconnectFailed", row, message: reconnect.message };
+      }
+      // reconnect 口缺席 / unsupported / 结果不明 ⇒ 凭据维度已确认，连接维度未确认。
+      return { k: "savedUnverified", row, probe: null, verifyAccepted: true };
+    }
+    // verify 不可用：有本机保存记录才走旧自测路径（保持现状），否则只报未确认。
+    if (savedAtIso) return await probeConnection(row, savedAtIso);
+    return { k: "savedUnverified", row, probe: null, verifyAccepted: false };
+  }
+
+  /**
+   * 挂载时若本机有保存记录，就按记录核一次（verify 只读判凭据，不触发 reconnect）：
+   * 重启网关后刷新页面即可看到真实结论，不用每个人都去点按钮。
    */
   useEffect(() => {
     if (!savedAt || !row) return;
     let cancelled = false;
     void (async () => {
-      const next = await probeConnection(row, savedAt);
+      const next = await verifyThenReconnect(row, savedAt, false);
       if (!cancelled) setPhase(next);
     })();
     return () => {
@@ -358,7 +454,7 @@ function BridgePlatformCard({
     }
     setSavedAt(submittedAt);
     writeSavedAt(slug, spec.id, submittedAt);
-    setPhase(await probeConnection(mine, submittedAt));
+    setPhase(await verifyThenReconnect(mine, submittedAt, true));
   }
 
   async function submit() {
@@ -399,7 +495,7 @@ function BridgePlatformCard({
     await readBack(update, submittedAt, "save");
   }
 
-  /** 「重新校验连接」：重读平台行 + 再跑一次自测（重启网关后用它确认新凭据）。 */
+  /** 「重新校验」：重读平台行后走与保存后同一状态机（本机没有保存记录时不调 reconnect）。 */
   async function recheck() {
     if (saving) return;
     setPhase({ k: "saving" });
@@ -422,11 +518,7 @@ function BridgePlatformCard({
     const mine = bridgeRowsOf(mineBody).find((candidate) => candidate.id === spec.id) ?? null;
     setLiveRow(mine);
     setDraft(draftForRow(spec, mine));
-    if (!savedAt) {
-      setPhase({ k: "savedUnverified", row: mine, probe: null });
-      return;
-    }
-    setPhase(await probeConnection(mine, savedAt));
+    setPhase(await verifyThenReconnect(mine, savedAt, savedAt !== null));
   }
 
   async function unbind() {
@@ -594,6 +686,15 @@ function BridgePlatformCard({
                 解绑
               </Button>
             )}
+            <Button
+              size="sm"
+              outlined
+              onClick={() => void recheck()}
+              disabled={saveDisabled}
+              data-testid={`edcfg-bridge-recheck-${spec.id}`}
+            >
+              重新校验
+            </Button>
           </div>
 
           {confirmingUnbind ? (
@@ -636,10 +737,18 @@ function BridgePlatformCard({
           ) : null}
 
           {phase.k === "verified" ? (
-            <p role="status" className="edw-write-ok" data-testid={`edcfg-bridge-status-${spec.id}`}>
-              连接已验证：适配器在本次保存之后重新连接成功
-              {authPostureCopy(phase.posture) ? `（${authPostureCopy(phase.posture)}）` : ""}。
-            </p>
+            <div className="space-y-1" data-testid={`edcfg-bridge-status-${spec.id}`}>
+              <p role="status" className="edw-write-ok">
+                连接已验证：适配器已在本次保存后重新连接
+                {authPostureCopy(phase.posture) ? `（${authPostureCopy(phase.posture)}）` : ""}。
+              </p>
+              <p
+                className="text-[11px] text-white/45"
+                data-testid={`edcfg-bridge-verified-at-${spec.id}`}
+              >
+                校验时刻 {beijingMinute(phase.verifiedAt)}（北京时间）
+              </p>
+            </div>
           ) : null}
 
           {phase.k === "rejected" ? (
@@ -655,46 +764,79 @@ function BridgePlatformCard({
                 上游状态 {phase.probe.state ?? "未上报"}
                 {phase.probe.message ? `；原始信息（英文）：${phase.probe.message}` : ""}
               </p>
-              <div className="edw-form-actions">
-                <Button
-                  size="sm"
-                  outlined
-                  onClick={() => void recheck()}
-                  disabled={saving}
-                  data-testid={`edcfg-bridge-recheck-${spec.id}`}
+            </div>
+          ) : null}
+
+          {phase.k === "verifyRejected" ? (
+            <div className="space-y-1" data-testid={`edcfg-bridge-status-${spec.id}`}>
+              <p role="alert" className="edw-write-error">
+                凭据或连接被拒
+                {phase.code !== null ? `（上游码 ${phase.code}）` : "（上游未给出错误码）"}
+                。
+              </p>
+              {phase.message ? (
+                <p
+                  role="alert"
+                  className="text-[11px] text-rose-300"
+                  data-testid={`edcfg-bridge-reject-msg-${spec.id}`}
                 >
-                  重新校验连接
-                </Button>
-              </div>
+                  上游原话（英文）：{phase.message}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {phase.k === "verifyNoCredentials" ? (
+            <div className="space-y-1" data-testid={`edcfg-bridge-status-${spec.id}`}>
+              <p role="alert" className="text-[11px] text-amber-300">
+                自动校验回报：该平台没有可用凭据。刚才提交的凭据没有通过对方校验。
+              </p>
+              {phase.message ? (
+                <p className="text-[11px] text-white/45">上游原话（英文）：{phase.message}</p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {phase.k === "verifyUnsupported" ? (
+            <p role="status" className="text-[11px] text-white/60" data-testid={`edcfg-bridge-status-${spec.id}`}>
+              该平台不支持自动校验（凭据是否被对方接受无法确认）
+              {phase.message ? `；上游原话（英文）：${phase.message}` : ""}。
+            </p>
+          ) : null}
+
+          {phase.k === "reconnectFailed" ? (
+            <div className="space-y-1" data-testid={`edcfg-bridge-status-${spec.id}`}>
+              <p role="alert" className="text-[11px] text-amber-300">
+                凭据有效，但连接没能重建
+                {phase.message ? `（上游原话（英文）：${phase.message}）` : ""}。
+              </p>
+              <p className="text-[11px] text-white/60">
+                凭据已通过对方校验，是网关没能用它重建这条连接。下一步（这是兜底，不是唯一路径）：在终端运行{" "}
+                <code className="rounded bg-white/10 px-1 py-0.5 text-[11px]">
+                  hermes -p default gateway restart
+                </code>
+                ，再点「重新校验」。
+              </p>
             </div>
           ) : null}
 
           {phase.k === "savedUnverified" ? (
             <div className="space-y-1" data-testid={`edcfg-bridge-status-${spec.id}`}>
               <p role="status" className="edw-write-ok">
-                凭据已保存，但连接未确认。
+                {phase.verifyAccepted
+                  ? "凭据已通过对方校验，但运行中的连接未确认。"
+                  : "凭据已保存，但连接未确认。"}
               </p>
               <p className="text-[11px] text-white/60">
                 运行中的适配器仍在使用保存前的凭据：服务端自测回报的是那条旧连接，它不会因为凭据变更就重连，所以不能据此断定新凭据可连。
               </p>
               <p className="text-[11px] text-white/60">
-                该员工的机器人连接需要重启网关后才会使用新凭据。下一步：在终端运行{" "}
+                该员工的机器人连接需要重启网关后才会使用新凭据。下一步（这是兜底，不是唯一路径）：在终端运行{" "}
                 <code className="rounded bg-white/10 px-1 py-0.5 text-[11px]">
                   hermes -p default gateway restart
                 </code>
-                ，再点「重新校验连接」。
+                ，再点「重新校验」。
               </p>
-              <div className="edw-form-actions">
-                <Button
-                  size="sm"
-                  outlined
-                  onClick={() => void recheck()}
-                  disabled={saving}
-                  data-testid={`edcfg-bridge-recheck-${spec.id}`}
-                >
-                  重新校验连接
-                </Button>
-              </div>
               {phase.probe ? (
                 <p
                   className="text-[11px] text-white/40"

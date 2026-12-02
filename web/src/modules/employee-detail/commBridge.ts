@@ -223,6 +223,65 @@ export function connectProbeOf(body: unknown): BridgeConnectProbe | null {
   };
 }
 
+/**
+ * `POST /api/messaging/platforms/{id}/verify?profile=` 的回包（车道 A 契约）。
+ *
+ * 与 `/test` 的本质区别：verify 拿**刚保存的凭据**去上游校验本身，
+ * 读的不是运行中网关的旧连接状态。state 词表封闭；形状不符返回 null，
+ * 由调用方按「校验口不可用」回退，绝不把缺字段猜成任何一态。
+ */
+export interface BridgeVerifyResult {
+  ok: boolean;
+  /** 上游是否真的执行了校验（false ⇒ 结论不可信，不许当 accepted）。 */
+  checked: boolean;
+  state: "accepted" | "rejected" | "unsupported" | "no_credentials";
+  /** 上游错误码（int），未给出时 null。 */
+  code: number | null;
+  message: string | null;
+}
+
+const VERIFY_STATES = new Set(["accepted", "rejected", "unsupported", "no_credentials"]);
+
+export function verifyResultOf(body: unknown): BridgeVerifyResult | null {
+  if (!isRecord(body)) return null;
+  if (typeof body.ok !== "boolean" || typeof body.checked !== "boolean") return null;
+  const state = text(body.state);
+  if (state === null || !VERIFY_STATES.has(state)) return null;
+  const code = typeof body.code === "number" && Number.isFinite(body.code) ? body.code : null;
+  return {
+    ok: body.ok,
+    checked: body.checked,
+    state: state as BridgeVerifyResult["state"],
+    code,
+    message: text(body.message),
+  };
+}
+
+/**
+ * `POST /api/messaging/platforms/{id}/reconnect?profile=` 的回包（车道 A 契约）。
+ *
+ * reconnect 让网关用新凭据重建该平台的适配器；reconnected 才是
+ * 「适配器确实在本次保存之后重新连接过」的直接证据。形状不符返回 null。
+ */
+export interface BridgeReconnectResult {
+  ok: boolean;
+  state: "reconnected" | "failed" | "unsupported";
+  message: string | null;
+}
+
+const RECONNECT_STATES = new Set(["reconnected", "failed", "unsupported"]);
+
+export function reconnectResultOf(body: unknown): BridgeReconnectResult | null {
+  if (!isRecord(body) || typeof body.ok !== "boolean") return null;
+  const state = text(body.state);
+  if (state === null || !RECONNECT_STATES.has(state)) return null;
+  return {
+    ok: body.ok,
+    state: state as BridgeReconnectResult["state"],
+    message: text(body.message),
+  };
+}
+
 /** 授权姿态 → 中文短句；未识别的姿态不硬翻译。 */
 export function authPostureCopy(posture: string | null): string | null {
   switch (posture) {
