@@ -19,13 +19,17 @@ import { fetchJSON } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
 import { employeeProfileName } from "@/modules/chat/employeeProfile";
 import {
+  authPostureCopy,
   bridgeFlagText,
   bridgeRowsOf,
   bridgeStateLabel,
   catalogFingerprint,
+  connectProbeOf,
+  connectedSince,
   effectiveCredentialFacts,
   hasAnyBridgeConfig,
   sameCatalogFingerprint,
+  type BridgeConnectProbe,
   type BridgeRow,
   type EffectiveCredentialFacts,
 } from "@/modules/employee-detail/commBridge";
@@ -60,10 +64,48 @@ type WritePhase =
   | { k: "missing"; labels: string[] }
   | { k: "unknownProfile" }
   | { k: "failed"; text: string; requestId: string | null }
-  | { k: "saved"; row: BridgeRow | null }
+  /** 只保存了开关，没有提交凭据：不冒充「凭据已生效」。 */
+  | { k: "savedOnly"; row: BridgeRow | null }
+  /** 连通性已确认：平台在本次保存之后重新报过状态，且服务端自测 passed。 */
+  | { k: "verified"; row: BridgeRow | null; posture: string | null }
+  /** 服务端自测明确失败：凭据或连接被拒。 */
+  | { k: "rejected"; row: BridgeRow | null; probe: BridgeConnectProbe }
+  /** 已落盘，但无法证明运行中的适配器用了新凭据（需要重启网关）。 */
+  | { k: "savedUnverified"; row: BridgeRow | null; probe: BridgeConnectProbe | null }
+  | { k: "unbound"; row: BridgeRow | null }
   | { k: "notApplied"; issues: string[]; row: BridgeRow | null }
   | { k: "upstreamError"; row: BridgeRow }
   | { k: "readbackUnconfirmed" };
+
+/**
+ * 本机记录的「上次凭据提交时刻」（localStorage，按 profile + 平台分开）。
+ *
+ * 上游 GET 里的 `updated_at` 是平台状态变化时间，不是凭据落盘时间；写口也不回时间戳，
+ * 所以「更新于是什么时候」只能由本机保存时记下来。取不到就如实写「未上报」。
+ */
+const SAVED_AT_PREFIX = "sekoi.commbridge.savedAt";
+
+function savedAtKey(slug: string, platformId: string): string {
+  return `${SAVED_AT_PREFIX}.${slug}.${platformId}`;
+}
+
+function readSavedAt(slug: string, platformId: string): string | null {
+  try {
+    const raw = window.localStorage.getItem(savedAtKey(slug, platformId));
+    if (!raw) return null;
+    return Number.isNaN(new Date(raw).getTime()) ? null : raw;
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedAt(slug: string, platformId: string, iso: string): void {
+  try {
+    window.localStorage.setItem(savedAtKey(slug, platformId), iso);
+  } catch {
+    // 无痕模式 / 禁用存储：时间显示退化为「未上报」，不影响保存本身。
+  }
+}
 
 /** ISO → 北京时间到分；非法/缺失写「未上报时刻」，不拿页面时钟顶替。 */
 function beijingMinute(value: string | null): string {
@@ -151,6 +193,26 @@ function readbackLine(
   };
 }
 
+/** 自测失败的「一句话原因」；原始 state / message 只进脚注。 */
+function rejectionReason(probe: BridgeConnectProbe): string {
+  switch (probe.state) {
+    case "not_configured":
+      return "必填凭据没有配齐";
+    case "disabled":
+      return "该渠道没有启用";
+    case "gateway_stopped":
+      return "网关没有运行";
+    case "startup_failed":
+      return "适配器启动失败，凭据多半被拒绝";
+    case "fatal":
+      return "适配器报致命错误";
+    case "pending_restart":
+      return "改动还没有被网关加载";
+    default:
+      return "服务端自测没有通过";
+  }
+}
+
 function UpstreamErrorNote({ spec, row }: { spec: BridgePlatformSpec; row: BridgeRow }) {
   if (!row.errorCode && !row.errorMessage) return null;
   return (
@@ -179,6 +241,7 @@ function BridgePlatformCard({
   const [draft, setDraft] = useState<BridgeDraft>(() => draftForRow(spec, row));
   const [phase, setPhase] = useState<WritePhase>({ k: "idle" });
   const [confirmingUnbind, setConfirmingUnbind] = useState(false);
+  const [savedAt, setSavedAt] = useState<string | null>(() => readSavedAt(slug, spec.id));
 
   const saving = phase.k === "saving";
   const setKeys = liveRow?.setKeys ?? [];
@@ -194,8 +257,59 @@ function BridgePlatformCard({
     return profileNamesOf(body).includes(slug);
   }
 
-  /** ③ 保存后必重读（目标 + default），重跑身份判定与意图比对。 */
-  async function readBack(update: BridgeUpdate) {
+  /**
+   * ② 连通性自测：`POST /api/messaging/platforms/{id}/test?profile=`（只认 query）。
+   *
+   * 这个口读的是运行中网关的 state，不会拿新凭据去拨号：平台在本次保存之后没重新报过
+   * 状态时，即便自测 ok 也只能算「旧连接还在」，不能算「新凭据已验证」。
+   */
+  async function probeConnection(
+    row: BridgeRow | null,
+    savedAtIso: string,
+  ): Promise<WritePhase> {
+    let body: unknown;
+    try {
+      body = await fetchJSON<unknown>(
+        `/api/messaging/platforms/${encodeURIComponent(spec.id)}/test?profile=${encodeURIComponent(slug)}`,
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
+      );
+    } catch {
+      return { k: "savedUnverified", row, probe: null };
+    }
+    const probe = connectProbeOf(body);
+    if (!probe) return { k: "savedUnverified", row, probe: null };
+    if (!probe.ok) return { k: "rejected", row, probe };
+    const savedAtMs = new Date(savedAtIso).getTime();
+    if (row && Number.isFinite(savedAtMs) && connectedSince(row, savedAtMs)) {
+      return { k: "verified", row, posture: probe.authPosture };
+    }
+    return { k: "savedUnverified", row, probe };
+  }
+
+  /**
+   * 挂载时若本机有保存记录，就按记录核一次：重启网关后刷新页面即可看到真实结论，
+   * 不用每个人都去点按钮。
+   */
+  useEffect(() => {
+    if (!savedAt || !row) return;
+    let cancelled = false;
+    void (async () => {
+      const next = await probeConnection(row, savedAt);
+      if (!cancelled) setPhase(next);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // 只在挂载时按本机保存记录核一次；后续由保存/重新校验驱动。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** ③ 保存后必重读（目标 + default），重跑身份判定与意图比对，再做连通性自测。 */
+  async function readBack(
+    update: BridgeUpdate,
+    submittedAt: string,
+    action: "save" | "unbind",
+  ) {
     let mineBody: unknown;
     let baseBody: unknown;
     try {
@@ -207,7 +321,7 @@ function BridgePlatformCard({
       const e = writeErrorInfo(err);
       setPhase({
         k: "failed",
-        text: `已提交，但重读失败，无法确认是否生效：${e.text}`,
+        text: `已提交，但重读失败，无法确认是否写入：${e.text}`,
         requestId: e.requestId,
       });
       return;
@@ -225,11 +339,26 @@ function BridgePlatformCard({
       setPhase({ k: "notApplied", issues, row: mine });
       return;
     }
-    if (mine && (mine.errorCode || mine.errorMessage)) {
+    if (action === "unbind") {
+      setSavedAt(submittedAt);
+      writeSavedAt(slug, spec.id, submittedAt);
+      setPhase({ k: "unbound", row: mine });
+      return;
+    }
+    if (mine && mine.errorCode && mine.errorMessage) {
       setPhase({ k: "upstreamError", row: mine });
       return;
     }
-    setPhase({ k: "saved", row: mine });
+    // 只有真的提交/清除了凭据，才刷新「凭据更新于」；只改开关不冒充凭据时间。
+    const credentialsChanged =
+      intentOf(update).envKeys.length > 0 || update.clear_env.length > 0;
+    if (!credentialsChanged) {
+      setPhase({ k: "savedOnly", row: mine });
+      return;
+    }
+    setSavedAt(submittedAt);
+    writeSavedAt(slug, spec.id, submittedAt);
+    setPhase(await probeConnection(mine, submittedAt));
   }
 
   async function submit() {
@@ -256,6 +385,7 @@ function BridgePlatformCard({
       setPhase({ k: "unknownProfile" });
       return;
     }
+    const submittedAt = new Date().toISOString();
     try {
       // ② profile 只在 body 里；URL 不带 query（skipProfileScope 禁止全局管理档追加）。
       await fetchJSON<unknown>(bridgeWriteUrl(spec.id), bridgePutInit(slug, update), {
@@ -266,7 +396,37 @@ function BridgePlatformCard({
       setPhase({ k: "failed", text: e.text, requestId: e.requestId });
       return;
     }
-    await readBack(update);
+    await readBack(update, submittedAt, "save");
+  }
+
+  /** 「重新校验连接」：重读平台行 + 再跑一次自测（重启网关后用它确认新凭据）。 */
+  async function recheck() {
+    if (saving) return;
+    setPhase({ k: "saving" });
+    let mineBody: unknown;
+    let baseBody: unknown;
+    try {
+      [mineBody, baseBody] = await Promise.all([
+        fetchJSON<unknown>(`/api/messaging/platforms?profile=${encodeURIComponent(slug)}`),
+        fetchJSON<unknown>("/api/messaging/platforms?profile=default"),
+      ]);
+    } catch (err: unknown) {
+      const e = writeErrorInfo(err);
+      setPhase({ k: "failed", text: `重读失败：${e.text}`, requestId: e.requestId });
+      return;
+    }
+    if (sameCatalogFingerprint(catalogFingerprint(mineBody), catalogFingerprint(baseBody))) {
+      setPhase({ k: "readbackUnconfirmed" });
+      return;
+    }
+    const mine = bridgeRowsOf(mineBody).find((candidate) => candidate.id === spec.id) ?? null;
+    setLiveRow(mine);
+    setDraft(draftForRow(spec, mine));
+    if (!savedAt) {
+      setPhase({ k: "savedUnverified", row: mine, probe: null });
+      return;
+    }
+    setPhase(await probeConnection(mine, savedAt));
   }
 
   async function unbind() {
@@ -290,6 +450,7 @@ function BridgePlatformCard({
       return;
     }
     const update = buildBridgeUnbind(spec);
+    const submittedAt = new Date().toISOString();
     try {
       await fetchJSON<unknown>(bridgeWriteUrl(spec.id), bridgePutInit(slug, update), {
         skipProfileScope: true,
@@ -299,7 +460,7 @@ function BridgePlatformCard({
       setPhase({ k: "failed", text: e.text, requestId: e.requestId });
       return;
     }
-    await readBack(update);
+    await readBack(update, submittedAt, "unbind");
   }
 
   const label = bridgeStateLabel(liveRow);
@@ -368,7 +529,7 @@ function BridgePlatformCard({
         {setKeys.length > 0 ? `已配置键：${setKeys.join(" · ")}` : "尚未配置任何凭据键"}
       </p>
       <p className="text-[11px] text-white/40" data-testid={`edcfg-bridge-at-${spec.id}`}>
-        更新于 {beijingMinute(liveRow?.updatedAt ?? null)}（北京时间）
+        凭据更新于 {savedAt ? beijingMinute(savedAt) : "未上报"}（本机保存时间）
       </p>
 
       {liveRow ? <UpstreamErrorNote spec={spec} row={liveRow} /> : null}
@@ -437,7 +598,7 @@ function BridgePlatformCard({
 
           {confirmingUnbind ? (
             <p className="text-[11px] text-amber-300" data-testid={`edcfg-bridge-unbind-confirm-${spec.id}`}>
-              解绑后该员工不再接收该渠道消息；只清空这位员工自己的凭据，不会影响默认档案。确认后立即生效。
+              解绑后该员工不再接收该渠道消息；只清空这位员工自己的凭据，不会影响默认档案。运行中的连接仍持旧凭据，重启网关后才会断开。
             </p>
           ) : null}
 
@@ -468,9 +629,92 @@ function BridgePlatformCard({
             </p>
           ) : null}
 
-          {phase.k === "saved" ? (
+          {phase.k === "savedOnly" ? (
             <p role="status" className="edw-write-ok" data-testid={`edcfg-bridge-status-${spec.id}`}>
-              已保存并读回生效（{bridgeStateLabel(phase.row).text}）。保存即生效，没有「草稿 → 发布」两步。
+              已保存开关状态（本次没有改动凭据）。
+            </p>
+          ) : null}
+
+          {phase.k === "verified" ? (
+            <p role="status" className="edw-write-ok" data-testid={`edcfg-bridge-status-${spec.id}`}>
+              连接已验证：适配器在本次保存之后重新连接成功
+              {authPostureCopy(phase.posture) ? `（${authPostureCopy(phase.posture)}）` : ""}。
+            </p>
+          ) : null}
+
+          {phase.k === "rejected" ? (
+            <div className="space-y-1" data-testid={`edcfg-bridge-status-${spec.id}`}>
+              <p role="alert" className="edw-write-error">
+                凭据或连接被拒：{rejectionReason(phase.probe)}。
+              </p>
+              <p
+                className="text-[11px] text-white/45"
+                data-testid={`edcfg-bridge-reject-code-${spec.id}`}
+                title={phase.probe.message ?? undefined}
+              >
+                上游状态 {phase.probe.state ?? "未上报"}
+                {phase.probe.message ? `；原始信息（英文）：${phase.probe.message}` : ""}
+              </p>
+              <div className="edw-form-actions">
+                <Button
+                  size="sm"
+                  outlined
+                  onClick={() => void recheck()}
+                  disabled={saving}
+                  data-testid={`edcfg-bridge-recheck-${spec.id}`}
+                >
+                  重新校验连接
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          {phase.k === "savedUnverified" ? (
+            <div className="space-y-1" data-testid={`edcfg-bridge-status-${spec.id}`}>
+              <p role="status" className="edw-write-ok">
+                凭据已保存，但连接未确认。
+              </p>
+              <p className="text-[11px] text-white/60">
+                运行中的适配器仍在使用保存前的凭据：服务端自测回报的是那条旧连接，它不会因为凭据变更就重连，所以不能据此断定新凭据可连。
+              </p>
+              <p className="text-[11px] text-white/60">
+                该员工的机器人连接需要重启网关后才会使用新凭据。下一步：在终端运行{" "}
+                <code className="rounded bg-white/10 px-1 py-0.5 text-[11px]">
+                  hermes -p default gateway restart
+                </code>
+                ，再点「重新校验连接」。
+              </p>
+              <div className="edw-form-actions">
+                <Button
+                  size="sm"
+                  outlined
+                  onClick={() => void recheck()}
+                  disabled={saving}
+                  data-testid={`edcfg-bridge-recheck-${spec.id}`}
+                >
+                  重新校验连接
+                </Button>
+              </div>
+              {phase.probe ? (
+                <p
+                  className="text-[11px] text-white/40"
+                  data-testid={`edcfg-bridge-probe-${spec.id}`}
+                  title={phase.probe.message ?? undefined}
+                >
+                  自测状态：{phase.probe.state ?? "未上报"}
+                  {phase.probe.message ? `（${phase.probe.message}）` : ""}
+                </p>
+              ) : (
+                <p className="text-[11px] text-white/40" data-testid={`edcfg-bridge-probe-${spec.id}`}>
+                  自测不可用：这次没能读到服务端自测结果。
+                </p>
+              )}
+            </div>
+          ) : null}
+
+          {phase.k === "unbound" ? (
+            <p role="status" className="edw-write-ok" data-testid={`edcfg-bridge-status-${spec.id}`}>
+              已解绑（读回确认：{bridgeStateLabel(phase.row).text}）。运行中的连接要等重启网关后才会断开。
             </p>
           ) : null}
 

@@ -199,8 +199,10 @@ describe("通信桥 1：正常独占（两 profile 不同）", () => {
     expect(sectionText()).not.toContain("redacted");
     expect(sectionText()).not.toContain("5c16");
 
-    expect(mustText("edcfg-bridge-at-feishu")).toContain("2026-12-01 10:30");
-    expect(mustText("edcfg-bridge-at-feishu")).toContain("北京时间");
+    // 「更新于」是凭据的提交时间：只读页没有本机保存记录 ⇒ 如实写「未上报」，
+    // 不拿平台启用记录的 updated_at 顶替。
+    expect(mustText("edcfg-bridge-at-feishu")).toContain("未上报");
+    expect(mustText("edcfg-bridge-at-feishu")).toContain("本机保存时间");
   });
 });
 

@@ -605,8 +605,8 @@ const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boole
   { id: "versions", label: "历史版本与对比", writable: false },
   { id: "knowledge", label: "知识与范围", writable: true },
   { id: "model", label: "模型与提示词", writable: true },
-  // 第 10 节：每员工一份 profile，通信桥（飞书 / 企微…）按 profile 读；本期只读。
-  { id: "channels", label: "通信桥", writable: false },
+  // 第 10 节：每员工一份 profile，通信桥（飞书 / 企微…）按 profile 写入，已接写口。
+  { id: "channels", label: "通信桥", writable: true },
 ];
 
 const EVIDENCE_SUBS: ReadonlyArray<{ id: EvidenceSub; label: string }> = [
@@ -833,7 +833,7 @@ function RailGrid<A extends string>({
               <span
                 className={it.writable ? "edw-nav-tag edw-nav-tag--yes" : "edw-nav-tag"}
                 data-testid={`${testid}-tag-${it.id}`}
-                title={it.writable ? "本节有写口，改动保存后立即生效" : "本节只读：只能查看，不在本页改动"}
+                title={it.writable ? "本节有写口，可在本节修改并保存" : "本节只读：只能查看，不在本页改动"}
               >
                 {it.writable ? "可改" : "只读"}
               </span>
@@ -3422,12 +3422,12 @@ function ConfigZone({ empId, initial }: { empId: string; initial: ConfigSub }) {
   const [sub, setSub] = useState<ConfigSub>(initial);
   return (
     <RailGrid navLabel="配置分类" testid="edcfg-rail" items={CONFIG_SUBS} active={sub} onSelect={setSub}>
-      {/* 保存语义先讲清楚：本页没有「草稿 → 发布」两步，保存即生效。
+      {/* 保存语义：没有「草稿 → 发布」两步，但生效时机按节不同——通信桥要重启网关。
           用户此前反复问「保存了为什么版本没变」，根因是这层没说；2026-11-30
           用户拍板彻底弱化版本：改动记录归审计，版本只作历史快照。 */}
       <p className="edw-write-note" data-testid="edcfg-save-semantics">
-        本页每节保存都是<strong>立即生效</strong>，没有「草稿 → 发布」两步；
-        版本记录只作历史快照与对比，谁在何时改了什么，去「证据 → 审计」查看。
+        本页保存直接写后端，没有「草稿 → 发布」两步；生效时机按节不同：身份、预算等档案改动立即生效，
+        通信桥的机器人连接要重启网关后才会换用新凭据。版本记录只作历史快照与对比，谁在何时改了什么，去「证据 → 审计」查看。
       </p>
       {sub === "identity" ? <IdentitySection empId={empId} /> : null}
       {sub === "lifecycle" ? <LifecycleSection empId={empId} /> : null}

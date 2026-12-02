@@ -195,6 +195,61 @@ export function bridgeStateLabel(facts: BridgeStateFacts | null): {
   }
 }
 
+/**
+ * `POST /api/messaging/platforms/{id}/test?profile=` 的回包。
+ *
+ * 这个口**不拨号**：它读的是运行中网关报上来的 state（`gateway_state.json`）。
+ * 所以它只能证明「当前运行中的适配器连没连上」，不能证明「刚保存的凭据能用」——
+ * 运行中的适配器不会因为 .env 变了就换凭据（gateway/run_adapters.py 的
+ * `_start_one_profile_adapters` 会跳过已 live 的平台）。UI 必须按这个语义读数。
+ */
+export interface BridgeConnectProbe {
+  ok: boolean;
+  /** 上游 state 原文（connected / not_configured / startup_failed …）。 */
+  state: string | null;
+  /** 上游人话（英文原文）。 */
+  message: string | null;
+  /** 授权姿态（allowlist / open / pairing / deny_all），无此面时为 null。 */
+  authPosture: string | null;
+}
+
+export function connectProbeOf(body: unknown): BridgeConnectProbe | null {
+  if (!isRecord(body) || typeof body.ok !== "boolean") return null;
+  return {
+    ok: body.ok,
+    state: text(body.state),
+    message: text(body.message),
+    authPosture: text(body.auth_posture),
+  };
+}
+
+/** 授权姿态 → 中文短句；未识别的姿态不硬翻译。 */
+export function authPostureCopy(posture: string | null): string | null {
+  switch (posture) {
+    case "allowlist":
+      return "仅白名单用户可用";
+    case "open":
+      return "允许任意用户";
+    case "pairing":
+      return "已配对用户可用";
+    case "deny_all":
+      return "连接已建立，但暂无用户被授权";
+    default:
+      return null;
+  }
+}
+
+/**
+ * 「适配器在本次保存之后报过状态」= 这条连接是保存之后才建立的，才可能用了新凭据。
+ * 平台行的 `updated_at` 只在状态变化（连接 / 断开 / 报错）时前进，不随心跳刷新，
+ * 所以它可以当「重新连接发生在保存之后」的判据；仍只是必要条件，不是上游拨号结果。
+ */
+export function connectedSince(row: BridgeRow, savedAtMs: number): boolean {
+  if (!row.updatedAt) return false;
+  const ms = new Date(row.updatedAt).getTime();
+  return Number.isFinite(ms) && ms > savedAtMs;
+}
+
 /** enabled / configured 的如实短标；上游没报就写「未上报」，不猜成否。 */
 export function bridgeFlagText(value: boolean | null, whenTrue: string, whenFalse: string): string {
   if (value === true) return whenTrue;

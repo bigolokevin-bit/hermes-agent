@@ -102,8 +102,10 @@ let mine: ReturnType<typeof catalog>;
 let def: ReturnType<typeof catalog>;
 let profiles: string[];
 let onPut: ((url: string, init: RequestInit) => unknown) | null;
+/** POST /test 的回包（默认：自测通过，但平台行 updated_at 不会因此前进）。 */
+let probe: unknown;
 
-/** 按 URL / method 分发：GET platforms 按 profile 取，PUT 交给 onPut（可改 mine）。 */
+/** 按 URL / method 分发：GET platforms 按 profile 取，PUT 交给 onPut，POST /test 回 probe。 */
 function installStub() {
   api.fetchJSON.mockImplementation((url: string, init?: RequestInit) => {
     const u = String(url);
@@ -112,6 +114,9 @@ function installStub() {
     }
     if (init?.method === "PUT") {
       return Promise.resolve(onPut ? onPut(u, init) : { ok: true, platform: "feishu", hot_served: false });
+    }
+    if (init?.method === "POST" && u.includes("/test?")) {
+      return Promise.resolve(probe);
     }
     const profile = new URL(u, "http://x").searchParams.get("profile") ?? "";
     return Promise.resolve(profile === "default" ? def : mine);
@@ -169,8 +174,10 @@ async function type(testid: string, value: string) {
 beforeEach(() => {
   api.fetchJSON.mockReset();
   document.body.replaceChildren();
+  window.localStorage.clear();
   profiles = [SLUG];
   onPut = null;
+  probe = { ok: true, state: "connected", message: "Connected.", auth_posture: "allowlist" };
   def = catalog(platform("feishu", "飞书", { state: "disabled", enabled: false, configured: false }));
   mine = catalog(
     platform("feishu", "飞书", {
@@ -401,5 +408,124 @@ describe("写口 8：身份未确认 ⇒ 不让保存", () => {
     expect(container.querySelector("[data-testid^='edcfg-bridge-save-']")).toBeNull();
     expect(mustText("edcfg-bridge")).not.toContain("已绑定");
     expect(mustText("edcfg-bridge-unconfirmed")).toContain("不能在这里保存");
+  });
+});
+
+/** 让读回行看起来像「刚写入成功」：enabled、keys 都齐。 */
+function appliedVersion(at: string) {
+  return catalog(
+    platform("feishu", "飞书", {
+      state: "connected",
+      enabled: true,
+      configured: true,
+      at,
+      keys: [
+        { key: "FEISHU_APP_ID", is_set: true },
+        { key: "FEISHU_APP_SECRET", is_set: true },
+      ],
+    }),
+  );
+}
+
+describe("写口 9：保存后的连通性必须三态，不许把旧连接说成已验证", () => {
+  it("错误 secret：自测 ok 但平台状态早于本次保存 ⇒ 只说「未确认」并给重启路径", async () => {
+    onPut = () => {
+      // 关键：运行中的平台行 updated_at 停在很久以前（旧适配器），保存没有让它前进。
+      mine = appliedVersion("2026-12-01T02:30:00.000Z");
+      return { ok: true, platform: "feishu", hot_served: true };
+    };
+    await mount();
+    await click("edcfg-bridge-enabled-feishu");
+    await type("edcfg-bridge-input-feishu-FEISHU_APP_SECRET", "invalid_secret_probe_8f2a");
+    await click("edcfg-bridge-save-feishu");
+
+    await waitFor(
+      () => textOf("edcfg-bridge-status-feishu").includes("连接未确认"),
+      "未确认状态出现",
+    );
+    const status = textOf("edcfg-bridge-status-feishu");
+    expect(status).toContain("凭据已保存");
+    expect(status).toContain("需要重启网关后才会使用新凭据");
+    // 假成功必须消失：旧适配器的 ok 自测不能变成「已验证 / 已生效」。
+    expect(status).not.toContain("连接已验证");
+    expect(status).not.toContain("已生效");
+    expect(status).not.toContain("连接成功");
+    // 给的是真命令，不是假按钮。
+    expect(mustText("edcfg-bridge-status-feishu")).toContain("hermes -p default gateway restart");
+    expect(must(node("edcfg-bridge-recheck-feishu"), "重新校验按钮")).toBeTruthy();
+  });
+
+  it("服务端自测明确失败 ⇒ 「凭据或连接被拒」+ 上游状态码，绝不出现已验证", async () => {
+    probe = {
+      ok: false,
+      state: "startup_failed",
+      message: "Feishu app_secret invalid (code 10014)",
+      auth_posture: null,
+    };
+    onPut = () => {
+      mine = appliedVersion("2026-12-01T02:30:00.000Z");
+      return { ok: true, platform: "feishu", hot_served: true };
+    };
+    await mount();
+    await click("edcfg-bridge-enabled-feishu");
+    await type("edcfg-bridge-input-feishu-FEISHU_APP_SECRET", "invalid_secret_probe_8f2a");
+    await click("edcfg-bridge-save-feishu");
+
+    await waitFor(
+      () => textOf("edcfg-bridge-status-feishu").includes("凭据或连接被拒"),
+      "被拒状态出现",
+    );
+    const status = textOf("edcfg-bridge-status-feishu");
+    expect(status).toContain("适配器启动失败");
+    expect(status).toContain("startup_failed");
+    expect(status).not.toContain("连接已验证");
+    expect(mustText("edcfg-bridge-reject-code-feishu")).toContain("startup_failed");
+  });
+
+  it("重启后自测通过且平台在保存之后重新报过状态 ⇒ 「连接已验证」", async () => {
+    onPut = () => {
+      // 模拟重启后的平台行：updated_at 晚于保存时刻（2099 是确定的「之后」）。
+      mine = appliedVersion("2099-01-01T00:00:00.000Z");
+      return { ok: true, platform: "feishu", hot_served: true };
+    };
+    await mount();
+    await click("edcfg-bridge-enabled-feishu");
+    await type("edcfg-bridge-input-feishu-FEISHU_APP_SECRET", "good_secret_after_restart");
+    await click("edcfg-bridge-save-feishu");
+
+    await waitFor(
+      () => textOf("edcfg-bridge-status-feishu").includes("连接已验证"),
+      "已验证状态出现",
+    );
+    const status = textOf("edcfg-bridge-status-feishu");
+    expect(status).toContain("本次保存之后重新连接成功");
+    expect(status).toContain("仅白名单用户可用");
+  });
+});
+
+describe("写口 10：「更新于」用本机保存时间，不用平台启用记录", () => {
+  it("未保存过 ⇒ 未上报；保存后 ⇒ 本机保存时间，且不再写北京时间", async () => {
+    onPut = () => {
+      mine = appliedVersion("2026-12-01T02:30:00.000Z");
+      return { ok: true, platform: "feishu", hot_served: true };
+    };
+    await mount();
+    const before = textOf("edcfg-bridge-at-feishu");
+    expect(before).toContain("未上报");
+    expect(before).not.toContain("北京时间");
+
+    await click("edcfg-bridge-enabled-feishu");
+    await type("edcfg-bridge-input-feishu-FEISHU_APP_SECRET", "saved_once");
+    await click("edcfg-bridge-save-feishu");
+    await waitFor(
+      () => textOf("edcfg-bridge-status-feishu").includes("凭据已保存"),
+      "保存完成",
+    );
+
+    const after = textOf("edcfg-bridge-at-feishu");
+    expect(after).toContain("本机保存时间");
+    expect(after).not.toContain("未上报");
+    // 平台行的 2026-12-01 02:30 是旧状态时间，不能冒充凭据时间。
+    expect(after).not.toContain("2026-12-01 10:30");
   });
 });
