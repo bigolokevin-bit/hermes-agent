@@ -64,6 +64,9 @@ function platform(
     configured?: boolean;
     keys?: EnvKey[];
     at?: string;
+    gatewayRunning?: boolean;
+    errorCode?: string;
+    errorMessage?: string;
   } = {},
 ) {
   return {
@@ -74,14 +77,14 @@ function platform(
     enabled: opts.enabled ?? false,
     configured: opts.configured ?? false,
     state: opts.state ?? "disabled",
-    gateway_running: true,
+    gateway_running: opts.gatewayRunning ?? true,
     relay_fronted: false,
     relay_exclusive: false,
     disabled_by_relay: false,
     home_channel: null,
     ingress_url: null,
-    error_code: null,
-    error_message: null,
+    error_code: opts.errorCode ?? null,
+    error_message: opts.errorMessage ?? null,
     env_vars: (opts.keys ?? []).map((k) => ({
       key: k.key,
       required: k.required ?? true,
@@ -176,7 +179,14 @@ describe("通信桥 1：正常独占（两 profile 不同）", () => {
       return node !== null;
     }, "飞书行出现");
 
-    expect(mustText("edcfg-bridge-state-feishu")).toContain("已接通");
+    // state=connected 只是配置态：屏幕不许把它说成已连接。
+    const stateText = mustText("edcfg-bridge-state-feishu");
+    expect(stateText).toContain("已配置 · 连接未确认");
+    expect(stateText).not.toContain("已连接");
+    expect(stateText).not.toContain("已接通");
+    expect(
+      must(container.querySelector("[data-testid='edcfg-bridge-state-feishu']"), "飞书状态胶囊").getAttribute("title"),
+    ).toContain("adapter(s) connected");
     expect(mustText("edcfg-bridge-flag-feishu")).toContain("已启用");
     expect(mustText("edcfg-bridge-flag-feishu")).toContain("已配置");
 
@@ -266,7 +276,7 @@ describe("通信桥 3：飞书 / 企微智能机器人 / 企微自建应用 各�
     expect(mustText("edcfg-bridge-row-wecom")).toContain("企微智能机器人");
     expect(mustText("edcfg-bridge-row-wecom_callback")).toContain("企微自建应用");
     // 三行三份状态，不是一行里拼三个词。
-    expect(mustText("edcfg-bridge-state-feishu")).toContain("已接通");
+    expect(mustText("edcfg-bridge-state-feishu")).toContain("已配置 · 连接未确认");
     expect(mustText("edcfg-bridge-state-wecom")).toContain("缺凭据");
     expect(mustText("edcfg-bridge-state-wecom_callback")).toContain("网关未运行");
     expect(container.querySelectorAll("[data-testid^='edcfg-bridge-row-']").length).toBe(3);
@@ -518,5 +528,102 @@ describe("通信桥 6：空配置也显示三张可编辑卡片", () => {
     // 空配置不再隐藏表单：三张平台卡都在，且各有一个保存按钮。
     expect(container.querySelectorAll("[data-testid^='edcfg-bridge-row-']").length).toBe(3);
     expect(container.querySelectorAll("[data-testid^='edcfg-bridge-save-']").length).toBe(3);
+  });
+});
+
+describe("通信桥 9：配置态不许说成连接态", () => {
+  it("state=connected ⇒ 已配置 · 连接未确认，且屏上不出现「已连接」", async () => {
+    stubProfiles({
+      [SLUG]: {
+        status: 200,
+        body: catalog(
+          platform("feishu", "飞书", {
+            state: "connected",
+            enabled: true,
+            configured: true,
+            gatewayRunning: true,
+            keys: [{ key: "FEISHU_APP_ID", is_set: true }],
+          }),
+        ),
+      },
+      default: {
+        status: 200,
+        body: catalog(platform("feishu", "飞书", { state: "disabled", enabled: false, configured: false })),
+      },
+    });
+    await mount();
+    await waitFor(
+      () => container.querySelector("[data-testid='edcfg-bridge-row-feishu']") !== null,
+      "飞书行出现",
+    );
+
+    const stateText = mustText("edcfg-bridge-state-feishu");
+    expect(stateText).toContain("已配置 · 连接未确认");
+    expect(stateText).not.toContain("已连接");
+    expect(sectionText()).not.toContain("已连接");
+    expect(sectionText()).not.toContain("已绑定");
+  });
+
+  it("gateway_running=false ⇒ 网关未运行", async () => {
+    stubProfiles({
+      [SLUG]: {
+        status: 200,
+        body: catalog(
+          platform("feishu", "飞书", {
+            state: "connected",
+            enabled: true,
+            configured: true,
+            gatewayRunning: false,
+            keys: [{ key: "FEISHU_APP_ID", is_set: true }],
+          }),
+        ),
+      },
+      default: {
+        status: 200,
+        body: catalog(platform("feishu", "飞书", { state: "disabled", enabled: false, configured: false })),
+      },
+    });
+    await mount();
+    await waitFor(
+      () => container.querySelector("[data-testid='edcfg-bridge-row-feishu']") !== null,
+      "飞书行出现",
+    );
+
+    const stateText = mustText("edcfg-bridge-state-feishu");
+    expect(stateText).toContain("网关未运行");
+    expect(stateText).not.toContain("已配置 · 连接未确认");
+  });
+
+  it("error_code 有值 ⇒ 原样显示该码，不显示「已配置 · 连接未确认」", async () => {
+    stubProfiles({
+      [SLUG]: {
+        status: 200,
+        body: catalog(
+          platform("feishu", "飞书", {
+            state: "connected",
+            enabled: true,
+            configured: true,
+            gatewayRunning: true,
+            errorCode: "feishu_app_locked",
+            errorMessage: "Another local Hermes gateway is already using this Feishu app_id (PID 42)",
+            keys: [{ key: "FEISHU_APP_ID", is_set: true }],
+          }),
+        ),
+      },
+      default: {
+        status: 200,
+        body: catalog(platform("feishu", "飞书", { state: "disabled", enabled: false, configured: false })),
+      },
+    });
+    await mount();
+    await waitFor(
+      () => container.querySelector("[data-testid='edcfg-bridge-row-feishu']") !== null,
+      "飞书行出现",
+    );
+
+    expect(mustText("edcfg-bridge-state-feishu")).toContain("feishu_app_locked");
+    expect(sectionText()).toContain("feishu_app_locked");
+    expect(sectionText()).not.toContain("已配置 · 连接未确认");
+    expect(sectionText()).not.toContain("已连接");
   });
 });

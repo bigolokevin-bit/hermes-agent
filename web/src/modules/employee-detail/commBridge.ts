@@ -31,6 +31,8 @@ export interface BridgeRow {
   enabled: boolean | null;
   /** 上游 configured，未上报时 null（不猜）。 */
   configured: boolean | null;
+  /** 上游 gateway_running，未上报时 null（不猜）。 */
+  gatewayRunning: boolean | null;
   /** 只保留 is_set=true 的键名；值永不上屏。 */
   setKeys: string[];
   /** 上游 error_code 原文（同一 bot 被其它 Agent 占用时的现场证据）。 */
@@ -77,6 +79,7 @@ export function bridgeRowsOf(body: unknown): BridgeRow[] {
       stateRaw: text(row.state),
       enabled: bool(row.enabled),
       configured: bool(row.configured),
+      gatewayRunning: bool(row.gateway_running),
       setKeys,
       errorCode: text(row.error_code),
       errorMessage: text(row.error_message),
@@ -104,29 +107,91 @@ export function hasAnyBridgeConfig(rows: BridgeRow[]): boolean {
   );
 }
 
+/** 上游 state 词表 → 中文短标（未识别的原样指出，不硬翻译）。 */
 export type BridgeTone = "ok" | "warn" | "bad" | "mut";
 
-/** 上游 state 词表 → 中文短标（未识别的原样指出，不硬翻译）。 */
-export function bridgeStateLabel(raw: string | null): { text: string; tone: BridgeTone } {
-  switch (raw) {
+/** 判断一行状态所需的全部事实；`null` 表示上游没有这一行。 */
+export interface BridgeStateFacts {
+  stateRaw: string | null;
+  enabled?: boolean | null;
+  configured?: boolean | null;
+  gatewayRunning?: boolean | null;
+  errorCode?: string | null;
+}
+
+/**
+ * 「连接未确认」的固定解释：本模块的话术核心，测试按这串字钉住。
+ *
+ * 上游 `state=connected` 只是**配置态**（enabled/configured 齐了），不回传适配器
+ * 是否真的连上；现网 `emp-217a91ba` 读回 connected 的同时 `gateway.log` 写着
+ * `0 adapter(s) connected`。所以这里只能说「已配置 · 连接未确认」。
+ */
+export const CONNECTION_UNVERIFIED_TITLE =
+  "上游只回报配置态（enabled/configured），不回报适配器是否真的连上；以 gateway.log 的 adapter(s) connected 为准。";
+
+function factsTitle(facts: BridgeStateFacts): string {
+  const flag = (value: boolean | null | undefined) =>
+    value === true ? "true" : value === false ? "false" : "未上报";
+  return `原始 state=${facts.stateRaw ?? "未上报"}；enabled=${flag(facts.enabled)}；configured=${flag(facts.configured)}；gateway_running=${flag(facts.gatewayRunning)}。`;
+}
+
+/**
+ * 状态短标。优先级：error_code > 网关未运行 > 已配置但未启用 > state 词表。
+ *
+ * 一切「连上了」的说法都已降级为可证的说法：上游给不出适配器连接数时，`connected`
+ * 只翻成「已配置 · 连接未确认」，绝不写「已连接 / 已绑定 / 生效中」。
+ */
+export function bridgeStateLabel(facts: BridgeStateFacts | null): {
+  text: string;
+  tone: BridgeTone;
+  title: string;
+} {
+  const f: BridgeStateFacts = facts ?? { stateRaw: null };
+  const title = factsTitle(f);
+  if (f.errorCode) {
+    return { text: `上游报错 · ${f.errorCode}`, tone: "bad", title: `上游回报 error_code=${f.errorCode}。${title}` };
+  }
+  if (f.gatewayRunning === false) {
+    return {
+      text: "网关未运行",
+      tone: "warn",
+      title: `上游回报 gateway_running=false：网关进程没在跑，凭据再全也收不到消息。${title}`,
+    };
+  }
+  if (f.configured === true && f.enabled === false) {
+    return {
+      text: "已配置 · 未启用",
+      tone: "warn",
+      title: `凭据已配置，但 enabled=false，运行时不会启动这个渠道。${title}`,
+    };
+  }
+  switch (f.stateRaw) {
     case "connected":
-      return { text: "已接通", tone: "ok" };
+      return f.configured === false
+        ? {
+            text: "未配置",
+            tone: "mut",
+            title: `上游同时回报 state=connected 与 configured=false，按配置态判为未配置。${title}`,
+          }
+        : { text: "已配置 · 连接未确认", tone: "warn", title: `${CONNECTION_UNVERIFIED_TITLE}${title}` };
     case "not_configured":
-      return { text: "缺凭据", tone: "warn" };
+      return { text: "缺凭据", tone: "warn", title: `上游回报 not_configured：必填凭据没配齐。${title}` };
     case "disabled":
-      return { text: "未启用", tone: "mut" };
+      return f.configured === false
+        ? { text: "未配置", tone: "mut", title: `上游回报 disabled 且 configured=false。${title}` }
+        : { text: "未启用", tone: "mut", title: `上游回报 disabled：配置在，但渠道没有启用。${title}` };
     case "pending_restart":
-      return { text: "待重启", tone: "warn" };
+      return { text: "待重启", tone: "warn", title: `上游回报 pending_restart：改动要等网关重启才生效。${title}` };
     case "startup_failed":
-      return { text: "启动失败", tone: "bad" };
+      return { text: "启动失败", tone: "bad", title: `上游回报 startup_failed。${title}` };
     case "gateway_stopped":
-      return { text: "网关未运行", tone: "warn" };
+      return { text: "网关未运行", tone: "warn", title: `上游回报 gateway_stopped。${title}` };
     case "fatal":
-      return { text: "致命错误", tone: "bad" };
+      return { text: "致命错误", tone: "bad", title: `上游回报 fatal。${title}` };
     case null:
-      return { text: "状态未上报", tone: "mut" };
+      return { text: "状态未上报", tone: "mut", title: `上游没有回报这个平台的状态。${title}` };
     default:
-      return { text: `状态未识别：${raw}`, tone: "mut" };
+      return { text: `状态未识别：${f.stateRaw}`, tone: "mut", title: `上游回报了未识别的 state=${f.stateRaw}。${title}` };
   }
 }
 

@@ -313,7 +313,7 @@ describe("写口 5：保存 200 但读回未变 ⇒ 已提交但读回未生效"
     );
     const status = textOf("edcfg-bridge-status-feishu");
     expect(status).not.toContain("已保存并读回生效");
-    expect(textOf("edcfg-bridge-readback-feishu")).toContain("实际状态：未启用");
+    expect(textOf("edcfg-bridge-readback-feishu")).toContain("实际状态：未配置");
   });
 });
 

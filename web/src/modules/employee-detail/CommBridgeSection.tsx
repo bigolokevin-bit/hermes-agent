@@ -143,7 +143,7 @@ function readbackLine(
   if (!row) {
     return { text: "读回里没有这个平台", title: `平台 ${spec.id} 未出现在重读回包里。` };
   }
-  const label = bridgeStateLabel(row.stateRaw);
+  const label = bridgeStateLabel(row);
   const setLabels = row.setKeys.map((key) => fieldLabel(spec, key));
   return {
     text: `实际状态：${label.text}；已设置：${setLabels.length > 0 ? setLabels.join(" · ") : "无"}`,
@@ -302,7 +302,7 @@ function BridgePlatformCard({
     await readBack(update);
   }
 
-  const label = bridgeStateLabel(liveRow?.stateRaw ?? null);
+  const label = bridgeStateLabel(liveRow);
   const platformName = liveRow?.name || spec.name;
   const requiredFields = spec.fields.filter((field) => !field.advanced);
   const advancedFields = spec.fields.filter((field) => field.advanced);
@@ -351,7 +351,7 @@ function BridgePlatformCard({
         <span className="text-sm text-white/85" title={spec.id}>
           {platformName}
         </span>
-        <Pill tone={label.tone} data-testid={`edcfg-bridge-state-${spec.id}`}>
+        <Pill tone={label.tone} title={label.title} data-testid={`edcfg-bridge-state-${spec.id}`}>
           {label.text}
         </Pill>
         <span className="text-[11px] text-white/50" data-testid={`edcfg-bridge-flag-${spec.id}`}>
@@ -470,7 +470,7 @@ function BridgePlatformCard({
 
           {phase.k === "saved" ? (
             <p role="status" className="edw-write-ok" data-testid={`edcfg-bridge-status-${spec.id}`}>
-              已保存并读回生效（{bridgeStateLabel(phase.row?.stateRaw ?? null).text}）。保存即生效，没有「草稿 → 发布」两步。
+              已保存并读回生效（{bridgeStateLabel(phase.row).text}）。保存即生效，没有「草稿 → 发布」两步。
             </p>
           ) : null}
 
