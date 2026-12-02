@@ -2070,8 +2070,9 @@ describe("EmployeeDetailModulePage — 保存反馈四态", () => {
     expect(qid("edcfg-save-state")?.getAttribute("data-kind")).toBe("localOnly");
     const line = must(qid("edcfg-id-status"), "文本节点").textContent;
     expect(line).toContain("已写入档案（revision 6）");
-    expect(line).toContain("改动已立即生效");
-    expect(line).toContain("审计");
+    // 2026-12-02 P0-2：生效说法只在逐节声明里，保存反馈自己不再追加。
+    expect(line).not.toContain("生效");
+    expect(qid("edcfg-effect-identity")?.textContent).toBe("生效条件：立即生效");
     // 不再把发版当成改配置的必经路径。
     expect(line).not.toContain("需发布新版本");
     expect(line).not.toContain("尚未生效");
@@ -2514,8 +2515,9 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     expect(qid("edcfg-budget-limit-current")?.textContent).toBe("当前：$250.00");
     const status = must(qid("edcfg-budget-limit-status"), "文本节点").textContent;
     expect(status).toContain("已保存");
-    expect(status).toContain("已立即生效");
-    expect(status).toContain("审计");
+    // 生效条件由本节声明节点承载，反馈句不再自带「已立即生效」。
+    expect(status).not.toContain("生效");
+    expect(qid("edcfg-effect-budget")?.textContent).toBe("生效条件：立即生效");
     expect(status).not.toContain("需发布新版本");
   });
 
@@ -2619,8 +2621,9 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
 
     const status = must(qid("edcfg-knowledge-scopes-status"), "文本节点").textContent;
     expect(status).toContain("知识范围已保存");
-    expect(status).toContain("已立即生效");
-    expect(status).toContain("审计");
+    // 生效条件由本节声明节点承载，反馈句不再自带「已立即生效」。
+    expect(status).not.toContain("生效");
+    expect(qid("edcfg-effect-knowledge")?.textContent).toBe("生效条件：立即生效");
   });
 
   it("当前范围里有分区列表未收录的条目：仍显示且可取消", async () => {

@@ -592,7 +592,8 @@ type EvidenceSub = "approvals" | "audit" | "sessions";
 
 /** 配置左竖栏九节（飞书设置式：一列文字分类 + 右侧对应内容）。 */
 // writable 是这个分类在当前代次**有没有写口**（不是「该不该能改」）。
-// 2026-11-30 用户拍板：配置一律实时生效，彻底弱化版本概念；改动记录归审计。
+// 2026-11-30 用户拍板：弱化版本概念，改动记录归审计；2026-12-02 审计 P0-2 修正：
+// 「写回」不等于「运行态已改」，生效时机逐节声明（EffectNote），不在这里统一承诺。
 // 预算与知识范围接上实时写口后全部「可改」；版本节只作历史快照与对比（只读）。
 // 左栏直接标出来，管理员一眼知道点进去是能改还是只能看，不用逐节试。
 const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boolean }> = [
@@ -833,7 +834,7 @@ function RailGrid<A extends string>({
               <span
                 className={it.writable ? "edw-nav-tag edw-nav-tag--yes" : "edw-nav-tag"}
                 data-testid={`${testid}-tag-${it.id}`}
-                title={it.writable ? "本节有写口，可在本节修改并保存" : "本节只读：只能查看，不在本页改动"}
+                title={it.writable ? "本节有写口，可在本节修改并保存；生效时机见本节内的说明" : "本节只读：只能查看，不在本页改动"}
               >
                 {it.writable ? "可改" : "只读"}
               </span>
@@ -865,13 +866,12 @@ function RailGrid<A extends string>({
  * 保存反馈三态。`idle` 不是一种反馈，是「还没点过保存」，因此不渲染任何一行。
  *
  *   saving   —— 请求在途。
- *   saved    —— 已写入并立即生效（身份 / 生命周期 / 授权 / 人格 / 预算 / 知识范围）。
- *                2026-11-30 用户拍板：配置一律实时生效，版本只作历史快照；
- *                机器可读的状态值沿用 `localOnly`（旧契约名），文案不再提「未发版」。
+ *   localOnly —— 回包只证明**档案写入**（旧契约名沿用）：成功小签退回「已保存」，
+ *                何时生效由调用点按节显式声明（`effect`），不再有全局一句话冒充所有节。
  *   failed   —— 上游文案与请求编号原样带上。
  *
- * 不做猜测式判定：回包只说档案写成功，界面就只说写成功 + 立即生效，
- * 不去拿版本链的时间戳猜「算不算发布了」。
+ * 2026-12-02 假状态审计 P0-2：本页曾给每个写口统一追加「立即生效」，
+ * 而同屏的工具组/人格说明亲口承认「下一次新会话生效」。现按节声明钉死。
  */
 type SaveState =
   | { k: "idle" }
@@ -879,12 +879,45 @@ type SaveState =
   | { k: "localOnly"; text: string }
   | { k: "failed"; text: string; requestId: string | null; readOnly?: boolean };
 
-/** 立即生效说清的一句话：改动已生效，历史在版本快照与审计里查。 */
-const LIVE_CONFIG_NOTE = "改动已立即生效；历史版本只作快照对比，改动记录见「证据 → 审计」。";
+/**
+ * 生效条件（封闭取值，按节声明，由调用点传入）：
+ * - `live` 立即生效 —— 仅当能在运行时代码里指出「每次判定都重读该值」的路径；
+ * - `next-session` 下一次新会话生效 —— 档案类写口（会话建立时才读）；
+ * - `restart` 重启网关后生效 —— 网关启动时读的键；
+ * - `unknown` —— 找不到运行时读径就不许猜，如实写「生效条件未知」。
+ */
+type ConfigEffect = "live" | "next-session" | "restart" | "unknown" | "readonly";
+
+const CONFIG_EFFECT_TEXT: Record<ConfigEffect, string> = {
+  live: "立即生效",
+  "next-session": "下一次新会话生效",
+  restart: "重启网关后生效",
+  unknown: "生效条件未知",
+  readonly: "本节只读：没有写口，无生效时机",
+};
+
+/** 上屏的一句话：已知取值带「生效条件：」前缀，未知直说「生效条件未知」。 */
+function effectSentence(effect: ConfigEffect): string {
+  if (effect === "unknown") return "生效条件未知";
+  if (effect === "readonly") return CONFIG_EFFECT_TEXT.readonly;
+  return `生效条件：${CONFIG_EFFECT_TEXT[effect]}`;
+}
+
+/**
+ * 按节生效声明（可断言契约：`edcfg-effect-<节>`）。
+ * 每节一处、随本节写口摆放；页级说明与 rail title 不再承诺统一时机。
+ */
+function EffectNote({ id, effect }: { id: string; effect: ConfigEffect }) {
+  return (
+    <p className="edw-write-note" data-testid={`edcfg-effect-${id}`} data-effect={effect}>
+      {effectSentence(effect)}
+    </p>
+  );
+}
 
 const SAVE_KIND_CHIP: Record<"saving" | "localOnly" | "failed", string> = {
   saving: "保存中",
-  localOnly: "已保存 · 立即生效",
+  localOnly: "已保存",
   failed: "未保存",
 };
 
@@ -924,7 +957,6 @@ function SaveFeedback({
         {kind === "localOnly" ? (
           <p className="edw-write-ok" role="status" data-testid={statusTestid}>
             {state.text}
-            <span className="edw-save-live">{LIVE_CONFIG_NOTE}</span>
           </p>
         ) : null}
         {kind === "failed" ? (
@@ -1045,6 +1077,7 @@ function IdentityEditor({
             {rev === null ? "revision 未回传" : `revision ${rev}`}
           </span>
         </div>
+        <EffectNote id="identity" effect="live" />
         <div className="edw-form">
           <div className="edw-form-grid">
             <label className="edw-form-field">
@@ -1189,6 +1222,7 @@ function LifecycleSection({ empId }: { empId: string }) {
           <div className="ui-c-head">
             <h3 className="ui-c-head-title">生命周期</h3>
           </div>
+          <EffectNote id="lifecycle" effect="live" />
           <SectionKv
             prefix="edcfg-life-field"
             rows={[
@@ -1471,6 +1505,7 @@ function PermissionSection({ empId }: { empId: string }) {
                 <div className="ui-c-head">
                   <h3 className="ui-c-head-title">上岗四门判定</h3>
                 </div>
+                <EffectNote id="permission" effect="unknown" />
                 <ul className="edw-gate-list" data-testid="edcfg-perm-gate-list">
                   {gates.map((g) => {
                     const p = gatePill(g.verdict);
@@ -2283,6 +2318,7 @@ function CapabilitySection({ empId }: { empId: string }) {
           <div className="ui-c-head">
             <h3 className="ui-c-head-title">技能目录</h3>
           </div>
+          <EffectNote id="capability" effect="next-session" />
           {skills.phase === "loading" ? (
             <p className="px-4 py-3 text-xs text-white/50">读取中…</p>
           ) : skills.phase === "denied" || skills.phase === "error" ? (
@@ -2385,6 +2421,7 @@ function ToolsSection({ empId }: { empId: string }) {
           <div className="ui-c-head">
             <h3 className="ui-c-head-title">工具清单（按工具组）</h3>
           </div>
+          <EffectNote id="tools" effect="next-session" />
           {tools.phase === "loading" ? (
             <p className="px-4 py-3 text-xs text-white/50">读取中…</p>
           ) : tools.phase === "denied" || tools.phase === "error" ? (
@@ -2573,6 +2610,7 @@ function BudgetLimitCard({ empId }: { empId: string }) {
             {emp.phase === "loading" ? "读取中…" : `当前：${budgetLimitText(current.limit)}`}
           </span>
         </div>
+        <EffectNote id="budget" effect="live" />
         {readFailure ? (
           <div className="edw-write-note" data-testid="edcfg-budget-limit-read-error">
             <span>
@@ -2797,9 +2835,10 @@ function VersionsSection({ empId }: { empId: string }) {
         <div className="ui-c-head">
           <h3 className="ui-c-head-title">历史版本与对比</h3>
         </div>
+        <EffectNote id="versions" effect="readonly" />
         <p className="px-4 py-2 text-[11px] text-white/45" data-testid="edcfg-vers-readonly-note">
-          本节只读：历史快照与逐字段对比。配置在各自分节保存后立即生效，不经过发版；
-          谁在何时改了什么，去「证据 → 审计」查看。
+          本节只读：历史快照与逐字段对比，没有写口，因此没有生效时机。
+          各节的生效条件见那一节内的说明；谁在何时改了什么，去「证据 → 审计」查看。
         </p>
         <div className="console-divider" />
         <ul className="divide-y divide-white/5" data-testid="edcfg-vers-list">
@@ -3089,6 +3128,7 @@ function KnowledgeScopesCard({
             {loading ? "读取中…" : `已选 ${selected.length} 个分区`}
           </span>
         </div>
+        <EffectNote id="knowledge" effect="live" />
         {readFailure ? (
           <div className="edw-write-note" data-testid="edcfg-knowledge-scopes-error">
             <span>读取员工配置失败，无法确认可访问范围。原因：{readFailure.message}</span>
@@ -3175,7 +3215,7 @@ function KnowledgeScopesCard({
               </div>
             ) : null}
             <p className="edw-write-note">
-              保存后立即生效；历史版本只作快照对比，改动记录见「证据 → 审计」。
+              生效条件见本节顶部的声明；历史版本只作快照对比，改动记录见「证据 → 审计」。
             </p>
           </div>
         )}
@@ -3347,6 +3387,7 @@ function ModelSection({ empId }: { empId: string }) {
           <h3 className="ui-c-head-title">模型与提示词</h3>
           <span className="font-mono text-[11px] text-white/45" data-testid="edcfg-model-profile">{profileName}</span>
         </div>
+        <EffectNote id="model" effect="next-session" />
 
         {profiles.phase === "loading" || soul.phase === "loading" ? (
           <p className="px-4 py-3 text-xs text-white/50" data-testid="edcfg-model-loading">正在读取该员工的运行时档案…</p>
@@ -3422,12 +3463,13 @@ function ConfigZone({ empId, initial }: { empId: string; initial: ConfigSub }) {
   const [sub, setSub] = useState<ConfigSub>(initial);
   return (
     <RailGrid navLabel="配置分类" testid="edcfg-rail" items={CONFIG_SUBS} active={sub} onSelect={setSub}>
-      {/* 保存语义：没有「草稿 → 发布」两步，但生效时机按节不同——通信桥要重启网关。
-          用户此前反复问「保存了为什么版本没变」，根因是这层没说；2026-11-30
-          用户拍板彻底弱化版本：改动记录归审计，版本只作历史快照。 */}
+      {/* 保存语义：没有「草稿 → 发布」两步，但生效时机逐节不同（通信桥、工具组、人格…）。
+          用户此前反复问「保存了为什么版本没变」，根因是这层没说明白；2026-11-30
+          用户拍板彻底弱化版本：改动记录归审计，版本只作历史快照。
+          2026-12-02 假状态审计 P0-2：页级只说「当场写回」，不再替各节承诺生效时机。 */}
       <p className="edw-write-note" data-testid="edcfg-save-semantics">
-        本页保存直接写后端，没有「草稿 → 发布」两步：身份、预算等档案改动立即生效；
-        通信桥保存后会当场校验凭据并重建这位员工的连接，只有重建失败时才需要重启网关（界面会给出那一步）。
+        本页每节保存都会当场写回档案，没有「草稿 → 发布」两步；各节的生效时机见这一节内的说明
+        （例如工具组与人格要新会话才被读到，通信桥保存后会当场校验凭据并重建连接）。
         版本记录只作历史快照与对比，谁在何时改了什么，去「证据 → 审计」查看。
       </p>
       {sub === "identity" ? <IdentitySection empId={empId} /> : null}
@@ -3439,7 +3481,12 @@ function ConfigZone({ empId, initial }: { empId: string; initial: ConfigSub }) {
       {sub === "versions" ? <VersionsSection empId={empId} /> : null}
       {sub === "knowledge" ? <KnowledgeSection empId={empId} /> : null}
       {sub === "model" ? <ModelSection empId={empId} /> : null}
-      {sub === "channels" ? <CommBridgeSection empId={empId} /> : null}
+      {sub === "channels" ? (
+        <>
+          <EffectNote id="channels" effect="live" />
+          <CommBridgeSection empId={empId} />
+        </>
+      ) : null}
     </RailGrid>
   );
 }
