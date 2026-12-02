@@ -330,6 +330,158 @@ describe("通信桥 5：只用 emp- 小写 slug 发请求", () => {
   });
 });
 
+describe("通信桥 7：实际生效凭据（本员工 vs 默认 profile 继承）", () => {
+  it("本员工自己有 enabled && configured ⇒ 说本员工已单独绑定、用本员工凭据", async () => {
+    stubProfiles({
+      [SLUG]: {
+        status: 200,
+        body: catalog(
+          platform("feishu", "飞书", {
+            state: "connected",
+            enabled: true,
+            configured: true,
+            keys: [{ key: "FEISHU_APP_ID", is_set: true }],
+          }),
+        ),
+      },
+      default: {
+        status: 200,
+        body: catalog(platform("wecom", "企微智能机器人", { state: "disabled", enabled: false, configured: false })),
+      },
+    });
+    await mount();
+    await waitFor(
+      () => container.querySelector("[data-testid='edcfg-bridge-effective']") !== null,
+      "实际生效凭据行出现",
+    );
+
+    const text = mustText("edcfg-bridge-effective");
+    expect(text).toContain("实际生效凭据");
+    expect(text).toContain("本员工已单独绑定，运行使用本员工凭据");
+    // 有本员工凭据时不许改口成「继承默认」。
+    expect(text).not.toContain("系统默认配置已启用");
+    const title = must(
+      container.querySelector("[data-testid='edcfg-bridge-effective']"),
+      "实际生效凭据行",
+    ).getAttribute("title");
+    expect(title).toContain(`profile=${SLUG}`);
+    expect(title).toContain("enabled");
+  });
+
+  it("本员工无配置、系统默认有 ⇒ 说默认配置已启用（含北京时间）、运行用默认凭据", async () => {
+    stubProfiles({
+      [SLUG]: {
+        status: 200,
+        body: catalog(
+          platform("feishu", "飞书", { state: "disabled", enabled: false, configured: false }),
+          platform("wecom", "企微智能机器人", { state: "disabled", enabled: false, configured: false }),
+        ),
+      },
+      default: {
+        status: 200,
+        body: catalog(
+          platform("feishu", "飞书", {
+            state: "connected",
+            enabled: true,
+            configured: true,
+            keys: [
+              { key: "FEISHU_APP_ID", is_set: true },
+              { key: "FEISHU_APP_SECRET", is_set: true },
+            ],
+            at: "2026-11-26T05:44:28Z",
+          }),
+        ),
+      },
+    });
+    await mount();
+    await waitFor(
+      () => container.querySelector("[data-testid='edcfg-bridge-effective']") !== null,
+      "实际生效凭据行出现",
+    );
+
+    const text = mustText("edcfg-bridge-effective");
+    expect(text).toContain("本员工未单独绑定");
+    expect(text).toContain("系统默认配置已启用");
+    expect(text).toContain("2026-11-26 13:44"); // UTC+8，不是页面时钟
+    expect(text).toContain("运行时会使用默认凭据");
+    // 继承不是绑定：屏幕文案不许把默认配置说成「已绑定 / 已连接」。
+    expect(text).not.toContain("已绑定");
+    expect(text).not.toContain("已连接");
+    const title = must(
+      container.querySelector("[data-testid='edcfg-bridge-effective']"),
+      "实际生效凭据行",
+    ).getAttribute("title");
+    // 工程语言只进 title：profile 名与「profile 级继承」都在这里。
+    expect(title).toContain(`profile=${SLUG}`);
+    expect(title).toContain("profile=default");
+    expect(title).toContain("profile 级继承");
+    expect(title).toContain("不是本员工的绑定");
+  });
+
+  it("本员工与系统默认都没有配置 ⇒ 如实说两边都没有", async () => {
+    stubProfiles({
+      [SLUG]: {
+        status: 200,
+        body: catalog(
+          platform("feishu", "飞书", {
+            state: "disabled",
+            enabled: false,
+            configured: false,
+            at: "2026-12-01T02:00:00.000000Z",
+          }),
+          platform("wecom", "企微智能机器人", { state: "disabled", enabled: false, configured: false }),
+        ),
+      },
+      default: {
+        status: 200,
+        body: catalog(
+          platform("feishu", "飞书", {
+            state: "disabled",
+            enabled: false,
+            configured: false,
+            at: "2026-12-01T02:05:00.000000Z",
+          }),
+        ),
+      },
+    });
+    await mount();
+    await waitFor(
+      () => container.querySelector("[data-testid='edcfg-bridge-effective']") !== null,
+      "实际生效凭据行出现",
+    );
+
+    const text = mustText("edcfg-bridge-effective");
+    expect(text).toContain("本员工与系统默认都没有配置通信桥");
+    expect(text).not.toContain("已启用");
+    expect(text).not.toContain("已绑定");
+  });
+});
+
+describe("通信桥 8：身份未确认时不编继承结论", () => {
+  it("目标 profile 与 default 回包逐字相同 ⇒ 实际生效凭据行不出现", async () => {
+    const identical = catalog(
+      platform("feishu", "飞书", {
+        state: "disabled",
+        enabled: false,
+        configured: false,
+      }),
+    );
+    stubProfiles({
+      [SLUG]: { status: 200, body: identical },
+      default: { status: 200, body: identical },
+    });
+    await mount();
+    await waitFor(
+      () => container.querySelector("[data-testid='edcfg-bridge-unconfirmed']") !== null,
+      "身份未确认分支出现",
+    );
+
+    // 回落数据不能用来编「默认有配置」的继承结论。
+    expect(container.querySelector("[data-testid='edcfg-bridge-effective']")).toBeNull();
+    expect(sectionText()).toContain("通信桥身份未确认");
+  });
+});
+
 describe("通信桥 6：空配置说「未绑定」，不给空表", () => {
   it("三个平台都未启用、无键 ⇒ 未绑定通信桥 + 只读说明，且不渲染行", async () => {
     stubProfiles({
