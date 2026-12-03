@@ -297,3 +297,10 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 - **改动**：`sessionsApi.ts` 空 employeeId 整项不发；`SessionsList.tsx` 空即读全局 + `globalScope` 只分叉文案（加载语、口径行 `se2-sessions-global-scope`、全局空态「当前没有可查会话」）；`SessionsList.test.tsx` 原「不发请求」例改钉新语义并补全局空集例。
 - **验证**：定向 3 files / 31 tests passed；tsc exit 0；vite build exit 0 → entry `assets/index-D5rr_OGE.js`（磁盘与 9122 同条）；登录态 1440/375 均 worst=0、pageErrors=[]、无 error 块、口径行在屏、真实行 1 条。
 - **边界**：未改入口指向；未加全局按员工筛选控件（新功能）；页面顶部 Hermes 遥测横幅属上游既有面，不在本格。
+
+## 十八 · 域服务双源：8101 跑的是 bff-v4-serve 副本（03:0x，只文档）
+- **判定**：`ps`/`lsof` 三证 → 8101 = `bff-v4-serve/ops/domain-dev-server.py`（cwd 即该仓），导入该仓 `services/domain/`；真实库 `~/.local/state/seakoi-ops/domain-dev.db`（1.6 MB，02:00 仍在写）。`~/.local/state/sekoi-ops/domain-dev.db` 是 0 字节诱饵。
+- **分叉**：l2 独有 access_mode/live_config 层与 `023/024` 迁移；bff 独有 config_proposals/access_members 与 `023~027` 迁移；**两仓 023/024 语义不同**。
+- **后果**：l2 的实时配置层（`4464c3170a`+`1702f822ab`，后者仍未推，远端 42872c4f00）在 8101 未生效；bff 的提案/成员读口在 l2 不存在。
+- **不是故障**：`GET /agent-api/api/config-proposals?employeeId=emp_86A8…` 200 `{"items":[]}` 是真实空集（库内 3 行属别的员工）；日志 4 次 `no such table: employee_config_proposal` 全在启动 ensure 之前，属旧迹。前端 liveConfig 缺键即 null、预算写走建版本，页面不承诺「立即生效」⇒ 本格无代码改动。
+- **产物**：`docs/_artifacts/plan-20261203/domain-dual-source-20261204.md`；待裁定项同步写 note（待决策｜域服务唯一事实源）。
