@@ -111,6 +111,11 @@ const ABSENT = Symbol("endpoint 404");
 let verifyResp: unknown;
 /** POST /reconnect?profile= 的回包；默认 404。 */
 let reconnectResp: unknown;
+/** 专门验证「写门没回读」的用例把它打开：PUT 回包就不带 verified。 */
+let dropVerified = false;
+
+/** PUT 的 URL 末段就是平台 id（写门回读要拿它核对 verified.id）。 */
+const platformIdOf = (url: string) => url.split("?")[0]!.split("/").filter(Boolean).pop() ?? "";
 
 /** 按 URL / method 分发：GET platforms 按 profile 取，PUT 交给 onPut，POST 各口回自己的桩。 */
 function installStub() {
@@ -120,7 +125,15 @@ function installStub() {
       return Promise.resolve({ profiles: profiles.map((name) => ({ name })) });
     }
     if (init?.method === "PUT") {
-      return Promise.resolve(onPut ? onPut(u, init) : { ok: true, platform: "feishu", hot_served: false });
+      const base: unknown = onPut
+        ? onPut(u, init)
+        : { ok: true, platform: "feishu", hot_served: false };
+      // BFF 写门成功形状带「写后回读」那一行；dropVerified 用例专门抽掉它。
+      // 用 then 而不是直接 spread：405 用例传的是 rejected Promise，spread 会吞掉它。
+      return Promise.resolve(base).then((out) => {
+        if (dropVerified || !out || typeof out !== "object") return out;
+        return { ...(out as Record<string, unknown>), verified: { id: platformIdOf(u) } };
+      });
     }
     if (init?.method === "POST" && u.includes("/test?")) {
       return Promise.resolve(probe);
@@ -204,8 +217,11 @@ beforeEach(() => {
   api.fetchJSON.mockReset();
   document.body.replaceChildren();
   window.localStorage.clear();
+  // 写门要求 CSRF 双提交：登录态才有 console_csrf cookie，缺它必须零请求。
+  document.cookie = "console_csrf=csrf-test; path=/";
   profiles = [SLUG];
   onPut = null;
+  dropVerified = false;
   probe = { ok: true, state: "connected", message: "Connected.", auth_posture: "allowlist" };
   // 默认按「车道 A 还没上线」建模：两个新口 404，旧用例必须原样走旧行为。
   verifyResp = ABSENT;
@@ -234,7 +250,7 @@ afterEach(() => {
 });
 
 describe("写口 1：profile 只走 body，URL 不带 query", () => {
-  it("PUT body.profile=slug，平台 URL 上没有 ?profile=", async () => {
+  it("PUT 走 BFF 写门、带三门头，body.profile=slug，平台 URL 上没有 ?profile=", async () => {
     onPut = () => {
       mine = catalog(
         platform("feishu", "飞书", {
@@ -258,14 +274,65 @@ describe("写口 1：profile 只走 body，URL 不带 query", () => {
     await waitFor(() => textOf("edcfg-bridge-status-feishu").includes("已保存"), "读回生效");
 
     const [url, init] = puts()[0]!;
-    expect(url).toBe("/api/messaging/platforms/feishu");
+    expect(url).toBe("/agent-api/api/messaging/platforms/feishu");
     expect(url).not.toContain("?");
     expect(url).not.toContain("profile=");
+    // 写门三门头：显式写标记 + 幂等键 + CSRF 双提交。
+    const headers = (init.headers ?? {}) as Record<string, string>;
+    expect(headers["x-console-write"]).toBe("1");
+    expect(headers["Idempotency-Key"]).toMatch(/^bridge-put-/);
+    expect(headers["X-Console-CSRF"]).toBe("csrf-test");
     const body = bodyOf(init);
     expect(body.profile).toBe(SLUG);
     expect(body.enabled).toBe(true);
     expect((body.env as Record<string, string>).FEISHU_APP_ID).toBe("cli_new_app_id");
   });
+});
+
+describe("写口 1b：写门回读才是成功判据", () => {
+it("PUT 200 但没有 verified 行 ⇒ 说「未确认生效」，不报已保存", async () => {
+dropVerified = true;
+onPut = () => ({ ok: true });
+await mount();
+await click("edcfg-bridge-enabled-feishu");
+await click("edcfg-bridge-save-feishu");
+
+await waitFor(
+  () => textOf("edcfg-bridge-error-feishu").includes("未确认生效"),
+  "未确认生效提示出现",
+);
+expect(textOf("edcfg-bridge-error-feishu")).toContain("没有回读确认");
+expect(mustText("edcfg-bridge")).not.toContain("已保存并读回生效");
+expect(mustText("edcfg-bridge")).not.toContain("已绑定");
+});
+
+it("PUT 200 但 verified 是别的平台行 ⇒ 同样不算成功", async () => {
+dropVerified = true;
+onPut = () => ({ ok: true, verified: { id: "wecom" } });
+await mount();
+await click("edcfg-bridge-enabled-feishu");
+await click("edcfg-bridge-save-feishu");
+
+await waitFor(
+  () => textOf("edcfg-bridge-error-feishu").includes("未确认生效"),
+  "id 不符也要拦",
+);
+});
+});
+
+describe("写口 1c：没有 CSRF cookie ⇒ 零请求并要求登录", () => {
+it("拿不到 console_csrf ⇒ 不发 PUT，提示登录", async () => {
+document.cookie = "console_csrf=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+await mount();
+await click("edcfg-bridge-enabled-feishu");
+await click("edcfg-bridge-save-feishu");
+
+await waitFor(
+  () => textOf("edcfg-bridge-error-feishu").includes("需要登录"),
+  "登录提示出现",
+);
+expect(puts().length).toBe(0);
+});
 });
 
 describe("写口 2：slug 不在 GET /api/profiles ⇒ 拒绝发请求", () => {

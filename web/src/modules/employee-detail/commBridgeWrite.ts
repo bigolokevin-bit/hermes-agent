@@ -1,10 +1,10 @@
 /**
  * 员工详情「通信桥」写口的纯逻辑：平台键表、提交体构造、读回校验。
  *
- * 写口只有一个：`PUT /api/messaging/platforms/{platform_id}`，profile **只走
- * body.profile**。9122 的反代会把「本机不存在或不合法的 `?profile=`」整个摘掉并
- * 静默落 default（survey.md §6），所以 URL 上不许带 profile，写前还要用
- * `GET /api/profiles` 校验 slug 真实存在。
+ * 写口只有一个：`PUT /agent-api/api/messaging/platforms/{platform_id}`（BFF 写门），
+ * profile **只走 body.profile**。9122 的反代会把「本机不存在或不合法的 `?profile=`」整个
+ * 摘掉并静默落 default（survey.md §6），所以 URL 上不许带 profile，写前还要用
+ * `GET /api/profiles` 校验 slug 真实存在。裸写 dashboard 会绕掉写门、CSRF 与审计。
  *
  * secret 语义（survey.md §3）：留空/不传 = 不改；清空只能 `clear_env`；
  * 回传脱敏串会被 400。因此输入框永远空、永不预填，只有勾「清除」才进 clear_env。
@@ -216,18 +216,43 @@ export function verifyBridgeReadback(
   return issues;
 }
 
-/** 写口 URL：不带任何 query（profile 只走 body）。 */
+/**
+ * 写口 URL：走 9122 的 BFF 写门（`/agent-api/api/messaging/platforms/{id}`）。
+ * 不带任何 query（profile 只走 body）：反代仍会摘掉非法 `?profile=`。
+ */
 export function bridgeWriteUrl(platformId: string): string {
-  return `/api/messaging/platforms/${encodeURIComponent(platformId)}`;
+  return `/agent-api/api/messaging/platforms/${encodeURIComponent(platformId)}`;
 }
 
+/**
+ * PUT 的 init：写门三门头一起带齐——`x-console-write`、幂等键、CSRF 双提交。
+ * `csrf` 由 `csrfWriteHeaders()` 给出；拿不到就**不许发请求**（调用方提示登录）。
+ */
 export function bridgePutInit(
   profile: string,
   update: BridgeUpdate,
+  gate: { csrf: Record<string, string>; seq: number },
 ): { method: "PUT"; headers: Record<string, string>; body: string } {
   return {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "x-console-write": "1",
+      "Idempotency-Key": `bridge-put-${gate.seq}`,
+      ...gate.csrf,
+    },
     body: JSON.stringify({ ...update, profile }),
   };
+}
+
+/**
+ * 写门回读判据：200 只说明请求被接受，`verified` 必须回传本次写的那一行（同 id）。
+ * 缺席或 id 不符 ⇒ 未确认生效，不许当成功。
+ */
+export function bridgeWriteVerified(out: unknown, platformId: string): boolean {
+  if (!out || typeof out !== "object") return false;
+  const verified = (out as Record<string, unknown>).verified;
+  if (!verified || typeof verified !== "object") return false;
+  const id = (verified as Record<string, unknown>).id;
+  return typeof id === "string" && id === platformId;
 }

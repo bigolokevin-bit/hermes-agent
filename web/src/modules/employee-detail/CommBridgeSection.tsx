@@ -14,7 +14,7 @@
  * 「连接已验证」。verify 口缺席（后端未上线 / 404）时回退旧的 /test 自测行为，
  * 不报错。「重新校验」按钮走同一状态机；本机没有保存记录时绝不调 reconnect。
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Badge, Button, Card, CardContent } from "@nous-research/ui";
 import { failureCopy } from "@/components/console/failureCopy";
@@ -22,6 +22,7 @@ import { Pill } from "@/components/console/Pill";
 import { RequestIdCopy } from "@/components/RequestIdCopy";
 import { fetchJSON } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
+import { csrfWriteHeaders, NOT_LOGGED_IN_COPY } from "@/lib/csrf";
 import { employeeProfileName } from "@/modules/chat/employeeProfile";
 import {
   authPostureCopy,
@@ -46,6 +47,7 @@ import {
   BRIDGE_PLATFORM_SPECS,
   bridgePutInit,
   bridgeWriteUrl,
+  bridgeWriteVerified,
   buildBridgeUnbind,
   buildBridgeUpdate,
   draftForRow,
@@ -323,6 +325,16 @@ function BridgePlatformCard({
   const [phase, setPhase] = useState<WritePhase>({ k: "idle" });
   const [confirmingUnbind, setConfirmingUnbind] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(() => readSavedAt(slug, spec.id));
+  // 幂等键序号：ref 自增，避免在渲染期调 Date.now()（react-hooks/purity）。
+  const writeSeq = useRef(0);
+
+  /** 写门 init：拿不到 CSRF 就返回 null——调用方必须零请求并提示登录。 */
+  function gateInit(update: BridgeUpdate) {
+    const csrf = csrfWriteHeaders();
+    if (!csrf) return null;
+    writeSeq.current += 1;
+    return bridgePutInit(slug, update, { csrf, seq: writeSeq.current });
+  }
 
   const saving = phase.k === "saving";
   const setKeys = liveRow?.setKeys ?? [];
@@ -540,11 +552,29 @@ function BridgePlatformCard({
       return;
     }
     const submittedAt = new Date().toISOString();
+    const init = gateInit(update);
+    if (!init) {
+      setPhase({
+        k: "failed",
+        text: `${NOT_LOGGED_IN_COPY}当前没有可用的写入会话，请先登录后再保存。`,
+        requestId: null,
+      });
+      return;
+    }
     try {
       // ② profile 只在 body 里；URL 不带 query（skipProfileScope 禁止全局管理档追加）。
-      await fetchJSON<unknown>(bridgeWriteUrl(spec.id), bridgePutInit(slug, update), {
+      const out = await fetchJSON<unknown>(bridgeWriteUrl(spec.id), init, {
         skipProfileScope: true,
       });
+      // 写门回读是成功判据：没有 verified 行 = 未确认生效，绝不往下说「已保存」。
+      if (!bridgeWriteVerified(out, spec.id)) {
+        setPhase({
+          k: "failed",
+          text: "写请求已被接受，但写门没有回读确认这次写入（未确认生效）。请点「重新校验」再核对一次。",
+          requestId: null,
+        });
+        return;
+      }
     } catch (err: unknown) {
       const e = writeErrorInfo(err);
       setPhase({ k: "failed", text: e.text, requestId: e.requestId });
@@ -601,10 +631,27 @@ function BridgePlatformCard({
     }
     const update = buildBridgeUnbind(spec);
     const submittedAt = new Date().toISOString();
+    const init = gateInit(update);
+    if (!init) {
+      setPhase({
+        k: "failed",
+        text: `${NOT_LOGGED_IN_COPY}当前没有可用的写入会话，请先登录后再解绑。`,
+        requestId: null,
+      });
+      return;
+    }
     try {
-      await fetchJSON<unknown>(bridgeWriteUrl(spec.id), bridgePutInit(slug, update), {
+      const out = await fetchJSON<unknown>(bridgeWriteUrl(spec.id), init, {
         skipProfileScope: true,
       });
+      if (!bridgeWriteVerified(out, spec.id)) {
+        setPhase({
+          k: "failed",
+          text: "解绑请求已被接受，但写门没有回读确认这次写入（未确认生效）。请点「重新校验」再核对一次。",
+          requestId: null,
+        });
+        return;
+      }
     } catch (err: unknown) {
       const e = writeErrorInfo(err);
       setPhase({ k: "failed", text: e.text, requestId: e.requestId });
