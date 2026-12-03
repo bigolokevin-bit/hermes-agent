@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 // 版本历史回滚（2026-12-03）：回滚 = 用旧版内容新建一个版本，历史不被改写。
+// 覆盖规格 Scenario: 以历史版为底稿
+// 覆盖规格 Scenario: 撤销底稿
+// 覆盖规格 Scenario: 底稿发布完成
 // 四类失败逐条如实报（版本不存在 / no-op / 生效时间冲突 / 需要审批），
 // 成功以「重读版本列表 + 重读生效配置」为准，不做乐观更新，也不说「立即生效」。
 import { act } from "react";
@@ -133,7 +136,7 @@ afterEach(() => {
 });
 
 describe("员工详情 · 版本历史回滚", () => {
-  it("①点「回滚到此版本」→ 二次确认写明「新建版本、不改写历史」，确认前零写请求", async () => {
+  it("以历史版为底稿：点「回滚到此版本」→ 二次确认写明「新建版本、不改写历史」，确认前零写请求", async () => {
     serve((url) => (url.startsWith("/agent-api/api/employee-versions") ? Promise.resolve({ items: [V6, V5] }) : Promise.resolve({})));
     await renderVersions();
     await press("edcfg-vers-rollback-1");
@@ -145,18 +148,20 @@ describe("员工详情 · 版本历史回滚", () => {
     ).toHaveLength(0);
   });
 
-  it("②取消：确认块收起，仍然零写请求", async () => {
+  it("撤销底稿：确认块收起，列表与生效配置都没有变化，仍然零写请求", async () => {
     serve((url) => (url.startsWith("/agent-api/api/employee-versions") ? Promise.resolve({ items: [V6, V5] }) : Promise.resolve({})));
     await renderVersions();
+    const rowsBefore = [blockText("edcfg-vers-row-0"), blockText("edcfg-vers-row-1")];
     await press("edcfg-vers-rollback-1");
     await press("edcfg-vers-rollback-cancel-1");
     expect(qid("edcfg-vers-rollback-confirm-1")).toBeNull();
+    expect([blockText("edcfg-vers-row-0"), blockText("edcfg-vers-row-1")], "取消不改列表").toEqual(rowsBefore);
     expect(
       vi.mocked(fetchJSON).mock.calls.filter((call) => (call[1] as RequestInit | undefined)?.method === "POST"),
     ).toHaveLength(0);
   });
 
-  it("③确认后 POST 同一端点；成功以重读为准：显示新版本号与生效时间，列表出现 v7", async () => {
+  it("底稿发布完成：确认后 POST 同一端点，v7 由重读落地，v5 行内容逐字未变", async () => {
     serve((url, init) => {
       if (url === ROLLBACK_URL && init?.method === "POST") {
         return Promise.resolve({ id: "empv_7", versionNo: 7, effectiveFrom: "2026-12-03T04:00:00.000Z" });
@@ -188,6 +193,8 @@ describe("员工详情 · 版本历史回滚", () => {
     expect(versionsReads).toBeGreaterThanOrEqual(2);
     expect(effectiveReads).toBeGreaterThanOrEqual(1);
     expect(blockText("edcfg-vers-row-0")).toContain("v7");
+    // 旧版内容逐字未变：v5 行退到第三位，changeNote 原样。
+    expect(blockText("edcfg-vers-row-2")).toContain("v5 旧版");
   });
 
   it("④版本不存在（404 employee.version_not_found）：点名缺哪个版本，不显示成功", async () => {
