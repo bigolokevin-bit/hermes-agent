@@ -128,6 +128,16 @@ export function statusText(row: Pick<WorkflowRow, "status" | "statusLabel">): st
  * when it sends one; this module never maps codes to Chinese labels — that
  * would be a second source of truth next to the server's own table.
  */
+/**
+ * 上游把助手与工作流放在同一张表，但控制台只接了助手详情读口
+ * (`/api/v1/assistant/info`)。只有 flow_type 5 有详情可读；其余（含 null、
+ * 未知码、工作流 10、托管 35）一律如实说读口未接入——不拿助手读口去猜，
+ * 也不把「这个口没有」说成「上游没有这条记录」。
+ */
+export function detailRoute(row: Pick<WorkflowRow, "flowType">): "assistant" | "unsupported" {
+  return row.flowType === 5 ? "assistant" : "unsupported";
+}
+
 export function typeText(row: Pick<WorkflowRow, "flowType" | "flowTypeLabel">): string {
   if (row.flowTypeLabel !== null) return row.flowTypeLabel;
   if (row.flowType !== null) return String(row.flowType);

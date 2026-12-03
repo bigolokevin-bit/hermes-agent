@@ -31,6 +31,7 @@ import {
   detailFailure,
   detailNumber,
   detailPrompt,
+  detailRoute,
   detailStatusText,
   detailText,
   detailTimeText,
@@ -74,7 +75,7 @@ function Row({
           type="button"
           onClick={() => onToggle(row)}
           aria-expanded={open}
-          title="展开这条的只读详情；详情走 /api/assistant，本页不编辑、不运行"
+          title="展开这条的只读详情；只有助手类型有详情读口，其它类型会如实说明未接入"
           className="inline-block max-w-full break-words text-left underline decoration-border underline-offset-2 hover:text-midground"
           data-testid="workflows-row-name"
         >
@@ -293,6 +294,39 @@ function AssistantDetailCard({
   );
 }
 
+/**
+ * 只有助手（flow_type 5）有详情读口。其它类型点开时如实说「这条的详情读口
+ * 还没接」，不拿助手读口去试、也不把缺读口渲成「记录不存在」。
+ */
+function UnsupportedDetailCard({ rowName, onClose }: { rowName: string; onClose: () => void }) {
+  return (
+    <ConsoleCard
+      label="详情"
+      data-testid="workflows-detail-unsupported"
+      action={
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-midground"
+          data-testid="workflows-detail-close"
+        >
+          收起
+        </button>
+      }
+    >
+      <div className="flex min-w-0 flex-col gap-2">
+        <p className="min-w-0 break-words text-sm" data-testid="workflows-detail-title">
+          {`详情 · ${rowName}`}
+        </p>
+        <p className="min-w-0 break-words text-sm" data-testid="workflows-detail-unsupported-note">
+          这条没有可读的详情：控制台目前只接了助手详情读口，工作流与托管类型还没有接入。
+          这里不拿别的读口去猜，也不把缺读口说成记录不存在。
+        </p>
+      </div>
+    </ConsoleCard>
+  );
+}
+
 export function WorkflowsModulePage() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [rows, setRows] = useState<WorkflowRow[]>([]);
@@ -303,13 +337,16 @@ export function WorkflowsModulePage() {
   const [flowType, setFlowType] = useState<WorkflowTypeFilter | null>(null);
   /**
    * The opened row: primitives only, so a list refresh re-renders the card with
-   * the same key and the detail read is never re-spent.
+   * the same key and the detail read is never re-spent. `flowType` decides which
+   * card opens — only 助手 has a detail read口 today.
    */
-  const [openRow, setOpenRow] = useState<{ id: string; name: string } | null>(null);
+  const [openRow, setOpenRow] = useState<{ id: string; name: string; flowType: number | null } | null>(null);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   const toggleRow = useCallback((row: WorkflowRow) => {
     setOpenRow((current) =>
-      current !== null && current.id === row.flowId ? null : { id: row.flowId, name: row.name },
+      current !== null && current.id === row.flowId
+        ? null
+        : { id: row.flowId, name: row.name, flowType: row.flowType },
     );
   }, []);
   const closeDetail = useCallback(() => setOpenRow(null), []);
@@ -504,8 +541,10 @@ export function WorkflowsModulePage() {
       <ConsoleCard flush label="Bisheng 工作流与助手" data-testid="workflows-card">
         {body}
       </ConsoleCard>
-      {openRow === null ? null : (
+      {openRow === null ? null : detailRoute(openRow) === "assistant" ? (
         <AssistantDetailCard assistantId={openRow.id} rowName={openRow.name} onClose={closeDetail} />
+      ) : (
+        <UnsupportedDetailCard rowName={openRow.name} onClose={closeDetail} />
       )}
     </div>
   );

@@ -388,3 +388,51 @@ describe("workflows row detail", () => {
     expect(leakedFields()).toEqual([]);
   });
 });
+
+/**
+ * 列表夹具第二行是 `flowType: 10`（工作流）。控制台只有助手详情读口，
+ * 所以点它必须「零请求 + 如实说未接入」——拿助手口去试会渲染成
+ * 「上游没有这条记录」，那是把缺读口说成数据不存在。
+ */
+describe("workflows row detail — non-assistant rows", () => {
+  it("⑫ a workflow row (flowType 10) opens no detail read and says the read口 is unconnected", async () => {
+    wireDetail(answers(DETAIL));
+    await render();
+    await waitFor(() => found("workflows-loading") === null, "列表落定");
+    const button = must(
+      document.querySelectorAll<HTMLElement>("[data-testid='workflows-row-name']")[1],
+      "第二行行名按钮",
+    );
+    await act(async () => {
+      button.click();
+    });
+    await waitFor(() => found("workflows-detail-unsupported") !== null, "未接入说明已出现");
+    expect(detailCalls()).toEqual([]);
+    expect(found("workflows-detail")).toBeNull();
+    expect(found("workflows-detail-error")).toBeNull();
+    const note = mustText("workflows-detail-unsupported-note", document.body);
+    expect(note).toContain("只接了助手详情读口");
+    expect(note).toContain("不把缺读口说成记录不存在");
+    expect(note).not.toContain("没有这条记录（可能已删除）");
+  });
+
+  it("⑬ the unsupported card still closes and spends no read", async () => {
+    wireDetail(answers(DETAIL));
+    await render();
+    await waitFor(() => found("workflows-loading") === null, "列表落定");
+    const button = must(
+      document.querySelectorAll<HTMLElement>("[data-testid='workflows-row-name']")[1],
+      "第二行行名按钮",
+    );
+    await act(async () => {
+      button.click();
+    });
+    await waitFor(() => found("workflows-detail-unsupported") !== null, "未接入说明已出现");
+    const close = must(found("workflows-detail-close"), "收起按钮") as HTMLElement;
+    await act(async () => {
+      close.click();
+    });
+    await waitFor(() => found("workflows-detail-unsupported") === null, "说明已收起");
+    expect(detailCalls()).toEqual([]);
+  });
+});
