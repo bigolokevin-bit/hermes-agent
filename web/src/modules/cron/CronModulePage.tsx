@@ -1,11 +1,11 @@
 /**
- * 定时任务 — 读口 `GET /api/cron/jobs`，暂停/启用经 BFF 写门
- * `POST /api/cron/jobs/{id}/pause|resume`（见 ./write.ts）。
+ * 定时任务 — 读口 `GET /api/cron/jobs`；新建与暂停/启用经 BFF 写门
+ * （`POST /api/cron/jobs`、`.../{id}/pause|resume`，见 ./write.ts）。
  *
- * 写成功只认服务端回读：动作之后门里再 GET 一次任务，`enabled` 没翻成期望值
- * 就不算生效，页面不提前把状态改绿，而是重新读取服务端。行内「立即执行」仍是
- * 禁用占位（本页不提供 trigger）。缺值是 「—」 加原因；404/403 是一个中性面板，
- * 缺席的路由不会变成样例行。
+ * 写成功只认服务端回读：新建要清单里出现同名行，暂停/启用的 `enabled` 没翻成
+ * 期望值就不算生效；页面不提前把状态改绿，而是重新读取服务端。行内「立即执行」
+ * 仍是禁用占位（本页不提供 trigger）。缺值是 「—」 加原因；404/403 是一个中性
+ * 面板，缺席的路由不会变成样例行。
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -27,7 +27,7 @@ import {
   type FailureInfo,
 } from "./cron";
 import { errorMessage } from "@/lib/api-error";
-import { setCronJobEnabled } from "./write";
+import { createCronJob, setCronJobEnabled } from "./write";
 import "./cron.css";
 type Phase = "loading" | "ready" | "empty" | "error" | "denied" | "login";
 type Forced = "loading" | "empty" | "error" | "denied";
@@ -167,6 +167,159 @@ function toggleFailure(err: unknown, info: FailureInfo): FailureCopy {
   return { sentence, requestId: info.requestId, technical: info.technical };
 }
 
+/** 新建失败的文案：说清「有没有建成」，未确认的不说成失败也不说成成功。 */
+function createFailure(err: unknown, info: FailureInfo): FailureCopy {
+  const status = info.status;
+  const unverified = (info.technical ?? "").includes("unverified");
+  let sentence: string;
+  if (status === 0 || status === -1) sentence = "连不上定时任务服务，这次没有创建任务。";
+  else if (status === 401) sentence = "登录状态已经失效，先刷新页面重新登录，再试一次。";
+  else if (status === 403) sentence = "当前账号无权创建定时任务。";
+  else if (status === 404) sentence = "定时任务写口没有接入，这次没有创建任务。";
+  else if (status === 429) sentence = "请求太频繁了，请稍等一会儿再试。";
+  else if (status === 502 && unverified) sentence = "任务可能已经创建，但写门回读在清单里找不到它，这次没有确认建成，请重新读取后再决定是否重试。";
+  else if (status === 502) sentence = "写门连不上定时任务服务，这次没有创建任务。";
+  else if (status >= 500) sentence = "定时任务服务在处理时出了错，这次创建没有确认。";
+  else sentence = errorMessage(err) ?? "创建任务失败，请检查调度表达式与任务内容后重试。";
+  return { sentence, requestId: info.requestId, technical: info.technical };
+}
+
+const FIELD_CLASS = "w-full min-w-0 rounded-md border border-border bg-background px-2.5 py-1.5 text-sm";
+
+/** 新建任务：默认收起；提交走写门，建成与否以服务端回读清单为准。 */
+function CreateForm({ disabled, onCreated }: { disabled: boolean; onCreated: (name: string) => void }): ReactNode {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [schedule, setSchedule] = useState("");
+  const [prompt, setPrompt] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [local, setLocal] = useState<string | null>(null);
+  const [notice, setNotice] = useState<FailureCopy | null>(null);
+  const submit = useCallback(async () => {
+    if (busy || disabled) return;
+    const trimmedName = name.trim();
+    const trimmedSchedule = schedule.trim();
+    const trimmedPrompt = prompt.trim();
+    const repeatRaw = repeat.trim();
+    if (!trimmedName || !trimmedSchedule || !trimmedPrompt) {
+      setNotice({ sentence: "名称、调度表达式、任务内容都要填；缺一项上游会拒绝，这里先不提交。", requestId: null, technical: null });
+      return;
+    }
+    let repeatValue: number | undefined;
+    if (repeatRaw) {
+      const parsed = Number(repeatRaw);
+      if (!/^\d+$/.test(repeatRaw) || !Number.isFinite(parsed) || parsed < 1) {
+        setLocal("运行次数要么留空（一直运行），要么写正整数。");
+        return;
+      }
+      repeatValue = parsed;
+    }
+    setBusy(true);
+    setLocal(null);
+    setNotice(null);
+    try {
+      const result = await createCronJob({ name: trimmedName, schedule: trimmedSchedule, prompt: trimmedPrompt, repeat: repeatValue });
+      if (!result.ok) {
+        setNotice({ sentence: "登录状态已经失效，先刷新页面重新登录，再试一次。", requestId: null, technical: null });
+        return;
+      }
+      setName("");
+      setSchedule("");
+      setPrompt("");
+      setRepeat("");
+      setOpen(false);
+      onCreated(result.verified.name);
+    } catch (err) {
+      setNotice(createFailure(err, failureInfo(err)));
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, disabled, name, onCreated, prompt, repeat, schedule]);
+  if (!open) {
+    return (
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <button
+          type="button"
+          data-testid="cron5-create-open"
+          disabled={disabled}
+          title={disabled ? "复现态不写服务" : "新建一个定时任务：名称 + 调度 + 内容，提交后按服务端回读确认"}
+          onClick={() => setOpen(true)}
+          className={`rounded-md border border-border px-2.5 py-1 text-xs ${disabled ? "text-muted-foreground" : "hover:bg-muted"}`}
+        >
+          新建任务
+        </button>
+        <span className="min-w-0 break-words text-xs text-muted-foreground">
+          投递固定「仅保存到本机（local）」；其它渠道与脚本任务请用命令行创建。
+        </span>
+      </div>
+    );
+  }
+  return (
+    <form
+      className="flex min-w-0 flex-col gap-2 rounded-md border border-border bg-card px-4 py-3"
+      data-testid="cron5-create-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+    >
+      <p className="min-w-0 break-words text-sm">新建定时任务</p>
+      <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+        名称
+        <input className={FIELD_CLASS} data-testid="cron5-create-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="例如：每日异常汇总" />
+      </label>
+      <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+        调度表达式
+        <input className={FIELD_CLASS} data-testid="cron5-create-schedule" value={schedule} onChange={(event) => setSchedule(event.target.value)} placeholder="例如：every 2h 或 0 9 * * *" />
+      </label>
+      <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+        任务内容
+        <textarea className={`${FIELD_CLASS} min-h-20`} data-testid="cron5-create-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="每次触发时要执行的话" />
+      </label>
+      <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
+        运行次数（可选）
+        <input className={FIELD_CLASS} data-testid="cron5-create-repeat" value={repeat} onChange={(event) => setRepeat(event.target.value)} placeholder="留空 = 一直运行，例如 3" inputMode="numeric" />
+      </label>
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <button
+          type="submit"
+          data-testid="cron5-create-submit"
+          disabled={busy || disabled}
+          aria-busy={busy}
+          className={`rounded-md border border-border px-2.5 py-1 text-xs ${busy || disabled ? "text-muted-foreground" : "hover:bg-muted"}`}
+        >
+          {busy ? "提交中…" : "提交新建"}
+        </button>
+        <button
+          type="button"
+          data-testid="cron5-create-cancel"
+          disabled={busy}
+          onClick={() => {
+            setOpen(false);
+            setLocal(null);
+            setNotice(null);
+          }}
+          className="rounded-md border border-border px-2.5 py-1 text-xs hover:bg-muted"
+        >
+          取消
+        </button>
+      </div>
+      {local ? (
+        <p className="min-w-0 break-words text-xs text-destructive" data-testid="cron5-create-local">
+          {local}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className="min-w-0 break-words text-xs text-destructive" data-testid="cron5-create-error" title={notice.technical ?? undefined}>
+          {notice.sentence}
+          {notice.requestId ? <span className="ml-1 text-muted-foreground">（请求编号：{notice.requestId}）</span> : null}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
 export function CronModulePage(): ReactNode {
   const [params, setParams] = useSearchParams();
   const forcedRaw = params.get("state");
@@ -303,7 +456,7 @@ export function CronModulePage(): ReactNode {
             <Inbox className="h-6 w-6 text-muted-foreground" aria-hidden />
             <p className={`min-w-0 break-words text-sm ${themedBody}`}>服务已响应，没有定时任务</p>
             <p className="max-w-prose break-words text-xs text-muted-foreground">
-              这不是加载失败，也不展示样例；在原生定时任务管理页创建后回到这里重新读取。
+              这不是加载失败，也不展示样例；用上面的「新建任务」创建后，这里会按服务端回读重新读取。
             </p>
             <Button size="sm" outlined onClick={retry} prefix={<RefreshCw className="h-3.5 w-3.5" />} data-testid="cron5-retry">
               重新读取
@@ -339,7 +492,7 @@ export function CronModulePage(): ReactNode {
         <div className="min-w-0">
           <h1 className={`min-w-0 break-words text-xl ${themedBody}`}>定时任务</h1>
           <p className="mt-1 min-w-0 break-words text-xs text-muted-foreground">
-            查看任务调度、运行时刻、累计次数与最近结果（含投递是否送达）；暂停与启用经写门执行、以服务端回读为准，本页不提供立即执行，也不显示任何凭据值。
+            查看任务调度、运行时刻、累计次数与最近结果（含投递是否送达）；新建与暂停/启用经写门执行、以服务端回读为准，本页不提供立即执行，也不显示任何凭据值。
           </p>
         </div>
         <Button
@@ -373,6 +526,15 @@ export function CronModulePage(): ReactNode {
         <p className="min-w-0 break-words text-xs text-success" aria-live="polite" data-testid="cron5-write-flash">
           {flash}
         </p>
+      ) : null}
+      {phase === "ready" || phase === "empty" ? (
+        <CreateForm
+          disabled={forced !== null}
+          onCreated={(created) => {
+            setFlash(`已创建「${created}」；下面按服务端回读重新读取清单。`);
+            reload();
+          }}
+        />
       ) : null}
       {body}
     </div>

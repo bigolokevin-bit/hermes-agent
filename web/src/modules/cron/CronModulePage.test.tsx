@@ -247,6 +247,124 @@ describe("pause and resume through the write gate", () => {
   });
 });
 
+  describe("create a job through the write gate", () => {
+    const CREATED = { id: "job_new", name: "每日异常汇总", enabled: true, state: "scheduled" };
+
+    function stubCreate(opts: { verified?: Record<string, unknown> | null; postError?: Error }): void {
+      let reads = 0;
+      api.fetchJSON.mockReset();
+      api.fetchJSON.mockImplementation((url?: string, init?: { method?: string }) => {
+        if (!url) return Promise.resolve([]);
+        if (init?.method === "POST") {
+          if (opts.postError) return Promise.reject(opts.postError);
+          return Promise.resolve(opts.verified === null ? { ok: true } : { ok: true, verified: opts.verified, upstream: {} });
+        }
+        reads += 1;
+        return Promise.resolve(reads === 1 ? [JOB] : [JOB, { ...CREATED }]);
+      });
+    }
+
+    async function mountStubbed(): Promise<void> {
+      await render("/work?tab=board&view=cron");
+      await waitFor(() => !document.querySelector(".animate-pulse"), "settled");
+    }
+
+    function typeInto(el: HTMLInputElement | HTMLTextAreaElement | null, value: string): void {
+      if (!el) throw new Error("field missing");
+      const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+      setter?.call(el, value);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    async function openForm(): Promise<void> {
+      const open = document.querySelector<HTMLButtonElement>("[data-testid='cron5-create-open']");
+      if (!open) throw new Error("create control missing");
+      await act(async () => open.click());
+    }
+
+    const postCalls = () =>
+      api.fetchJSON.mock.calls.filter(([, init]) => (init as { method?: string } | undefined)?.method === "POST");
+
+    beforeEach(() => {
+      document.cookie = "console_csrf=csrf-test";
+    });
+    afterEach(() => {
+      document.cookie = "console_csrf=; max-age=0";
+    });
+
+    it("creates through the gate, then paints the list the server read back", async () => {
+      stubCreate({ verified: { ...CREATED } });
+      await mountStubbed();
+      await openForm();
+      typeInto(document.querySelector("[data-testid='cron5-create-name']"), "每日异常汇总");
+      typeInto(document.querySelector("[data-testid='cron5-create-schedule']"), "every 2h");
+      typeInto(document.querySelector("[data-testid='cron5-create-prompt']"), "汇总昨日异常并投递");
+      typeInto(document.querySelector("[data-testid='cron5-create-repeat']"), "3");
+      const submit = document.querySelector<HTMLButtonElement>("[data-testid='cron5-create-submit']")!;
+      await act(async () => submit.click());
+      await waitFor(() => text().includes("每日异常汇总"), "created row painted");
+      const post = postCalls()[0];
+      expect(post?.[0]).toBe("/agent-api/api/cron/jobs");
+      const init = post?.[1] as { body?: string; headers?: Record<string, string> } | undefined;
+      expect(JSON.parse(init?.body ?? "{}")).toEqual({
+        name: "每日异常汇总",
+        schedule: "every 2h",
+        prompt: "汇总昨日异常并投递",
+        repeat: 3,
+      });
+      expect(init?.headers?.["x-console-write"]).toBe("1");
+      expect(init?.headers?.["X-Console-CSRF"]).toBe("csrf-test");
+      expect(init?.headers?.["Idempotency-Key"]).toMatch(/^cron-create-\d+$/);
+      expect(post?.[2]).toEqual({ skipProfileScope: true });
+      expect(document.querySelector("[data-testid='cron5-write-flash']")?.textContent).toContain("已创建");
+      expect(document.querySelector("[data-testid='cron5-create-error']")).toBeNull();
+      expect(text()).not.toMatch(/console\.write_unverified/);
+    });
+
+    it("does not claim success when the gate cannot find the new row", async () => {
+      stubCreate({ verified: null });
+      await mountStubbed();
+      await openForm();
+      typeInto(document.querySelector("[data-testid='cron5-create-name']"), "每日异常汇总");
+      typeInto(document.querySelector("[data-testid='cron5-create-schedule']"), "every 2h");
+      typeInto(document.querySelector("[data-testid='cron5-create-prompt']"), "汇总昨日异常");
+      const submit = document.querySelector<HTMLButtonElement>("[data-testid='cron5-create-submit']")!;
+      await act(async () => submit.click());
+      await waitFor(() => !!document.querySelector("[data-testid='cron5-create-error']"), "unverified notice");
+      expect(document.querySelector("[data-testid='cron5-create-error']")?.textContent).toContain("可能已经创建");
+      expect(document.querySelector("[data-testid='cron5-write-flash']")).toBeNull();
+      expect(rows()).toHaveLength(1);
+    });
+
+    it("refuses to submit with a missing field and sends no POST", async () => {
+      stubCreate({ verified: { ...CREATED } });
+      await mountStubbed();
+      await openForm();
+      typeInto(document.querySelector("[data-testid='cron5-create-name']"), "只有名字");
+      const submit = document.querySelector<HTMLButtonElement>("[data-testid='cron5-create-submit']")!;
+      await act(async () => submit.click());
+      await waitFor(() => !!document.querySelector("[data-testid='cron5-create-error']"), "missing field notice");
+      expect(document.querySelector("[data-testid='cron5-create-error']")?.textContent).toContain("都要填");
+      expect(postCalls()).toHaveLength(0);
+    });
+
+    it("refuses to write without a CSRF cookie and never sends the POST", async () => {
+      document.cookie = "console_csrf=; max-age=0";
+      stubCreate({ verified: { ...CREATED } });
+      await mountStubbed();
+      await openForm();
+      typeInto(document.querySelector("[data-testid='cron5-create-name']"), "每日异常汇总");
+      typeInto(document.querySelector("[data-testid='cron5-create-schedule']"), "every 2h");
+      typeInto(document.querySelector("[data-testid='cron5-create-prompt']"), "汇总昨日异常");
+      const submit = document.querySelector<HTMLButtonElement>("[data-testid='cron5-create-submit']")!;
+      await act(async () => submit.click());
+      await waitFor(() => !!document.querySelector("[data-testid='cron5-create-error']"), "no_session notice");
+      expect(document.querySelector("[data-testid='cron5-create-error']")?.textContent).toContain("登录状态已经失效");
+      expect(postCalls()).toHaveLength(0);
+    });
+  });
+
   it("shows a true empty answer without sample rows", async () => {
     await mount([]);
     expect(document.querySelector("[data-testid='cron5-empty']")).toBeTruthy();
