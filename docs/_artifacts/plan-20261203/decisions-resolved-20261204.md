@@ -47,3 +47,46 @@
   `GET /api/profiles/default/soul`，**逐字等于默认档原文**才归（识别克隆遗留），读不到 fail-closed。
 - 新用例「管理员删除受管标记并改写内容」断言无任何 PUT；`console-employee-soul/tasks.md` §6 补记录；
   基线删该条冻结，`items` 现为 `[]`。提交 `8706d44996`，已推送。
+
+## ⑥ 重启权归属（keepalive vs launchd vs systemd） —— 已落地（2026-12-04 06:1x，l7-ops `f27e6ce7c3`）
+- **决定性实证：launchd 一个 sekoi 作业都没加载。** `launchctl list | grep -c sekoi` = 0；
+  `launchctl print gui/501/cn.sekoi.v4-serve` → `Could not find service … in domain for user gui: 501`；
+  `launchctl print gui/501` 头是 `service count = 510, active service count = 199, creator = loginwindow[426]`；
+  `launchctl managername` = Aqua（同一域查的）；`/Library/LaunchDaemons`、`print-disabled` 均零 sekoi。
+  而 `~/Library/LaunchAgents` 里 11 个 `cn.sekoi.*.plist` 全部 `KeepAlive=true + RunAtLoad=true`。
+  ⇒ **plist 存在 ≠ launchd 在管**；只看 plist 会把「有 plist 没 bootstrap」的服务判给一个空监督者。
+  进程侧同向：8100 ppid2003、8101 ppid67242、8103 ppid59219（shell 起的），8092/9122/54458/8642 ppid=1
+  （nohup 后父退出），不是 launchd job 的形态。
+- **双入口同时跑**（脚本头注释早写着「二选一」）：launchd 侧 pid 1453 = `/bin/sh
+  Projects/sekoi-agent-os-l0-board/ops/keepalive.sh`（interval 45s，ppid 1，子 sleep 证明在循环）；
+  cron 侧 `*/2 * * * * cd …l0-board && sh ops/keepalive.sh --once >> …/keepalive-cron.log`。
+  且 launchd 那份的 `ProgramArguments`/`StandardOutPath` 都是**相对路径**，日志文件目录项已不存在
+  （fd 指向 unlink inode，size=0）⇒ **七天输出全丢**；cron 那份 2.97MB 正常在写。
+- **两副本已分叉**：部署副本 `sekoi-agent-os-l0-board/ops/keepalive.sh`（11-20 14:48，17024B，
+  有 CR-038/039 加固 BOOT_GRACE/DOWN_THRESHOLD/probe_confirm/down-count，**无 v4-serve**）vs canonical
+  `l7-ops/ops/keepalive.sh`（本轮并入加固 + v4-serve + supervisor）。加固来历：11-20 一次
+  `http=000` 就 `stop`+`kill -9`，当天换人 9 次 ⇒ 只能把部署入口指到 canonical，不能反向覆盖。
+- **日志佐证归属判断**：`keepalive-cron.log` probe 45941 行 / restart 66 行，`restart allow` 3 +
+  `restart failed` 3 **全是 gateway**（12-02 16:56–17:12，可见 boot-grace/backoff 600s）；
+  domain/runtime/v4-serve 零重启。真正需要拉起的是无 plist 的 gateway，有 plist 的三个今晚没出事。
+- **改动**（l7-ops）：`launchd_loaded <label>`（`launchctl print gui/$(id -u)/<label>` 成功才算，
+  必须 `|| return 1` 再 `return 0`，否则 113 被当函数 rc）；`supervisor_of` 改为 env 覆盖
+  `SEAKOI_KA_SUPERVISOR_{C1,DOMAIN,RUNTIME,GATEWAY,V4_SERVE}` 优先、否则运行时实查 → launchd/self；
+  `run_pass` down 分支顺序：probe-only → 阈值 held → **非 self ⇒ `restart deferred
+  reason=supervisor=launchd label=…`（只告警不碰进程）** → boot-grace → 限流 → 重启。新参数
+  `--probe-only`、`--supervisors`（6 列 svc/port/supervisor/launchd_loaded/label/pidfile）。
+  self-check **37/37**；本机 `--supervisors` 读数**五项全 self / launchd_loaded=no**。
+- 测试 `ops/tests/test_keepalive_supervisor.py` 7 例（PATH 前置假 launchctl + 死端口，不碰真服务）：
+  表全 self/全 launchd 两态、probe-only 零动作、launchd owner 5 条 deferred 零重启、
+  threshold=2 5 条 held、env 覆盖。门禁 `uv run --no-project --with pytest python -m pytest ops/tests -q`
+  → **78 passed**（含他道 v4_proxy 两例）。
+- 文档 `ops/KEEPALIVE-SUPERVISOR.md`：实证读数、双入口表、分叉表、新参数用法、
+  以及**机器级收敛命令（不代做）** —— 推荐 A：`launchctl bootout` + plist 移入 `disabled/` +
+  `kill 1453` + `crontab -l | sed 's#…l0-board#…l7-ops#' | crontab -`；B：留 launchd、删 cron 行、
+  把 plist 两个相对路径改绝对再 `bootstrap`。想让 launchd 真托管服务就
+  `launchctl bootstrap gui/$(id -u) …/cn.sekoi.<svc>.plist`，之后 `--supervisors` 自动变
+  `launchd/yes`，keepalive 退成只读，**不需要改代码**。
+- **仍未覆盖（下一拍）**：8092 console-bff、54458 hermes-dashboard 不在 SERVICES 也没 launchd 在管
+  ⇒ 死了没人知道（8092 今晚 33 分钟前刚被手工重启）。纳入需各自探针口径（bff 需鉴权读口），单独一拍。
+- 推送：`7e9aad5de0..f27e6ce7c3`，ls-remote 回读 `f27e6ce7c36258dd3cd74899a2f8c60c164c60be` 一致。
+  未碰他道三个未提交文件（`docs/governance/lanes.yaml`、`scripts/lane-receipt.sh`、`ops/v4_proxy.py.bak.2339`）。
