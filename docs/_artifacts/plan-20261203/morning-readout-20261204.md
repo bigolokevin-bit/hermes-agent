@@ -55,3 +55,31 @@ people 那条是**状态词表不统一**（`待分配`/`待处理`），是这�
   正在改 `web/src/modules/health/kpiRead.ts`（未提交，mtime 05:15）。这是闸的正确行为
   （禁拿半新树出包），不是构建坏了；其提交后重跑即可。
 - 9122 现仍服务 04:48 的 `assets/index-BLS3v7v-.js`，**本轮成果尚未上屏**，等 build 通过。
+
+## 第三轮追加（05:3x–05:4x）· 构建与 9122 上屏
+
+**问题**：主工作树 `npm run build` 两次都撞 `freshness` 闸（`Build inputs changed during compilation`），
+因为另一车道在改 `web/src/modules/health/{kpiRead.ts,kpiRead.test.ts,HealthPage.tsx}`（未提交，
+还在飞）。绕过闸去 build 会把他们半成品的健康页一起打进包，等于把未验证代码上屏。
+
+**做法**：不动主树，用 `git worktree add --detach` 在临时目录检出**本分支 HEAD `79ab42b665`**，
+`ln -s` 借主树 `node_modules` 后 `vite build` 成功（7.82s，产物落在该 worktree 的
+`hermes_cli/web_dist`），再把产物 `rsync -a --delete` 回主树 `hermes_cli/web_dist`
+（旧产物备份在 `hermes_cli/web_dist.bak-0539`，可回滚）。这样上屏的包**恰好等于已提交的 HEAD**，
+既不含他道未提交改动，也不需要绕过任何门。
+
+**对账**：构建产物 entry `assets/index-CC99ozaF.js`；`curl http://127.0.0.1:9122/` 取到的
+`assets/index-...js` 与之逐字相同；包内含 `LearningModulePage-*.js`、`WorkflowsModulePage-*.js`、
+`UsagePage-*.{js,css}`（`usg4-` 类在产物里可 grep 到）。9122 是 `v4_proxy` 静态服务 dist，
+换包不需重启进程。
+
+**上屏读数**：
+- `assert-375 --paths=/learning,/workflows`：routes=53 / **pass 52 / fail 0 / notMeasured 1** /
+  matrixPresent=true matrixOk=true；两页 `violCount=0`、`domOverflowPx=0`、`consoleErrorsProduct=0`。
+- 真渲染复核（1440 直导）：`/learning` → h1「学习」，正文「只读页面：数据来自仪表盘
+  /api/learning/graph…」；`/workflows` → h1「工作流」，正文「查看 Bisheng 工作流与助手清单…
+  唯一的写…」。两页内容不同、都不是兜底页。
+- 未测那 1 条是表内既有项（非本次新增），详见 summary json。
+
+**仍未上屏/未验证**：工作流行内上下线按钮需上游有可写行才出现（本轮无上游写动作，只验了页面在屏
+与既有单测）；token 焦点的 375 全表扫描仍未跑全（只跑了两个新增 path 行）。
