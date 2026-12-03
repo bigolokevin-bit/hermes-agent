@@ -166,3 +166,24 @@ BFF 的身份检查在方法判定之前，405 只在**已登录**时才是诚�
 9122 进程 `pid 88872`，`lstart 06:17:28`（文件先落、06:18:09 才提交 e31645e5aa ⇒ **线上 = e31645e5aa 的内容**），
 故线上有 cookie 门 + do_OPTIONS，**只缺 0001fae47d 的 Origin 收口**（所以跨源写仍是 401 而不是 403）。
 不收口也拦得住（无 cookie 先死），但「跨站借已有 cookie 写」这条面要等 9122 重启才关。
+
+## ⑨丙 · 提案面板两处可信度修复已上屏（`5559ed6d9f`，构建 06:4x）
+
+审计他道面板（`02518ddd0d` 交付）后修两处，均属「读数不可信」而非重构：
+
+1. **空态主语跟筛选走**：`filter=pending` 且为空时原文写「该员工暂无配置变更提案。」——把
+   「这一档为空」说成「该员工没有提案」，员工可能只有 approved/rejected。现 `all` 与筛选态
+   分开措辞（后者明写「只代表这一档为空」）。
+2. **批准后重读与生成版本比对**：`rereadEffective(id, expectedVersionId)` 比对回包
+   `version.id` 与 approve 回的 `versionId`，三态上屏：即本次生成 / 不是本次生成 / 无法确认。
+   修前读者看到「当前 v3」无法判定它是不是刚批准出来的那个。
+
+审计中确认属真（不改）：409 `employee.proposal_conflict_base_version` 按 code 点名冲突字段、
+status 服务端直出、写口带 `Idempotency-Key`+`X-Console-CSRF` 且非 2xx 必抛、错误态不冒充空态。
+残留未修：刷新回第一页致「已加载 N 条」缩水；成功 notice 不随重读复核（可二次批准）。
+
+**上屏证据**：`node_modules/.bin/vite build` → `hermes_cli/web_dist/index.html` 06:4x 重建，
+entry `index-BEHkeKqw.js` → **`index-Dm0s7C8D.js`**；新文案在懒加载块
+`assets/EmployeeDetailModulePage-BWO52-KS.js`（`grep -l` 命中「即本次生成的版本」「只代表这一档为空」）；
+9122 `/` 与 `/assets/index-Dm0s7C8D.js` 均 200（size 241325），`curl / | grep` 取到的 entry 与新构建一致。
+未做浏览器级渲染复核：现有员工没有「pending 为空但有其它状态」的数据可造，资产级证据为本拍口径。
