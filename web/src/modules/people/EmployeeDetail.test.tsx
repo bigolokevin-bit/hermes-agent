@@ -297,7 +297,9 @@ describe("people roster in-page employee detail (ppl5d)", () => {
     await click("ppl5d-tab-tasks");
     expect(calls).toContain(`/agent-api/api/tasks?assignee=${encodeURIComponent(`employee:${EMP}`)}&limit=20`);
     expect(container.querySelector('[data-testid="ppl5d-row-task-0"]')?.textContent).toContain("L6 TSK03 R2 探针任务");
-    expect(container.querySelector('[data-testid="ppl5d-row-task-0"]')?.textContent).toContain("待处理");
+    // 该任务有 assignee ⇒ open 只能说「已指派」；说「待分配」是假状态（tasksBoard 记录的投诉根因）。
+    expect(container.querySelector('[data-testid="ppl5d-row-task-0"]')?.textContent).toContain("已指派");
+    expect(container.querySelector('[data-testid="ppl5d-row-task-0"]')?.textContent).not.toContain("待分配");
     expect(container.querySelector('[data-testid="ppl5d-row-task-0"]')?.textContent).toContain("手动");
 
     await click("ppl5d-tab-audit");

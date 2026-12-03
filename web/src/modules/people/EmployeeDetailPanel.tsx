@@ -25,7 +25,7 @@ import { Badge, Button, Card, CardContent } from "@nous-research/ui";
 
 import { fetchJSON } from "@/lib/api";
 import { API_UNREACHABLE_MESSAGE, ApiError, humanizeStatus } from "@/lib/api-error";
-import { priorityLabel, short8, statusLabel } from "@/modules/tasks/tasksBoard";
+import { priorityLabel, short8, statusLabel, type Actor } from "@/modules/tasks/tasksBoard";
 import "./people.css";
 
 type Rec = Record<string, unknown>;
@@ -80,6 +80,19 @@ function pickString(...values: unknown[]): string | null {
     if (typeof value === "number" && Number.isFinite(value)) return String(value);
   }
   return null;
+}
+
+/**
+ * 任务行的指派对象：`assignee` 可能是 `{type,id}`、裸 id，或平铺的 `assigneeId`。
+ * 状态词要看它——`open` 且有指派对象才是「已指派」；漏掉它会把手上这条活
+ * 说成「待分配」，正是 tasksBoard 里记的用户投诉根因。
+ */
+function taskAssignee(item: Rec): Actor | null {
+  const rec = isRecord(item.assignee) ? item.assignee : null;
+  const id = (rec ? pickString(rec.id) : null)
+    ?? pickString(item.assigneeId, item.assignee_id, typeof item.assignee === "string" ? item.assignee : undefined);
+  if (!id) return null;
+  return { id, type: rec ? pickString(rec.type) ?? undefined : undefined, name: rec ? pickString(rec.name) ?? undefined : undefined };
 }
 
 /** 列表容器的容错读取：items/events 两形制 + 可选 data 外层包装。 */
@@ -518,7 +531,7 @@ function TasksBody({ data }: { data: unknown }) {
                 return (
                   <tr key={taskId ?? `tk-${i}`} data-testid={`ppl5d-row-task-${i}`} title={taskId ?? undefined}>
                     <td>{dash(pickString(item.title, item.name))}</td>
-                    <td>{statusLabel(pickString(item.status, item.state) ?? "")}</td>
+                    <td>{statusLabel(pickString(item.status, item.state) ?? "", taskAssignee(item))}</td>
                     <td>{priorityLabel(pickString(item.priority) ?? undefined).text}</td>
                     <td title={source.title}>{source.text}</td>
                     <td className="ppl5d-cell-time">{beijing(item.createdAt ?? item.created_at)}</td>

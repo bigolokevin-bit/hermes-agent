@@ -233,10 +233,12 @@ describe("cross-page window: the request says which span it wants", () => {
     expect(pressed?.getAttribute("data-testid")).toBe("run-window-7d");
   });
 
-  it("a window switch costs one batch: runs one list read, metrics one stats batch", async () => {
+  it("a window switch costs one list read plus its own window-scoped stats", async () => {
     const asOf = { asOf: LEGAL };
 
-    // /runs: switching the window refetches the list and nothing else.
+    // /runs: switching the window refetches the list and re-reads the stats for
+    // the new window. The 运行构成 card is window-scoped (`useRunStats(sinceKey)`),
+    // so keeping the previous window's totals would be a stale read, not a saving.
     await openRuns("/runs", asOf);
     const runsBefore = {
       list: calls("/api/runs").length,
@@ -247,7 +249,7 @@ describe("cross-page window: the request says which span it wants", () => {
     await waitFor(() => text("run-asof") !== "", "runs after switch");
     await waitFor(() => calls("/api/runs").length > runsBefore.list, "runs refetched");
     expect(calls("/api/runs").length).toBe(runsBefore.list + 1);
-    expect(calls("run-stats").length).toBe(runsBefore.stats);
+    expect(calls("run-stats").length).toBe(runsBefore.stats + 1);
     expect(calls("employees").length).toBe(runsBefore.people);
     await act(async () => root?.unmount());
     host?.remove();
