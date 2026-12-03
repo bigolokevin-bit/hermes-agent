@@ -593,8 +593,15 @@ describe("PE-08② 建档流程内的通信桥步骤（可跳过）", () => {
       if (u.startsWith("/api/config?profile=")) return Promise.resolve({ ok: true });
       if (u === "/api/messaging/platforms") return Promise.resolve(PLATFORMS_BODY);
       const read = (value: unknown) => Promise.resolve(value);
-      if (u.startsWith("/api/messaging/platforms/") && method === "PUT") {
-        return (over.put ?? (() => Promise.resolve({ ok: true, platform: "feishu", hot_served: true })))(u, init as RequestInit);
+      if (u.startsWith("/agent-api/api/messaging/platforms/") && method === "PUT") {
+        // 写门成功回包：verified 是唯一成功判据（upstream 只解释生效方式）。
+        const platformId = u.split("?")[0]!.split("/").filter(Boolean).pop() ?? "";
+        return (over.put ?? (() =>
+          Promise.resolve({
+            ok: true,
+            upstream: { ok: true, platform: platformId, hot_served: true },
+            verified: { id: platformId, enabled: true },
+          })))(u, init as RequestInit);
       }
       if (u.includes("/verify")) {
         return (over.verify ?? (() => Promise.resolve({ ok: true, checked: true, state: "accepted" })))(u, init as RequestInit);
@@ -624,10 +631,16 @@ describe("PE-08② 建档流程内的通信桥步骤（可跳过）", () => {
     });
   }
 
-  function bridgeWrites() {
+  /** 写口 URL（/agent-api/api/messaging/platforms/）与读口（/api/messaging/platforms）
+ *  前缀不同：includes 会同时命中两者，必须按前缀判。 */
+function wroteThroughBridge(url: string) {
+  return url.startsWith("/agent-api/api/messaging/platforms/") || url.startsWith("/api/messaging/platforms");
+}
+
+function bridgeWrites() {
     // 通信桥的写请求（PUT 保存 / POST 校验）；员工建档链上的 POST 不算。
     return fetchJSON.mock.calls
-      .filter((c) => String(c[0]).startsWith("/api/messaging/platforms"))
+      .filter((c) => wroteThroughBridge(String(c[0])))
       .filter((c) => {
         const method = String((c[1] as RequestInit | undefined)?.method ?? "GET").toUpperCase();
         return method === "PUT" || method === "POST";
@@ -670,10 +683,14 @@ describe("PE-08② 建档流程内的通信桥步骤（可跳过）", () => {
     await flush();
     const writes = bridgeWrites();
     expect(writes.length, "PUT 与 verify 各一次").toBe(2);
-    expect(writes[0].url, "PUT 的 URL 不带 ?profile=（非法 query 会被代理摘掉并落 default）").toBe(
-      "/api/messaging/platforms/feishu",
+    expect(writes[0].url, "PUT 走 BFF 写门，且 URL 不带 ?profile=（非法 query 会被代理摘掉并落 default）").toBe(
+      "/agent-api/api/messaging/platforms/feishu",
     );
     expect(writes[0].init.method).toBe("PUT");
+    const putHeaders = headersOf(writes[0].init);
+    expect(putHeaders["x-console-write"], "显式写入意图").toBe("1");
+    expect(putHeaders["Idempotency-Key"], "写门幂等键").toMatch(/^bridge-create-put-/);
+    expect(putHeaders["X-Console-CSRF"], "双提交与 cookie 成对").toBe("pe08-test-token");
     const putBody = JSON.parse(String(writes[0].init.body)) as Record<string, unknown>;
     expect(putBody.profile, "档案名用 employeeProfileName 的产出，不是大写员工号").toBe("emp-abcd1234");
     expect(putBody.enabled).toBe(true);
@@ -683,6 +700,38 @@ describe("PE-08② 建档流程内的通信桥步骤（可跳过）", () => {
     );
     expect(writes[1].init.method).toBe("POST");
     expect(fetchJSON.mock.calls.length - before, "这一步只有这两趟写").toBe(2);
+  });
+
+  it("②b 写门没有回读确认（verified 缺失/不是这家平台）：不宣称已保存、不发 verify", async () => {
+    await toBridge({
+      put: () => Promise.resolve({ ok: true, upstream: { ok: true, platform: "feishu", hot_served: true } }),
+    });
+    pickPlatform("feishu");
+    await flush();
+    setValue(q("emp-bridge-input-feishu-FEISHU_APP_ID") as HTMLInputElement, "cli_a1b2c3d4");
+    setValue(q("emp-bridge-input-feishu-FEISHU_APP_SECRET") as HTMLInputElement, "s3cr3t-value");
+    const writesBefore = bridgeWrites().length;
+    click(q("emp-bridge-save"), "保存并校验");
+    await flush();
+    expect(bridgeWrites().length, "未确认生效就不再发 verify").toBe(writesBefore + 1);
+    const status = mustText("emp-bridge-status");
+    expect(status).toContain("未确认生效");
+    expect(status, "不许说已保存").not.toContain("已保存");
+  });
+
+  it("②c 没有 CSRF cookie：一个字节都不写，明说要登录", async () => {
+    await toBridge();
+    // 建档与重读确认要过 CSRF，故在进入桥步骤之后才摘 cookie。
+    document.cookie = "console_csrf=; path=/; max-age=0";
+    pickPlatform("feishu");
+    await flush();
+    setValue(q("emp-bridge-input-feishu-FEISHU_APP_ID") as HTMLInputElement, "cli_a1b2c3d4");
+    setValue(q("emp-bridge-input-feishu-FEISHU_APP_SECRET") as HTMLInputElement, "s3cr3t-value");
+    const writesBefore = bridgeWrites().length;
+    click(q("emp-bridge-save"), "保存并校验");
+    await flush();
+    expect(bridgeWrites().length, "零写入").toBe(writesBefore);
+    expect(mustText("emp-bridge-status"), "说明要登录").toContain("需要登录");
   });
 
   it("③ verify accepted 才写「连接已验证」", async () => {

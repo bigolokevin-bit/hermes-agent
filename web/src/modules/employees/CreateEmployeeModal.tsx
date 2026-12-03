@@ -31,9 +31,10 @@
  * - 建档契约与副作用顺序不变（建员工 → 建独立 profile → 重读确认 → 桥步骤）；
  *   桥步骤任何失败都不回滚员工、也不拦住关闭（次要入口「稍后在员工详情配置」
  *   就是 onClose，零写入）。
- * - 写口只有 `PUT /api/messaging/platforms/{id}`，profile **只走 body**：9122 的代理
- *   会把非法 `?profile=` 摘掉并静默落 default（见 modules/employee-detail/
- *   CommBridgeSection.tsx 文件头），所以 URL 不带 query 且必须 skipProfileScope。
+ * - 写口只有 `PUT /agent-api/api/messaging/platforms/{id}`（BFF 写门），profile **只走
+ *   body**：9122 的代理会把非法 `?profile=` 摘掉并静默落 default（见 modules/
+ *   employee-detail/CommBridgeSection.tsx 文件头），所以 URL 不带 query 且必须
+ *   skipProfileScope；写门回包里的 `verified` 是唯一成功判据。
  * - 连接校验口 `POST …/verify?profile=<slug>` 反过来只认 **query** 上的 profile。
  * - 输入框由该平台 `env_vars[].required` 动态决定（键名不写死），secret 类走
  *   type=password，已存值两个方向都不回显。
@@ -51,10 +52,13 @@ import { employeeProfileDescription, employeeProfileName } from "@/modules/chat/
 import { verifyResultOf } from "@/modules/employee-detail/commBridge";
 import { fieldLabel, platformSpec } from "@/modules/employee-detail/commBridgeWrite";
 import { ApiError } from "@/lib/api-error";
-import { csrfFailureCopy, csrfWriteHeaders } from "@/lib/csrf";
+import { csrfFailureCopy, csrfWriteHeaders, NOT_LOGGED_IN_COPY } from "@/lib/csrf";
 
 const CREATE_URL = "/agent-api/api/employees";
+/** 读口：平台目录（不经写门）。URL 里带 /api 前缀，判断写口时不能用 includes。 */
 const PLATFORMS_URL = "/api/messaging/platforms";
+/** 写口：只走 9122 的 BFF 写门；裸写 dashboard 会绕掉写门/CSRF/审计。 */
+const PLATFORMS_WRITE_URL = "/agent-api/api/messaging/platforms";
 
 /** 域 schema 实测的姓名上限（卡面冻结值，校验文案引用它，不发明）。 */
 export const EMP_NAME_MAX = 120;
@@ -251,6 +255,8 @@ export function CreateEmployeeModal({
   // 先看它落定结果——profile 不存在就 PUT，会静默写进默认档案（=假绑定）。
   const profileSetupRef = useRef<Promise<boolean> | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+// 写门幂等键序号：ref 自增（不在渲染期调 Date.now()，react-hooks/purity 会判 impurity）。
+const bridgePutSeq = useRef(0);
   // busy 的键盘回调快照：避免把 Esc 监听器随每次状态切换重挂。
   const busyRef = useRef(false);
 
@@ -495,7 +501,7 @@ export function CreateEmployeeModal({
           <p
             className="mt-3 text-[11px] text-white/35"
             data-testid="emp-bridge-foot"
-            title="写入顺序：PUT /api/messaging/platforms/{id}（profile 只走正文）→ POST /api/messaging/platforms/{id}/verify?profile=<档案名>。输入框来自 GET /api/messaging/platforms 的 env_vars[].required。"
+            title="写入顺序：PUT /agent-api/api/messaging/platforms/{id}（BFF 写门，profile 只走正文，回读确认才算成功）→ POST /api/messaging/platforms/{id}/verify?profile=<档案名>。输入框来自 GET /api/messaging/platforms 的 env_vars[].required。"
           >
             先保存到这位员工自己的配置里，再向对方校验一次；跳过则一个字节都不写。
           </p>
@@ -762,14 +768,32 @@ export function CreateEmployeeModal({
     const env: Record<string, string> = {};
     for (const entry of required) env[entry.key] = bridgeValues[entry.key].trim();
     setBridge({ k: "saving" });
+    // 写门三道头：x-console-write 是显式写入意图，Idempotency-Key 防双击双写，
+    // X-Console-CSRF 与 cookie 成对（double-submit）。缺 CSRF 就零请求。
+    const csrf = csrfWriteHeaders();
+    if (!csrf) {
+      setBridge({
+        k: "writeFailed",
+        message: `${NOT_LOGGED_IN_COPY}当前没有可用的写入会话，凭据没有提交。`,
+        requestId: null,
+      });
+      return;
+    }
+    bridgePutSeq.current += 1;
+    let putOut: unknown;
     try {
       // PUT 的 URL 不带 query，档案名随正文提交：9122 的代理会把非法 ?profile=
       // 摘掉并静默落 default，正文里的 profile 才是唯一可信的落点。
-      await fetchJSON<unknown>(
-        `${PLATFORMS_URL}/${encodeURIComponent(platform.id)}`,
+      putOut = await fetchJSON<unknown>(
+        `${PLATFORMS_WRITE_URL}/${encodeURIComponent(platform.id)}`,
         {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "x-console-write": "1",
+            "Idempotency-Key": `bridge-create-put-${bridgePutSeq.current}`,
+            ...csrf,
+          },
           body: JSON.stringify({ profile: slug, enabled: true, env }),
         },
         { skipProfileScope: true },
@@ -780,6 +804,16 @@ export function CreateEmployeeModal({
         k: "writeFailed",
         message: api ? `${api.message}` : "凭据没有提交成功：服务暂时不可达，请稍后重试。",
         requestId: api?.requestId ?? null,
+      });
+      return;
+    }
+    // 写门回读才是成功判据：verified 里必须是被写的那家平台，否则不往下宣称已保存。
+    const verified = (putOut as { verified?: { id?: unknown } } | null)?.verified;
+    if (!verified || verified.id !== platform.id) {
+      setBridge({
+        k: "unverified",
+        reason:
+          "写入没有被写门回读确认（未确认生效）：请到渠道页核对这家平台的凭据是否落盘，这一条不算成功。",
       });
       return;
     }
