@@ -259,6 +259,7 @@ export function CapSkillsPane() {
   const [reason, setReason] = useState("");
   const [results, setResults] = useState<Record<string, WriteResult>>({});
   const reloadProposals = proposals.reload;
+  const reloadSkills = skills.reload;
   const act = useCallback(
     async (row: ProposalRow, action: ProposalAction) => {
       setResults((prev) => ({ ...prev, [row.id]: { phase: "busy", text: "", requestId: null } }));
@@ -269,7 +270,7 @@ export function CapSkillsPane() {
         [row.id]: outcome.ok
           ? {
               phase: "ok",
-              text: `${label}已写入：服务端返回状态 ${outcome.status ?? "上游未回状态"}（随后按服务端重读一次列表，状态以后端为准）`,
+              text: `${label}已写入：服务端返回状态 ${outcome.status ?? "上游未回状态"}（随后按服务端重读提案台账与技能台账，状态以后端为准）`,
               requestId: outcome.requestId,
             }
           : {
@@ -278,9 +279,14 @@ export function CapSkillsPane() {
               requestId: outcome.requestId,
             },
       }));
-      if (outcome.ok) reloadProposals();
+      if (outcome.ok) {
+        // 批准落地的是员工可用技能：只重读提案台账会让上方技能台账（状态/已发布计数）
+        // 停在旧读数上，而文案已说「按服务端重读」。两张台账都重读。
+        reloadProposals();
+        reloadSkills();
+      }
     },
-    [reason, reloadProposals],
+    [reason, reloadProposals, reloadSkills],
   );
 
   return (

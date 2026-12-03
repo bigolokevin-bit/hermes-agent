@@ -150,7 +150,9 @@ describe("提案审核 4.1", () => {
     });
     await mount();
     const listReads = () => calls.filter((call) => call.method === "GET" && call.url.includes("/api/skill-proposals")).length;
+    const skillReads = () => calls.filter((call) => call.method === "GET" && call.url.includes("/api/skills")).length;
     const firstReads = listReads();
+    const firstSkillReads = skillReads();
 
     await click('[data-testid="cap-proposal-approve-ap_1"]');
 
@@ -167,6 +169,8 @@ describe("提案审核 4.1", () => {
     expect(must(result, "文本节点").textContent).toContain("服务端返回状态 已批准");
     // 写完必须重读列表：列表 GET 至少多一次。
     expect(listReads()).toBeGreaterThan(firstReads);
+    // 技能台账也要重读：批准改的是员工可用技能，只重读提案台账会让上方台账停在旧读数。
+    expect(skillReads()).toBeGreaterThan(firstSkillReads);
   });
 
   it("批准失败：显示原因与请求编号，状态不变，页面上不出现「已批准」", async () => {
