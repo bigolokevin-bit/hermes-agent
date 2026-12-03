@@ -7,6 +7,7 @@
 // 覆盖规格 Scenario: 目录口返回拒绝服务
 // 覆盖规格 Scenario: MCP 当前没有任何服务器
 // 覆盖规格 Scenario: 缺读口的块
+// 覆盖规格 Scenario: 台账未接通（当前状态）
 // 覆盖规格 Scenario: 台账接通后
 //
 // /capabilities 四页的形制闸（骨架对齐 + 诚实读数）：
@@ -145,6 +146,25 @@ describe("能力与接入 · 技能", () => {
     shapeGuards();
   });
 
+  it("台账未接通（当前状态）：提案块声明缺读口，副行计数是「—」且不出现编造的提案行", async () => {
+    stub({
+      "/api/skills": {
+        status: 200,
+        body: {
+          items: [{ skillId: "skl_1", name: "检索增强", version: "2.1.0", enabled: true }],
+          asOf: "2026-11-24T06:30:00Z",
+        },
+      },
+      // 提案台账尚未指向真实服务：404 是「缺读口」，不是「零条提案」。
+      "/api/skill-proposals": { status: 404, body: { detail: "Not Found" } },
+    });
+    await mount(<CapSkillsPane />);
+    expect(text()).toContain("缺读口：提案台账没有接入，这一项不报。");
+    expect(all('[data-testid="cap-proposal-row"]'), "缺读口不画提案行").toHaveLength(0);
+    expect(all('[data-testid="cap-proposal-reason-row"]'), "缺读口不给批准理由行").toHaveLength(0);
+    expect(q(".cap-sub")!.textContent, "缺读口计数是「—」，不是 0").toContain("— 个提案");
+    expect(text(), "缺读口不冒充真零").not.toContain("真零");
+  });
   it("台账只回名称与版本时，其余列连表头都不出现", async () => {
     stub({
       "/api/skills": {

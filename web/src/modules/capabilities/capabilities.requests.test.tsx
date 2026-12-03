@@ -470,3 +470,29 @@ describe("R199 ④ — 先成功后失败：行撤下是可读错误态，重试
     expect(countValue("tools")).toBe("4");
   });
 });
+
+// 覆盖规格 Scenario: 读口不可达
+// 工具清单读失败（网络/非 2xx/形制不可解析）→ 失败态 + 原因 + 重试，
+// 不显示「暂无工具」，不把故障折算成空清单。
+describe("R199 ⑤ — 首屏读口就不可达：失败态与重试，不冒充空集", () => {
+  it("读口不可达：工具与 MCP 两条腿首读都失败时给失败态、请求编号与重试，不落空清单话术", async () => {
+    await settleTools(entryWith({ tab: "tools" }), {
+      inventoryError: serverError(RID),
+      serversError: serverError(RID),
+    });
+    expect(toolRows(), "读失败不是空清单").toHaveLength(0);
+    expect(q("tol5-empty"), "失败态不得落到空集话术").toBeNull();
+    expect(textOf("capF-state-error")).toContain("工具与 MCP 清单没能加载出来");
+    expect(document.body.textContent).toContain(RID);
+    const retry = q<HTMLButtonElement>("tol5-retry");
+    expect(retry, "失败态提供重试钮").not.toBeNull();
+    expect(retry!.textContent).toContain("重试");
+    expect(document.body.textContent, "故障不冒充真零").not.toContain("真零");
+    // 重试就是那五条路径再来一遍，不是切到另一条能返回空的腿。
+    const before = reads().length;
+    setToolsHandler();
+    await click(retry, "the tools 重试 button");
+    await waitFor(() => toolRows().length === 4, "the retry restored both legs");
+    expect([...reads().slice(before)].sort()).toEqual([...TOOL_URLS].sort());
+  });
+});
