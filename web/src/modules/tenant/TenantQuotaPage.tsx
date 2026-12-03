@@ -293,20 +293,22 @@ function QuotaCard({ employee, runs, quota }: { employee: RowState; runs: RowSta
         />
         <div className="ten4-quota-row" data-testid="ten4-quota-storage">
           <div className="ten4-quota-head">
-            <span className="ten4-quota-name">存储与 token</span>
-            <span className="ten4-limit" title="平台配额按知识空间、工作流、助手等资源计量，不覆盖此指标">
+            <span className="ten4-quota-name">模型 token 用量</span>
+            <span className="ten4-limit" title="平台配额按知识空间、工作流、助手等资源计量，不覆盖 token">
               平台配额未覆盖此指标
             </span>
           </div>
-          <p className="ten4-quota-hint">存储容量与模型 token 用量</p>
+          <p className="ten4-quota-hint">租户级模型 token 消耗</p>
           <div className="ten4-quota-value">
             <span className="ten4-quota-label">当前用量</span>
             <strong>—</strong>
           </div>
           <p className="ten4-quota-source" data-testid="ten4-source-storage">
-            来源：存储与 token 用量 · 未接入 · 数据截至 时间未知
+            来源：平台租户用量 · 平台未提供租户级读数 · 数据截至 时间未知
           </p>
-          <p className="ten4-quota-error">存储与 token 用量接口未接入，不显示 0。</p>
+          <p className="ten4-quota-note">
+            控制台的 token 统计不区分租户，不拿来冒充本租户用量，也不显示 0；存储占用见上方「知识空间存储」。
+          </p>
         </div>
         <p className="ten4-exhausted" data-testid="ten4-exhausted">
           平台配额按资源逐项计量：「不限」不会被用量拒绝，「禁用」当前不可用，剩余只按同一资源自身的读数计算，不跨资源合计。

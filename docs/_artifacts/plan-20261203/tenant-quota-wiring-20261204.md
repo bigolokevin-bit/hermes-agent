@@ -35,3 +35,8 @@
 ## 未做 / 待拍板
 - 配额调整写口（Bisheng 侧 PUT/POST）未接；页面仍指向审批中心。
 - `/api/v1/quota/usage` 的 10 个计数未单独上屏（`effective` 已覆盖同资源用量，避免双源）。
+
+## 追修（同日，复核发现本页仍有一条假「未接入」）
+- 原「存储与 token」行写着「接口未接入」，但存储数就在本页已抓的配额响应里（`knowledge_space_file`），属同格假缺口残留。
+- 处理：该行改为「模型 token 用量」并明说平台没有租户级 token 读数、控制台 token 统计不区分租户（不冒充、不显示 0）；存储占用由上方「知识空间存储」行呈现（真实读数，避免双源重复）。
+- 门禁：tenant 13 passed；全量 1 failed/4944 passed（唯一红＝既有 font-scale）；tsc 0；build entry `index-nQjO7BWp.js` 与 9122 同读；375 腿 52/52 PASS。

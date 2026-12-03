@@ -132,6 +132,14 @@ describe('TenantQuotaPage', () => {
     expect(text()).not.toContain('GAP-TEN-01');
     expect(document.querySelector('[data-testid="ten4-profile"]')?.textContent).not.toContain('接口未接入');
     expect(document.querySelector('[data-testid="ten4-platform-quota"]')?.textContent).not.toContain('接口未接入');
+    // Storage is already a real quota row above; the old combined "storage & token 未接入"
+    // row was false. Token has no tenant-scoped read, and that is said plainly.
+    expect(text()).toContain('模型 token 用量');
+    expect(document.querySelector('[data-testid="ten4-source-storage"]')?.textContent).toContain(
+      '平台未提供租户级读数',
+    );
+    expect(text()).not.toContain('存储与 token 用量');
+    expect(document.querySelector('[data-testid="ten4-quota-storage"]')?.textContent).not.toContain('未接入');
   });
 
   it('shows a disabled resource as 禁用 and never renders -1 as a number', async () => {
