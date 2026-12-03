@@ -4,6 +4,7 @@ import {
   type ModelOptionsResult,
 } from "@hermes/shared";
 import { createDashboardSessionMutations } from "./session-mutations";
+import { csrfWriteHeaders } from "./csrf";
 
 const mutateSessionHttp = createDashboardSessionMutations(fetchJSON);
 
@@ -520,6 +521,9 @@ function appendSessionFilters(url: string, options: SessionQueryOptions): string
   }
   return appendProfileParam(next, options.profile);
 }
+
+/** 写门幂等键序号：模块内自增，避免同一毫秒双击撞同一个键。 */
+let writeSeq = 0;
 
 export const api = {
   buildWsUrl,
@@ -1068,15 +1072,38 @@ export const api = {
     fetchJSON<MessagingPlatformsResponse>("/api/messaging/platforms"),
   // `hot_served`: a live multiplexer serving the selected named profile rebuilt its adapters from the
   // new credentials right away (no gateway restart needed).
-  updateMessagingPlatform: (id: string, body: MessagingPlatformUpdate) =>
-    fetchJSON<{ ok: boolean; platform: string; hot_served?: boolean }>(
-      `/api/messaging/platforms/${encodeURIComponent(id)}`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+  // 渠道写口：一律走 BFF 写门 `PUT /agent-api/api/messaging/platforms/{id}`。
+  // 门要求 x-console-write + X-Console-CSRF（双提交）+ 幂等键；写后回读由门做，
+  // `verified` 缺失即视为未确认生效（不乐观改屏）。`upstream.hot_served` 保留上游
+  // 语义：true=活网关已重建适配器，false/缺失=需重启网关才生效。
+  updateMessagingPlatform: async (id: string, body: MessagingPlatformUpdate) => {
+    const csrf = csrfWriteHeaders();
+    if (!csrf) return { ok: false as const, reason: "no_session" as const };
+    writeSeq += 1;
+    const out = await fetchJSON<{
+      ok: boolean;
+      verified?: Record<string, unknown>;
+      upstream?: { hot_served?: boolean; platform?: string } | null;
+    }>(`/agent-api/api/messaging/platforms/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "x-console-write": "1",
+        "Idempotency-Key": `channel-put-${writeSeq}`,
+        ...csrf,
       },
-    ),
+      body: JSON.stringify(body),
+    }, { skipProfileScope: true });
+    const verified = out?.verified;
+    if (!verified || verified.id !== id) {
+      throw new Error("写请求已被接受，但写门没有回读确认这次写入（未确认生效）。");
+    }
+    return {
+      ok: true as const,
+      verified,
+      hot_served: out.upstream?.hot_served,
+    };
+  },
   getRelayLinks: () => fetchJSON<RelayLinksResponse>("/api/messaging/relay"),
   requestRelayLink: (platform: string) =>
     fetchJSON<RelayLinkCode>(`/api/messaging/relay/${encodeURIComponent(platform)}/link`, {

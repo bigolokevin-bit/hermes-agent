@@ -39,6 +39,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { usePageHeader } from "@/contexts/usePageHeader";
 import { cn, themedBody } from "@/lib/utils";
 import { errorMessage } from "@/lib/api-error";
+import { NOT_LOGGED_IN_COPY } from "@/lib/csrf";
 import { RelayLinkPanel } from "./ChannelsRelayLink";
 
 // State → badge mapping. The backend emits a small, fixed vocabulary plus
@@ -261,6 +262,14 @@ export default function ChannelsPage() {
         ...(clearEnv.length ? { clear_env: clearEnv } : {}),
       };
       const result = await api.updateMessagingPlatform(editing.id, body);
+      if (!result.ok) {
+        // 没有可写入的会话：一个字节都不发，也不关编辑框（登录后可直接重试）。
+        showToast(
+          `${editing.name}：${NOT_LOGGED_IN_COPY}当前没有可用的写入会话，未发出保存请求。`,
+          "error",
+        );
+        return;
+      }
       setEditing(null);
       if (!result.hot_served) setRestartNeeded(true);
       // 审计 2026-12-02 P1-4：旧 toast「the running gateway is connecting」没有任何
@@ -313,6 +322,13 @@ export default function ChannelsPage() {
     setTogglingId(platform.id);
     try {
       const result = await api.updateMessagingPlatform(platform.id, { enabled: next });
+      if (!result.ok) {
+        showToast(
+          `${platform.name}：${NOT_LOGGED_IN_COPY}当前没有可用的写入会话，未发出${next ? "启用" : "停用"}请求。`,
+          "error",
+        );
+        return;
+      }
       // 审计 2026-12-02 P1-4：删掉前端自写的 state（pending_restart 是网关回报的
       // 契约值，不由这里伪造）。整表回读，enabled 与 state 都以服务端现值为准。
       const res = await load();

@@ -135,6 +135,21 @@ describe("开关以回读为准（P1-4）", () => {
     expect(message).toContain("已启用并读回");
     expect(message).toContain("重启网关后生效");
   });
+
+  it("没有写入会话：不发写、不重读，明说要登录（不把未写入说成已提交）", async () => {
+    await render(list(row({ enabled: false, state: "disconnected" })));
+    apiMocks.updateMessagingPlatform.mockResolvedValue({ ok: false, reason: "no_session" });
+    const readsBefore = apiMocks.getMessagingPlatforms.mock.calls.length;
+    const sw = must(document.querySelector('button[aria-label="Enable Discord"]'), "enable switch");
+    await act(async () => {
+      click(sw, "enable switch");
+    });
+    await waitFor(() => !!document.querySelector('[role="status"]'), "toast");
+    const message = toastText();
+    expect(message).toContain("需要登录");
+    expect(message).not.toContain("已启用");
+    expect(apiMocks.getMessagingPlatforms.mock.calls.length).toBe(readsBefore);
+  });
 });
 describe("保存以回读为准（P1-4）", () => {
   async function saveToken(): Promise<void> {
