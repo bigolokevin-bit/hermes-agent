@@ -24,7 +24,7 @@ import "./health.css";
 
 type State = { k: "loading" } | { k: "empty" } | { k: "error"; requestId: string } | { k: "ready"; rows: ProbeRow[] };
 
-/** 骨架 health pane 的「维护操作」：五个写入口，全部是规划中占位（后端写接口未就绪）。 */
+/** 骨架 health pane 的「维护操作」：五个写入口，全部是规划中占位；每条占位原因不同，写在各自 note 里（悬停可见），卡底只声明「都是占位」不替它们统一编原因。 */
 const MAINTENANCE_ACTIONS = [
   { label: "重启网关", tone: "danger" as const, note: "规划中：后端写接口未就绪" },
   { label: "重建知识索引", tone: "plain" as const, note: "接口已存在，待适配租户/版本/审批后开放" },
@@ -369,7 +369,7 @@ export function HealthPage() {
           action={<span className="hlt5-card-action">全部需管理员 · 二次确认</span>}
           availability={[{
             label: "维护写入口（重启 / 重建索引 / 检查点 / 更新 / 清理）",
-            reason: "后端写接口未就绪，五个按钮都是占位；重启会中断进行中的运行",
+            reason: "五个按钮都是占位：重启/清理要后端写接口（未就绪），重建索引与检查点要等租户/版本/审批适配，检查更新要触发更新的写接口；各条原因见按钮悬停。重启会中断进行中的运行",
           }]}
         >
           <div className="hlt5-ops">
