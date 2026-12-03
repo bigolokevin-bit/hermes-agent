@@ -132,3 +132,12 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 
 第 3 条尤其重要：它说明「知识空间读口」这条在计划里记为未通的，**现在是通的**，只是测试没跟上来。
 
+## 九、裸 `/api/tools` 不再被反代吞掉（本拍修复）
+
+`l7-ops` 提交 `8e0fb0e8fe`（已推 `lane/L7-t15`，`ls-remote` 回读一致）。
+
+- 病：`HERMES_API_EXACT` 里有 `/api/tools`（`98288f5175` 为「按员工档案读写工具组」加的），但**仪表盘 54458 没有这个 handler**（实测 `404 {"detail":"No such API endpoint: /api/tools"}`）。于是 `9122/api/tools` 被送到仪表盘、回一个 FastAPI 信封 404，读起来像「这类口不存在」。而 **BFF 侧是有真实现的**（`apps/console/server.py:3903`：先活体探测 `/api/tools/toolsets`，把行包成 `{"tools":[…]}`；接不上给 502 `console.upstream_unavailable`）⇒ 属于「BFF 自有路由被白名单吞掉」那一族。
+- 改：裸 `/api/tools` 移出 EXACT，落 BFF。带斜杠前缀 `/api/tools/` 保留（改写面 `/api/tools/toolsets/{name}/config|provider|env|post-setup` 仍直通仪表盘，`405 console.read_only` 的规避不受影响）。
+- 验：`9122/api/tools` **404（FastAPI 信封）→ 401 `console.unauthenticated`**（诚实鉴权面）；`/api/tools/toolsets` 仍 200（26 行真数据）、`/api/skills` 仍 200、`/api/mcp/servers` 仍 200、`/api/status` 仍 200。BFF 腿的 200 由直接调用 `server._tools_probe()` 证：`probe_ok=True`、26 行、首行 `web / Web Search & Scraping / tools: [web_extract, web_search]`。
+- 测试：`ops/tests/test_v4_proxy_passthrough.py` 加 4 条（裸 `/api/tools` 期望 False、`/api/tools/toolsets` 与 `…/web/env` 期望 True、`/api/skills` 期望 True），`uv run --no-project --with pytest` → **45 passed**。
+- 附带事实：`web/src/modules/tools/tools.ts:22-26` 的注释与此一致（「仪表盘没有裸 `/api/tools`，只保留 BFF 腿」），前端 `TOOLS_PATHS` 已只留 `/agent-api/api/tools`；本次修复让「同源 9122 裸路径」也不再是假 404。
