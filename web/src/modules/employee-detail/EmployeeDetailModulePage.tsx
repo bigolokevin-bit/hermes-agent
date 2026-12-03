@@ -78,6 +78,7 @@ import {
 } from "@/modules/duty/readiness";
 import { fetchJSON } from "@/lib/api";
 import { API_UNREACHABLE_MESSAGE, ApiError, humanizeStatus } from "@/lib/api-error";
+import { csrfWriteHeaders } from "@/lib/csrf";
 import { runCostSummary } from "@/modules/employee-detail/runCost";
 import {
   DEPARTMENT_MAX,
@@ -95,6 +96,7 @@ import {
   buildIdentityPatch,
   buildGrantBody,
   buildBudgetPatch,
+  buildBudgetVersionBody,
   createGrant,
   currentBudget,
   defaultExpiryLocal,
@@ -107,8 +109,10 @@ import {
   patchIsEmpty,
   postTransition,
   readAccessMode,
+  readBudgetObject,
   readEffectiveLive,
-  saveEmployeeBudget,
+  readEffectiveVersionRow,
+  postEmployeeVersion,
   saveEmployeeKnowledgeScopes,
   removeAccessMember,
   saveEmployeeAccessMode,
@@ -130,6 +134,7 @@ import {
   type GrantSource,
   type HandoverCandidate,
   type IdentityDraft,
+  type PublishedVersion,
   type ScopeType,
   type TransitionOption,
   type VersionDiffRow,
@@ -594,7 +599,8 @@ type EvidenceSub = "approvals" | "audit" | "sessions";
 // writable 是这个分类在当前代次**有没有写口**（不是「该不该能改」）。
 // 2026-11-30 用户拍板：弱化版本概念，改动记录归审计；2026-12-02 审计 P0-2 修正：
 // 「写回」不等于「运行态已改」，生效时机逐节声明（EffectNote），不在这里统一承诺。
-// 预算与知识范围接上实时写口后全部「可改」；版本节只作历史快照与对比（只读）。
+// 知识范围走实时写口「可改」；预算 2026-12-03 起改走写新版本（P1 配置即版本），
+// 仍是「可改」，生效按回包 effectiveFrom；版本节只作历史快照与对比（只读）。
 // 左栏直接标出来，管理员一眼知道点进去是能改还是只能看，不用逐节试。
 const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boolean }> = [
   { id: "identity", label: "身份与组织", writable: true },
@@ -2533,36 +2539,55 @@ function budgetLimitText(limit: number | null): string {
 }
 
 /**
- * 月度预算上限：单字段实时写口。
+ * 生效配置投影：既有实时层三件套，外加生效版本行的 budget。
+ * 配置即版本后，生效预算住在版本行里（域侧已把实时覆盖并入版本行）；
+ * 只看 liveConfig 会把新版本的预算显示成旧档案值。
+ */
+type EffectiveView = EffectiveLive & { versionBudget: Rec | null };
+
+function readEffectiveView(body: unknown): EffectiveView {
+  const live = readEffectiveLive(body);
+  return { ...live, versionBudget: readBudgetObject(readEffectiveVersionRow(body)) };
+}
+
+/**
+ * 月度预算上限：保存 = 写新版本（P1「配置即版本」前端半，2026-12-03）。
  *
- * 保存走既有 PATCH /api/employee（体里只带 budget），If-Match 用当前
- * revision；成功即生效，不再需要发版。上限来源优先实时层（effective-config
- * 的 liveConfig/overrides），其次员工档案；两边都没有就说「未设置上限」，
- * 绝不把缺值显示成 $0.00。写失败原样上屏并可重试，不做假装成功。
+ * 不再 PATCH /api/employee。提交前先重读 GET /api/effective-config?id=，
+ * 生效版本行的六个必填字段原样沿用、只替换 budget（保留 dailyTokens /
+ * perRunMaxUsd，只改月度上限），changeNote 固定「调整预算（管理台）」，
+ * POST /api/employee-versions。生效时间以回包 effectiveFrom 为准；
+ * 进行中的会话是否改用新预算没有回传依据 → 如实写「生效时机未知」，
+ * 不承诺「立即生效」，也不写不分版本语义的「已保存」。
+ * 不做乐观更新：成功后重读生效配置与员工档案，「当前」以重读为准。
+ * 前置条件不齐（缺员工 id、无写入会话）一行原因，零请求。
+ * 失败：400（如 employee.invalid_initial_version）上游 code/message 逐字
+ * 上屏并带请求编号，不自动重试；读/写网络失败只说读取、写入失败。
  */
 function BudgetLimitCard({ empId }: { empId: string }) {
   const enc = encodeURIComponent(empId);
-  const [emp, empRetry, replaceEmp, reloadEmp] = useOne(`/agent-api/api/employee?id=${enc}`, (b) => (isRecord(b) ? b : {}));
-  const [liveRes, liveRetry, , reloadLive] = useOne(`/agent-api/api/effective-config?id=${enc}`, readEffectiveLive);
+  const liveUrl = `/agent-api/api/effective-config?id=${enc}`;
+  const [emp, empRetry, , reloadEmp] = useOne(`/agent-api/api/employee?id=${enc}`, (b) => (isRecord(b) ? b : {}));
+  const [liveRes, liveRetry, , reloadLive] = useOne(liveUrl, readEffectiveView);
   const [draft, setDraft] = useState<string | null>(null);
   const [state, setState] = useState<SaveState>({ k: "idle" });
   const [readOnly, setReadOnly] = useState(false);
-  // 刚保存成功的那份 budget：本地基线，保证「原地显示新值」，
-  // 不因为实时层重读慢一拍就把屏幕退回旧值（重读仍会进行）。
-  const [savedBudget, setSavedBudget] = useState<Rec | null | undefined>(undefined);
+  // 成功依据 = 版本写回包（version_public）：版本号与生效时间逐字取自回包，
+  // 不拿本机时钟或请求体凑数；回包缺字段就在屏上写「未回传」。
+  const [published, setPublished] = useState<PublishedVersion | null>(null);
 
   const empReady = emp.phase === "ready";
-  const live: EffectiveLive | null = liveRes.phase === "ready" ? liveRes.data : null;
-  const remote = currentBudget(empReady ? emp.data : null, live);
-  const current = savedBudget === undefined
-    ? remote
-    : { budget: savedBudget, limit: budgetLimitOf(savedBudget), from: "live" as const };
-  const rev = empReady ? readRevision(emp.data) : null;
+  const live: EffectiveView | null = liveRes.phase === "ready" ? liveRes.data : null;
+  // 生效预算次序：生效版本行（域侧已并入实时覆盖）> 实时层 > 档案。
+  const remote = live?.versionBudget
+    ? { budget: live.versionBudget, limit: budgetLimitOf(live.versionBudget), from: "live" as const }
+    : currentBudget(empReady ? emp.data : null, live);
+
   const saving = state.k === "saving";
 
-  const inputValue = draft ?? (current.limit === null ? "" : String(current.limit));
+  const inputValue = draft ?? (remote.limit === null ? "" : String(remote.limit));
   const parsed = parseBudgetLimitInput(inputValue);
-  const dirty = parsed.value !== current.limit;
+  const dirty = parsed.value !== remote.limit;
   const overrideBudget = live !== null && isOverridden(live, "budget");
   const overrideNote = overrideBudget
     ? live?.versionNo === null || live?.versionNo === undefined
@@ -2572,8 +2597,15 @@ function BudgetLimitCard({ empId }: { empId: string }) {
 
   const fill = (value: string) => {
     setDraft(value);
+    setPublished(null);
     if (state.k === "failed") setState({ k: "idle" });
   };
+
+  const versionLine = published
+    ? `已创建版本 ${published.versionNo === null ? "（版本编号未回传）" : `v${published.versionNo}`}，` +
+      `生效时间 ${published.effectiveFrom ? beijing(published.effectiveFrom) : "未回传"}。` +
+      "进行中的会话是否改用新预算，后台没有回传依据：生效时机未知。"
+    : null;
 
   async function submit() {
     if (saving || readOnly) return;
@@ -2582,34 +2614,56 @@ function BudgetLimitCard({ empId }: { empId: string }) {
       return;
     }
     if (!dirty) return;
-    if (!empReady || rev === null) {
+    // 前置条件不齐：一行原因，零请求。缺员工编号拼不出版本归属；没有写入
+    // 会话（CSRF cookie 缺失）发出去也只会撞 CSRF 门，不如不发。
+    if (!empId.trim()) {
       setState({
         k: "failed",
-        text: "员工档案没有回传 revision，无法安全保存（缺 If-Match 会被服务端 428 拒）。请重读后再试。",
+        text: "缺少员工编号，无法为该员工写版本；本条没有提交。",
         requestId: null,
       });
       return;
     }
+    if (!csrfWriteHeaders()) {
+      setState({ k: "failed", text: new NoWriteSessionError().message, requestId: null });
+      return;
+    }
     setState({ k: "saving" });
+    // 提交前重读生效配置：版本体里除 budget 外一律沿用当前生效值，不缓存
+    // 屏上的旧读数；这一步读失败只说读取失败，不发写。
+    let versionRow: Rec | null;
     try {
-      const nextBudget = buildBudgetPatch(current.budget, parsed.value);
-      const body = await saveEmployeeBudget(empId, rev, nextBudget);
-      replaceEmp(body);
-      setSavedBudget(nextBudget);
-      setDraft(null);
-      setState({ k: "localOnly", text: `月度预算上限已保存：${budgetLimitText(parsed.value)}。` });
-      reloadLive();
+      versionRow = readEffectiveVersionRow(await fetchJSON<unknown>(liveUrl));
     } catch (err: unknown) {
-      const e = writeErrorText(err, "预算上限没有保存成功：");
+      const e = writeErrorText(err, "读取当前生效配置失败，预算版本没有提交：");
+      setState({ k: "failed", text: e.text, requestId: e.requestId });
+      return;
+    }
+    const nextBudget = buildBudgetPatch(readBudgetObject(versionRow), parsed.value);
+    const pre = buildBudgetVersionBody(empId, versionRow, nextBudget);
+    if (!pre.ok) {
+      setState({ k: "failed", text: pre.reason, requestId: null });
+      return;
+    }
+    try {
+      const pub = await postEmployeeVersion(pre.body);
+      setPublished(pub);
+      setDraft(null);
+      setState({ k: "idle" });
+      // 不做乐观更新：屏上「当前」以重读为准（生效配置与员工档案各拉一次）。
+      reloadLive();
+      reloadEmp();
+    } catch (err: unknown) {
+      // 400 是语义拒绝：原文上屏，不自动重试；404/405 老实降级只读。
+      const e = writeErrorText(err, "预算版本没有创建成功：");
       if (e.readOnly) setReadOnly(true);
-      setState({ k: "failed", text: e.text, requestId: e.requestId, readOnly: e.readOnly });
-      if (e.stale) reloadEmp();
+      setState({ k: "failed", text: e.text, requestId: e.requestId });
     }
   }
 
   const empFailure = emp.phase === "denied" || emp.phase === "error" ? emp : null;
-  // 实时层读不到就无法确认「覆盖与否」：保存可能写进档案却不生效，
-  // 所以宁可先降级说明并给重试，也不在未知状态上宣布「已立即生效」。
+  // 生效配置读不到就拼不出完整版本体：宁可先降级说明并给重试，
+  // 也不在未知状态上宣布版本已创建。
   const liveFailure = liveRes.phase === "denied" || liveRes.phase === "error" ? liveRes : null;
   const readFailure = empFailure ?? liveFailure;
 
@@ -2619,14 +2673,14 @@ function BudgetLimitCard({ empId }: { empId: string }) {
         <div className="ui-c-head">
           <h3 className="ui-c-head-title">月度预算上限</h3>
           <span className="text-[11px] text-white/45" data-testid="edcfg-budget-limit-current">
-            {emp.phase === "loading" ? "读取中…" : `当前：${budgetLimitText(current.limit)}`}
+            {emp.phase === "loading" ? "读取中…" : `当前：${budgetLimitText(remote.limit)}`}
           </span>
         </div>
-        <EffectNote id="budget" effect="live" />
+        <EffectNote id="budget" effect="unknown" />
         {readFailure ? (
           <div className="edw-write-note" data-testid="edcfg-budget-limit-read-error">
             <span>
-              {empFailure ? "员工档案读口不可用" : "实时配置读口不可用，无法确认预算是否被实时层覆盖"}：{readFailure.message}
+              {empFailure ? "员工档案读口不可用" : "生效配置读口不可用，拼不出完整版本体"}：{readFailure.message}
             </span>
             <button
               type="button"
@@ -2671,10 +2725,10 @@ function BudgetLimitCard({ empId }: { empId: string }) {
                 aria-disabled={saving || readOnly || !empReady || !dirty || parsed.error !== null ? "true" : undefined}
                 data-testid="edcfg-budget-limit-save"
               >
-                {saving ? "保存中…" : "保存上限"}
+                {saving ? "创建中…" : "保存为新版本"}
               </Button>
               {dirty && !saving ? (
-                <span className="text-[11px] text-white/60" data-testid="edcfg-budget-limit-dirty">未保存改动</span>
+                <span className="text-[11px] text-white/60" data-testid="edcfg-budget-limit-dirty">未提交改动</span>
               ) : null}
               {state.k === "failed" ? (
                 <button type="button" className="edw-inline-btn" onClick={() => void submit()} data-testid="edcfg-budget-limit-retry">
@@ -2684,18 +2738,28 @@ function BudgetLimitCard({ empId }: { empId: string }) {
             </div>
             {readOnly ? (
               <p className="edw-write-note" data-testid="edcfg-budget-limit-readonly">
-                写口未接：本环境的后端没有接预算保存接口，本节已降级为只读。
+                写口未接：本环境的后端没有接员工版本写口，本节已降级为只读。
+              </p>
+            ) : null}
+            {versionLine ? (
+              <p
+                className="edw-write-ok"
+                role="status"
+                data-testid="edcfg-budget-limit-version"
+                title={`POST /api/employee-versions · ${published?.id ?? "id 未回传"} · effectiveFrom=${published?.effectiveFrom ?? "未回传"}`}
+              >
+                {versionLine}
               </p>
             ) : null}
             <SaveFeedback
               state={state}
-              savingText="正在保存月度预算上限…"
+              savingText="正在创建预算版本…"
               statusTestid="edcfg-budget-limit-status"
               errorTestid="edcfg-budget-limit-error"
             />
           </div>
         )}
-        <SourceLine source="员工档案" at={emp.phase === "ready" ? emp.at : null} testid="edcfg-source-budget-limit" />
+        <SourceLine source="员工档案与生效配置" at={emp.phase === "ready" ? emp.at : null} testid="edcfg-source-budget-limit" />
       </CardContent>
     </Card>
   );

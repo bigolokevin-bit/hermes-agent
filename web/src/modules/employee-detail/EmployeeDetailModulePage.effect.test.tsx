@@ -145,7 +145,7 @@ const EFFECTS: ReadonlyArray<{ sub: string; effect: string; text: string }> = [
   { sub: "permission", effect: "unknown", text: "生效条件未知" },
   { sub: "capability", effect: "next-session", text: "生效条件：下一次新会话生效" },
   { sub: "tools", effect: "next-session", text: "生效条件：下一次新会话生效" },
-  { sub: "budget", effect: "live", text: "生效条件：立即生效" },
+  { sub: "budget", effect: "unknown", text: "生效条件未知" },
   { sub: "versions", effect: "readonly", text: "本节只读：没有写口，无生效时机" },
   { sub: "knowledge", effect: "live", text: "生效条件：立即生效" },
   { sub: "model", effect: "next-session", text: "生效条件：下一次新会话生效" },

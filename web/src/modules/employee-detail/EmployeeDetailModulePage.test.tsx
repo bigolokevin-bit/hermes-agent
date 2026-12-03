@@ -2481,14 +2481,9 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     document.cookie = "console_csrf=; path=/; max-age=0";
   });
 
-  it("预算上限：缺值显示「未设置上限」而不是 0；保存写 budget，带 If-Match 与 CSRF，提示立即生效", async () => {
+  it("预算上限：缺值显示「未设置上限」而不是 0；生效版与档案都没有才留空，改动后按钮叫「保存为新版本」", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
-    const calls: Call[] = [];
-    serve((url, init) => {
-      calls.push({ url, init });
-      if (init?.method === "PATCH") {
-        return Promise.resolve({ ...EMPLOYEE, revision: 6, budget: { monthlyCostUsd: 250 } });
-      }
+    serve((url) => {
       if (url.includes("/api/employee?id=")) return Promise.resolve({ ...EMPLOYEE, budget: null });
       if (url.includes("/api/effective-config")) {
         return Promise.resolve({ version: { versionNo: 3 }, liveConfig: null, overrides: [] });
@@ -2502,23 +2497,11 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     expect((qid("edcfg-budget-limit-save") as HTMLButtonElement).disabled).toBe(true);
 
     await typeInto("edcfg-budget-limit-input", "250");
-    await press("edcfg-budget-limit-save");
-
-    const patch = calls.find((c) => c.init?.method === "PATCH");
-    expect(patch?.url).toBe(`/agent-api/api/employee?id=${encodeURIComponent(EMP)}`);
-    const headers = patch!.init!.headers as Record<string, string>;
-    expect(headers["If-Match"]).toBe("5");
-    expect(headers["X-Console-CSRF"]).toBe("csrf-test");
-    expect(headers["Idempotency-Key"]).toBeTruthy();
-    expect(JSON.parse(String(patch!.init!.body))).toEqual({ budget: { monthlyCostUsd: 250 } });
-
-    expect(qid("edcfg-budget-limit-current")?.textContent).toBe("当前：$250.00");
-    const status = must(qid("edcfg-budget-limit-status"), "文本节点").textContent;
-    expect(status).toContain("已保存");
-    // 生效条件由本节声明节点承载，反馈句不再自带「已立即生效」。
-    expect(status).not.toContain("生效");
-    expect(qid("edcfg-effect-budget")?.textContent).toBe("生效条件：立即生效");
-    expect(status).not.toContain("需发布新版本");
+    const save = must(qid("edcfg-budget-limit-save"), "预算保存按钮") as HTMLButtonElement;
+    expect(save.disabled).toBe(false);
+    expect(save.textContent).toBe("保存为新版本");
+    // 本节的生效声明不再承诺「立即生效」（写的是新版本，生效按回包 effectiveFrom）。
+    expect(qid("edcfg-effect-budget")?.textContent).toBe("生效条件未知");
   });
 
   it("预算被实时层覆盖：上限取 liveConfig，卡上标「已覆盖版本 v3 的预算」", async () => {
@@ -2540,12 +2523,12 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     expect(qid("edcfg-budget-limit-override")?.textContent).toBe("已覆盖版本 v3 的预算");
   });
 
-  it("预算写失败：上游码与原文上屏并可重试，不画假成功", async () => {
+  it("预算版本写失败：上游码与原文上屏并可手动重试，不画假成功", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
-    let patches = 0;
+    let posts = 0;
     serve((url, init) => {
-      if (init?.method === "PATCH") {
-        patches += 1;
+      if (init?.method === "POST" && url.includes("/api/employee-versions")) {
+        posts += 1;
         return Promise.reject(
           new ApiError("权限不足", {
             status: 403,
@@ -2556,7 +2539,23 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
         );
       }
       if (url.includes("/api/employee?id=")) return Promise.resolve({ ...EMPLOYEE, budget: null });
-      if (url.includes("/api/effective-config")) return Promise.resolve({ version: { versionNo: 3 }, liveConfig: null, overrides: [] });
+      if (url.includes("/api/effective-config")) {
+        // 版本写要求完整版本体：生效读数必须六字段齐全，POST 才会发出去。
+        return Promise.resolve({
+          version: {
+            versionNo: 3,
+            jobDescription: "负责售前咨询",
+            knowledgeScopes: ["kb_sales"],
+            skillRefs: ["kb"],
+            grantIds: ["gr_A1B2C3D4E5"],
+            responsePolicy: { triggers: ["mention"] },
+            memoryScope: { profile: "read" },
+            budget: { monthlyCostUsd: 10 },
+          },
+          liveConfig: null,
+          overrides: [],
+        });
+      }
       return Promise.resolve({});
     });
     await openSub("budget");
@@ -2569,10 +2568,11 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     expect(err).toContain("权限不足");
     expect(err).toContain("rid-budget-403");
     expect(qid("edcfg-budget-limit-status")).toBeNull();
-    expect(qid("edcfg-budget-limit-current")?.textContent).toBe("当前：未设置上限");
+    expect(qid("edcfg-budget-limit-version")).toBeNull();
+    expect(qid("edcfg-budget-limit-current")?.textContent).toBe("当前：$10.00");
 
     await press("edcfg-budget-limit-retry");
-    expect(patches).toBe(2);
+    expect(posts).toBe(2);
   });
 
   it("知识范围：分区多选保存写 knowledgeScopes，提示立即生效，并标实时覆盖版本", async () => {

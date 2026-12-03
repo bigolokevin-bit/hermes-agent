@@ -1213,3 +1213,99 @@ export function readRevision(d: Rec): number | null {
   const rev = d.revision;
   return typeof rev === "number" && Number.isFinite(rev) ? rev : null;
 }
+
+/* ------------------------------------------------------------------ *
+ * 预算改走「写新版本」（P1「配置即版本」前端半，2026-12-03）
+ *
+ * 契约（BFF b5134e8c EMPLOYEE_EDIT_ROUTES["/api/employee-versions"]，逐字核对）：
+ *  - POST；id_keys ("employeeId",)；required_strings ("employeeId",)；
+ *    required_present ("jobDescription", "knowledgeScopes", "skillRefs",
+ *    "grantIds", "responsePolicy", "memoryScope") —— BFF 只查键在场，
+ *    形状归域侧；employeeId/id 是定位字段，BFF 摘出后不进转发体。
+ *  - budget 选填：缺省套 DEFAULT_BUDGET（dailyTokens 100000 /
+ *    monthlyCostUsd 10.0 / perRunMaxUsd 0.5），**不是 0**；显式传入原样保留。
+ *  - effectiveFrom 选填：缺省 now；不晚于最新版 → 409
+ *    employee.version_effective_conflict。
+ *  - 域侧预算形状校验（非负数值对象；负数/字符串/非法形状）→ 400
+ *    employee.invalid_initial_version，语义拒绝，不得自动重试。
+ *  - 成功 200 回 version_public：版本行立即写入、head 立即指向新版本，
+ *    生效按 effectiveFrom（会话面影响没有回传依据 → 界面写「生效时机未知」）。
+ * 纪律：不再 PATCH；组装不出完整版本体就不发请求（ok:false + 一行原因）。
+ * ------------------------------------------------------------------ */
+
+/** 完整版本体的六个必填业务字段（与 BFF required_present 逐字同拼写）。 */
+export const VERSION_PRESENT_FIELDS = [
+  "jobDescription",
+  "knowledgeScopes",
+  "skillRefs",
+  "grantIds",
+  "responsePolicy",
+  "memoryScope",
+] as const;
+
+/** 预算版本写入固定的变更说明（版本行与审计同一句）。 */
+export const BUDGET_VERSION_CHANGE_NOTE = "调整预算（管理台）";
+
+export type BudgetVersionPrecondition =
+  | { ok: true; body: Rec }
+  | { ok: false; reason: string };
+
+/**
+ * 生效版本行 → 完整版本体：六个必填字段原样沿用生效值，只替换 budget，
+ * changeNote 固定「调整预算（管理台）」，不带 effectiveFrom（后端取 now）。
+ * 任何一环缺位都回 ok:false + 一行原因——缺字段就拼一个「大概齐」的版本体
+ * 发给后端，等于让管理台猜生产配置，不许。
+ */
+export function buildBudgetVersionBody(
+  empId: string,
+  versionRow: Rec | null,
+  budget: Rec,
+): BudgetVersionPrecondition {
+  if (!empId.trim()) {
+    return { ok: false, reason: "缺少员工编号，无法为该员工写版本；本条没有提交。" };
+  }
+  if (!versionRow) {
+    return {
+      ok: false,
+      reason: "读不到当前生效版本（回包没有版本行），拼不出完整版本体；本条没有提交。",
+    };
+  }
+  const missing = VERSION_PRESENT_FIELDS.filter((field) => !(field in versionRow));
+  if (missing.length > 0) {
+    return {
+      ok: false,
+      reason: `当前生效配置缺少字段（${missing.join("、")}），拼不出完整版本体；本条没有提交。`,
+    };
+  }
+  const body: Rec = { employeeId: empId.trim() };
+  for (const field of VERSION_PRESENT_FIELDS) body[field] = versionRow[field];
+  body.budget = budget;
+  body.changeNote = BUDGET_VERSION_CHANGE_NOTE;
+  return { ok: true, body };
+}
+
+/** 生效配置回包 → 生效版本行（域侧已把实时覆盖并入）；非对象一律 null。 */
+export function readEffectiveVersionRow(body: unknown): Rec | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const version = (body as Rec).version;
+  return version && typeof version === "object" && !Array.isArray(version) ? (version as Rec) : null;
+}
+
+/**
+ * 版本写入 POST /api/employee-versions：CSRF 双提交与幂等键和其它写口同款；
+ * 回包不是版本对象就不宣布成功（读口刷新由调用方负责，不做乐观更新）。
+ */
+export async function postEmployeeVersion(
+  body: Rec,
+  idempotencyKey?: string,
+): Promise<PublishedVersion> {
+  const res = await fetchJSON<unknown>(VERSIONS_URL, {
+    method: "POST",
+    headers: writeHeaders({}, idempotencyKey),
+    body: JSON.stringify(body),
+  });
+  if (!res || typeof res !== "object" || Array.isArray(res)) {
+    throw new Error("后台说版本已创建，但回包不是版本对象；请刷新版本列表核对。");
+  }
+  return readPublishedVersion(res);
+}
