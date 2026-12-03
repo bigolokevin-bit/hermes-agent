@@ -15,6 +15,15 @@ label 全名单：`cn.seakoi.v4-serve`、`cn.seakoi.console-bff`、`cn.seakoi.do
 `cn.seakoi.task-dispatch`、`cn.seakoi.hermes-dashboard`、`cn.seakoi.channel-pump`、
 `cn.seakoi.keepalive`、`cn.seakoi.console-beat`、`com.seakoi.audit-checkpoint`。
 
+## 0b. 模板与现网的 env 漂移（2026-12-04 04:4x 补）
+
+- 本机 `cn.seakoi.console-bff.plist` 于 2026-12-04 凌晨新增 `CONSOLE_DASHBOARD_WRITE_ENABLED=1`
+  （BFF 写门开关：不注这一行，`/agent-api/api/{skills,toolsets,messaging,profiles}` 的写口不会注册，
+  控制台写面会退回「前端裸写 dashboard、绕掉 CSRF/审计/字段白名单」的旧态）。
+- `cn.seakoi.console-bff.service` 已同步补上该行；**上机时若漏掉，写门会静默关闭**，
+  因此 `verify-units.py` 之外，部署后必须跑 `ps eww`（或 `systemctl show -p Environment`）确认这一行在进程环境里。
+- 同类「模板 vs 现网」风险：凡后续改 plist 的环境变量，都要同步本目录模板，否则迁移=回退。
+
 ## 1. 占位符清单与上机取值命令
 
 | 占位符 | 含义 | 上机取值命令（在目标机跑，勿抄本机值） |

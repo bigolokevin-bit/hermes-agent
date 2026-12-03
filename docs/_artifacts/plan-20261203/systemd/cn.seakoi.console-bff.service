@@ -13,6 +13,7 @@
 #       export CONSOLE_SKILL_PROPOSALS_BASE=http://127.0.0.1:8104
 #       export CONSOLE_TENANT_ID=t_seakoi_pilot
 #       export CONSOLE_CHAT_WRITE_ENABLED=1
+#       export CONSOLE_DASHBOARD_WRITE_ENABLED=1   ← 2026-12-04 本机开写门后新增（原 plist 无此行）
 #       export CONSOLE_ALLOWED_ORIGINS="http://127.0.0.1:9122,http://localhost:9122,http://100.117.184.117:8183,http://100.117.184.117:8182"
 #       export CONSOLE_INTERNAL_TOKEN=<redacted>
 #       cd Projects/bff-v4-serve || exit 1
@@ -45,6 +46,7 @@ Environment=CONSOLE_RUNTIME_BASE=http://127.0.0.1:8103
 Environment=CONSOLE_SKILL_PROPOSALS_BASE=http://127.0.0.1:8104
 Environment=CONSOLE_TENANT_ID=t_seakoi_pilot
 Environment=CONSOLE_CHAT_WRITE_ENABLED=1
+Environment=CONSOLE_DASHBOARD_WRITE_ENABLED=1
 Environment=CONSOLE_ALLOWED_ORIGINS=http://127.0.0.1:9122,http://localhost:9122,http://100.117.184.117:8183,http://100.117.184.117:8182
 WorkingDirectory=__APP_DIR__
 ExecStart=__PYTHON_BIN__ __APP_DIR__/apps/console/server.py
