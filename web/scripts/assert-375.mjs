@@ -308,6 +308,15 @@ const BREAK_FIELD = process.env.ASSERT375_BREAK_FIELD === '1';
 // STORM_NM＝同窗口两段计数线性增长的路由清单（由风暴计数探针供给，env ASSERT375_STORM_NM 逗号分隔）——
 // 命中即 NOT_MEASURED 禁签 PASS。两条都是只加严不放宽。
 const SKELETON_MIN_MAIN = 30;
+// 骨架闸的唯一例外（本拍新增，窄口径）：模块自己的**具名诚实终态**也算真渲染。
+// 例：`#/sessions` 未绑定员工时 main 只有 26 字符（「读取失败 / 缺少员工编号…/ 重试」），
+// 但 DOM 有 data-testid="se2-sessions-error" 与 se2-sessions-retry——这是设计好的诚实
+// 状态（App.tsx 注释：壳不猜范围），旧闸把它误判成骨架空页。
+// 判据：`[data-testid$="-error"|"-empty"]` 可见且 innerText≥12 字符（空态/错误话术都有实义）；
+// 骨架首屏没有这类具名块 ⇒ 骨架仍判 NOT_MEASURED。命中时 honestState 入表，不静默放绿。
+const HONEST_STATE_MIN_TEXT = 12;
+// 牙齿钩子：ASSERT375_NO_HONEST=1 关闭该例外（证明翻转只由具名诚实终态带来，其余判据不变）。
+const HONEST_OFF = process.env.ASSERT375_NO_HONEST === '1';
 const STORM_NM = (process.env.ASSERT375_STORM_NM || '').split(',').map((s) => s.trim()).filter(Boolean);
 const TEETH_INIT = () => {
   const put = () => {
@@ -364,6 +373,35 @@ for (const row of target) {
     }
   } catch (e) {
     navError = String(e.message ?? e).slice(0, 160);
+  }
+  // 具名诚实终态（只在骨架阈值以下采一次）：骨架闸的窄口径例外，见 HONEST_STATE_MIN_TEXT 注。
+  let honestState = null;
+  if (!navError && !HONEST_OFF && mainLen > 0 && mainLen < SKELETON_MIN_MAIN) {
+    honestState = await page
+      .evaluate((minLen) => {
+        const nodes = document.querySelectorAll('[data-testid$="-error"], [data-testid$="-empty"]');
+        for (const el of nodes) {
+          const cs = getComputedStyle(el);
+          if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 1 || r.height < 1) continue;
+          const text = (el.innerText || '').trim().replace(/\s+/g, ' ');
+          if (text.length < minLen) continue;
+          const tid = el.getAttribute('data-testid') || '';
+          return {
+            tid,
+            textLen: text.length,
+            text: text.slice(0, 80),
+            // 重试钮命名两种都有：`<tid>-retry`（如 cap-read-retry）与 `<base>-retry`（se2-sessions-error → se2-sessions-retry）
+            retry: Boolean(
+              document.querySelector(`[data-testid="${tid}-retry"]`) ||
+                document.querySelector(`[data-testid="${tid.replace(/-(?:error|empty)$/, "")}-retry"]`),
+            ),
+          };
+        }
+        return null;
+      }, HONEST_STATE_MIN_TEXT)
+      .catch(() => null);
   }
 
   const file = path.join(SHOTS, `${slugOf(row.hash)}-375.png`);
@@ -458,8 +496,9 @@ for (const row of target) {
       verdict = 'NOT_MEASURED';
       notMeasured += 1;
       navError = navError || 'criteria-field-missing: violOutsideShell not numeric';
-    } else if (mainLen < SKELETON_MIN_MAIN) {
+    } else if (mainLen < SKELETON_MIN_MAIN && !honestState) {
       // L0 令 153：骨架级空页（main 文本低于真渲染最小读数）禁签 PASS——页面未真渲染＝NOT_MEASURED
+      // 例外（本拍窄口径）：页面给出具名诚实终态（honestState）时是真渲染，走同一条目逐元素判据。
       verdict = 'NOT_MEASURED';
       notMeasured += 1;
       navError = navError || `skeleton-below-threshold: mainTextLen=${mainLen}<${SKELETON_MIN_MAIN} 页面未真渲染（153 加硬）`;
@@ -625,6 +664,7 @@ for (const row of target) {
     viewport: '375',
     verdict,
     mainTextLen: mainLen,
+    honestState, // 骨架闸窄口径例外读数：{tid,textLen,text,retry}，null=未触发
     navError,
     png: path.basename(file),
     pngBytes: bytes,
@@ -667,7 +707,9 @@ const summary = {
     perElement: 'right<=376 && left>=-1 for every visible element; inside a genuinely scrollable overflow-x shell recorded as violInsideScrollableShell, only violOutsideShell FAILs (wave-150); violOutsideShell 非数字判 NOT_MEASURED 禁静默 PASS（151）',
     scrollContainers: 'scrollWidth<=clientWidth for overflow-x:auto|scroll, reported separately — compliant shell-scroll evidence, does not FAIL; 退出判红依据＝UI-RUBRIC「表格除外且须有容器内滚动」（wave-150/151）',
     teethSelftest: TEETH ? 'ASSERT375_TEETH=1：body 级注入 width:600px 元素（data-selftest=teeth-600，无可滚壳祖先），同一梯子必须判壳外违规' : null,
-    skeletonGate: `mainTextLen<${SKELETON_MIN_MAIN} 判 NOT_MEASURED 禁签 PASS（153 加硬：骨架级空页非真渲染；依据：骨架面 main=10/1，真渲染最小 42/55，取 30 留余量）`,
+    skeletonGate:
+      `mainTextLen<${SKELETON_MIN_MAIN} 判 NOT_MEASURED 禁签 PASS（153 加硬：骨架级空页非真渲染；依据：骨架面 main=10/1，真渲染最小 42/55，取 30 留余量）。唯一例外＝模块自己的具名诚实终态：` +
+      `[data-testid$="-error"|"-empty"] 可见且文本>=${HONEST_STATE_MIN_TEXT} 字符（如未绑定员工时的「缺少员工编号」），命中记 honestState 并入逐元素判据；骨架首屏无此类具名块仍判 NOT_MEASURED，不静默放绿`,
     stormGate: STORM_NM.length ? `STORM_NM 清单命中判 NOT_MEASURED 禁签 PASS（153 加硬）：${STORM_NM.join(' , ')}` : 'STORM_NM 未设（本跑不启用风暴清单闸）',
     domScrollWidth: 'auxiliary only (domOverflowPx column), never greens a page',
     shot: 'fullPage:true && pngH>812 else NOT_MEASURED',
