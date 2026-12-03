@@ -2,7 +2,7 @@
 # ProgramArguments 原文:
 #   [0] /bin/sh
 #   [1] -c
-#   [2] set -a; . $HOME/.seakoi/sekoi.env; . $HOME/.sekoi/domain.env; set +a; exec /opt/homebrew/bin/uv run --offline --no-project --with fastapi --with uvicorn --with httpx python Projects/seakoi-agent-os-l0-board/ops/runtime-dev-server.py
+#   [2] set -a; . $HOME/.seakoi/sekoi.env; . $HOME/.sekoi/domain.env; set +a; export HERMES_METRICS_BASE=http://127.0.0.1:54458; export HERMES_DASHBOARD_SESSION_TOKEN="$(cat $HOME/.hermes/dashboard.token)"; exec /opt/homebrew/bin/uv run --offline --no-project --with fastapi --with uvicorn --with httpx python Projects/seakoi-agent-os-l0-board/ops/runtime-dev-server.py
 # EnvironmentVariables 原文: HOME=/Users/kevin_studio, PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
 # KeepAlive=true, RunAtLoad=true, WorkingDirectory=Projects/seakoi-agent-os-l0-board（相对）
 #
@@ -13,6 +13,11 @@
 #     后 source 的 domain.env 覆盖前者 ⇒ systemd EnvironmentFile 按列出顺序后者覆盖，顺序保持一致
 #   脚本相对 $HOME 路径 → WorkingDirectory=__APP_DIR__（l0-board 仓根）+ ops/runtime-dev-server.py
 #   无 ThrottleInterval → RestartSec=5
+#   2026-12-04 修：原命令只 source 两份 env，runtime 的 metrics 客户端便退回退役的
+#     http://127.0.0.1:9119（hermes_metrics.DEFAULT_METRICS_BASE），每次聚合白等两个 1.5s
+#     超时（/v1/runtime/hermes/summary 3.04s、dashboard_system 与 sessions_stats 皆 degraded）。
+#     sekoi.env 里的 HERMES_DASHBOARD_SESSION_TOKEN 是 55 位旧值，对 54458 回 401；
+#     正解是 base 指 54458 + token 取 ~/.hermes/dashboard.token（43 位）。改后实测 0.31s、两源 ok。
 
 [Unit]
 Description=Seakoi runtime dev server（8103；seakoi-agent-os-l0-board ops/runtime-dev-server.py）
@@ -23,6 +28,9 @@ Wants=network-online.target
 Type=simple
 EnvironmentFile=__HOME__/.seakoi/sekoi.env
 EnvironmentFile=__HOME__/.sekoi/domain.env
+# 指标腿（systemd 无 shell 展开，故用 file: 形制让程序自己读 token 文件）
+Environment=HERMES_METRICS_BASE=http://127.0.0.1:54458
+Environment=HERMES_DASHBOARD_SESSION_TOKEN=file:__HOME__/.hermes/dashboard.token
 Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 WorkingDirectory=__APP_DIR__
 ExecStart=__UV_BIN__ run --offline --no-project --with fastapi --with uvicorn --with httpx python ops/runtime-dev-server.py
