@@ -19,6 +19,17 @@ type PriceState =
   | { k: "empty" }
   | { k: "error"; message: string; requestId: string | null; status: number };
 
+/**
+ * `/api/status` 的整体版本读数（2026-12-04 实测 200：version / release_date /
+ * can_update_hermes / config_version / latest_config_version）。
+ * 它是本页唯一能问到「线上是哪个版本、能不能更新」的读口；逐组件版本清单
+ * （/api/version）仍然没有，那部分由 VersionHealthSurface 如实声明。
+ */
+type UpstreamState =
+  | { k: "loading" }
+  | { k: "ready"; version: string | null; releaseDate: string | null; canUpdate: boolean | null; configVersion: number | null; latestConfigVersion: number | null }
+  | { k: "error"; status: number; message: string };
+
 /** 骨架 version pane「变更记录」的列名（同骨架同序）：整表无读口时不渲染空列，缺哪列在卡底可用性块点名。 */
 const CHANGELOG_COLUMNS = ["版本", "日期", "变更", "类型", "操作人"] as const;
 
@@ -98,12 +109,45 @@ export function VersionPage() {
     : { k: "ready", build, dependencies };
   const view = preview ?? liveState;
   const [prices, setPrices] = useState<PriceState>({ k: "loading" });
+  const [upstream, setUpstream] = useState<UpstreamState>({ k: "loading" });
   const [priceReload, setPriceReload] = useState(0);
-  const refresh = useRefreshCoordinator(2);
+  const refresh = useRefreshCoordinator(3);
   const pricesRef = useRef<PriceState>(prices);
   pricesRef.current = prices;
   const [, setPreviewTick] = useState(0);
   const leaveForLive = () => { leavePreview(); setPreviewTick((n) => n + 1); };
+
+  useEffect(() => {
+    if (forced && forced !== "ready") return;
+    let live = true;
+    fetchJsonStrict("/api/status")
+      .then((payload) => {
+        if (!live) return;
+        const body = (payload ?? {}) as Record<string, unknown>;
+        const str = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+        const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+        setUpstream({
+          k: "ready",
+          version: str(body.version),
+          releaseDate: str(body.release_date),
+          canUpdate: typeof body.can_update_hermes === "boolean" ? body.can_update_hermes : null,
+          configVersion: num(body.config_version),
+          latestConfigVersion: num(body.latest_config_version),
+        });
+        if (refresh.tick > 0) refresh.finish(null);
+      })
+      .catch((error: unknown) => {
+        if (!live) return;
+        const apiError = error instanceof ApiError ? error : null;
+        setUpstream({
+          k: "error",
+          status: apiError?.status ?? 0,
+          message: apiError?.message ?? "整体版本读不出来，请稍后重试。",
+        });
+        if (refresh.tick > 0) refresh.finish({ message: apiError?.message ?? "整体版本读不出来，请稍后重试。", requestId: apiError?.requestId ?? null });
+      });
+    return () => { live = false; };
+  }, [forced, refresh.tick, refresh.finish]);
 
   useEffect(() => {
     if (forced && forced !== "ready") return;
@@ -142,7 +186,9 @@ export function VersionPage() {
   const commit = view.k === "ready" ? view.build.find((row) => row.label === "提交号") : undefined;
   const builtAt = view.k === "ready" ? view.build.find((row) => row.label === "构建时间") : undefined;
   const runningLabel = identity.injected ? identity.label : MISSING_BUILD_LABEL;
-  const subline = `当前构建 ${runningLabel} · 可用更新 无读口 · 通道 ${channel?.value ?? MISSING_BUILD_LABEL}`;
+  const upstreamVersion = upstream.k === "ready" ? upstream.version : null;
+  const upstreamWord = upstream.k === "loading" ? "读取中" : upstream.k === "error" ? "读不到" : upstreamVersion ?? MISSING_BUILD_LABEL;
+  const subline = `当前构建 ${runningLabel} · 上游版本 ${upstreamWord} · 通道 ${channel?.value ?? MISSING_BUILD_LABEL}`;
 
   return (
     <section className="ver5-page" data-testid="ver4-page">
@@ -167,7 +213,7 @@ export function VersionPage() {
 
       <p className="ver5-caliber" data-testid="ver5-caliber">
         范围 当前构建注入 + 包清单 · 更新 {builtAt?.value ?? MISSING_BUILD_LABEL} · 对象 {view.k === "ready" ? view.build.length + view.dependencies.length : 0} 项 ·
-        口径 版本只读构建注入与包清单，缺注入按缺口声明，不编版本号
+        口径 版本读构建注入 + /api/status 的上游读数 + 包清单，缺哪项按缺口声明，不编版本号
       </p>
 
       <div className="ver5-pair">
@@ -188,13 +234,42 @@ export function VersionPage() {
 
         <ConsoleCard
           label="可用更新"
-          action={<span className="ver5-card-action">无读口</span>}
+          action={
+            <span className="ver5-card-action" data-testid="ver5-update-state">
+              {upstream.k === "ready" && upstream.canUpdate !== null
+                ? upstream.canUpdate
+                  ? "有可更新版本"
+                  : "已是最新"
+                : upstream.k === "error"
+                  ? "读不到"
+                  : MISSING_BUILD_LABEL}
+            </span>
+          }
           availability={[
-            { label: "最新版本", reason: "上游没有「最新版本」读口，不显示可用版本号" },
+            ...(upstreamVersion === null
+              ? [{ label: "最新版本", reason: upstream.k === "error" ? "整体版本读口这一跳失败，本轮不显示可用版本号" : "整体版本读口还没有回报版本号" }]
+              : []),
             { label: "变更说明", reason: "没有变更说明读口，不给升级建议" },
           ]}
-          note="口径：不拿构建号推断线上版本。"
+          note="口径：版本号与可更新标记来自 /api/status 的上游读数；不拿构建号推断线上版本。"
         >
+          <dl className="ver5-kv" data-testid="ver5-upstream">
+            <dt>上游版本</dt>
+            <dd>{upstreamVersion ?? MISSING_BUILD_LABEL}</dd>
+            <dt>发布日期</dt>
+            <dd>{upstream.k === "ready" ? upstream.releaseDate ?? MISSING_BUILD_LABEL : MISSING_BUILD_LABEL}</dd>
+            <dt>可更新</dt>
+            <dd>{upstream.k === "ready" && upstream.canUpdate !== null ? (upstream.canUpdate ? "是" : "否") : MISSING_BUILD_LABEL}</dd>
+            <dt>配置版本</dt>
+            <dd>
+              {upstream.k === "ready" && upstream.configVersion !== null
+                ? `${upstream.configVersion}${upstream.latestConfigVersion !== null ? `（最新 ${upstream.latestConfigVersion}）` : ""}`
+                : MISSING_BUILD_LABEL}
+            </dd>
+          </dl>
+          {upstream.k === "error" ? (
+            <p className="ver5-gap" data-testid="ver5-upstream-error">{`整体版本这一跳失败（HTTP ${upstream.status || "—"}）：${upstream.message}`}</p>
+          ) : null}
           <div className="ver5-ops">
             <button type="button" className="ver5-planned" data-planned="1" aria-disabled="true" title="整体版本与可更新标记有读口（/api/status）；触发更新的写接口还没接入" data-testid="ver5-check-update" onClick={(event) => event.preventDefault()}>检查更新</button>
             <button type="button" className="ver5-planned" data-planned="1" aria-disabled="true" title="变更说明随更新读口一起接入" data-testid="ver5-view-changes" onClick={(event) => event.preventDefault()}>查看变更</button>

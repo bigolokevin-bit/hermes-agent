@@ -169,4 +169,38 @@ describe("VersionPage", () => {
     expect(bodies[0]).toBe(bodies[1]);
   });
 
+
+it("reads the overall version from /api/status instead of claiming there is no reader", async () => {
+  stubFetch((url) => {
+    if (url.includes("/api/status")) {
+      return json({ version: "0.23.1", release_date: "2026.9.24", can_update_hermes: true, config_version: 53, latest_config_version: 54 });
+    }
+    return json({ prices: [] });
+  });
+  await render();
+  expect(container.querySelector('[data-testid="ver5-sub"]')?.textContent).toContain("上游版本 0.23.1");
+  expect(container.querySelector('[data-testid="ver5-sub"]')?.textContent).not.toContain("无读口");
+  expect(container.querySelector('[data-testid="ver5-update-state"]')?.textContent).toBe("有可更新版本");
+  const upstream = container.querySelector('[data-testid="ver5-upstream"]')?.textContent ?? "";
+  expect(upstream).toContain("0.23.1");
+  expect(upstream).toContain("2026.9.24");
+  expect(upstream).toContain("53（最新 54）");
+  // 有版本号时「最新版本」不再算缺口，只剩「变更说明」。
+  expect(container.textContent).toContain("1 项缺口");
+  expect(container.textContent).not.toContain("最新版本");
+});
+
+it("names the failing hop when /api/status cannot be read", async () => {
+  stubFetch((url) => {
+    if (url.includes("/api/status")) return json({ code: "console.unknown_route", message: "读不到整体版本" }, 404);
+    return json({ prices: [] });
+  });
+  await render();
+  const err = container.querySelector('[data-testid="ver5-upstream-error"]')?.textContent ?? "";
+  expect(err).toContain("404");
+  expect(err).toContain("这个数据接口还没有接入");
+  expect(container.querySelector('[data-testid="ver5-update-state"]')?.textContent).toBe("读不到");
+  expect(container.textContent).toContain("2 项缺口");
+});
+
 });
