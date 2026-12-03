@@ -395,13 +395,16 @@ describe("EmployeeDetailModulePage — 配置竖栏写口形制", () => {
   });
 
   it("停用某工具组：刷新后该组显示未启用，并写明下一次新会话生效", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
     let enabled = true;
+    const writes: Array<{ url: string; init?: RequestInit }> = [];
     serveAll((url, init) => {
+      if (String(url).includes("/agent-api/api/tools/toolsets/")) {
+        writes.push({ url: String(url), init });
+        enabled = JSON.parse(String(init?.body)).enabled === true;
+        return Promise.resolve({ ok: true, verified: { name: "core", enabled } });
+      }
       if (String(url).startsWith("/api/tools/toolsets")) {
-        if (init?.method === "PUT") {
-          enabled = JSON.parse(String(init.body)).enabled === true;
-          return Promise.resolve({ ok: true });
-        }
         return Promise.resolve({ toolsets: [{ name: "core", label: "核心工具", enabled }] });
       }
       return null;
@@ -413,11 +416,55 @@ describe("EmployeeDetailModulePage — 配置竖栏写口形制", () => {
 
     expect(textOf("edcfg-tools-group-0")).toContain("已启用 否");
     expect(textOf("edcfg-tools")).toContain("下一次新会话生效");
+    // 写口必须经 BFF 写门：URL 换门、三门头齐备、体里带同一 profile。
+    expect(writes).toHaveLength(1);
+    expect(writes[0].url).toBe("/agent-api/api/tools/toolsets/core");
+    const headers = writes[0].init?.headers as Record<string, string>;
+    expect(headers["x-console-write"]).toBe("1");
+    expect(headers["X-Console-CSRF"]).toBe("csrf-test");
+    expect(String(headers["Idempotency-Key"])).toMatch(/^toolset-toggle-/);
+    expect(JSON.parse(String(writes[0].init?.body)).profile).toBe(PROFILE);
+  });
+
+  it("工具组回包 2xx 但回读没确认开关值：上屏「未确认生效」", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    serveAll((url) => {
+      if (String(url).includes("/agent-api/api/tools/toolsets/")) {
+        return Promise.resolve({ ok: true, verified: { name: "core", enabled: true } });
+      }
+      if (String(url).startsWith("/api/tools/toolsets")) {
+        return Promise.resolve({ toolsets: [{ name: "core", label: "核心工具", enabled: true }] });
+      }
+      return null;
+    });
+    await openSub("tools");
+    await press("edcfg-tools-toggle-0");
+    expect(textOf("edcfg-tools-toggle-error")).toContain("未确认生效");
+  });
+
+  it("工具组开关没有 CSRF cookie：不发写入请求，说明要登录", async () => {
+    document.cookie = "console_csrf=; path=/; max-age=0";
+    let writes = 0;
+    serveAll((url) => {
+      if (String(url).includes("/agent-api/api/tools/toolsets/")) {
+        writes += 1;
+        return Promise.resolve({ ok: true });
+      }
+      if (String(url).startsWith("/api/tools/toolsets")) {
+        return Promise.resolve({ toolsets: [{ name: "core", label: "核心工具", enabled: true }] });
+      }
+      return null;
+    });
+    await openSub("tools");
+    await press("edcfg-tools-toggle-0");
+    expect(writes).toBe(0);
+    expect(textOf("edcfg-tools-toggle-error")).toContain("登录");
   });
 
   it("开关失败：卡片内点名是哪个组，其余组状态不被改动", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
     serveAll((url, init) => {
-      if (String(url).startsWith("/api/tools/toolsets") && init?.method === "PUT") {
+      if (String(url).includes("/agent-api/api/tools/toolsets/") && init?.method === "PUT") {
         return Promise.reject(
           new ApiError("上游拒绝了这次写入。", { status: 502, body: "", url: String(url) }),
         );

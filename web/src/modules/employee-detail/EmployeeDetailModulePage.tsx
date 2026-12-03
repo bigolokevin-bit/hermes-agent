@@ -38,7 +38,7 @@
  * lists, and raw ids (employee / run / task prefixes) never leak into
  * visible text — they live in `title` attributes only.
  */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ClipboardCheck, Inbox, RefreshCw, ShieldAlert, TriangleAlert, Wallet } from "lucide-react";
 import { Badge, Button, Card, CardContent } from "@nous-research/ui";
@@ -2449,6 +2449,10 @@ function ToolsSection({ empId }: { empId: string }) {
   // 的「下一次新会话生效」，不写「立即生效」。
   const [toggleSaved, setToggleSaved] = useState<string | null>(null);
 
+  // 幂等键序号：ref 自增，避免在渲染期调 Date.now()（react-hooks/purity 判 impurity）。
+  const writeSeq = useRef(0);
+  // 开关写走 BFF 写门 PUT /agent-api/api/tools/toolsets/{name}，同一 profile 进体；
+  // 裸写 dashboard 会绕掉写门、CSRF、审计，也不随员工版本走。
   const toggleToolset = async (name: string, enabled: boolean) => {
     if (busy) return;
     if (!profileName) {
@@ -2458,12 +2462,32 @@ function ToolsSection({ empId }: { empId: string }) {
     setBusy(name);
     setToggleError(null);
     setToggleSaved(null);
+    const csrf = csrfWriteHeaders();
+    if (!csrf) {
+      setToggleError("需要登录后才能提交：当前没有可用的写入会话。");
+      return;
+    }
     try {
-      await fetchJSON<unknown>(`/api/tools/toolsets/${encodeURIComponent(name)}${profileQuery}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled, profile: profileName }),
-      });
+      const out = await fetchJSON<{ verified?: Record<string, unknown> }>(
+        `/agent-api/api/tools/toolsets/${encodeURIComponent(name)}`,
+        {
+          method: "PUT",
+          credentials: "include",
+          headers: {
+            "content-type": "application/json",
+            "x-console-write": "1",
+            "Idempotency-Key": `toolset-toggle-${(writeSeq.current += 1)}`,
+            ...csrf,
+          },
+          body: JSON.stringify({ enabled, profile: profileName }),
+        },
+      );
+      // BFF 只在写后回读命中时才 200；这里再核一次回读里的开关值，
+      // 读不到或值不对一律说「未确认生效」，不把 2xx 当成功。
+      const readBack = out?.verified;
+      if (!readBack || typeof readBack !== "object" || readBack.enabled !== enabled) {
+        setToggleError(`${name}：写请求已被接受，但回读没有确认开关状态（未确认生效），请重读本节核对。`);
+      }
       toolsRefresh();
       setToggleSaved(
         `已保存：${name} 已${enabled ? "启用" : "停用"}；下一次新会话生效（已打开的会话仍用旧工具面）。`,
