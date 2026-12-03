@@ -14,8 +14,8 @@
 import { useState } from "react";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { failureCopy } from "@/components/console/failureCopy";
-import { CardTitle } from "./PaneBits";
-import { DASH, count, gapText, readPort, recordOf, textOf, type Read } from "./paneApi";
+import { CardTitle, GapBody } from "./PaneBits";
+import { DASH, count, readPort, recordOf, textOf, type Read } from "./paneApi";
 import { maskSecret, sendJson, upstreamError, type Note } from "./paneWrite";
 import { parseValidateReply, validateNote, type ProviderEntry } from "./providerAccess";
 
@@ -84,9 +84,11 @@ export interface CredentialPoolCardProps {
   reload: () => void;
   /** 供应商目录（同一份 GET /api/env 读数）：手工行的校验要靠它把 provider 映射到键名。 */
   env: Read<ProviderEntry[]>;
+  /** 父级读口正在重试：禁用重试钮，旧失败态继续显示。 */
+  retrying?: boolean;
 }
 
-export function CredentialPoolCard({ read, reload, env }: CredentialPoolCardProps) {
+export function CredentialPoolCard({ read, reload, env, retrying = false }: CredentialPoolCardProps) {
   const [busy, setBusy] = useState<"" | "validate" | "save" | "delete">("");
   const [note, setNote] = useState<Note | null>(null);
   const [confirmKey, setConfirmKey] = useState<string | null>(null);
@@ -153,7 +155,7 @@ export function CredentialPoolCard({ read, reload, env }: CredentialPoolCardProp
       return;
     }
     // 200 只说明写请求被接受；结论必须来自一次真回读。
-    const after = await readPort("/api/credentials/pool", parseCredentials);
+    const after = await readPort("/api/credentials/pool", parseCredentials, "凭据池");
     reload();
     setBusy("");
     if (after.k !== "ready") {
@@ -213,7 +215,7 @@ export function CredentialPoolCard({ read, reload, env }: CredentialPoolCardProp
       return;
     }
     // 200 只说明删除请求被接受；条目是否真的从池里消失，必须由一次真回读说了算。
-    const after = await readPort("/api/credentials/pool", parseCredentials);
+    const after = await readPort("/api/credentials/pool", parseCredentials, "凭据池");
     reload();
     setBusy("");
     setConfirmKey(null);
@@ -318,7 +320,15 @@ export function CredentialPoolCard({ read, reload, env }: CredentialPoolCardProp
               })}
             </div>
           ) : (
-            <p className="cap-gap-note">{gapText(read, "正在读取凭据池…", "凭据池里还没有条目")}</p>
+            <p className="cap-gap-note">
+              <GapBody
+                read={read}
+                loading="正在读取凭据池…"
+                zero="凭据池里还没有条目"
+                onRetry={reload}
+                retrying={retrying}
+              />
+            </p>
           )}
         </div>
 

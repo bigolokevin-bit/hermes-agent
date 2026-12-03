@@ -4,6 +4,7 @@
 // ——外壳已经有全页唯一的 h1 与 tab 条。九一一九端口在本环境不监听，所以
 // 「打开原生界面 ↗」默认不渲染（一个点不动的假按钮比不画更糟）：需要时才开。
 import type { ReactNode } from "react";
+import type { Read } from "./paneApi";
 
 export interface PaneHeadProps {
   /** 骨架副行，数字一律是真读数或缺读口「—」。 */
@@ -62,4 +63,51 @@ export function CardHead({ title, action }: { title: ReactNode; action?: ReactNo
 /** 卡内一句结论（无表格的卡用它承载缺读口说明）。 */
 export function GapNote({ children }: { children: ReactNode }) {
   return <p className="cap-gap-note">{children}</p>;
+}
+
+export interface GapBodyProps {
+  read: Read<unknown>;
+  /** 读取中的一句。 */
+  loading: string;
+  /** 读到了但没有行的一句。 */
+  zero: string;
+  /** 只有 read_failed 会用到：重新装载该 pane 的数据。 */
+  onRetry?: () => void;
+  /** 重试请求在飞：禁用重试钮，旧失败态继续显示。 */
+  retrying?: boolean;
+}
+
+/**
+ * 表体/卡内「为什么没有行」：把三种失败分开呈现。
+ *   缺读口（missing）→ 一句话，无重试；
+ *   读取失败（error + read_failed）→ 话术 + 请求编号 + 重试钮；
+ *   回包缺段（error + bad_shape）→ 一句话，无重试（同一份回包重试无效）。
+ */
+export function GapBody({ read, loading, zero, onRetry, retrying = false }: GapBodyProps) {
+  if (read.k === "loading") return <>{loading}</>;
+  if (read.k === "empty" || read.k === "ready") return <>{zero}</>;
+  const failure = read.k === "error" ? read.failure : "not_wired";
+  const retryable = read.k === "error" && read.failure === "read_failed";
+  return (
+    <span className="cap-gap-fail" data-testid="cap-read-gap" data-failure={failure}>
+      <span>{read.note}</span>
+      {retryable ? (
+        <>
+          <span className="cap-mut cap-micro" data-testid="cap-read-request-id">
+            请求编号 {read.requestId ?? "上游未提供"}
+          </span>
+          <button
+            type="button"
+            className="cap-btn"
+            data-testid="cap-read-retry"
+            disabled={retrying}
+            aria-disabled={retrying ? true : undefined}
+            onClick={onRetry}
+          >
+            {retrying ? "重试中…" : "重试"}
+          </button>
+        </>
+      ) : null}
+    </span>
+  );
 }

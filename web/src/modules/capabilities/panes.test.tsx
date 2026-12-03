@@ -140,7 +140,7 @@ describe("能力与接入 · 技能", () => {
     expect(cells).toEqual(["检索增强", "2.1.0", "团队共享", "6", "可用"]);
 
     // 提案端点未接线：队列里只有一行缺读口，没有编造的提案
-    expect(text()).toContain("缺读口：上游端点未接线");
+    expect(text()).toContain("缺读口：提案台账没有接入，这一项不报。");
     expect(text()).toContain("缺读口：来源、能力标签、7 天调用");
     shapeGuards();
   });
@@ -259,7 +259,7 @@ describe("能力与接入 · 工具与 MCP", () => {
     expect(cards()).toBe(4);
     expect(q(".cap-sub")!.textContent).toBe("— 个内置工具 · — 个 MCP 服务器 · — 个已授权工具");
     expect(all("table")).toHaveLength(0);
-    expect(text()).toContain("缺读口：上游服务此刻不可达");
+    expect(text()).toContain("这次没能读取这项数据，请稍后重试。");
     expect(text()).toContain("缺读口：接入请求队列未接线");
     shapeGuards();
   });
@@ -429,7 +429,7 @@ describe("能力与接入 · 模型与单价", () => {
       "状态",
     ]);
     expect(all('[data-testid="cap-model-row"]')).toHaveLength(0);
-    expect(text()).toContain("缺读口：上游端点未接线");
+    expect(text()).toContain("缺读口：模型目录没有接入，这一项不报。");
     expect(dashCount()).toBeLessThanOrEqual(8);
   });
 });
@@ -754,7 +754,7 @@ describe("能力与接入 · 目录形制（providers[] 摊平与价目同源）
 
     expect(q(".cap-sub")!.textContent).not.toContain("0 个可用模型");
     expect(q(".cap-sub")!.textContent).toContain("—");
-    expect(text()).toContain("这项数据返回的内容读不出来");
+    expect(text()).toContain("回包里没有清单这一段，这一项读不到。");
     expect(headers(0)).toContain("模型");
     expect(all('[data-testid="cap-model-row"]')).toHaveLength(0);
   });

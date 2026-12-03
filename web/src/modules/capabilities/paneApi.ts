@@ -13,12 +13,17 @@ import { failureCopy } from "@/components/console/failureCopy";
 
 export const DASH = "—";
 
+/** 读取失败的两类：读口失败（可重试）与回包缺段（同一份回包重试无效）。 */
+export type ReadFailure = "read_failed" | "bad_shape";
+
 export type Read<T> =
   | { k: "loading" }
   | { k: "empty"; asOf: string | null }
   | { k: "ready"; data: T; asOf: string | null }
+  /** 真缺读口：上游/路由不存在。不报请求编号，也不给重试。 */
   | { k: "missing"; note: string; title: string | null; asOf: string | null }
-  | { k: "error"; note: string; requestId: string | null };
+  /** 读取失败（5xx / 超时 / 断网）或回包缺段；`failure` 决定是否给重试。 */
+  | { k: "error"; note: string; requestId: string | null; failure: ReadFailure };
 
 type Envelope = {
   ok: boolean;
@@ -76,15 +81,10 @@ async function request(url: string): Promise<Envelope> {
   };
 }
 
-/** 人话缺读口：说「这一项现在没有读口」，不把状态码或路由放到屏上。 */
-function missingNote(env: Envelope): string {
-  // status 0 = 请求根本没到服务端，是超时/断网，不是「读口没接」：这句话术归 timeout。
-  if (env.status === 0) return failureCopy("timeout").headline;
-  if (env.status === 502 || /upstream_unavailable/.test(env.code ?? "")) {
-    return "缺读口：上游服务此刻不可达，本次未取到数";
-  }
-  if (env.status === 503 || env.status === 501) return "缺读口：上游还没有提供这一项";
-  return "缺读口：上游端点未接线";
+/** 真缺读口只认「路由不存在」：404 或回包明确说没有这条读口。5xx 属于读取失败。 */
+function isNotWired(env: Envelope): boolean {
+  if (env.status === 404) return true;
+  return /not_wired|no_route|unknown_route|route_missing|not_found/i.test(env.code ?? "");
 }
 
 function missingTitle(env: Envelope): string | null {
@@ -94,16 +94,50 @@ function missingTitle(env: Envelope): string | null {
   return parts.length ? parts.join(" · ") : null;
 }
 
-/** 读一次并解析；`parse` 返回 null 表示形状不可用（按 error 处理，不猜）。 */
-export async function readPort<T>(url: string, parse: (body: unknown) => T | null): Promise<Read<T>> {
+/**
+ * 读一次并解析。三类失败互不顶替：
+ *   404/明确 no-route → missing（缺读口，不重试）
+ *   5xx / 0 / 其它非 2xx → error(read_failed)（带请求编号，可重试）
+ *   parse 返回 null → error(bad_shape)（回包缺段，重试无效）
+ */
+export async function readPort<T>(
+  url: string,
+  parse: (body: unknown) => T | null,
+  port = "这份数据",
+): Promise<Read<T>> {
   const env = await request(url);
   if (env.status === 401) {
-    return { k: "error", note: "登录状态已失效，重新登录后再看这项数据", requestId: env.requestId };
+    return {
+      k: "error",
+      note: "登录状态已失效，重新登录后再看这项数据",
+      requestId: env.requestId,
+      failure: "read_failed",
+    };
   }
-  if (!env.ok) return { k: "missing", note: missingNote(env), title: missingTitle(env), asOf: env.asOf };
+  if (!env.ok) {
+    if (isNotWired(env)) {
+      return {
+        k: "missing",
+        note: failureCopy("not_wired", { port }).headline,
+        title: missingTitle(env),
+        asOf: env.asOf,
+      };
+    }
+    return {
+      k: "error",
+      note: failureCopy("read_failed").headline,
+      requestId: env.requestId,
+      failure: "read_failed",
+    };
+  }
   const data = parse(env.body);
   if (data === null) {
-    return { k: "error", note: "这项数据返回的内容读不出来，稍后重试", requestId: env.requestId };
+    return {
+      k: "error",
+      note: failureCopy("bad_shape", { segment: "清单", field: "这一项" }).headline,
+      requestId: env.requestId,
+      failure: "bad_shape",
+    };
   }
   return { k: "ready", data, asOf: env.asOf };
 }
@@ -112,25 +146,32 @@ export function usePort<T>(
   url: string,
   parse: (body: unknown) => T | null,
   isEmpty: (data: T) => boolean,
-): { read: Read<T>; reload: () => void } {
+  port?: string,
+): { read: Read<T>; reload: () => void; retrying: boolean } {
   const [read, setRead] = useState<Read<T>>({ k: "loading" });
   const [attempt, setAttempt] = useState(0);
+  // 重试期间保留旧的失败态（不乐观清空），只把重试钮禁用。
+  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    void readPort(url, parse).then((next) => {
+    void readPort(url, parse, port).then((next) => {
       if (!alive) return;
       setRead(next.k === "ready" && isEmpty(next.data) ? { k: "empty", asOf: next.asOf } : next);
+      setRetrying(false);
     });
     return () => {
       alive = false;
     };
-    // isEmpty/parse 是纯函数常量，不进依赖，避免每次渲染重读。
+    // isEmpty/parse/port 是纯函数常量或字面量，不进依赖，避免每次渲染重读。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, attempt]);
 
-  const reload = useCallback(() => setAttempt((n) => n + 1), []);
-  return { read, reload };
+  const reload = useCallback(() => {
+    setRetrying(true);
+    setAttempt((n) => n + 1);
+  }, []);
+  return { read, reload, retrying };
 }
 
 /* ------------------------------------------------------------------ *
@@ -193,9 +234,4 @@ export function textOf(value: unknown): string | null {
   return str(value);
 }
 
-/** 表体唯一一行「为什么没有行」：读到了空写「真零」，读不到写缺读口。 */
-export function gapText(read: Read<unknown>, loading: string, zero: string): string {
-  if (read.k === "loading") return loading;
-  if (read.k === "empty" || read.k === "ready") return zero;
-  return read.note;
-}
+/** 表体唯一一行「为什么没有行」：读到了空写「真零」，读不到写失败说明。 */

@@ -13,8 +13,8 @@ import { Link } from "react-router";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { Pill } from "@/components/console/Pill";
 import { GapRow } from "@/components/console/CardFoot";
-import { CardTitle, PaneHead } from "./PaneBits";
-import { DASH, asOfLabel, count, gapText, listOf, recordOf, textOf, usePort, usd } from "./paneApi";
+import { CardTitle, GapBody, PaneHead } from "./PaneBits";
+import { DASH, asOfLabel, count, listOf, recordOf, textOf, usePort, usd } from "./paneApi";
 import { CredentialPoolCard, parseCredentials } from "./credentials";
 import { ProviderAccessCard } from "./ProviderAccessCard";
 import { parseProviderDirectory } from "./providerAccess";
@@ -177,13 +177,13 @@ export function CapModelsPane() {
   // 模型目录的真读口是 `/api/model/options`（`/api/models` 在 54458 上 404）。
   // 该口在「进程代码落后于检出」时会回 503 restart required——本页如实上屏，
   // 不换个口子假装目录为空。
-  const models = usePort("/api/model/options", parseModels, (rows) => rows.length === 0);
+  const models = usePort("/api/model/options", parseModels, (rows) => rows.length === 0, "模型目录");
   // 价目没有独立端点：随同一个 /api/model/options 的 providers[].pricing 下发。
-  const prices = usePort("/api/model/options", parsePrices, (rows) => rows.length === 0);
-  const pool = usePort("/api/credentials/pool", parseCredentials, (rows) => rows.length === 0);
+  const prices = usePort("/api/model/options", parsePrices, (rows) => rows.length === 0, "价目表");
+  const pool = usePort("/api/credentials/pool", parseCredentials, (rows) => rows.length === 0, "凭据池");
   // 供应商目录（GET /api/env）两张卡都要用：向导卡拿它选写哪把 key，凭据池拿它判断
   // 校验键名映射。读口只有一个，放在页里读一次，别每张卡各打一遍。
-  const env = usePort("/api/env", parseProviderDirectory, (rows) => rows.length === 0);
+  const env = usePort("/api/env", parseProviderDirectory, (rows) => rows.length === 0, "供应商目录");
   const today = usePort("/api/hermes-usage?days=1", parseUsage, emptyUsage);
   const month = usePort("/api/hermes-usage?days=30", parseUsage, emptyUsage);
   const week = usePort(
@@ -250,7 +250,7 @@ export function CapModelsPane() {
       <ProviderAccessCard env={env} pool={pool.read} onPoolReload={pool.reload} />
 
       {/* 0b 正在服务的凭据池（读 + 删 + 手工加行；换 key 请走上面的 env 写口） */}
-      <CredentialPoolCard read={pool.read} reload={pool.reload} env={env.read} />
+      <CredentialPoolCard read={pool.read} reload={pool.reload} retrying={pool.retrying} env={env.read} />
 
       {/* 1 可用模型 */}
       <ConsoleCard
@@ -307,7 +307,13 @@ export function CapModelsPane() {
               })}
               {modelRows.length === 0 ? (
                 <GapRow colSpan={modelCols}>
-                  {gapText(models.read, "正在读取模型目录…", "模型目录是空的（真零）")}
+                  <GapBody
+                    read={models.read}
+                    loading="正在读取模型目录…"
+                    zero="模型目录是空的（真零）"
+                    onRetry={models.reload}
+                    retrying={models.retrying}
+                  />
                 </GapRow>
               ) : null}
             </tbody>
@@ -402,7 +408,13 @@ export function CapModelsPane() {
               ))}
               {priceRows.length === 0 ? (
                 <GapRow colSpan={priceCols}>
-                  {gapText(prices.read, "正在读取价目表…", "价目表是空的（真零）")}
+                  <GapBody
+                    read={prices.read}
+                    loading="正在读取价目表…"
+                    zero="价目表是空的（真零）"
+                    onRetry={prices.reload}
+                    retrying={prices.retrying}
+                  />
                 </GapRow>
               ) : null}
             </tbody>

@@ -251,7 +251,7 @@ describe("接入模型供应商 · 第 1 段 选供应商", () => {
     stub({ ...BASE, "/api/env": { status: 502, body: { code: "console.upstream_unavailable" } } });
     await mount(<CapModelsPane />);
     expect(all(".cap-prov-pick select")).toHaveLength(0);
-    expect(text()).toContain("缺读口：上游服务此刻不可达");
+    expect(text()).toContain("这次没能读取这项数据，请稍后重试。");
   });
 });
 

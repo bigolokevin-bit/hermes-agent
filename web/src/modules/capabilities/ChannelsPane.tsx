@@ -13,9 +13,9 @@ import { Link } from "react-router";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { Pill } from "@/components/console/Pill";
 import { GapRow } from "@/components/console/CardFoot";
-import { CardTitle, PaneHead } from "./PaneBits";
+import { CardTitle, GapBody, PaneHead } from "./PaneBits";
 import { GateGapNote, GateRows, gateGaps } from "./ChannelGates";
-import { DASH, beijingMinute, count, gapText, recordOf, textOf, usePort } from "./paneApi";
+import { DASH, beijingMinute, count, recordOf, textOf, usePort } from "./paneApi";
 
 type Platform = {
   key: string;
@@ -152,8 +152,13 @@ function emptyGateway(data: Gateway): boolean {
 }
 
 export function CapChannelsPane() {
-  const gateway = usePort("/api/hermes-summary", parseGateway, emptyGateway);
-  const catalogPort = usePort("/api/messaging/platforms", parseCatalog, (rows) => rows.length === 0);
+  const gateway = usePort("/api/hermes-summary", parseGateway, emptyGateway, "网关运行摘要");
+  const catalogPort = usePort(
+    "/api/messaging/platforms",
+    parseCatalog,
+    (rows) => rows.length === 0,
+    "渠道目录",
+  );
   const data = gateway.read.k === "ready" ? gateway.read.data : null;
   const grounded = gateway.read.k === "ready" || gateway.read.k === "empty";
   const platforms = data?.platforms ?? [];
@@ -257,7 +262,13 @@ export function CapChannelsPane() {
               <span className="cap-tile-name">平台</span>
             </div>
             <p className="cap-para">
-              {gapText(gateway.read, "正在读取网关运行摘要…", "网关没有报出任何平台（真零）")}
+              <GapBody
+                read={gateway.read}
+                loading="正在读取网关运行摘要…"
+                zero="网关没有报出任何平台（真零）"
+                onRetry={gateway.reload}
+                retrying={gateway.retrying}
+              />
             </p>
           </div>
         ) : null}
@@ -295,11 +306,17 @@ export function CapChannelsPane() {
             </thead>
             <tbody>
               <GapRow colSpan={6}>
-                {gateway.read.k === "loading"
-                  ? "正在读取网关运行摘要…"
-                  : grounded
-                    ? "凭证、模式、限流与调用时刻都没有读口，本表没有可填真读数的行。"
-                    : gapText(gateway.read, "正在读取网关运行摘要…", "网关没有报出任何平台（真零）")}
+                {grounded ? (
+                  "凭证、模式、限流与调用时刻都没有读口，本表没有可填真读数的行。"
+                ) : (
+                  <GapBody
+                    read={gateway.read}
+                    loading="正在读取网关运行摘要…"
+                    zero="网关没有报出任何平台（真零）"
+                    onRetry={gateway.reload}
+                    retrying={gateway.retrying}
+                  />
+                )}
               </GapRow>
             </tbody>
           </table>
@@ -351,9 +368,23 @@ export function CapChannelsPane() {
         )}
         {split === null ? (
           <p className="cap-para" data-testid="cap-channel-connectable-gap">
-            {grounded
-              ? gapText(catalogPort.read, "正在读取渠道目录…", "渠道目录回了空清单（真零）")
-              : gapText(gateway.read, "正在读取网关运行摘要…", "网关没有报出任何平台（真零）")}
+            {grounded ? (
+              <GapBody
+                read={catalogPort.read}
+                loading="正在读取渠道目录…"
+                zero="渠道目录回了空清单（真零）"
+                onRetry={catalogPort.reload}
+                retrying={catalogPort.retrying}
+              />
+            ) : (
+              <GapBody
+                read={gateway.read}
+                loading="正在读取网关运行摘要…"
+                zero="网关没有报出任何平台（真零）"
+                onRetry={gateway.reload}
+                retrying={gateway.retrying}
+              />
+            )}
           </p>
         ) : (
           <>

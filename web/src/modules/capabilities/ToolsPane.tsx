@@ -7,8 +7,8 @@ import { useState } from "react";
 import { Pill, type PillTone } from "@/components/console/Pill";
 import { CardFoot } from "@/components/console/CardFoot";
 import { failureCopy } from "@/components/console/failureCopy";
-import { CardHead, GapNote, PaneHead } from "./PaneBits";
-import { DASH, asOfLabel, count, gapText, listOf, recordOf, textOf, usePort } from "./paneApi";
+import { CardHead, GapBody, GapNote, PaneHead } from "./PaneBits";
+import { DASH, asOfLabel, count, listOf, recordOf, textOf, usePort } from "./paneApi";
 
 type ToolRow = {
   key: string;
@@ -158,8 +158,8 @@ function parseServers(body: unknown): ServerRow[] | null {
 export function CapToolsPane() {
   // `/api/tools` 在 Hermes 上是 404（真读口是 toolsets）；直连工具组清单，
   // 不再经 BFF 的探测腿 —— 那条腿的上游地址一失效就会把「有数据」显示成「空集」。
-  const tools = usePort("/api/tools/toolsets", parseTools, (rows) => rows.length === 0);
-  const servers = usePort("/api/mcp/servers", parseServers, (rows) => rows.length === 0);
+  const tools = usePort("/api/tools/toolsets", parseTools, (rows) => rows.length === 0, "工具登记");
+  const servers = usePort("/api/mcp/servers", parseServers, (rows) => rows.length === 0, "MCP 服务器清单");
   // 5.2：服务器增删走真写口。表单不取数，只在提交时写；写后按服务端重读清单。
   const [addName, setAddName] = useState("");
   const [addKind, setAddKind] = useState<"stdio" | "url">("stdio");
@@ -310,7 +310,13 @@ export function CapToolsPane() {
         ) : (
           <div className="console-card__body">
             <GapNote>
-              {gapText(tools.read, "正在读取工具登记…", "工具登记是空的（真零，不是加载失败）")}
+              <GapBody
+                read={tools.read}
+                loading="正在读取工具登记…"
+                zero="工具登记是空的（真零，不是加载失败）"
+                onRetry={tools.reload}
+                retrying={tools.retrying}
+              />
             </GapNote>
           </div>
         )}
@@ -520,7 +526,13 @@ export function CapToolsPane() {
         ) : (
           <div className="console-card__body">
             <GapNote>
-              {gapText(servers.read, "正在读取 MCP 服务器…", "MCP 服务器清单是空的（真零，不是加载失败）")}
+              <GapBody
+                read={servers.read}
+                loading="正在读取 MCP 服务器…"
+                zero="MCP 服务器清单是空的（真零，不是加载失败）"
+                onRetry={servers.reload}
+                retrying={servers.retrying}
+              />
             </GapNote>
             <p className="cap-mut cap-micro" data-testid="cap-server-tools-none">
               没有服务器，就没有可展开的工具清单。

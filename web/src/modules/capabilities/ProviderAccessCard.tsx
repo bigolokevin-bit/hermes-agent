@@ -12,7 +12,7 @@ import { useState } from "react";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { failureCopy } from "@/components/console/failureCopy";
 import { Pill } from "@/components/console/Pill";
-import { CardTitle, GapNote } from "./PaneBits";
+import { CardTitle, GapBody, GapNote } from "./PaneBits";
 import { DASH, count, readPort, recordOf, textOf, usePort, type Read } from "./paneApi";
 import { maskSecret, sendJson, upstreamError, clip, type Note, type WriteReply } from "./paneWrite";
 import {
@@ -43,16 +43,21 @@ function isSetLabel(read: Read<ProviderEntry[]>, entry: ProviderEntry | null): s
 
 export interface ProviderAccessCardProps {
   /** 供应商目录（GET /api/env）由页级持有：向导卡与凭据池卡共用同一份读口，只读一次。 */
-  env: { read: Read<ProviderEntry[]>; reload: () => void };
+  env: { read: Read<ProviderEntry[]>; reload: () => void; retrying?: boolean };
   /** 凭据池读数由父级共用：这里只用它说清「哪条正在服务」。 */
   pool: Read<CredentialRow[]>;
   onPoolReload: () => void;
 }
 
 export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCardProps) {
-  const endpoints = usePort("/api/providers/custom-endpoints", parseCustomEndpoints, (read) => read.rows.length === 0);
-  const settings = usePort("/api/config", parseModelSettings, () => false);
-  const info = usePort("/api/model/info", parseModelInfo, () => false);
+  const endpoints = usePort(
+    "/api/providers/custom-endpoints",
+    parseCustomEndpoints,
+    (read) => read.rows.length === 0,
+    "自定义端点",
+  );
+  const settings = usePort("/api/config", parseModelSettings, () => false, "模型设置");
+  const info = usePort("/api/model/info", parseModelInfo, () => false, "生效模型");
 
   const [mode, setMode] = useState<"builtin" | "custom">("builtin");
   const [selected, setSelected] = useState("");
@@ -230,7 +235,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
     setApiKey("");
     setRevealed(false);
     setBaseUrl("");
-    const after = await readPort("/api/env", parseProviderDirectory);
+    const after = await readPort("/api/env", parseProviderDirectory, "供应商目录");
     env.reload();
     onPoolReload();
     setBusy("");
@@ -271,7 +276,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
       return;
     }
     // 回读 PUT 之后配置里真的写进去的那条。
-    const after = await readPort("/api/config", parseModelSettings);
+    const after = await readPort("/api/config", parseModelSettings, "模型设置");
     settings.reload();
     info.reload();
     setBusy("");
@@ -324,7 +329,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
       }
     }
 
-    const live = await readPort("/api/model/info", parseModelInfo);
+    const live = await readPort("/api/model/info", parseModelInfo, "生效模型");
     if (live.k === "ready" && live.data.model !== null) {
       lines.push(`此刻生效：${live.data.model}${live.data.provider ? ` @ ${live.data.provider}` : ""}`);
     } else {
@@ -418,7 +423,15 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
             env.read.k === "loading" ? (
               <p className="cap-gap-note">正在读取供应商目录…</p>
             ) : env.read.k === "missing" || env.read.k === "error" ? (
-              <GapNote>{env.read.note}</GapNote>
+              <GapNote>
+                <GapBody
+                  read={env.read}
+                  loading="正在读取供应商目录…"
+                  zero="供应商目录是空的（真零）"
+                  onRetry={env.reload}
+                  retrying={env.retrying}
+                />
+              </GapNote>
             ) : (
               <>
                 <div className="cap-prov-pick">

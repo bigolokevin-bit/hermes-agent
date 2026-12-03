@@ -11,8 +11,8 @@ import { useCallback, useMemo, useState } from "react";
 import { Pill } from "@/components/console/Pill";
 import { CardFoot, GapRow } from "@/components/console/CardFoot";
 import { failureCopy } from "@/components/console/failureCopy";
-import { CardHead, GapNote, PaneHead } from "./PaneBits";
-import { DASH, asOfLabel, beijingMinute, count, gapText, listOf, recordOf, textOf, usePort } from "./paneApi";
+import { CardHead, GapBody, GapNote, PaneHead } from "./PaneBits";
+import { DASH, asOfLabel, beijingMinute, count, listOf, recordOf, textOf, usePort } from "./paneApi";
 
 type SkillRow = {
   id: string;
@@ -205,8 +205,13 @@ async function writeProposal(
 }
 
 export function CapSkillsPane() {
-  const skills = usePort("/api/skills", parseSkills, (rows) => rows.length === 0);
-  const proposals = usePort("/api/skill-proposals", parseProposals, (rows) => rows.length === 0);
+  const skills = usePort("/api/skills", parseSkills, (rows) => rows.length === 0, "技能台账");
+  const proposals = usePort(
+    "/api/skill-proposals",
+    parseProposals,
+    (rows) => rows.length === 0,
+    "提案台账",
+  );
 
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
@@ -370,13 +375,17 @@ export function CapSkillsPane() {
               ))}
               {visible.length === 0 ? (
                 <GapRow colSpan={skillCols}>
-                  {gapText(
-                    skills.read,
-                    "正在读取技能台账…",
-                    rows.length === 0
-                      ? "技能台账里还没有已发布的技能（真零，不是加载失败）"
-                      : "没有符合当前筛选的技能",
-                  )}
+                  <GapBody
+                    read={skills.read}
+                    loading="正在读取技能台账…"
+                    zero={
+                      rows.length === 0
+                        ? "技能台账里还没有已发布的技能（真零，不是加载失败）"
+                        : "没有符合当前筛选的技能"
+                    }
+                    onRetry={skills.reload}
+                    retrying={skills.retrying}
+                  />
                 </GapRow>
               ) : null}
             </tbody>
@@ -523,11 +532,13 @@ export function CapSkillsPane() {
             ) : (
               <div className="console-card__body">
                 <GapNote>
-                  {gapText(
-                    proposals.read,
-                    "正在读取提案队列…",
-                    "提案队列是空的（真零，不是加载失败）",
-                  )}
+                  <GapBody
+                    read={proposals.read}
+                    loading="正在读取提案队列…"
+                    zero="提案队列是空的（真零，不是加载失败）"
+                    onRetry={proposals.reload}
+                    retrying={proposals.retrying}
+                  />
                 </GapNote>
               </div>
             )}
