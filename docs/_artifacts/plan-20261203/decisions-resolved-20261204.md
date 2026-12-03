@@ -187,3 +187,29 @@ entry `index-BEHkeKqw.js` → **`index-Dm0s7C8D.js`**；新文案在懒加载块
 `assets/EmployeeDetailModulePage-BWO52-KS.js`（`grep -l` 命中「即本次生成的版本」「只代表这一档为空」）；
 9122 `/` 与 `/assets/index-Dm0s7C8D.js` 均 200（size 241325），`curl / | grep` 取到的 entry 与新构建一致。
 未做浏览器级渲染复核：现有员工没有「pending 为空但有其它状态」的数据可造，资产级证据为本拍口径。
+
+## ⑨丁 · 提案面板「成功条与待审钮共存」已修，并纠正一处误判（8df2340844）
+
+### 修的是什么
+`ConfigProposalSection.tsx` 的 `submitDecision`：批准/驳回成功先写行内成功条，再 `void refreshList()`。
+若重读回来该行**仍是 `pending`**（服务端慢、或本次操作其实没成立），页面会同时显示
+「已创建新版本…」和可点的「批准」钮 ⇒ 读者会重复提交。
+
+处置：新增 `reconcileNotices(rows)`，在 `refreshList` 成功分支 `setList(...)` 之后调用；
+对已有 `kind==="ok"` 的行内 notice，若同 id 在新列表里仍为 `pending`，降级为错误条
+「列表重读后这条仍显示为「待审批」：本次操作结果未在列表里成立，请点「重新读取」核对后再决定，不要重复提交。」；
+行已变 approved/rejected 或消失则保留成功条。**不本地改写 status**（列表仍以服务端为准）。
+
+新用例 ⑬ 钉这条路径（`listSecond` 回 pending + approve 200 → notice `data-kind=error`、
+状态仍显示「待审批」、不含「已创建新版本」）；既有用例 ⑤（重读已批准）仍期望成功条，
+用来钉「只在冲突时降级」。
+
+门禁：`tsc --noEmit -p tsconfig.app.json` exit 0；`vitest run src/modules/employee-detail` 18 files / 299 passed；
+`vite build` 成功，entry `index-Dm0s7C8D.js` → `index-B3LTK3US.js`，9122 已服新 entry（200）。
+
+### 纠正：本轮曾误判「refreshList 的 catch 是空操作」
+读代码时 `sed` 输出被折叠成 `§ref` 摘要，`setNotices((prev) => ({ ...prev }))` 被读成整个 catch 体。
+实际 catch 早已写 `notices.__refresh__ = {kind:"error", text:"列表已写入，但重读列表失败；请点「重新读取」核对。"}`，
+`git show HEAD:web/src/modules/employee-detail/ConfigProposalSection.tsx | grep -c __refresh__` = 5。
+⇒ **该缺陷不存在，无需修**；记在这里，避免下一拍重复劳动。教训：`sed` 输出经压缩器可能只留摘要行，
+判「某行是否为空操作」必须用 `read` 指定 offset 或 `git show … | grep -n` 看原文。
