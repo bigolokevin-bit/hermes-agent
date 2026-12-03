@@ -267,17 +267,17 @@ function AssistantDetailCard({
             <DetailLine testid="workflows-detail-temperature" label="温度">
               {detailNumber(detail.temperature)}
             </DetailLine>
-            <DetailLine testid="workflows-detail-maxtoken" label="maxToken">
+            <DetailLine testid="workflows-detail-maxtoken" label="最大 token 数">
               {detailNumber(detail.maxToken)}
             </DetailLine>
             <DetailPrompt
               testid="workflows-detail-prompt"
-              label="提示词 prompt"
+              label="提示词"
               body={detailPrompt(detail.prompt, "未配置（上游空串）")}
             />
             <DetailPrompt
               testid="workflows-detail-system-prompt"
-              label="systemPrompt"
+              label="系统提示词"
               body={detailPrompt(detail.systemPrompt, "未配置")}
             />
             <DetailLine testid="workflows-detail-bindings" label="绑定">
