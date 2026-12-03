@@ -58,3 +58,35 @@
 - 目标机上 8101/8103/8104/8092/54458/9122/7860 端口占用：**未测**。
 
 以上四项是 P6 开工的前置；补齐后才可写 `cn.seakoi.*.service` 并声称"十单元 running"。
+
+---
+
+## 6. 补充实测（2026-12-04 00:3x，进程/容器读数；补第 5 节缺口）
+
+- **uv 临时环境（8110 系服务的隐雷）**：8101/8103/8104 的实际监听进程 cmdline 是 `~/.cache/uv/builds-v0/.tmpXXXX/bin/python …`，即 `uv run --with …` **每次启动现构建一个新的临时环境**。systemd 下必须改锁 venv（`uv sync --frozen` / `uv venv` + 固定路径），否则每次 restart 都换 env 目录、`--offline` 一旦本机 cache 缺包就起不来。
+- **Python 运行时三分**：8092（BFF）与 9122（v4_proxy）跑系统 `/usr/bin/python3`（本机 3.9，CommandLineTools 框架）；54458（dashboard）跑 `forks/hermes-agent/.venv`；8104 钉 `--python 3.14`。目标机需同时具备 3.9 与 3.14，或改 pin。
+- **端口绑定面**：9122 绑 `*`（唯一对外）；127.0.0.1 上有 8092 / 8101 / 8103 / 8104 / 54458 / 7860，另有 gateway 8642（`gateway-run.sh` 设 `API_SERVER_PORT=8642`）。
+- **Bisheng 容器 RSS（`docker stats --no-stream`）**：backend 2.20 GiB、es 2.07、redis 1.46、milvus-standalone 0.73、mysql 0.61、minio 0.24、etcd 0.13、openfga 0.09、code-runner×2 各 0.06 ⇒ **合计 ≈7.5 GiB**。参考机：36 GiB RAM / 18 核 / 根分区 460 GiB（用 13 GiB）。⇒ 16G 单机 console + Bisheng 同放余量不足 8G（能跑无冗余），与计划 §四.3「16G 不叠 Bisheng」一致。
+
+## 7. 第 5 节缺口的补齐与剩余
+
+- `~/.sekoi/dashboard-run.sh` **已读**：`set -a; . hermes.env; . feishu.env; set +a`；`HERMES_DASHBOARD_SESSION_TOKEN` 默认 `file:$HOME/.hermes/dashboard.token`；`cd Projects/forks/hermes-agent && exec .venv/bin/hermes dashboard`。**无 GUI/Keychain 依赖**，system-level 可跑；需绝对化的是 `Projects/...` 相对 cd 与 `$HOME` 路径。
+- `ops/keepalive.sh` **已读**：只守 c1 8100 / domain 8101 / runtime 8103 / gateway 8642，**不含 8092、8104、9122**（三者靠 launchd KeepAlive）；脚本注释写明「循环模式与 cron `--once` 二选一」⇒ systemd 化后 `Restart=` 与 keepalive 会双重拉起，必须二选一。
+- **仍未读**：`ops/pump-run.sh`（只从 `ps` 确认其以 `sh ops/pump-run.sh` 起，cwd=l0-board）。
+
+## 8. 两处「看似不一致」的实测判读（迁前勿误修）
+
+- **dashboard token 双份等价**：`~/.hermes/dashboard.token`(44 B) 与 `~/.seakoi/hermes-dashboard.token`(43 B) 去空白后**完全相同**（仅差尾换行）。54458 `/api/pty` 用任一得 404（鉴权已过、路由非该形），bogus 得 401 ⇒ 两个 token 都被接受，**非缺陷**。
+- **`SEAKOI_DOMAIN_INTERNAL_TOKEN` 双值**：`.sekoi/domain.env` 与 `.seakoi/sekoi.env` 两处值不同（均 48 字符）；但 8101 对 `X-Internal-Token` 头**不校验**（bogus 亦 400 而非 401）⇒ **影响未判定**。真实风险是 source 顺序变化即换 token，迁移时应收敛单源。
+
+## 9. 路径硬编码命中面（排除 node_modules/dist/tests/docs）
+
+| 仓 | 命中文件数 | 典型位置 |
+|---|---|---|
+| bff-v4-serve | 7 | `apps/console/server.py:1643`（拼 login-refresh.mjs）、`ops/console.sh:31/47/54` |
+| l7-ops | 8 | `ops/v4_proxy.py:28`（`web_dist`）、`:47`（`V4_HERMES_TOKEN_FILE` 默认值） |
+| l2-dataplane | 6 | `services/runtime/skill_proposals_serve.py` 周边 |
+| sekoi-agent-os-l0-board | 18 | `ops/pump-run.sh`、`ops/keepalive.sh`、`scripts/lane-*.sh` |
+| forks/hermes-agent | 1058 | 引擎自带，与本栈迁移无关，不计入 |
+
+判据：一律改 env 覆盖项（`SEAKOI_*_DIR`）+ 启动期存在性校验且**缺失即 fatal**。

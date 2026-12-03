@@ -1,0 +1,142 @@
+# 控制台收口开发计划（2026-12-03）
+
+本文件是施工计划与串行 spec 的唯一入口。事实来源三份勘查，均含 `文件:行`：
+
+- `docs/_artifacts/plan-20261203/gap-config.md` — 配置治理十节写口
+- `docs/_artifacts/plan-20261203/gap-openspec.md` — 两仓 53 条未勾 + 36/52 无证据 Scenario
+- `docs/_artifacts/plan-20261203/gap-surface.md` — 上游能力 × 控制台已接面
+
+**改动点跨三个仓**（此前台账只记两个）：
+
+| 仓 | 路径 | 职责 |
+|---|---|---|
+| hermes-agent | `/Users/kevin_studio/Projects/forks/hermes-agent` | 前端 `web/src`、dashboard `hermes_cli/**` |
+| bff-v4-serve | `/Users/kevin_studio/Projects/bff-v4-serve` | BFF `apps/console/**`、域 `services/domain/**` |
+| l7-ops | `/Users/kevin_studio/Projects/l7-ops` | 9122 反代白名单 `ops/v4_proxy.py` |
+
+第四处要记账：live 域的实现代码在 `Projects/l2-dataplane`（remote `seakoi-agent-os`，分支 `lane/L1-access-mode`，commit `4464c3170a` / `1702f822ab`；后者**未推远端**）。`employee-live-config` 台账写 0/12，实际域层已交付——只盘两仓会误判。
+
+---
+
+## 一、盘点结论（一句话版）
+
+- **配置面**：十节里只有「预算」真正走版本；「知识范围 / 身份部门 / accessMode」点下去必报错；「工具组 / 技能 / 模型 / 通信桥」能写但不随版本、且绕过 BFF 写门；「access-members」BFF 有路由但域无端点。
+- **能力面**：真正的边界是 9122 反代白名单，不是 BFF。`/api/cron`、`/api/pairing`、`/api/webhooks`、`/api/ops`、`/api/actions`、`/api/analytics`、`/api/delegation` 不在白名单 ⇒ 控制台「摸不到」，不是「没接」。
+- **台账面**：两仓 53 条未勾，定档 打勾 14 / 部分 9 / 未开工 19 / 转出 11；Scenario 52 条中 36 条无证据。
+- **线上面**：飞书入站自 2026-11-22 起停；`~/.hermes/logs/gateway.log:6746` 起持续 `app_id or app_secret is invalid`，WS 每 5s 重连失败。
+
+---
+
+## 二、串行 spec（按执行顺序，一次只开一个 change）
+
+### P0 · 飞书凭据复位（前置，不修则整条通信链路不可验）
+
+**SHALL** 在凭据失效时，控制台通信桥区显示「凭据被上游拒绝」并给出上游码，而不是「已连接」。
+**SHALL** 提供一个只读探针（`POST /api/messaging/platforms/{id}/verify?profile=`），返回 `accepted|rejected|no_credentials|unsupported`。
+**SHALL NOT** 在 verify 未通过时显示「连接已验证」。
+
+验收：
+1. `gateway.log` 不再出现持续 `app_id or app_secret is invalid`；
+2. 真发一条飞书私聊，`~/.hermes/profiles/<slug>/logs/gateway.log` 出现 `inbound message`；
+3. verify 返回 `accepted / code 0`。
+
+> 注：探针与三态已在 2026-12-02 落地（`1b2cacb9c1` 前后）。本包只剩「凭据本身复位 + 回执」。
+
+### P1 · 配置即版本（本轮主菜）
+
+**SHALL** 员工配置的每一次保存，产出一条可追溯版本（`POST /v1/employees/{id}/versions`），而不是 PATCH 单字段。
+**SHALL** 版本创建后重读当前生效配置，界面显示版本号与生效时间；读不到依据时写「生效时机未知」。
+**SHALL NOT** 对不在 `PATCHABLE` 的字段发起 PATCH。
+
+覆盖四节，按此顺序落地（每节一个可独立验收的提交）：
+
+| 序 | 节 | 现状 | 动作 |
+|---|---|---|---|
+| 1.1 | identity（部门） | `buildIdentityPatch` 必带 `department` ⇒ 整单 400 | 前端不再送 `department`；或域 `PATCHABLE` 加 `department`（择一，先取前端） |
+| 1.2 | knowledge | `PATCH {knowledgeScopes}` 不在白名单 | 改调 `postEmployeeVersion` + 新增 `buildKnowledgeVersionBody` |
+| 1.3 | permission · accessMode | 域无端点 | 域加字段与落库；前端改随版本 |
+| 1.4 | permission · access-members | BFF 有路由、域无端点（转发必 404） | 域 `http_app.py` 加 `POST/DELETE /v1/employees/{id}/access-members` |
+
+验收（每节都要）：保存 → 版本号 +1；旧值仍在 `GET /versions`；非法值 400 且链不变；无「已保存 · 立即生效」字样。
+
+- [x] 2026-12-04 · 渠道页「网关连接清单」未接入原因修假状态：路由 `/api/gateway-connections` 只在 **webapp 面**挂载（`web_server_surface.py` POLICIES 里唯一 `gateway_connections=True`），dashboard 面为 False；桌面端读同一个 `gateway-connections.json`、不走 HTTP。原「代理尚未放行」与「只对桌面端开放」两头都不成立。`38d0cb19d3` 已推并回读；channels 两测 102 passed，`tsc --noEmit -p tsconfig.app.json` exit 0；**未重建 web/dist，上屏待下次构建节拍**。
+
+> 2026-12-04 01:2x 更正上一条：`38d0cb19d3`、`77f0ab3ccf`、`212414f27f` 三笔改的 `web/src/modules/channels/**` **没有被任何路由挂载**（全仓 `grep -rn "modules/channels" web/src` 除目录自身与 .test 外 0 命中）。`/channels` 实际挂 `pages/ChannelsPage.tsx`（上游 1617 行交互页），能力槽挂 `capabilities/ChannelsPane.tsx`。我亲手完整重建（exit 0，entry `index-OnfTHSPc.js`）后，该模块全部文案仍不在产物里，而同批 employee-detail 文案在。⇒ 三笔对屏幕零效果，不得据以勾验收。真值表与「改前先证文件在屏」纪律见 `docs/_artifacts/plan-20261203/live-vs-dead-surfaces.md`；`App.tsx:185-193` 的失实注释已改为实况（`77040c152a`，已推并回读）。
+
+### P2 · 回滚与提案
+
+**SHALL** 支持「从任意历史版本再发一版」为一等动作（rollback = 新版本），并记录 `previousVersionId`。
+**SHALL** 服务端在发布前给出字段级 diff（现 diff 纯前端 `diffVersionFields`）。
+**SHALL NOT** 提供「原地回退」这种抹掉中间历史的语义。
+
+验收：回滚到 v2 → 生成 v5 且 `previousVersionId=v4`；审计两条；界面能看见 diff。
+
+状态（2026-12-03）：域侧回滚（`POST /v1/employees/{id}/versions/{vid}/rollback`）、配置提案实体与五路由、服务端字段级 `diff` 均已交付（bff-v4-serve `lane/console-task-actions` → `5a93ec8f`）；控制台提案面（展示服务端 diff before/after）本夜施工。落档见 `docs/_artifacts/plan-20261203/config-proposal-beat.md`。
+
+### P3 · 按员工模型 + 写门统一
+
+**SHALL** 员工详情「模型」节可选择 provider/model 并按 profile 落盘（现成 `POST /api/model/set` + `setModelAssignment`）。
+**SHALL** 工具组 / 技能 / 通信桥的写动作经 BFF 写门，而不是前端直连 dashboard。
+
+验收：换模型 → 新会话生效、旧会话不变；`grep` 确认三类写口不再直连。
+
+### P4 · 反代白名单扩容 + 定时任务面
+
+**SHALL** 9122 白名单开放 `/api/cron`、`/api/pairing`、`/api/webhooks`、`/api/ops`（按最小必要）。
+**SHALL** 控制台提供定时任务列表/建/停，与任务的「周期请到定时任务」文案闭环。
+**SHALL NOT** 开放 `/api/actions`（发布更新/备份回滚）直到有审批门。
+
+验收：`GET /api/cron` 200；新建 job 出现在 `~/.hermes/cron/jobs.json`；停用后 ticker 不再触发。
+
+- [x] 2026-12-04 · 白名单补 `/api/shared-metrics/`（首跑同意横幅 GET/PUT 此前落 BFF 404，横幅永远存不下）。l7-ops `4ec8cc7de3` 已推并回读；kickstart 后 9122 同一路径 401 → 200，上游 54458 直连 200（payload `{enabled,send,decided,reask,managed}`），PUT 空体 422 证路由到达 handler 且 `decided` 仍 false（未替用户作答）。单测 25 passed。
+- [x] 2026-12-04 · 白名单补 `/api/status`、`/api/logs`、`/api/portal`、`/api/system/stats` 四个裸口。依据：BFF 82 条路由键全量核对无一条覆盖，上游 dashboard 面直连全 200，而 `web/src/lib/api.ts` 有真实消费者（`getStatus`→侧栏/配置页/系统动作网关档案、`getLogs`→LogsPage 整页、`getPortal`、`getSystemStats`），此前全落 BFF 兜底只能走 `.catch(()=>null)`。l7-ops `5ffd7baeb1` 已推并回读；单测 31 passed（+6 例含 `/api/status-page` 邻名反例）；kickstart 后 9122 同 URL 401 → 200（四条实测载荷：version 0.23.1 / agent 日志行 / portal provider / Darwin 系统读数），`/api/tasks` 仍 401 证 BFF 面未被劫持。
+- 坑｜`/api/gateway-connections` 白名单（`7435773a42`）**是死的**：该路由只在 gateway/Desktop 传输面挂载（`hermes_cli/web_server_surface.py` 的 `SurfacePolicy.gateway_connections=False`，注释写明「native Desktop 走主进程而非 HTTP」），`hermes dashboard` 面直接 404。9122 实测 fix 后返 `{"detail":"Not Found"}`（FastAPI 信封，非 BFF 的 `console.unknown_route`）⇒ 直通生效但上游无此口。`web/src/modules/channels/channels.ts:166-176` 的注释与「控制台代理尚未放行」文案因此失实，待改「该读口只在桌面/网关面挂载，dashboard 面没有」。
+
+### P5 · 台账收口（不写新功能）
+
+- 53 条未勾：打勾 14（只补证据）、部分 9（补齐后打勾）、未开工 19（转入 P1–P4 或标 BLOCKED）、转出 11（写进 proposal 的「未纳入本次变更」）。
+- 36 条无证据 Scenario：逐条补真实用例或降级转出。
+- 修三处错位：`employee-live-config` 真实实现在 l2-dataplane（且 `1702f822ab` 未推）；P1 已推翻该 change 的 3.1；三条 L2 分支远端不存在、`L5-knowledge-port` 与 `L5-knowledge` 名字不符。
+
+验收：`openspec validate --all` 全绿；`check-scenario-evidence.mjs` 零缺口；每个归档都过「无未实现 SHALL」闸。
+
+### P6 · Linux 迁移（SB2 / Ubuntu 16G）
+
+**SHALL** 把 10 个 `cn.seakoi.*` launchd 单元重写为 systemd，路径不出现 `/Users/kevin_studio`、`/opt/homebrew`。
+**SHALL** 四份 env（`~/.sekoi/domain.env`、`~/.sekoi/sekoi.env`、`~/.seakoi/sekoi.env`、每 profile `.env`）有注入链与缺失即 fatal。
+**SHALL** 飞书同一应用同一时刻只有一条长连接（本机与服务器不得同时连）。
+
+验收：目标机 `systemctl status` 十单元 running；控制台 200；派一次任务端到端；飞书入站一条。
+- [x] 2026-12-04 · **P6 只读摸底完成**（不写代码、不改造）：产物 `docs/_artifacts/plan-20261203/deploy-inventory.md`（§1-5 单元与字段映射、§6-9 补充实测）。读数：12 个 launchd 单元（含 `console-beat` StartInterval=1200、`audit-checkpoint` RunAtLoad=false）；多数以相对 `Projects/...` 起、`WorkingDirectory` 无绝对路径 ⇒ systemd 必断；8101/8103/8104 实际跑在 `~/.cache/uv/builds-v0/.tmpXXXX/bin/python`（非幂等，迁前须锁 venv）；一套栈跨 python3.9/`.venv`/`3.14` 三种运行时；Bisheng 10 容器 RSS 合计 ≈7.5 GiB（16G 单机全上=能跑无冗余）；路径硬编码 bff 7 / l7 8 / l2 6 / board 18 文件。`SEAKOI_DOMAIN_INTERNAL_TOKEN` 两处值不同但 8101 不校验该头 ⇒ 影响未判定，收敛单源。仍未做（属改造）：env 单源+缺失即 fatal、venv 锁定、真实 unit 文件。
+
+---
+
+## 三、开工顺序与并行边界
+
+串行（同仓同目录不并行）：
+
+```
+P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.4 access-members
+→ P2 回滚/提案 → P3 模型 + 写门 → P4 白名单 + 定时任务 → P5 台账收口 → P6 迁移
+```
+
+可并行（写域不重叠，但需我统一验收）：
+
+- P1 期间可并行一条「P6 摸底」只读腿（systemd 单元清单 + 路径硬编码清点），不写代码。
+- P5 的「只补证据打勾」可与 P1 并行，因为只动 `tasks.md` 与测试注释。
+
+## 四、剩余前置（要你拍板或提供）
+
+1. `bff-v4-serve` 四笔本地提交（`859ad33c`/`c4774913`/`b5134e8c`/`fcb1ffc1`）是否 push。
+2. 部署机：SB2（16G，验证田）还是公司 Agent Pilot 那台（生产）？后者要四个数：CPU / 内存 / 剩余磁盘 / 是否生产。
+3. 16G 上是否叠 Bisheng 知识库（我建议不带）。
+4. 飞书凭据复位需要正确的新 app secret（旧的那套上游已拒不接受）。
+5. `console-employee-soul` 5.2 是否准予归档（6 Req / 10 Scenario 全有证据）。
+
+## 五、口径（长期）
+
+- 测试基线：hermes-agent 11 failed 文件 / 18 failed 例；bff 域回归 1191 passed / 57 skipped。
+- `must`/`mustText` 禁 `?? ""`；否定断言只判目标块且不嵌另一分支整句；禁假 0 / 禁部分和 / 禁文案聚类归因；375 无横溢；工程语言不上屏；侧栏品牌 sekoi AgentOS；详情页 tab 行数 ≤1。
+- Python 测试：hermes-agent 只能 `./scripts/run_tests.sh <paths> -q`；bff 用 `uvx --with fastapi --with httpx --with 'psycopg[binary]' pytest … -q`。
+- `hermes_cli/**` 改动需 `launchctl kickstart -k gui/$UID/cn.seakoi.hermes-dashboard`。
+- 归档闸：`openspec archive` 前必请示；主 spec 不得含未实现 SHALL/Scenario。
