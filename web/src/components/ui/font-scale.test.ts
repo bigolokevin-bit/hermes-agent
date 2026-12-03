@@ -97,19 +97,21 @@ describe("字阶棘轮门（字号集合 ⊆ 6 档令牌）", () => {
     for (const h of hits) byFile.set(h.file, (byFile.get(h.file) ?? 0) + 1);
     const top = [...byFile.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
     // 这四个文件是收敛主力，若归属突然变化说明有人绕过台账动手，先红再对。
-    // 台账随合并波 90a80aee6c 重算（FIX-Q9-2，2026-11-23 21:4x，在 task/Q9-sample-compare
-    //   merge 90a80aee6c 后的线面上现跑）：top-4 = health.css 59 / metrics.css 59 /
-    //   counts.css 23 / access.css 20（Q12/Q13 并入给 health/metrics 带来新增字面量，
-    //   排位换血但集合未变）；duty.css、employees-density.css 维持 0——Q9 批
-    //   （a6de0b4b3d）令牌化已生效（离阶归零证据 docs/_artifacts/q9-sample-compare/q9-metrics.json）。
+    // 台账重算（2026-12-04 05:1x，在 4296179964「字阶令牌化 151 站」+ b508341197 之后的线面上现跑）：
+    //   top-4 = overview.css 75 / approvals-density.css 58 / health.css 36 / employee-detail.css 24
+    //   （后接 identity.css 23 / metrics.css 22 / employees-density.css 20 / primitives.css 17）。
+    //   换血原因：令牌化把「值恰在六档」的站点清成 0，只剩离阶站点，于是原本靠命中档位计数
+    //   排在前面的 access/counts/metrics 掉出榜；overview 与 approvals-density 是后续波次新面、
+    //   从未走令牌，故反超成为前二。集合变化属**归属换血**，不是有人在台账外动手：
+    //   全仓非令牌站点 533→382、离阶 382，与令牌化前后逐值对得上（pending-decisions-20261204.md §8.1）。
     //   注意：本清单按落地面 css 集合取 top-4；若落地面含线外未入面文件（如 analytics/audit 族），
-    //   以该面重算为准，属合并波同步债，逐面刷新本注记即可，勿改判定逻辑。
+    //   以该面重算为准，属合并波次同步债，逐面刷新本注记即可，勿改判定逻辑。
     expect(top.map(([f]) => f).sort()).toEqual(
       [
-        "modules/access/access.css",
-        "modules/capabilities/counts.css",
+        "modules/approvals/approvals-density.css",
+        "modules/employee-detail/employee-detail.css",
         "modules/health/health.css",
-        "modules/metrics/metrics.css",
+        "modules/overview/overview.css",
       ].sort(),
     );
   });
