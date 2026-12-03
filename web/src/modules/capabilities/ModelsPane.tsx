@@ -1,6 +1,7 @@
 // 能力与接入 · 模型与单价（骨架 #/capabilities?tab=models）
 //
-// 骨架 6 块 + 两张写口卡：接入模型供应商 / 正在服务的凭据 / 可用模型 / 调用分布 /
+// 骨架 6 块 + 两张写口卡 + 一张只读卡：接入模型供应商 / 正在服务的凭据 / 可用模型 /
+// 本机模型（只读：运行时装没装、服务起没起、显存预算、候选目录）/ 调用分布 /
 // 健康 / 未接入 / 当前单价 / 用量与账本。
 // 读口真相（2026-11-26 实测）：模型目录 /api/models 在 54458 上没有这个口；价目表
 // 未接线（输入、输出、货币、生效日期、版本各列一律无值）；用量只回全局金额，
@@ -16,6 +17,7 @@ import { GapRow } from "@/components/console/CardFoot";
 import { CardTitle, GapBody, PaneHead } from "./PaneBits";
 import { DASH, asOfLabel, count, listOf, recordOf, textOf, usePort, usd } from "./paneApi";
 import { CredentialPoolCard, parseCredentials } from "./credentials";
+import { LocalModelsCard } from "./LocalModelsCard";
 import { ProviderAccessCard } from "./ProviderAccessCard";
 import { parseProviderDirectory } from "./providerAccess";
 
@@ -335,6 +337,8 @@ export function CapModelsPane() {
           </table>
         </div>
       </ConsoleCard>
+
+      <LocalModelsCard />
 
       <div className="cap-g3">
         {/* 2 调用分布 */}

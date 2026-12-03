@@ -294,7 +294,7 @@ describe("能力与接入 · 工具与 MCP", () => {
     await mount(<CapModelsPane />);
 
     // 卡组仍在（不整页抹掉），但计数位必须是「—」而不是 0。
-    expect(cards()).toBe(8);
+    expect(cards()).toBe(9);
     const sub = q(".cap-sub")!.textContent ?? "";
     expect(sub).toContain("—");
     expect(sub).not.toContain("0 个可用模型");
@@ -381,7 +381,7 @@ describe("能力与接入 · 模型与单价", () => {
     return (t.match(/—/g) ?? []).length + (t.match(/未接入/g) ?? []).length + (t.match(/待核实/g) ?? []).length;
   }
 
-  it("八块（首块是接入模型供应商写口，次块是正在服务的凭据池）；价目未接线时单价整列不画、缺列在卡底可用性点名，真读数照实上屏", async () => {
+  it("九块（首块是接入模型供应商写口，次块是正在服务的凭据池，第六块是本机模型只读卡）；价目未接线时单价整列不画、缺列在卡底可用性点名，真读数照实上屏", async () => {
     stub({
       ...liveStubs,
       "/api/env": {
@@ -406,12 +406,14 @@ describe("能力与接入 · 模型与单价", () => {
     });
     await mount(<CapModelsPane />);
 
-    expect(cards()).toBe(8);
+    // 2026-12-04：卡组多了「本机模型」只读卡（/api/local-models/{status,hardware,catalog} 三腿），8 → 9。
+    expect(cards()).toBe(9);
     expect(q(".cap-sub")!.textContent).toBe("1 个可用模型 · — 条单价");
     // 台账回了名称/供应商/上下文/状态；输入、输出、7 天调用整列无读口，不画。
     expect(headers(0)).toEqual(["模型", "Provider", "上下文", "状态"]);
     // 价目零行：保留骨架表头同序（含来源列；写口「编辑」在卡底点名）。
-    expect(headers(1)).toEqual([
+    // 表序 2026-12-04 起：0 可用模型 / 1 本机模型 / 2 当前单价（本机模型卡插在第三块之后）。
+    expect(headers(2)).toEqual([
       "供应商",
       "模型",
       "输入 $/1M",
