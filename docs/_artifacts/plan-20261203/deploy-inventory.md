@@ -72,7 +72,7 @@
 
 - `~/.sekoi/dashboard-run.sh` **已读**：`set -a; . hermes.env; . feishu.env; set +a`；`HERMES_DASHBOARD_SESSION_TOKEN` 默认 `file:$HOME/.hermes/dashboard.token`；`cd Projects/forks/hermes-agent && exec .venv/bin/hermes dashboard`。**无 GUI/Keychain 依赖**，system-level 可跑；需绝对化的是 `Projects/...` 相对 cd 与 `$HOME` 路径。
 - `ops/keepalive.sh` **已读**：只守 c1 8100 / domain 8101 / runtime 8103 / gateway 8642，**不含 8092、8104、9122**（三者靠 launchd KeepAlive）；脚本注释写明「循环模式与 cron `--once` 二选一」⇒ systemd 化后 `Restart=` 与 keepalive 会双重拉起，必须二选一。
-- **仍未读**：`ops/pump-run.sh`（只从 `ps` 确认其以 `sh ops/pump-run.sh` 起，cwd=l0-board）。
+- `ops/pump-run.sh` **已读**（2026-12-04 00:4x）：`ROOT="Projects/sekoi-agent-os-l0-board"`（相对 WorkingDirectory）；依次 source `~/.sekoi/{hermes,feishu,c1}.env`；补两个默认 `SEAKOI_C1_APP_ID=cli_aa7fa29bceb95c16`、`SEAKOI_OUTBOUND_SEND=1`；**无 GUI 依赖**。**但解释器是 uv 缓存里的临时构建**：`exec .cache/uv/builds-v0/.tmpaa5kNy/bin/python "$ROOT/ops/channel-pump.py"` —— 该路径随 uv cache 生命周期消失，换机 100% 起不来；迁移时必须改成固定 venv 的解释器（与第 6 节 81xx 同一类隐雷，且这里连 `uv run` 都不是，是硬编码 tmp 路径）。
 
 ## 8. 两处「看似不一致」的实测判读（迁前勿误修）
 
