@@ -1076,9 +1076,14 @@ export const api = {
   // 门要求 x-console-write + X-Console-CSRF（双提交）+ 幂等键；写后回读由门做，
   // `verified` 缺失即视为未确认生效（不乐观改屏）。`upstream.hot_served` 保留上游
   // 语义：true=活网关已重建适配器，false/缺失=需重启网关才生效。
+  // 档案必须放请求体（`profile`）：门按 skipProfileScope 不拼 `?profile=`，而上游按
+  // `target_profile = body.profile or ?profile` 解析；漏了它就会写到网关默认档案并"回读
+  // 通过"= 假确认。显式 body.profile 优先，否则跟随管理档案切换器。
   updateMessagingPlatform: async (id: string, body: MessagingPlatformUpdate) => {
     const csrf = csrfWriteHeaders();
     if (!csrf) return { ok: false as const, reason: "no_session" as const };
+    const profile = body.profile || getManagementProfile();
+    const payload = profile ? { ...body, profile } : body;
     writeSeq += 1;
     const out = await fetchJSON<{
       ok: boolean;
@@ -1092,7 +1097,7 @@ export const api = {
         "Idempotency-Key": `channel-put-${writeSeq}`,
         ...csrf,
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(payload),
     }, { skipProfileScope: true });
     const verified = out?.verified;
     if (!verified || verified.id !== id) {

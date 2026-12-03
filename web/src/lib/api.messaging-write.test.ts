@@ -10,7 +10,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { api } from "./api";
+import { api, setManagementProfile } from "./api";
 import { __resetAuthStormGuardForTests } from "./auth-storm-guard";
 
 type Call = { url: string; init: RequestInit };
@@ -41,10 +41,12 @@ function clearCsrfCookie(): void {
 beforeEach(() => {
   __resetAuthStormGuardForTests();
   clearCsrfCookie();
+  setManagementProfile("");
 });
 
 afterEach(() => {
   clearCsrfCookie();
+  setManagementProfile("");
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -102,5 +104,28 @@ describe("api.updateMessagingPlatform 走 BFF 写门", () => {
     const out = await api.updateMessagingPlatform("discord", { enabled: true });
     expect(out.ok).toBe(true);
     expect(out.hot_served).toBeUndefined();
+  });
+
+  it("管理档案切换器选中朋友档案：profile 放请求体，不拼 ?profile= 也不写到默认档案", async () => {
+    setCsrfCookie("csrf-test");
+    setManagementProfile("friend");
+    const calls = stubFetch({ ok: true, verified: { id: "discord", enabled: true } });
+
+    await api.updateMessagingPlatform("discord", { enabled: true });
+
+    const [call] = calls;
+    expect(call.url).toBe("/agent-api/api/messaging/platforms/discord");
+    expect(call.url).not.toContain("profile=");
+    expect(JSON.parse(String(call.init.body))).toEqual({ enabled: true, profile: "friend" });
+  });
+
+  it("调用方显式给的 body.profile 优先于切换器（员工级写口不被覆盖）", async () => {
+    setCsrfCookie("csrf-test");
+    setManagementProfile("friend");
+    const calls = stubFetch({ ok: true, verified: { id: "discord", enabled: true } });
+
+    await api.updateMessagingPlatform("discord", { enabled: true, profile: "employee-a" });
+
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ enabled: true, profile: "employee-a" });
   });
 });
