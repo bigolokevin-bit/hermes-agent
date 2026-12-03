@@ -229,6 +229,10 @@ const LogsPage = lazy(() => import("@/pages/LogsPage"));
 const AnalyticsPage = lazy(() => import("@/pages/AnalyticsPage"));
 const CronPage = lazy(() => import("@/pages/CronPage"));
 const WorkflowsModulePage = lazy(() => import("@/modules/workflows/WorkflowsModulePage"));
+/* 学习图 (edlearn-*): read-only page for the dashboard /api/learning/graph.
+ * Registered exactly like /workflows: direct App mount, the top bar owns the
+ * title (resolve-page-title.ts carries the same two entries). */
+const LearningModulePage = lazy(() => import("@/modules/learning/LearningModulePage"));
 const ProfilesPage = lazy(() => import("@/pages/ProfilesPage"));
 const ProfileBuilderPage = lazy(() => import("@/pages/ProfileBuilderPage"));
 const PluginsPage = lazy(() => import("@/pages/PluginsPage"));
@@ -351,6 +355,7 @@ const BUILTIN_ROUTES_CORE: Record<string, ComponentType> = {
   "/logs": LogsPage,
   "/cron": CronPage,
   "/workflows": WorkflowsModulePage,
+  "/learning": LearningModulePage,
   "/plugins": PluginsPage,
   "/mcp": McpPage,
   "/pairing": PairingPage,
@@ -446,6 +451,14 @@ const BUILTIN_NAV_REST: NavItem[] = [
     path: "/workflows",
     label: "工作流",
     icon: Workflow,
+    group: "governance",
+  },
+  {
+    // 学习图 is the skill/memory learning-signal surface — governance group,
+    // same seat as 工作流; read-only, data from the dashboard endpoint.
+    path: "/learning",
+    label: "学习",
+    icon: Sparkles,
     group: "governance",
   },
   {

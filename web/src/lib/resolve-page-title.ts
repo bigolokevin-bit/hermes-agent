@@ -71,6 +71,7 @@ const RESIDUAL_ZH: Record<string, string> = {
   "/integrations": "集成",
   "/forms": "表单",
   "/workflows": "工作流",
+  "/learning": "学习",
 };
 
 /**
@@ -114,6 +115,7 @@ const CONSOLE_PAGE_PATHS: readonly string[] = [
   // 记进这张「表外外壳页」账：标题权归顶栏，页头不出第二枚。
   "/cron", // CronConsolePage（App.tsx 直挂）
   "/workflows", // WorkflowsModulePage（App.tsx 直挂，标题由顶栏出）
+  "/learning", // LearningModulePage（App.tsx 直挂，标题由顶栏出，同 /workflows 形制）
 ];
 
 /** True when the shell top bar owns this page's title outside the route table. */
