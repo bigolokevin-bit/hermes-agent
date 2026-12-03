@@ -160,7 +160,7 @@ export function VersionHealthSurface({ preview = null, refreshTick = 0, onRefres
     : version.k === "empty"
       ? "当前没有可复制的版本行。"
       : version.k === "gap"
-        ? `版本读口未接入：${version.message}；请到审批中心提交开通申请（${VERSION_GAP}）。`
+        ? `没有逐组件版本读口：${version.message}；请到审批中心提交开通申请（${VERSION_GAP}）。`
         : version.k === "login"
           ? "需要重新登录后才能复制版本信息。"
           : version.k === "error"
@@ -224,7 +224,7 @@ export function VersionHealthSurface({ preview = null, refreshTick = 0, onRefres
           </div>
         ) : version.k === "gap" ? (
           <div className="space-y-2" data-testid="ver5-gap" title={VERSION_GAP}>
-            <p className="text-sm text-white/80">版本读口未接入</p>
+            <p className="text-sm text-white/80">没有逐组件版本读口</p>
             <p className="text-xs text-white/50">{version.message}</p>
             <RequestId id={version.requestId} />
             <a className="inline-block text-xs text-white/65 underline underline-offset-2" href="#/approvals" data-testid="ver5-apply">提交开通申请</a>

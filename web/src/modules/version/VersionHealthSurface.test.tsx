@@ -64,7 +64,7 @@ describe("VersionHealthSurface", () => {
     await render();
     await waitFor(() => !!container.querySelector("[data-testid='ver5-gap']"), "gap");
     const gap = container.querySelector("[data-testid='ver5-gap']")!;
-    expect(gap.textContent).toContain("版本读口未接入");
+    expect(gap.textContent).toContain("没有逐组件版本读口");
     expect(gap.getAttribute("title")).toBe("GAP-VER5-01");
     expect(gap.textContent).toContain("req-ver-404");
     expect(text()).not.toContain("GAP-VER5-01");
@@ -80,7 +80,7 @@ describe("VersionHealthSurface", () => {
     });
     await render();
     await waitFor(() => !!container.querySelector("[data-testid='ver5-gap']"), "gap");
-    expect(container.querySelector("[data-testid='ver5-gap']")?.textContent).toContain("版本读口未接入");
+    expect(container.querySelector("[data-testid='ver5-gap']")?.textContent).toContain("没有逐组件版本读口");
     expect(text()).not.toContain("403");
     expect(container.querySelector("[data-testid='ver5-health-state']")?.textContent).toBe("降级");
   });
@@ -216,7 +216,7 @@ describe("VersionHealthSurface", () => {
     await waitFor(() => !!container.querySelector("[data-testid='ver5-gap']"), "gap");
     const button = container.querySelector<HTMLButtonElement>("[data-testid='ver-copy']")!;
     expect(button.disabled).toBe(true);
-    expect(button.getAttribute("title")).toContain("版本读口未接入");
+    expect(button.getAttribute("title")).toContain("没有逐组件版本读口");
     expect(button.getAttribute("title")).toContain("GAP-VER5-01");
     expect(button.getAttribute("title")).toContain(COPY_SCOPE_TEXT);
     expect(text()).not.toContain("GAP-VER5-01");

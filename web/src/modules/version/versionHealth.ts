@@ -151,7 +151,10 @@ export function versionMessage(error: unknown): { text: string; requestId: strin
   if (error instanceof ApiError) {
     if (error.status === 401) return { text: "登录状态已失效，请重新登录后再看。", requestId: error.requestId ?? null, status: 401 };
     if (error.status === 403 || error.status === 404) {
-      return { text: "版本读口未接入：上游版本接口还没有接入本控制台，或当前账号无权查看。", requestId: error.requestId ?? null, status: error.status };
+      // 2026-12-04 实测：/agent-api/api/version 确 404（逐组件版本清单没有读口），
+      // 但整体版本与可更新标记在 /api/status 有（version=0.23.1、can_update_hermes）。
+      // 旧文案把两件事都说成「版本读口未接入」，与读数不符。
+      return { text: "没有逐组件版本清单的读口（/api/version 未接入）；整体版本在 /api/status 可读，或当前账号无权查看。", requestId: error.requestId ?? null, status: error.status };
     }
     if (error.status === 0) return { text: "当前网络不可达，版本表没有读出来。", requestId: error.requestId ?? null, status: 0 };
     return { text: error.message || "版本表暂时读不出来，请稍后重试。", requestId: error.requestId ?? null, status: error.status };

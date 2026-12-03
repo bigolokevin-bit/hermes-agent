@@ -196,7 +196,7 @@ export function VersionPage() {
           note="口径：不拿构建号推断线上版本。"
         >
           <div className="ver5-ops">
-            <button type="button" className="ver5-planned" data-planned="1" aria-disabled="true" title="版本更新读口未接入" data-testid="ver5-check-update" onClick={(event) => event.preventDefault()}>检查更新</button>
+            <button type="button" className="ver5-planned" data-planned="1" aria-disabled="true" title="整体版本与可更新标记有读口（/api/status）；触发更新的写接口还没接入" data-testid="ver5-check-update" onClick={(event) => event.preventDefault()}>检查更新</button>
             <button type="button" className="ver5-planned" data-planned="1" aria-disabled="true" title="变更说明随更新读口一起接入" data-testid="ver5-view-changes" onClick={(event) => event.preventDefault()}>查看变更</button>
           </div>
         </ConsoleCard>
