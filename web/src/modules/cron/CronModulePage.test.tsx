@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-// 定时任务只读页：真实 `/api/cron/jobs`、人话调度、北京时间到分、
-// 缺失值「—」+原因、只读按钮 disabled、403/404 同体、四态与复现腿。
+// 定时任务页：真实 `/api/cron/jobs`、人话调度、北京时间到分、
+// 缺失值「—」+原因、403/404 同体、四态与复现腿；
+// 暂停/启用走写门（三门头 + 回读确认），「立即执行」仍是禁用占位。
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -136,24 +137,115 @@ it("never invents a run count or a delivery verdict the payload did not carry", 
   expect(text()).not.toContain("已运行：0 次");
 });
 
-it("renders only disabled read-only controls and never calls a write route", async () => {
-    await mount();
-    const toggle = document.querySelector<HTMLButtonElement>("[data-testid='cron5-toggle']")!;
-    const run = document.querySelector<HTMLButtonElement>("[data-testid='cron5-run-now']")!;
-    expect(toggle.disabled).toBe(true);
-    expect(run.disabled).toBe(true);
-    expect(toggle.getAttribute("aria-disabled")).toBe("true");
-    expect(run.getAttribute("aria-disabled")).toBe("true");
-    expect(toggle.getAttribute("title")).toContain("只读");
-    expect(run.getAttribute("title")).toContain("只读");
-    const calls = api.fetchJSON.mock.calls.length;
-    await act(async () => {
-      toggle.click();
-      run.click();
+describe("pause and resume through the write gate", () => {
+  const JOB_ID = JOB.id;
+
+  function stubGate(opts: {
+    verified?: Record<string, unknown> | null;
+    after?: Record<string, unknown>;
+    postError?: Error;
+  }): void {
+    let reads = 0;
+    api.fetchJSON.mockReset();
+    api.fetchJSON.mockImplementation((url?: string, init?: { method?: string }) => {
+      if (!url) return Promise.resolve([]);
+      if (init?.method === "POST") {
+        if (opts.postError) return Promise.reject(opts.postError);
+        return Promise.resolve(opts.verified === null ? { ok: true } : { ok: true, verified: opts.verified, upstream: {} });
+      }
+      reads += 1;
+      return Promise.resolve(reads === 1 ? [JOB] : [opts.after ?? { ...JOB, enabled: false, state: "paused" }]);
     });
-    expect(api.fetchJSON).toHaveBeenCalledTimes(calls);
-    expect(text()).not.toMatch(/pause|trigger|resume/i);
+  }
+
+  async function mountStubbed(): Promise<void> {
+    await render("/work?tab=board&view=cron");
+    await waitFor(() => !document.querySelector(".animate-pulse"), "settled");
+  }
+
+  const toggle = (): HTMLButtonElement => document.querySelector<HTMLButtonElement>("[data-testid='cron5-toggle']")!;
+  const statusText = (): string | null | undefined =>
+    document.querySelector("[data-testid='cron5-status']")?.textContent;
+
+  beforeEach(() => {
+    document.cookie = "console_csrf=csrf-test";
   });
+  afterEach(() => {
+    document.cookie = "console_csrf=; max-age=0";
+  });
+
+  it("pauses through the gate with all three headers and paints the server's readback", async () => {
+    stubGate({ verified: { id: JOB_ID, enabled: false, state: "paused" } });
+    await mountStubbed();
+    expect(toggle().disabled).toBe(false);
+    await act(async () => toggle().click());
+    await waitFor(() => statusText() === "停用", "readback painted as paused");
+    const post = api.fetchJSON.mock.calls.find(([, init]) => (init as { method?: string } | undefined)?.method === "POST");
+    expect(post?.[0]).toBe(`/agent-api/api/cron/jobs/${JOB_ID}/pause`);
+    const init = post?.[1] as { body?: string; headers?: Record<string, string> } | undefined;
+    expect(init?.body).toBe("{}");
+    expect(init?.headers?.["x-console-write"]).toBe("1");
+    expect(init?.headers?.["X-Console-CSRF"]).toBe("csrf-test");
+    expect(init?.headers?.["Idempotency-Key"]).toMatch(/^cron-toggle-\d+$/);
+    expect(post?.[2]).toEqual({ skipProfileScope: true });
+    expect(rows()[0]?.getAttribute("data-status")).toBe("disabled");
+    expect(document.querySelector("[data-testid='cron5-write-flash']")?.textContent).toContain("已暂停");
+    expect(document.querySelector("[data-testid='cron5-toggle-error']")).toBeNull();
+    expect(text()).not.toMatch(/pause|resume/i);
+  });
+
+  it("resumes a paused job and shows the state the server read back", async () => {
+    api.fetchJSON.mockReset();
+    let reads = 0;
+    api.fetchJSON.mockImplementation((url?: string, init?: { method?: string }) => {
+      if (!url) return Promise.resolve([]);
+      if (init?.method === "POST") return Promise.resolve({ ok: true, verified: { id: JOB_ID, enabled: true, state: "scheduled" } });
+      reads += 1;
+      return Promise.resolve([{ ...JOB, enabled: reads === 1 ? false : true, state: reads === 1 ? "paused" : "scheduled" }]);
+    });
+    await mountStubbed();
+    expect(statusText()).toBe("停用");
+    expect(toggle().textContent).toBe("启用");
+    await act(async () => toggle().click());
+    await waitFor(() => statusText() === "启用", "readback painted as enabled");
+    const post = api.fetchJSON.mock.calls.find(([, init]) => (init as { method?: string } | undefined)?.method === "POST");
+    expect(post?.[0]).toBe(`/agent-api/api/cron/jobs/${JOB_ID}/resume`);
+    expect(document.querySelector("[data-testid='cron5-write-flash']")?.textContent).toContain("已启用");
+  });
+
+  it("never flips the row itself when the gate cannot verify the write", async () => {
+    stubGate({ verified: null });
+    await mountStubbed();
+    await act(async () => toggle().click());
+    await waitFor(() => !!document.querySelector("[data-testid='cron5-toggle-error']"), "unverified notice");
+    expect(statusText()).toBe("启用");
+    expect(rows()[0]?.getAttribute("data-status")).toBe("enabled");
+    expect(document.querySelector("[data-testid='cron5-toggle-error']")?.textContent).toContain(
+      "动作已经被接受，但写门回读仍是旧状态",
+    );
+    expect(document.querySelector("[data-testid='cron5-write-flash']")).toBeNull();
+    expect(text()).not.toMatch(/console\.write_unverified/);
+  });
+
+  it("refuses to write without a CSRF cookie and never sends the POST", async () => {
+    document.cookie = "console_csrf=; max-age=0";
+    stubGate({ verified: { id: JOB_ID, enabled: false, state: "paused" } });
+    await mountStubbed();
+    await act(async () => toggle().click());
+    await waitFor(() => !!document.querySelector("[data-testid='cron5-toggle-error']"), "no_session notice");
+    expect(api.fetchJSON.mock.calls.some(([, init]) => (init as { method?: string } | undefined)?.method === "POST")).toBe(false);
+    expect(document.querySelector("[data-testid='cron5-toggle-error']")?.textContent).toContain("登录状态已经失效");
+  });
+
+  it("keeps 立即执行 a disabled placeholder and never offers trigger", async () => {
+    stubGate({ verified: { id: JOB_ID, enabled: false, state: "paused" } });
+    await mountStubbed();
+    const run = document.querySelector<HTMLButtonElement>("[data-testid='cron5-run-now']")!;
+    expect(run.disabled).toBe(true);
+    expect(run.getAttribute("title")).toContain("只读");
+    expect(api.fetchJSON.mock.calls.some(([url]) => String(url).includes("/trigger"))).toBe(false);
+  });
+});
 
   it("shows a true empty answer without sample rows", async () => {
     await mount([]);

@@ -1,10 +1,11 @@
 /**
- * 定时任务 — read-only door into Hermes `GET /api/cron/jobs`.
+ * 定时任务 — 读口 `GET /api/cron/jobs`，暂停/启用经 BFF 写门
+ * `POST /api/cron/jobs/{id}/pause|resume`（见 ./write.ts）。
  *
- * This page never calls pause/resume/trigger. The two per-row controls are
- * rendered disabled on purpose, so a reader sees the capability without a
- * write path. Missing values are 「—」 with a reason; a 404/403 body is one
- * neutral body, and an absent route never becomes sample rows.
+ * 写成功只认服务端回读：动作之后门里再 GET 一次任务，`enabled` 没翻成期望值
+ * 就不算生效，页面不提前把状态改绿，而是重新读取服务端。行内「立即执行」仍是
+ * 禁用占位（本页不提供 trigger）。缺值是 「—」 加原因；404/403 是一个中性面板，
+ * 缺席的路由不会变成样例行。
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -23,7 +24,10 @@ import {
   readFailure,
   type CronRow,
   type FailureCopy,
+  type FailureInfo,
 } from "./cron";
+import { errorMessage } from "@/lib/api-error";
+import { setCronJobEnabled } from "./write";
 import "./cron.css";
 type Phase = "loading" | "ready" | "empty" | "error" | "denied" | "login";
 type Forced = "loading" | "empty" | "error" | "denied";
@@ -57,7 +61,19 @@ function RequestId({ failure }: { failure: FailureCopy | null }): ReactNode {
     </span>
   );
 }
-function JobRow({ row }: { row: CronRow }): ReactNode {
+function JobRow({
+  row,
+  pending,
+  notice,
+  disabled,
+  onToggle,
+}: {
+  row: CronRow;
+  pending: boolean;
+  notice: FailureCopy | null;
+  disabled: boolean;
+  onToggle: (row: CronRow) => void;
+}): ReactNode {
   const dimmed = row.status !== "enabled";
   return (
     <div
@@ -103,17 +119,54 @@ function JobRow({ row }: { row: CronRow }): ReactNode {
           {row.nextRunReason ? <span className="ml-1">{row.nextRunReason}</span> : null}
         </p>
       </div>
-      <div className="flex min-w-0 flex-wrap gap-2" data-testid="cron5-actions">
-        <button type="button" disabled aria-disabled="true" title="只读视图，不提供暂停或启用操作" data-testid="cron5-toggle" className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground">
-          {row.status === "enabled" ? "暂停" : "启用"}
+      <div className="flex min-w-0 flex-wrap items-center gap-2" data-testid="cron5-actions">
+        <button
+          type="button"
+          data-testid="cron5-toggle"
+          disabled={pending || disabled || row.status === "unknown"}
+          aria-busy={pending}
+          title={
+            row.status === "unknown"
+              ? "接口没有说明这个任务是否启用，先不猜它的目标状态"
+              : disabled
+                ? "复现态不写服务"
+                : `${row.status === "enabled" ? "暂停" : "启用"}「${row.name}」：经写门执行，以服务端回读为准`
+          }
+          onClick={() => onToggle(row)}
+          className={`rounded-md border border-border px-2.5 py-1 text-xs ${pending || disabled || row.status === "unknown" ? "text-muted-foreground" : "hover:bg-muted"}`}
+        >
+          {pending ? "处理中…" : row.status === "enabled" ? "暂停" : "启用"}
         </button>
         <button type="button" disabled aria-disabled="true" title="只读视图，不提供立即执行操作" data-testid="cron5-run-now" className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground">
           立即执行
         </button>
+        {notice ? (
+          <p className="min-w-0 basis-full break-words text-xs text-destructive" data-testid="cron5-toggle-error" title={notice.technical ?? undefined}>
+            {notice.sentence}
+            {notice.requestId ? <span className="ml-1 text-muted-foreground">（请求编号：{notice.requestId}）</span> : null}
+          </p>
+        ) : null}
       </div>
     </div>
   );
 }
+/** 写失败的文案：如实说明「有没有改动生效」，不把 502 一律说成超时。 */
+function toggleFailure(err: unknown, info: FailureInfo): FailureCopy {
+  const status = info.status;
+  const unverified = (info.technical ?? "").includes("unverified");
+  let sentence: string;
+  if (status === 0 || status === -1) sentence = "连不上定时任务服务，这次没有改动任务。";
+  else if (status === 401) sentence = "登录状态已经失效，先刷新页面重新登录，再试一次。";
+  else if (status === 403) sentence = "当前账号无权暂停或启用这个任务。";
+  else if (status === 404) sentence = "这个任务已经不存在了（可能已被删除），重新读取后才能看到最新的清单。";
+  else if (status === 429) sentence = "请求太频繁了，请稍等一会儿再试。";
+  else if (status === 502 && unverified) sentence = "动作已经被接受，但写门回读仍是旧状态，这次改动没有确认生效，请重试。";
+  else if (status === 502) sentence = "写门连不上定时任务服务，这次没有改动任务。";
+  else if (status >= 500) sentence = "定时任务服务在处理时出了错，这次改动没有确认。";
+  else sentence = errorMessage(err) ?? "暂停或启用没有成功，请稍后重试。";
+  return { sentence, requestId: info.requestId, technical: info.technical };
+}
+
 export function CronModulePage(): ReactNode {
   const [params, setParams] = useSearchParams();
   const forcedRaw = params.get("state");
@@ -122,6 +175,9 @@ export function CronModulePage(): ReactNode {
   const [rows, setRows] = useState<CronRow[]>([]);
   const [failure, setFailure] = useState<FailureCopy | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [toggleNotice, setToggleNotice] = useState<{ key: string; failure: FailureCopy } | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
   const retry = useCallback(() => {
     if (forced) {
@@ -131,6 +187,32 @@ export function CronModulePage(): ReactNode {
     }
     setAttempt((n) => n + 1);
   }, [forced, params, setParams]);
+  const toggle = useCallback(
+    async (row: CronRow) => {
+      if (busyKey !== null || forced || row.status === "unknown") return;
+      const enable = row.status !== "enabled";
+      setBusyKey(row.key);
+      setToggleNotice(null);
+      setFlash(null);
+      try {
+        const result = await setCronJobEnabled(row.key, enable);
+        if (!result.ok) {
+          setToggleNotice({
+            key: row.key,
+            failure: { sentence: "登录状态已经失效，先刷新页面重新登录，再试一次。", requestId: null, technical: null },
+          });
+          return;
+        }
+        setFlash(`已${enable ? "启用" : "暂停"}「${row.name}」；下面按服务端回读重新读取清单。`);
+        reload();
+      } catch (err) {
+        setToggleNotice({ key: row.key, failure: toggleFailure(err, failureInfo(err)) });
+      } finally {
+        setBusyKey(null);
+      }
+    },
+    [busyKey, forced, reload],
+  );
   useEffect(() => {
     if (forced) {
       if (forced === "loading") setPhase("loading");
@@ -233,7 +315,16 @@ export function CronModulePage(): ReactNode {
     return (
       <Card className="border-border bg-card" data-testid="cron5-list">
         <CardContent className="p-0">
-          {rows.map((row) => <JobRow key={row.key} row={row} />)}
+          {rows.map((row) => (
+          <JobRow
+            key={row.key}
+            row={row}
+            pending={busyKey === row.key}
+            notice={toggleNotice?.key === row.key ? toggleNotice.failure : null}
+            disabled={forced !== null}
+            onToggle={(target) => void toggle(target)}
+          />
+        ))}
         </CardContent>
       </Card>
     );
@@ -248,7 +339,7 @@ export function CronModulePage(): ReactNode {
         <div className="min-w-0">
           <h1 className={`min-w-0 break-words text-xl ${themedBody}`}>定时任务</h1>
           <p className="mt-1 min-w-0 break-words text-xs text-muted-foreground">
-            只读查看任务调度、运行时刻、累计次数与最近结果（含投递是否送达）；本页不启停、不立即执行，也不显示任何凭据值。
+            查看任务调度、运行时刻、累计次数与最近结果（含投递是否送达）；暂停与启用经写门执行、以服务端回读为准，本页不提供立即执行，也不显示任何凭据值。
           </p>
         </div>
         <Button
@@ -278,6 +369,11 @@ export function CronModulePage(): ReactNode {
                 ? "这一面当前看不到内容"
                 : "这次读取没有成功"}
       </p>
+      {flash ? (
+        <p className="min-w-0 break-words text-xs text-success" aria-live="polite" data-testid="cron5-write-flash">
+          {flash}
+        </p>
+      ) : null}
       {body}
     </div>
   );
