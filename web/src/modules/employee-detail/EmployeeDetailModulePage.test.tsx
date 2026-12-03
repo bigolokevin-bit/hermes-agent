@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+// 覆盖规格 Scenario: 上游返回空集合
+// 覆盖规格 Scenario: 调整知识范围
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";

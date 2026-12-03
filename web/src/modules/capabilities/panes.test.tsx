@@ -1,4 +1,13 @@
 // @vitest-environment jsdom
+// 覆盖规格 Scenario: 上游有工具组数据
+// 覆盖规格 Scenario: 目录含多供应商
+// 覆盖规格 Scenario: 回包不是预期的目录形制
+// 覆盖规格 Scenario: 目录随包价目
+// 覆盖规格 Scenario: 目录无随包价目
+// 覆盖规格 Scenario: 目录口返回拒绝服务
+// 覆盖规格 Scenario: MCP 当前没有任何服务器
+// 覆盖规格 Scenario: 缺读口的块
+// 覆盖规格 Scenario: 台账接通后
 //
 // /capabilities 四页的形制闸（骨架对齐 + 诚实读数）：
 //   1. 块数与骨架一致（技能 7 / 工具 4 / 模型 6 / 平台 7）；
@@ -689,6 +698,77 @@ describe("能力与接入 · 平台接入", () => {
     expect(headers(1)).toEqual(["时间", "员工", "动作", "对象", "原因", "结果"]);
 
     expect(dashCount()).toBeLessThanOrEqual(8);
+    shapeGuards();
+  });
+});
+describe("能力与接入 · 目录形制（providers[] 摊平与价目同源）", () => {
+  const withProviders = {
+    providers: [
+      {
+        slug: "dashscope",
+        name: "Qwen Cloud",
+        is_current: true,
+        models: ["qwen3-max", "qwen-plus"],
+        pricing: { "qwen3-max": { input: "$6.40", output: "$32.00" } },
+      },
+      { slug: "openai", name: "OpenAI", models: ["gpt-x"] },
+    ],
+    asOf: "2026-11-24T06:30:00Z",
+  };
+
+  it("providers[] 多供应商：逐供应商摊平、每行带归属、计数等于行数、价目同源上屏", async () => {
+    stub({ "/api/model/options": { status: 200, body: withProviders } });
+    await mount(<CapModelsPane />);
+
+    expect(q(".cap-sub")!.textContent).toBe("3 个可用模型 · 1 条单价");
+    expect(headers(0)).toEqual(["模型", "Provider", "输入 $/1M", "输出 $/1M", "状态"]);
+    const cellsOf = (tr: HTMLElement) =>
+      [...tr.querySelectorAll("td")].map((td) => td.textContent?.trim());
+    const rows = all('[data-testid="cap-model-row"]').map(cellsOf);
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toEqual(["qwen3-max", "dashscope", "$6.40", "$32.00", "当前默认"]);
+    expect(rows[2]).toEqual(["gpt-x", "openai", "—", "—", "—"]);
+
+    const priceRow = all('[data-testid="cap-price-row"]');
+    expect(priceRow).toHaveLength(1);
+    expect(cellsOf(priceRow[0]!).slice(0, 4)).toEqual(["dashscope", "qwen3-max", "$6.40", "$32.00"]);
+    shapeGuards();
+  });
+
+  it("providers 条目没有价目映射：不画单价列、价目表零行、卡底点名未接线，不编价目", async () => {
+    stub({
+      "/api/model/options": { status: 200, body: { providers: [{ slug: "solo", models: ["m1"] }] } },
+    });
+    await mount(<CapModelsPane />);
+
+    expect(q(".cap-sub")!.textContent).toBe("1 个可用模型 · 0 条单价");
+    expect(headers(0)).toEqual(["模型", "Provider"]);
+    expect(all('[data-testid="cap-price-row"]')).toHaveLength(0);
+    expect(text()).toContain("列「输入 $/1M」");
+    expect(text()).toContain("价目读数未接线");
+  });
+
+  it("回包既无 providers 也无清单数组：判形制不可解析，不猜键、不落 0 个模型", async () => {
+    stub({ "/api/model/options": { status: 200, body: { unexpected: true } } });
+    await mount(<CapModelsPane />);
+
+    expect(q(".cap-sub")!.textContent).not.toContain("0 个可用模型");
+    expect(q(".cap-sub")!.textContent).toContain("—");
+    expect(text()).toContain("这项数据返回的内容读不出来");
+    expect(headers(0)).toContain("模型");
+    expect(all('[data-testid="cap-model-row"]')).toHaveLength(0);
+  });
+
+  it("MCP 读口成功返回空集：写「真零，不是加载失败」，不冒充缺读口", async () => {
+    stub({
+      "/api/tools/toolsets": { status: 200, body: { toolsets: [] } },
+      "/api/mcp/servers": { status: 200, body: { servers: [] } },
+    });
+    await mount(<CapToolsPane />);
+
+    expect(q(".cap-sub")!.textContent).toBe("0 个内置工具 · 0 个 MCP 服务器 · — 个已授权工具");
+    expect(text()).toContain("MCP 服务器清单是空的（真零，不是加载失败）");
+    expect(text()).not.toContain("正在读取 MCP 服务器…");
     shapeGuards();
   });
 });

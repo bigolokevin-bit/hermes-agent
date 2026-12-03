@@ -58,3 +58,6 @@
 - 证据：Scenario「调整知识范围」→ `EmployeeDetailModulePage.test.tsx:2734`
   （保存只换 `knowledgeScopes`，生效配置随新版本反映新范围）。
 - 缺证据：Scenario「主动固化」——3.4 未开工，版本页没有固化入口，无用例可指认。
+- 缺证据：Scenario「改预算」——审计写入在域侧（`l2-dataplane/services/domain/versions.py:279`，
+  `employee.live_config_changed` 只记字段名与来源）；本仓 `web/src` 测试盘没有该断言，
+  门禁语料也不含外部仓测试（本仓无该读口）。

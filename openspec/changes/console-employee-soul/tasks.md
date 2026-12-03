@@ -31,3 +31,7 @@
 - [ ] 5.2 归档本 change（`openspec archive console-employee-soul`），把 `employee-persona` 能力并入主 specs
   - **证据已齐、只差归档动作**（10/10 Scenario 均有 `web/src/modules/chat/*.test.tsx` 用例引用）；
     P5 明确不执行 archive，等待总控对「准予归档」拍板（见 console-plan §四.5）。
+## 6. Scenario 缺证据（P5 补记）
+- 缺证据：Scenario「管理员删除受管标记」——实现对「控制台建档的档」按 profile description
+  （`控制台自动创建`）判受管并继续校正人格（`web/src/modules/chat/ChatModulePage.tsx:268`），
+  只有「无标记且非控制台建档」才跳过；Scenario 要求「删掉标记即不再自动改写」，未实现。

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// 覆盖规格 Scenario: 保存后的生效范围
 /**
  * 员工详情「模型与提示词」里的「用哪个模型」：按员工写 profile 的 config.yaml。
  *

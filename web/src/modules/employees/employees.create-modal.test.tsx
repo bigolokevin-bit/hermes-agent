@@ -1,4 +1,5 @@
-// 覆盖规格 Scenario: 留空（自动生成一份含姓名/岗位/部门的默认人格） / 填写（原样写入，不被自动生成覆盖）
+// 覆盖规格 Scenario: 留空（自动生成一份含姓名/岗位/部门的默认人格）
+// 覆盖规格 Scenario: 填写（原样写入，不被自动生成覆盖）
 // @vitest-environment jsdom
 // PE-08① 员工新建模态 + 编辑抽屉禁用预接（EMP-02 写路径契约钉）。
 // 现网取证（docs/_artifacts/PE-08/DONE.md）：无 Idempotency-Key → 400

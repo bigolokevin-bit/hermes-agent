@@ -1,5 +1,8 @@
 // 顶栏面包屑的**行为**用例（不是源码契约）：同一分区两种地址形制必须给出同一读数，
 // 非法分区值不得被当成一个分区。锁的是 `consoleSurface` 的纯函数输出。
+// 覆盖规格 Scenario: 从分区点「员工详情」
+// 覆盖规格 Scenario: 查询串形制的配置分区
+// 覆盖规格 Scenario: 无法识别的分区取值
 import { describe, expect, it } from "vitest";
 
 import { consoleSurface } from "./TopBar";

@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+// 覆盖规格 Scenario: 进入某员工的配置分区
+// 覆盖规格 Scenario: 从分区点「数字员工」
+// 覆盖规格 Scenario: 窄屏下的返回
 /**
  * 壳层层级专项（2026-12-01，总控逐条裁定）——面包屑两段可点 + 标题取页面本名 +
  * 返回钮放宽到模块页 + 表外页不再冒充标题。
@@ -234,6 +237,38 @@ describe("层级 · 详情页与根页", () => {
       backButton().click();
     });
     expect(mustText("url-probe")).toBe(detail);
+  });
+
+  it("从分区点「数字员工」：第二段是真链接，点它到员工列表", async () => {
+    renderTopBar(`${detail}/config`);
+    const segs = crumbs();
+    expect(segs.map((s) => s.text)).toEqual(["运营", "数字员工", "员工详情"]);
+    expect(segs[1].href).toBe("/employees");
+    const link = must(
+      document.querySelectorAll<HTMLAnchorElement>('[data-testid="shell-topbar-crumb"] a')[1],
+      "面包屑第二段链接",
+    );
+    await act(async () => {
+      link.click();
+    });
+    expect(mustText("url-probe")).toBe("/employees");
+  });
+
+  it("窄屏 375：详情页返回控件仍渲染且可点（没有按宽度门控）", () => {
+    // jsdom 不做布局，CSS 可见性无法计算；这里钉的是「控件不随视口宽度被条件渲染」，
+    // 375 下仍要存在、仍要能导航。
+    const prev = window.innerWidth;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 375 });
+    try {
+      renderTopBar(detail);
+      expect(hasBack()).toBe(true);
+      act(() => {
+        backButton().click();
+      });
+      expect(mustText("url-probe")).toBe("/employees");
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: prev });
+    }
   });
 
   it("根页 / 不给返回钮，也不输出「数字员工控制台」假标题", () => {

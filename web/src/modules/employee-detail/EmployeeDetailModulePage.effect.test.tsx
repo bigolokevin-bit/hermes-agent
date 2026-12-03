@@ -1,4 +1,16 @@
 // @vitest-environment jsdom
+// 覆盖规格 Scenario: 有写口的分类
+// 覆盖规格 Scenario: 无写口的分类
+// 覆盖规格 Scenario: 档案已存在
+// 覆盖规格 Scenario: 保存失败
+// 覆盖规格 Scenario: 档案尚不存在
+// 覆盖规格 Scenario: 员工编号无法映射到档案
+// 覆盖规格 Scenario: 停用某工具组
+// 覆盖规格 Scenario: 开关失败
+// 覆盖规格 Scenario: 回包缺标识的行
+// 覆盖规格 Scenario: 启用一条技能
+// 覆盖规格 Scenario: 锁定项
+// 覆盖规格 Scenario: 读口失败或无法解析
 /**
  * 2026-12-02 假状态审计 P0-2：逐节生效声明（`edcfg-effect-<节>`）。
  *
@@ -37,6 +49,7 @@ vi.mock("@nous-research/ui", () => ({
 }));
 
 import { fetchJSON } from "@/lib/api";
+import { ApiError } from "@/lib/api-error";
 import { must } from "@/test/must";
 import EmployeeDetailModulePage from "@/modules/employee-detail/EmployeeDetailModulePage";
 
@@ -267,5 +280,242 @@ describe("EmployeeDetailModulePage — 逐节生效声明（P0-2）", () => {
     const block = must(qid("edcfg-vers"), "版本卡片").textContent ?? "";
     expect(block).not.toContain("保存后立即生效");
     expect(block).not.toContain("立即生效");
+  });
+});
+
+/**
+ * 配置竖栏的读写形制补充用例（console-employee-config-write）：每一条都断言
+ * 该 Scenario 的可见结果，形制沿用本档 serveAll / openSub / press。
+ */
+describe("EmployeeDetailModulePage — 配置竖栏写口形制", () => {
+  const textOf = (testid: string) => must(qid(testid), testid).textContent ?? "";
+  const buttonOf = (testid: string) => must(qid(testid), testid) as HTMLButtonElement;
+
+  async function typeSoul(value: string) {
+    const area = must(qid("edcfg-model-soul"), "SOUL 正文") as HTMLTextAreaElement;
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+    await act(async () => {
+      setter.call(area, value);
+      area.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+
+  it("无写口的分类：历史版本标「只读」，节内没有发布/底稿/保存控件", async () => {
+    serveAll();
+    await renderAt(at("config"));
+    const tag = must(qid("edcfg-rail-tag-versions"), "版本节标签");
+    expect(tag.textContent).toBe("只读");
+    expect(tag.getAttribute("title")).toContain("本节只读");
+    await press("edcfg-rail-item-versions");
+    const card = must(qid("edcfg-vers"), "版本卡片");
+    const writable = [...card.querySelectorAll("button")].filter((b) =>
+      /发布|底稿|保存/.test(b.textContent ?? ""),
+    );
+    expect(writable).toHaveLength(0);
+  });
+
+  it("档案已存在：档案标识与真读数上屏，身份正文可改、有未保存提示、可放弃", async () => {
+    serveAll();
+    await openSub("model");
+    expect(textOf("edcfg-model-profile")).toBe(PROFILE);
+    expect(textOf("edcfg-model-model")).toContain("deepseek-v4");
+    expect(textOf("edcfg-model-provider")).toContain("opencode-go");
+    expect((must(qid("edcfg-model-soul"), "SOUL 正文") as HTMLTextAreaElement).value).toBe("你是谁");
+
+    await typeSoul("新的人格正文");
+    expect(textOf("edcfg-model-dirty")).toBe("未保存改动");
+
+    await press("edcfg-model-reset");
+    expect((must(qid("edcfg-model-soul"), "SOUL 正文") as HTMLTextAreaElement).value).toBe("你是谁");
+    expect(qid("edcfg-model-dirty")).toBeNull();
+  });
+
+  it("保存失败：原地报失败原因与请求编号，编辑内容不丢", async () => {
+    serveAll((url, init) => {
+      if (String(url).endsWith("/soul") && init?.method === "PUT") {
+        return Promise.reject(
+          new ApiError("身份正文没有保存成功：上游写入被拒。", {
+            status: 500,
+            body: "",
+            url: String(url),
+            requestId: "req-soul-9",
+          }),
+        );
+      }
+      return null;
+    });
+    await openSub("model");
+    await typeSoul("新的人格正文");
+    await press("edcfg-model-save");
+
+    expect(textOf("edcfg-model-error-save")).toContain("req-soul-9");
+    expect((must(qid("edcfg-model-soul"), "SOUL 正文") as HTMLTextAreaElement).value).toBe(
+      "新的人格正文",
+    );
+  });
+
+  it("档案尚不存在：说明「打开一次对话会自动创建」，不建空档、不显示猜测值", async () => {
+    serveAll((url) => {
+      if (String(url).startsWith("/api/profiles") && String(url).endsWith("/soul")) {
+        return Promise.resolve({ content: "", exists: false });
+      }
+      if (String(url).startsWith("/api/profiles")) return Promise.resolve({ profiles: [] });
+      return null;
+    });
+    await openSub("model");
+
+    const note = textOf("edcfg-model-absent");
+    expect(note).toContain("打开一次它的对话会自动创建");
+    expect(note).toContain("不抢先建档");
+    expect(qid("edcfg-model-soul")).toBeNull();
+    const wrote = vi
+      .mocked(fetchJSON)
+      .mock.calls.some((call) => (call[1] as { method?: string } | undefined)?.method === "POST");
+    expect(wrote).toBe(false);
+  });
+
+  it("员工编号无法映射到档案：本节不展示模型与人设，也没有可提交的写控件", async () => {
+    serveAll();
+    const weird = "emp___";
+    await act(async () => {
+      root.render(
+        <MemoryRouter initialEntries={[`/employees/${encodeURIComponent(weird)}?zone=config`]}>
+          <Routes>
+            <Route path="/employees/:employeeId" element={<EmployeeDetailModulePage employeeId={weird} />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+    });
+    for (let i = 0; i < 4; i += 1) await act(async () => {});
+    await press("edcfg-rail-item-model");
+
+    expect(textOf("edcfg-model-note")).toContain("无法映射到运行时档案名");
+    expect(qid("edcfg-model-soul")).toBeNull();
+    expect(qid("edcfg-model-assign-save")).toBeNull();
+  });
+
+  it("停用某工具组：刷新后该组显示未启用，并写明下一次新会话生效", async () => {
+    let enabled = true;
+    serveAll((url, init) => {
+      if (String(url).startsWith("/api/tools/toolsets")) {
+        if (init?.method === "PUT") {
+          enabled = JSON.parse(String(init.body)).enabled === true;
+          return Promise.resolve({ ok: true });
+        }
+        return Promise.resolve({ toolsets: [{ name: "core", label: "核心工具", enabled }] });
+      }
+      return null;
+    });
+    await openSub("tools");
+    expect(textOf("edcfg-tools-group-0")).toContain("已启用 是");
+
+    await press("edcfg-tools-toggle-0");
+
+    expect(textOf("edcfg-tools-group-0")).toContain("已启用 否");
+    expect(textOf("edcfg-tools")).toContain("下一次新会话生效");
+  });
+
+  it("开关失败：卡片内点名是哪个组，其余组状态不被改动", async () => {
+    serveAll((url, init) => {
+      if (String(url).startsWith("/api/tools/toolsets") && init?.method === "PUT") {
+        return Promise.reject(
+          new ApiError("上游拒绝了这次写入。", { status: 502, body: "", url: String(url) }),
+        );
+      }
+      return null;
+    });
+    await openSub("tools");
+    await press("edcfg-tools-toggle-0");
+
+    expect(textOf("edcfg-tools-toggle-error")).toContain("core");
+    expect(textOf("edcfg-tools-group-0")).toContain("已启用 是");
+    expect(qid("edcfg-tools-toggle-saved")).toBeNull();
+  });
+
+  it("回包缺标识的行：没有组名的行开关禁用，不猜测组名发起写入", async () => {
+    serveAll((url) =>
+      String(url).startsWith("/api/tools/toolsets")
+        ? Promise.resolve({ toolsets: [{ label: "没有组名的一行", enabled: true }] })
+        : null,
+    );
+    await openSub("tools");
+
+    expect(buttonOf("edcfg-tools-toggle-0").disabled).toBe(true);
+    const writes = vi
+      .mocked(fetchJSON)
+      .mock.calls.filter(
+        (call) =>
+          String(call[0]).includes("/tools/toolsets/") &&
+          (call[1] as { method?: string } | undefined)?.method === "PUT",
+      );
+    expect(writes).toHaveLength(0);
+  });
+
+  it("启用一条技能：刷新后该技能显示已启用，并写明下一次新会话生效", async () => {
+    let enabled = false;
+    serveAll((url, init) => {
+      if (String(url).startsWith("/api/skills")) {
+        if (init?.method === "PUT") {
+          enabled = JSON.parse(String(init.body)).enabled === true;
+          return Promise.resolve({ ok: true });
+        }
+        return Promise.resolve([{ name: "kb", enabled, locked: false }]);
+      }
+      return null;
+    });
+    await openSub("capability");
+    expect(textOf("edcfg-skills-row-0")).toContain("否");
+
+    await press("edcfg-skills-toggle-0");
+
+    expect(textOf("edcfg-skills-row-0")).toContain("是");
+    expect(textOf("edcfg-skills-list")).toContain("下一次新会话生效");
+  });
+
+  it("读口失败或无法解析：按失败呈现（原因 + 重试），不显示空清单、不显示 0", async () => {
+    let reads = 0;
+    serveAll((url, init) => {
+      if (String(url).startsWith("/api/skills")) {
+        reads += 1;
+        if (init?.method === "PUT") return Promise.resolve({ ok: true });
+        return Promise.reject(
+          new ApiError("技能读口返回了无法解析的内容。", {
+            status: 500,
+            body: "",
+            url: String(url),
+          }),
+        );
+      }
+      return null;
+    });
+    await openSub("capability");
+
+    const block = must(qid("edcfg-skills-failed"), "技能失败块");
+    expect(block.textContent ?? "").toContain("无法解析");
+    expect(qid("edcfg-skills-list")).toBeNull();
+    expect(textOf("edcfg-cap")).not.toContain("0 项挂载");
+
+    const retry = [...block.querySelectorAll("button")].find((b) =>
+      (b.textContent ?? "").includes("重试"),
+    );
+    expect(retry, "失败态要有重试入口").toBeTruthy();
+    const before = reads;
+    await act(async () => {
+      retry!.click();
+    });
+    for (let i = 0; i < 4; i += 1) await act(async () => {});
+    expect(reads).toBe(before + 1);
+  });
+
+  it("锁定项：该行显示「已锁定」，开关不可用", async () => {
+    serveAll((url) =>
+      String(url).startsWith("/api/skills")
+        ? Promise.resolve([{ name: "kb", enabled: true, locked: true }])
+        : null,
+    );
+    await openSub("capability");
+
+    expect(textOf("edcfg-skills-locked-0")).toBe("已锁定");
+    expect(buttonOf("edcfg-skills-toggle-0").disabled).toBe(true);
   });
 });

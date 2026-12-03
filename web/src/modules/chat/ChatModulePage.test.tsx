@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
-// 覆盖规格 Scenario（console-employee-soul / employee-persona）：
-// - 首次打开某员工的对话：CHAT-01 建档 / 独立档已存在不重复创建 / 重渲染不重建
-// - 员工档案发生变化：控制台建的老档在打开时按当前档案改写 SOUL
-// - 克隆默认档留下的他人身份：建档失败与素材不全都不拿上一位员工的文本顶上
-// - 补充说明写回失败：叠加层写失败仍可对话，界面说清影响与「重开本页会重试」
-// - 管理员手改过身份正文：无受管标记、非控制台建档 —— 一个字都不改
-// - 管理员删除受管标记：删掉标记等价于「非受管」，视为已被接管，不再自动改写
-// - 员工没有含岗位职责的版本：不建档、退回默认档、点名「配置 → 版本与变更」
+// 覆盖规格 Scenario: 首次打开某员工的对话
+// （CHAT-01 建档 / 独立档已存在不重复创建 / 重渲染不重建）
+// 覆盖规格 Scenario: 员工档案发生变化
+// （控制台建的老档在打开时按当前档案改写 SOUL）
+// 覆盖规格 Scenario: 克隆默认档留下的他人身份
+// （建档时带的 SOUL 是本人的；旧档下次打开按当前档案校正）
+// 覆盖规格 Scenario: 补充说明写回失败
+// （叠加层写失败仍可对话，界面说清影响与「重开本页会重试」）
+// 覆盖规格 Scenario: 管理员手改过身份正文
+// （无受管标记、非控制台建档 —— 一个字都不改）
+// 覆盖规格 Scenario: 员工没有含岗位职责的版本
+// （不建档、退回默认档、点名「配置 → 版本与变更」）
 // Chat module gate tests (PRD v4.1 §9.2-B: CHAT-01..04, CHAT-10/11).
 // The chat host (upstream ChatPage) is the ONLY thing that requests /api/pty,
 // so "host not rendered" is the exact assertion for "zero /api/pty calls" —
@@ -211,6 +215,8 @@ describe("ChatModulePage", () => {
     // 界面上给的是 profile 名，不是裸员工编号
     expect(container.textContent ?? "").not.toContain("emp_9f3a4b7c");
     expect(container.textContent ?? "").toContain("员工独立档");
+    // Scenario「首次打开某员工的对话」：界面说明「会话与历史只属于这位员工」。
+    expect(container.textContent ?? "").toContain("会话与历史只属于这位员工");
   });
 
   it("独立档已存在：不重复创建（零 POST）", async () => {
@@ -420,6 +426,8 @@ describe("ChatModulePage", () => {
     const body = JSON.parse(String((put?.[1] as { body?: string } | undefined)?.body ?? "{}")) as { content?: string };
     expect(body.content).toContain("# 小鲤 · 产品助理（产品部）");
     expect(body.content).toContain("负责控制台需求。");
+    // Scenario「克隆默认档留下的他人身份」：校正后的正文不含旧档（默认档）的身份描述。
+    expect(body.content).not.toContain("Hermes Agent");
 
     // 叠加层同拍校正：不删这一层，只把内容换成这位员工的「组织上下文」，
     // 并明确把身份让给 SOUL.md —— 否则克隆来的另一位员工说明会与 SOUL 打架。

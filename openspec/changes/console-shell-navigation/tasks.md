@@ -36,16 +36,16 @@
 
 ## 6. Scenario 证据台账（P5 收口）
 
-- 缺证据：Scenario「进入某员工的配置分区」——实现是两段（`员工详情` 为末段），
-  `web/src/shell/topbar.surface.test.ts:26` 断言 `["运营","数字员工"]` + 标题「员工详情」；
-  Scenario 写「三段」与交付不符，归档前须改写。
+- 证据：Scenario「进入某员工的配置分区」→ `topbar.hierarchy.test.tsx`「分区页返回钮回该员工
+  工作台，面包屑三段不变」（`["运营","数字员工","员工详情"]` + 标题「配置」）。
 - 缺证据：Scenario「停留在模块列表页」——列表页读数为两段（分组 + 模块），
   `topbar.surface.test.ts:10` 即断言两段；Scenario 写「只有分组一段」与交付不符。
-- 证据：Scenario「从分区点「数字员工」」→ `topbar.surface.test.ts:26`
-  （`trail[1].to === "/employees"`，模块段是真链接）。
+- 证据：Scenario「从分区点「数字员工」」→ `topbar.hierarchy.test.tsx`「从分区点「数字员工」：
+  第二段是真链接，点它到员工列表」（点击后 url-probe = `/employees`）。
 - 证据：Scenario「从分区点「员工详情」」→ `topbar.surface.test.ts:36`
   （`byPath.trail.at(-1)!.to === detail`，末段前的员工详情段指回该员工）。
-- 缺证据：Scenario「窄屏下的返回」——无用例在 375 视口下断言返回控件可见可点。
+- 证据：Scenario「窄屏下的返回」→ `topbar.hierarchy.test.tsx`「窄屏 375：详情页返回控件仍渲染
+  且可点（没有按宽度门控）」（jsdom 无布局，钉的是不随视口宽度条件渲染 + 可导航）。
 - 缺证据：Scenario「模块页没有多余的返回钮」——现实现给列表页 `backTo: "/overview"`
   （`topbar.surface.test.ts:10`），只有分组落地页为 `null`（`:19`）；Scenario 与交付不符。
 - 证据：Scenario「查询串形制的配置分区」→ `topbar.surface.test.ts:36`

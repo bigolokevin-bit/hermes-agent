@@ -81,16 +81,20 @@
 
 - 证据：Scenario「上游有工具组数据」→ `web/src/modules/capabilities/panes.test.tsx:276`
   「工具登记回数时按读口裁列…」（回包有数即按数画，计数取回包）。
-- 证据：Scenario「目录含多供应商」→ `panes.test.tsx:351`（模型行
-  `qwen3-max / dashscope / 128k / 可用`，每行带供应商列）。
-- 证据：Scenario「目录随包价目」→ `panes.test.tsx:351`（断言上屏 `$1.27`，价目与目录同源）。
-- 证据：Scenario「目录无随包价目」→ `panes.test.tsx:351`（同一用例断言无源时单价整列不画、
-  缺列在卡底点名，不编价目行）。
+- 证据：Scenario「目录含多供应商」→ `panes.test.tsx`「providers[] 多供应商：逐供应商摊平、
+  每行带归属、计数等于行数」（3 行 = 2+1，行内 provider 逐字上屏）。
+- 证据：Scenario「目录随包价目」→ `panes.test.tsx`「providers[] 多供应商：逐供应商摊平…
+  价目同源上屏」（providers[].pricing 的 $6.40/$32.00 成行上屏）。
+- 证据：Scenario「目录无随包价目」→ `panes.test.tsx`「providers 条目没有价目映射：不画单价列、
+  价目表零行、卡底点名未接线，不编价目」。
 - 证据：Scenario「目录口返回拒绝服务」→ `panes.test.tsx:258`「模型口 503 restart-required 时
   呈现故障，不把「读不到」写成 0 个模型」。
-- 缺证据：Scenario「回包不是预期的目录形制」——无用例断言「回包缺供应商数组、形制无法解析」；
-  `panes.test.tsx:406` 只覆盖「没有读口」，不是形制错误。
-- 缺证据：Scenario「MCP 当前没有任何服务器」——`panes.test.tsx:243` 覆盖「上游不可达」、
-  `:298` 覆盖非零计数，没有「成功返回空集→写真零」的 MCP 用例。
+- 证据：Scenario「回包不是预期的目录形制」→ `panes.test.tsx`「回包既无 providers 也无清单数组：
+  判形制不可解析，不猜键、不落 0 个模型」。
+- 证据：Scenario「MCP 当前没有任何服务器」→ `panes.test.tsx`「MCP 读口成功返回空集：
+  写「真零，不是加载失败」，不冒充缺读口」。
 - 缺证据：Scenario「台账未接通（当前状态）」——3.3 已把提案页接上 8104，该过渡态在现行代码里
   无法复现，没有可指认的用例；归档前应按「已消失的过渡态」删除或改写。
+- 缺证据：Scenario「读口不可达」——新骨架 panes 层（`web/src/modules/capabilities/paneApi.ts`）把非 2xx
+  一律渲染为「缺读口」声明，失败态里没有重试控件；Scenario 要求的「提供重试」在新入口未实现
+  （旧 `SkillsPage.tsx` / `ToolsPage.tsx` 的重试已不在 live 路由上）。
