@@ -37,7 +37,9 @@
 // 用法：
 //   node web/scripts/assert-375.mjs --base=http://127.0.0.1:9122 \
 //     --auth-state=~/.local/state/sekoi-ops/ui-qa-auth-state.json \
-//     [--out=<png/汇总目录>] [--only-routes='#/knowledge,#/system'] [--smoke]
+//     [--out=<png/汇总目录>] [--only-routes=#/knowledge,#/system] [--smoke] [--paths=/cron]
+//   --paths 追加 path 型路由（无 hash，如 /cron 由 App 直挂、hash 形式被 REDIRECTS 收走）；
+//   与 --only-routes 合用只收窄 hash 行，path 行照跑。
 // 产物（--out 目录下）：assert375/<slug>-375.png · assert-375-summary.json ·
 //   assert-375-index.md（均先写 .tmp.<pid> 再 renameSync 原子替换，账本纪律）。
 // 退出码：0 = 全腿 PASS 且 matrix 有图；1 = 任一 FAIL / NOT_MEASURED / matrix 缺图。
@@ -59,6 +61,13 @@ const atomicWrite = (file, text) => {
 const argVal = (n) => (process.argv.find((a) => a.startsWith(`--${n}=`)) || '').slice(n.length + 3) || null;
 const OUT_DIR = argVal('out') || path.join(os.tmpdir(), 'opencode', 'assert-375');
 const ONLY_ROUTES = argVal('only-routes');
+// 路径型路由（无 hash）扫描：`--paths=/cron,/foo`。ROUTE_TABLE 只收 `#/...` 形态，
+// 而控制台有 path-only 的模块页（如 /cron，由 App 直挂、hash 形式被 REDIRECTS 收走），
+// 不补这条腿就永远量不到它们（375 覆盖洞）。默认空 = 行为与旧版一致。
+const EXTRA_PATHS = (argVal('paths') || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter((s) => s.startsWith('/'));
 const AUTH_STATE = argVal('auth-state')?.replace(/^~/, os.homedir()) || null;
 const BASE = argVal('base') || 'http://127.0.0.1:9122';
 const SMOKE = process.argv.includes('--smoke');
@@ -197,19 +206,21 @@ for (const name of ['CONSOLE_TABS', 'DETAIL_ZONES_EXTRA', 'VIEW_DEEP_LINKS', 'CO
     if (hash) rows.push({ source: 'DETAIL_TAB', hash, label: labelOf(obj) });
   }
 }
-rows.sort((a, b) => a.hash.localeCompare(b.hash));
+rows.sort((a, b) => (a.hash || a.path).localeCompare(b.hash || b.path));
+for (const p of EXTRA_PATHS) rows.push({ source: 'PATH_ROUTE', hash: null, path: p, label: null });
 
 const slugOf = (hash) =>
-  hash
-    .replace(/^#\//, '')
+  (hash || '')
+    .replace(/^#?\//, '')
     .replace(/[/:?=&]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .replace(/-+/g, '-') || 'root';
+const slugFor = (row) => (row.path ? `path-${slugOf(row.path)}` : slugOf(row.hash));
 
 let target = SMOKE ? rows.slice(0, 3) : rows;
 if (ONLY_ROUTES) {
   const want = ONLY_ROUTES.split(',').map((s) => s.trim()).filter(Boolean);
-  target = target.filter((r) => want.some((w) => r.hash === w || r.hash.startsWith(`${w}?`)));
+  target = target.filter((r) => r.path ? true : want.some((w) => r.hash === w || (r.hash ?? `#${r.path}`) === w || (r.hash ?? "").startsWith(`${w}?`)));
 }
 
 // --- 375 判据探针 -------------------------------------------------------------
@@ -357,7 +368,7 @@ for (const row of target) {
   let navError = null;
   let mainLen = 0;
   try {
-    const h = row.hash.startsWith('#') ? row.hash : `#${row.hash}`;
+    const h = row.path ?? (row.hash.startsWith("#") ? row.hash : `#${row.hash}`);
     // 模板路由代入在岗真实 ID（L0：EMP-01/EMP-02 现网可用）
     const nav = h.includes(':employeeId') ? h.replace(':employeeId', 'EMP-01') : h;
     await page.goto(`${BASE}/${nav}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
@@ -404,7 +415,7 @@ for (const row of target) {
       .catch(() => null);
   }
 
-  const file = path.join(SHOTS, `${slugOf(row.hash)}-375.png`);
+  const file = path.join(SHOTS, `${slugFor(row)}-375.png`);
   let verdict;
   let probe = null;
   let dims = null;
@@ -545,7 +556,7 @@ for (const row of target) {
         }
       });
       const fbPage = await fbCtx.newPage();
-      const fbH = row.hash.startsWith('#') ? row.hash : `#${row.hash}`;
+      const fbH = row.path ?? (row.hash.startsWith("#") ? row.hash : `#${row.hash}`);
       const fbNav = fbH.includes(':employeeId') ? fbH.replace(':employeeId', 'EMP-01') : fbH;
       await fbPage.goto(`${BASE}/${fbNav}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
       let fbPrev = -1;
@@ -659,6 +670,7 @@ for (const row of target) {
 
   index.push({
     hash: row.hash,
+    path: row.path ?? null,
     label: row.label,
     source: row.source,
     viewport: '375',
@@ -714,6 +726,9 @@ const summary = {
     domScrollWidth: 'auxiliary only (domOverflowPx column), never greens a page',
     shot: 'fullPage:true && pngH>812 else NOT_MEASURED',
     matrix: fullScope ? 'required png, nonzero' : 'skipped-scope',
+  paths: EXTRA_PATHS.length
+    ? `--paths 追加的 path 型路由（无 hash）：${EXTRA_PATHS.join(' , ')}；行内记 path 字段、hash=null，判据与 hash 行完全相同`
+    : null,
   },
   routes: index.length,
   pass: index.filter((r) => r.verdict === 'PASS').length,
@@ -735,7 +750,7 @@ atomicWrite(
     '| --- | --- | ---: | ---: | ---: | ---: | ---: |',
     ...index.map(
       (r) =>
-        `| ${r.hash} | ${r.verdict} | ${(r.violOutsideShell ?? '-') + ' / ' + (r.violInsideScrollableShell ?? '-')} | ${r.scrollOverflowCount ?? '-'} | ${r.domOverflowPx ?? '-'} | ${r.pngH ?? '-'} | ${r.mainTextLen} |`,
+        `| ${r.hash || r.path} | ${r.verdict} | ${(r.violOutsideShell ?? '-') + ' / ' + (r.violInsideScrollableShell ?? '-')} | ${r.scrollOverflowCount ?? '-'} | ${r.domOverflowPx ?? '-'} | ${r.pngH ?? '-'} | ${r.mainTextLen} |`,
     ),
     '',
     `matrix(${MATRIX_HASH}) present=${Boolean(matrixRow)} ok=${matrixOk ?? 'skipped-scope'}`,
