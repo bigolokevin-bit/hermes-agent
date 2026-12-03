@@ -30,3 +30,28 @@ people 那条是**状态词表不统一**（`待分配`/`待处理`），是这�
 1. 技能页提案批准后连技能台账一起重读（`d930d90fa6`）。
 2. 通信桥保存失败不再裸甩英文原文，405 映为「写口未接，已降级为只读。」（`8d6ea0aaf4`）。
 3. 受管标记冲突写清裁定书（不改代码）。
+
+## 第二轮追加（05:0x–05:3x，lane/hermes-console HEAD 6908da3d7c，均已推并回读 sha）
+
+1. **工作流上下线写口 + 前端**（上一拍）：BFF `POST /api/workflow-status`（bff `a6e5557d`），
+   线上实测 offline/online 均 `verified true` 并已恢复在线；前端 `modules/workflows/**` 行内
+   切换 + 二次确认 + 三态文案，9 条用例，模块内 45/45。
+2. **字阶棘轮清掉 151 站**（`4296179964`）：22 个 css 文件里「值恰好等于六档之一」的字面量换成
+   `var(--font-size-N)`，值等价、零视觉变化。非令牌站点 **533 → 382**。
+3. **内联样式棘轮真修到基线**（`b508341197`）：UsagePage 27 处 + 3 处静态站点迁成具名类，
+   **全形制 54 → 24、字面量 48 → 18，两条基线首次真达标且未上调**。
+4. 丁条台账按实测重刷（`64512c69a3`）：top-4 = overview 75 / approvals-density 58 / health 36 /
+   employee-detail 24，注释写明「令牌化后只剩离阶站点参与排名」的换血原因。
+5. 待决策⑧ 首次定义（两件 CSS 棘轮红、三选项与推荐 A），⑧ 8.2 已标完成。
+
+### 现在的门禁读数
+- `npx vitest run src`：**1 failed file / 1 failed example / 4999 passed**（649 文件）。唯一红是
+  font-scale 乙条：非令牌 **382 > 292**。剩余 382 处**全部离阶**，其中 11px 类 228 处（59.7%）
+  ——六档最小 12px，不加档就只能真放大 ⇒ **卡在 ⑧ 8.1 裁定**（建议 A：加 `--font-size-0: 11px`，
+  落地后 382→154、离阶 154，门全绿）。
+- `npx tsc --noEmit -p tsconfig.app.json` exit 0。
+- `npm run build` **未能完成**：仓库的 freshness 闸报
+  `Error: Build inputs changed during compilation; retry the build`，因为另一车道
+  正在改 `web/src/modules/health/kpiRead.ts`（未提交，mtime 05:15）。这是闸的正确行为
+  （禁拿半新树出包），不是构建坏了；其提交后重跑即可。
+- 9122 现仍服务 04:48 的 `assets/index-BLS3v7v-.js`，**本轮成果尚未上屏**，等 build 通过。
