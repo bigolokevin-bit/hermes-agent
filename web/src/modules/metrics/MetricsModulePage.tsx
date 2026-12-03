@@ -36,6 +36,7 @@ import {
   formatDeltaUsd,
   formatBeijing,
   aggregateByEmployee,
+  employeeSpendNote,
   employeeLabel,
   fanoutCoveredDays,
   formatCount,
@@ -915,7 +916,9 @@ export function MetricsModulePage() {
           key: `emp-${row.employeeId ?? index}`,
           label: employeeLabel(row.name, row.employeeId),
           modelId: null,
-          sub: null,
+          // 缺金额行不参与求和，所以这一格的金额只是可读行之和——逐行说清，
+          // 不让「$0.05」被读成这名员工的全部花费。
+          sub: employeeSpendNote(row),
           costUsd: row.costUsd,
           count: null,
           countNote: '账本只记金额与用量，不记运行次数',

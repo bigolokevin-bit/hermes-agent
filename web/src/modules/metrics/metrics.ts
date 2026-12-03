@@ -619,6 +619,12 @@ export interface EmployeeSpend {
   runs: number | null;
   ledgerRows: number;
   asOf: string | null;
+  /** How many of this employee's rows carried no money figure. The cost above
+   *  is then only the readable rows, and the table says so per row instead of
+   *  letting it read as the employee's whole spend (2026-12-04). */
+  missingCostRows: number;
+  /** Same, for rows without a run count. */
+  missingRunsRows: number;
 }
 
 /** Fold ledger rows into one line per employee. A row without a number keeps
@@ -635,14 +641,25 @@ export function aggregateByEmployee(rows: LedgerRow[], names: Record<string, str
       runs: null,
       ledgerRows: 0,
       asOf: null,
+      missingCostRows: 0,
+      missingRunsRows: 0,
     };
     entry.ledgerRows += 1;
     if (row.runs !== null) entry.runs = (entry.runs ?? 0) + row.runs;
+    else entry.missingRunsRows += 1;
     if (row.costUsd !== null) entry.costUsd = (entry.costUsd ?? 0) + row.costUsd;
+    else entry.missingCostRows += 1;
     if (row.updatedAt && (entry.asOf === null || row.updatedAt > entry.asOf)) entry.asOf = row.updatedAt;
     byId.set(key, entry);
   }
   return [...byId.values()].sort((a, b) => (b.costUsd ?? -1) - (a.costUsd ?? -1));
+}
+
+/** The per-employee caveat the breakdown table prints under the name when the
+ *  money column is only the readable rows. Null when every row had a figure. */
+export function employeeSpendNote(row: EmployeeSpend): string | null {
+  if (row.missingCostRows === 0) return null;
+  return `该员工有 ${row.missingCostRows} 行没有金额，这一列只是可读行之和`;
 }
 
 export interface ModelUsageLine {
