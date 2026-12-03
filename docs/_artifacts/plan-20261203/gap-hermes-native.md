@@ -148,3 +148,9 @@ discord/discord_admin/feishu_doc = 各 1 · context_engine/bot_room/safe = 各 0
 - `/api/system/stats` 200 但字段只有 os/cpu/python 等，无客户端数与队列长度 ⇒ 两页对应「没有读口」声明一致。
 - `/api/model/info?profile=emp_…` 200（`qwen3.8-flash` / `alibaba-token-plan-cn`）⇒ 员工列表主模型列指针可用。
 - `/api/model/options` 503 `Restart required: running 8592dac221 but the checkout on disk is now ebc5ff6915` ⇒ dashboard stale-code 守卫诚实应答，需重启才恢复（P6，非缺陷）。
+
+**§6 附注（2026-12-04 07:3x，现查）——第 8 条「上游缺席」是误判，已接只读卡**
+- 误判来源：当时只打了裸路径 `GET /api/local-models/`（带尾斜杠、无叶子）→ 404，就记成整族缺席。叶子路径实测全在。
+- 现查（fresh cookie，9122 同源）：`/api/local-models/status` **200**（`runtime_installed:false` / `server_running:false` / `tag:"b11671"`）、`/api/local-models/hardware` **200**（`vram_label:"36.0 GB"` / `vram_usable_bytes:10224585932` → 可用 9.5 GB）、`/api/local-models/catalog` **200**（5 个候选）、`/api/local-models/jobs` **200**（`{}`，空对象，形状含糊）；**只有 `/api/local-models/server` 真 404**。
+- 已接：`web/src/modules/capabilities/LocalModelsCard.tsx`「本机模型」只读卡（status / hardware / catalog 三条腿，各自失败各自标「—」），插在 `ModelsPane` 的「可用模型」与「调用分布」之间；`panes.test.tsx` 卡数 8→9、价目表序 1→2。
+- 仍开：启动 / 下载 / 切换 / 卸载（写口，未开，卡底 availability 点名）。
