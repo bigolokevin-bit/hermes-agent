@@ -45,6 +45,7 @@ import {
   type KnmRow,
 } from "./sourceReads";
 import { blockedReasonByState, faceGates, retryTitle, type GateSurfaceState } from "./copyGates";
+import { parseStatusText } from "./knowledgeUpload";
 import { updatedText } from "./updated";
 import {
   DOCUMENTS_LIMIT,
@@ -606,6 +607,7 @@ function RowTable({ rows, testid }: { rows: KnowledgeRow[]; testid: string }): R
             <th scope="col">规模</th>
             <th scope="col">更新时间</th>
             <th scope="col">状态</th>
+            <th scope="col">解析状态</th>
           </tr>
         </thead>
         <tbody>
@@ -632,6 +634,10 @@ function RowTable({ rows, testid }: { rows: KnowledgeRow[]; testid: string }): R
                   {row.status}
                 </Badge>
                 <Reason>{row.statusReason}</Reason>
+              </td>
+              <td data-label="解析状态">
+                <span>{row.parseStatus === null ? "列表未返回" : parseStatusText(row.parseStatus)}</span>
+                <Reason>{row.parseStatusHint}</Reason>
               </td>
             </tr>
           ))}
