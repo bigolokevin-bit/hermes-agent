@@ -162,3 +162,4 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
 - `hermes_cli/**` 改动需 `launchctl kickstart -k gui/$UID/cn.seakoi.hermes-dashboard`。
 - 归档闸：`openspec archive` 前必请示；主 spec 不得含未实现 SHALL/Scenario。
 - [x] 2026-12-04 · 台账收口：`docs/_artifacts/plan-20261203/status-ledger-20261204.md` 共十四节（TL;DR、仓库 tip、真改动、证伪三说法、P0–P6 状态、待拍板、门禁、七红定性、gateway-connections 三面真相、上屏验证、自纠记录、登录态全量读口扫描）。登录态扫描结论：24 条读口 200 真数据，`delegations`/`skills` 两处空集有据（域台账真空，非假 0）。
+- [x] 2026-12-04 · 员工详情**任务页签**不再把已指派任务说成「待分配」（`98083e681f`）：活面 `EmployeeDetailModulePage.tsx` 的 `TaskZoneRow` 增 assignee、`taskActorOf` 容错读 `assignee.{type,id}`/裸 id/`assigneeId`，渲染点传 `row.assignee ?? {type:"employee",id:empId}`（该清单服务端按 assignee 过滤，口径行同屏）；测试 747 改钉「已指派」并否定「待分配」。同拍纠正：前一笔 `190a7e3e76` 改的 `modules/people/EmployeeDetailPanel.tsx` 是孤儿面（产品入口 0 命中，同 `modules/channels`），屏幕零效果不据以宣称修复。屏幕：构建 98083e68、1440/375 `worst=0`、pageErrors=[]；域内 `status=open` 任务=0，故只宣称不再输出错误词。门禁 tsc 0 / 定向 27 files 367 tests passed。

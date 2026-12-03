@@ -276,3 +276,9 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 - `skills` 0：BFF → 域 `GET /v1/skills`（技能**治理台账**，`http_app.py:1405`）。**注意这不是假 0**——Hermes dashboard 的 `GET /api/skills` 有 44 条，那是**本机运行时已装技能**，与域台账「已登记」是两件事。`SkillsPage.tsx:398` 副标题写「已登记的技能、共享范围与版本状态。只读。」，页脚 `skl4-source` 写「来源：技能台账 · 读取于 …」，口径已分开、未把两个数混为一谈 ⇒ 判定诚实。若将来要展示「已安装 44 / 已登记 0」，必须两列分开命名，否则会变成读者眼里的自相矛盾。
 
 **结论**：登录态下没有任何一条是「200 假数据」。本夜能查到的假接/假状态只剩已记录的两处（网关连接清单=孤儿模块死代码；`/api/gateway-connections` 白名单在 dashboard 面恒 404）。
+
+## 十五 · 拍记 02:30–02:36（员工详情两处词表 + 孤儿面纠正）
+- **98083e681f**（活面）员工详情任务页签不再把已指派任务说成「待分配」：`TaskZoneRow` 增 assignee + `taskActorOf` 容错读，渲染点传 `row.assignee ?? {type:"employee",id:empId}`（清单本身按 assignee 过滤，口径行同屏可见）；测试 747 改钉「已指派」并否定「待分配」。证据 `beat-tasks-zone-assignee-20261204.md`。
+- **190a7e3e76 定性纠正（必须记住）**：改的 `modules/people/EmployeeDetailPanel.tsx` 是**孤儿面**（`PeopleModulePage` 无产品入口，同 `modules/channels` 类），死码中的真 bug、屏幕零效果；不得再据该类提交宣称屏幕修复。
+- 屏幕：构建 98083e68 · 02:35、entry `assets/index-oEn8tatj.js` 与 9122 同条；`/employees/emp_0166…/tasks` 1440 与 375 均 `worst=0`、pageErrors=[]、chip 措辞「已取消」。域内 `status=open` 任务 = 0 ⇒「已指派」今日屏幕无对象可对照，只宣称不再输出错误词。
+- 门禁：tsc exit 0；定向 27 files / 367 tests passed。
