@@ -4,26 +4,38 @@
  * The top bar owns the page title (`/workflows` is registered in
  * `lib/resolve-page-title.ts`), so this page renders no <h1>. Nothing here
  * writes or runs a workflow: the upstream `write` marker is not even read.
+ *
+ * The type filter is a server parameter, not a client filter: switching it re-
+ * runs the same loader with `flowType` appended, so the row count and the empty
+ * copy always describe what the service actually returned for that filter.
  */
 import { useCallback, useEffect, useState } from "react";
 import { Inbox, RefreshCw, TriangleAlert } from "lucide-react";
 
 import { ConsoleCard } from "@/components/console/ConsoleCard";
+import { ConsoleSelect } from "@/shell/ConsoleSelect";
 import { Spinner } from "@nous-research/ui/ui/components/spinner";
 import {
   PAGE_LIMIT,
+  WORKFLOW_TYPE_FILTERS,
   WORKFLOWS_PATH,
   descriptionText,
   fetchWorkflows,
   flowIdShort,
   pageNote,
+  parseTypeFilter,
   readFailure,
   statusText,
+  typeText,
   type WorkflowRow,
+  type WorkflowTypeFilter,
   type WorkflowsFailure,
 } from "./workflows";
 
 type Phase = "loading" | "ready" | "empty" | "error";
+
+/** Honest empty under a filter: it says what the filtered read returned. */
+const EMPTY_FILTERED_LINE = "上游未返回该类型的条目";
 
 function Row({ row }: { row: WorkflowRow }) {
   return (
@@ -36,6 +48,9 @@ function Row({ row }: { row: WorkflowRow }) {
       </td>
       <td className="px-4 py-2 align-top text-xs tabular-nums" data-testid="workflows-status">
         {statusText(row.status)}
+      </td>
+      <td className="min-w-0 px-4 py-2 align-top break-words text-xs" data-testid="workflows-flow-type">
+        {typeText(row)}
       </td>
       <td
         className="min-w-0 px-4 py-2 align-top break-words text-xs text-muted-foreground"
@@ -59,13 +74,15 @@ export function WorkflowsModulePage() {
   const [hasMore, setHasMore] = useState(false);
   const [failure, setFailure] = useState<WorkflowsFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
+  /** Server-side filter: null is 「全部类型」and sends no `flowType` at all. */
+  const [flowType, setFlowType] = useState<WorkflowTypeFilter | null>(null);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
     let alive = true;
     setPhase("loading");
     setFailure(null);
-    fetchWorkflows()
+    fetchWorkflows(PAGE_LIMIT, flowType)
       .then((page) => {
         if (!alive) return;
         setRows(page.rows);
@@ -82,7 +99,7 @@ export function WorkflowsModulePage() {
     return () => {
       alive = false;
     };
-  }, [attempt]);
+  }, [attempt, flowType]);
 
   const body = (() => {
     if (phase === "loading") {
@@ -127,9 +144,13 @@ export function WorkflowsModulePage() {
       return (
         <div className="flex min-w-0 flex-col items-center gap-2 px-4 py-10 text-center" data-testid="workflows-empty">
           <Inbox className="h-6 w-6 text-muted-foreground" aria-hidden />
-          <p className="min-w-0 break-words text-sm">服务已响应，没有工作流</p>
+          <p className="min-w-0 break-words text-sm" data-testid="workflows-empty-headline">
+            {flowType === null ? "服务已响应，没有工作流" : EMPTY_FILTERED_LINE}
+          </p>
           <p className="max-w-prose break-words text-xs text-muted-foreground">
-            这不是读取出错；上游清单为空时这里不展示样例行。
+            {flowType === null
+              ? "这不是读取出错；上游清单为空时这里不展示样例行。"
+              : `这不是读取出错，也不代表上游没有工作流：${EMPTY_FILTERED_LINE}，换回「全部类型」可看未筛选的清单。`}
           </p>
           <button
             type="button"
@@ -156,6 +177,13 @@ export function WorkflowsModulePage() {
               </th>
               <th scope="col" className="px-4 py-2 font-normal" title="上游状态码，语义未接入">
                 状态
+              </th>
+              <th
+                scope="col"
+                className="px-4 py-2 font-normal"
+                title="上游 flow_type：服务端给出标签时显示标签，否则显示原始码"
+              >
+                类型
               </th>
               <th scope="col" className="px-4 py-2 font-normal">
                 描述
@@ -186,7 +214,7 @@ export function WorkflowsModulePage() {
     >
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <p className="min-w-0 break-words text-xs text-muted-foreground">
-          只读查看 Bisheng 工作流清单；本页不编辑、不运行，也不显示任何按钮式写操作。
+          只读查看 Bisheng 工作流与助手清单；上游同一张表混装助手与工作流，类型列按上游原样显示（服务端标签，缺标签则是原始码），筛选由服务执行。本页不编辑、不运行，也不显示任何按钮式写操作。
         </p>
         <button
           type="button"
@@ -203,16 +231,34 @@ export function WorkflowsModulePage() {
           重新读取
         </button>
       </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2" data-testid="workflows-filters">
+        <label className="flex min-w-0 items-center gap-1 text-xs" htmlFor="workflows-filter-type">
+          <span className="console-sub">类型</span>
+          <ConsoleSelect
+            id="workflows-filter-type"
+            data-testid="workflows-type-filter"
+            className="console-select max-w-40"
+            value={flowType ?? ""}
+            aria-label="按类型筛选"
+            disabled={phase === "loading"}
+            title="切换类型会带着 flowType 重新向服务要一次数据；本页不做前端过滤，也不猜上游类型码。"
+            options={[{ value: "", label: "全部类型" }, ...WORKFLOW_TYPE_FILTERS]}
+            onChange={(next) => setFlowType(parseTypeFilter(next))}
+          />
+        </label>
+      </div>
       <p className="min-w-0 break-words text-xs text-muted-foreground" aria-live="polite" data-testid="workflows-status-line">
         {phase === "loading"
           ? `正在读取工作流（每页 ${PAGE_LIMIT} 条）…`
           : phase === "ready"
             ? pageNote(rows.length, hasMore)
             : phase === "empty"
-              ? "读取成功，工作流清单是空的"
+              ? flowType === null
+                ? "读取成功，工作流清单是空的"
+                : `读取成功，${EMPTY_FILTERED_LINE}`
               : "这次读取没有成功"}
       </p>
-      <ConsoleCard flush label="Bisheng 工作流" data-testid="workflows-card">
+      <ConsoleCard flush label="Bisheng 工作流与助手" data-testid="workflows-card">
         {body}
       </ConsoleCard>
     </div>

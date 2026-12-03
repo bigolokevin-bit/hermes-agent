@@ -9,6 +9,11 @@
  * - `status` is a raw upstream number with NO semantic mapping in this repo.
  *   It is printed as-is; the column header carries the 「语义未接入」 note.
  *   Inventing 「已发布」/「草稿」 labels would be a guess, not a reading.
+ * - `flowTypeLabel` is the same discipline, one layer up: the BFF decodes the
+ *   upstream `flow_type` (5 助手 / 10 工作流 / 35 托管) and sends the label. A
+ *   row shows that label, or — when it is `null`, i.e. an unknown code — the raw
+ *   number. The frontend keeps NO code→label table of its own, so an unknown
+ *   code stays visible instead of being guessed into a known bucket.
  * - an empty `description` is an empty description — 「无描述」, not a gap.
  * - `write` is an upstream marker; this page never writes and renders no
  *   action for it.
@@ -22,6 +27,26 @@ import { failureCopy, type FailureKey } from "@/components/console/failureCopy";
 export const WORKFLOWS_PATH = "/agent-api/api/workflows";
 export const PAGE_LIMIT = 20;
 
+/** The three `flowType` query values the BFF contract accepts (anything else 400s). */
+export type WorkflowTypeFilter = "assistant" | "workflow" | "hosted";
+
+/**
+ * Filter-control options: the query value plus the label the BFF contract pairs
+ * with it. These labels belong to the CONTROL only — a table cell never reads
+ * this list, it reads the row's own `flowTypeLabel`.
+ */
+export const WORKFLOW_TYPE_FILTERS: ReadonlyArray<{ value: WorkflowTypeFilter; label: string }> = [
+  { value: "assistant", label: "助手" },
+  { value: "workflow", label: "工作流" },
+  { value: "hosted", label: "托管" },
+];
+
+/** The select's empty value means 「no filter」; an unknown string must not reach the BFF. */
+export function parseTypeFilter(value: string): WorkflowTypeFilter | null {
+  const hit = WORKFLOW_TYPE_FILTERS.find((option) => option.value === value);
+  return hit === undefined ? null : hit.value;
+}
+
 /** Thrown when a 2xx answer is not a workflow page; distinct from a read error. */
 export class WorkflowShapeError extends Error {
   constructor(message = "workflow list answer is not a page") {
@@ -34,6 +59,10 @@ export interface WorkflowRow {
   flowId: string;
   name: string;
   description: string;
+  /** Raw upstream `flow_type` number; null when the item carried no usable one. */
+  flowType: number | null;
+  /** Server-decoded type label; null means 「unknown code」 and is never guessed. */
+  flowTypeLabel: string | null;
   status: number | null;
   ownerName: string | null;
   updatedAt: string | null;
@@ -81,6 +110,18 @@ export function statusText(value: number | null): string {
 }
 
 /**
+ * Type column. The upstream table mixes assistants (5) and workflows (10), so a
+ * row without a type reads as the wrong thing. The label comes from the backend
+ * when it sends one; this module never maps codes to Chinese labels — that
+ * would be a second source of truth next to the server's own table.
+ */
+export function typeText(row: Pick<WorkflowRow, "flowType" | "flowTypeLabel">): string {
+  if (row.flowTypeLabel !== null) return row.flowTypeLabel;
+  if (row.flowType !== null) return String(row.flowType);
+  return "—";
+}
+
+/**
  * Pager copy. There is no total upstream, so the sentence only counts what
  * this page actually loaded and says whether more exists.
  */
@@ -99,6 +140,8 @@ function parseRow(item: unknown): WorkflowRow {
     status: numberOrNull(rec.status),
     ownerName: cleanText(rec.ownerName),
     updatedAt: cleanText(rec.updatedAt),
+    flowType: numberOrNull(rec.flowType),
+    flowTypeLabel: cleanText(rec.flowTypeLabel),
   };
 }
 
@@ -117,8 +160,20 @@ export function readWorkflowPage(payload: unknown): WorkflowPage {
   };
 }
 
-export async function fetchWorkflows(limit: number = PAGE_LIMIT): Promise<WorkflowPage> {
-  return readWorkflowPage(await fetchJSON<unknown>(`${WORKFLOWS_PATH}?limit=${limit}`));
+/**
+ * The list query. `limit` always rides along; `flowType` is appended only when a
+ * filter is chosen, so the unfiltered read stays exactly
+ * `/agent-api/api/workflows?limit=20`.
+ */
+export function workflowsQuery(limit: number = PAGE_LIMIT, flowType?: WorkflowTypeFilter | null): string {
+  return `${WORKFLOWS_PATH}?limit=${limit}${flowType ? `&flowType=${flowType}` : ""}`;
+}
+
+export async function fetchWorkflows(
+  limit: number = PAGE_LIMIT,
+  flowType?: WorkflowTypeFilter | null,
+): Promise<WorkflowPage> {
+  return readWorkflowPage(await fetchJSON<unknown>(workflowsQuery(limit, flowType)));
 }
 
 export interface FailureInfo {

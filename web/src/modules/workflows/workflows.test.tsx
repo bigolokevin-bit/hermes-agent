@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // 工作流只读页：BFF `/agent-api/api/workflows?limit=20`、hasMore 无 total 文案、
-// 502 走 failureCopy 并点名读口、status 原样数字、空描述「无描述」、375 无固定宽。
+// 502 走 failureCopy 并点名读口、status 原样数字、空描述「无描述」、375 无固定宽；
+// 类型列只用服务端 flowTypeLabel（未知码回原码），flowType 筛选走服务端且空态如实。
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -8,12 +9,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
 import { failureCopy } from "@/components/console/failureCopy";
+import { pickOption, selectValue } from "@/shell/selectHarness";
 import { must, mustText } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 
 import { WorkflowsModulePage } from "./WorkflowsModulePage";
+import { readWorkflowPage } from "./workflows";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -51,6 +54,25 @@ async function mount(payload: unknown): Promise<void> {
   await waitFor(() => document.querySelector("[data-testid='workflows-loading']") === null, "settled");
 }
 
+/** Every URL the page asked for, in order. */
+function urls(): string[] {
+  return api.fetchJSON.mock.calls.map((call) => String(call[0]));
+}
+
+/** URL-aware resolved-value stub, for reads whose answer depends on the query. */
+function routeBy(answers: (url: string) => unknown): void {
+  api.fetchJSON.mockReset();
+  api.fetchJSON.mockImplementation((url: string) => Promise.resolve(answers(url)));
+}
+
+/** Choose a ConsoleSelect option and wait for the read it starts to settle. */
+async function pickType(label: string): Promise<void> {
+  const before = api.fetchJSON.mock.calls.length;
+  await pickOption("workflows-type-filter", label);
+  await waitFor(() => api.fetchJSON.mock.calls.length === before + 1, `${label} 的读取已发起`);
+  await waitFor(() => document.querySelector("[data-testid='workflows-loading']") === null, "筛选后落定");
+}
+
 const ITEMS = [
   {
     flowId: "285e7a0d-1111-4c2b-9d8e-000000000001",
@@ -80,8 +102,8 @@ const ITEMS = [
   },
 ];
 
-const page = (hasMore: boolean) => ({
-  items: ITEMS,
+const page = (hasMore: boolean, items: unknown = ITEMS) => ({
+  items,
   pageSize: 20,
   hasMore,
   nextCursor: hasMore ? "cursor-2" : null,
@@ -166,7 +188,38 @@ describe("workflows read", () => {
     expect(cells).toEqual(["无描述", "运营审批流"]);
   });
 
-  it("keeps the page and list at fluid width (no fixed-width classes) for 375", async () => {
+  it("shows the server's flow-type label when the backend sends one", async () => {
+await mount(
+page(false, [
+{
+...ITEMS[0],
+flowTypeLabel: "助手",
+},
+]),
+);
+const cells = [...document.querySelectorAll("[data-testid='workflows-flow-type']")].map(
+(node) => must(node, "workflows-flow-type").textContent,
+);
+expect(cells).toEqual(["助手"]);
+});
+
+it("prints the raw flow_type number when no label is sent, and never invents one", async () => {
+await mount(page(false));
+const cells = [...document.querySelectorAll("[data-testid='workflows-flow-type']")].map(
+(node) => must(node, "workflows-flow-type").textContent,
+);
+// Fixtures carry flowType 5 and no flowTypeLabel: the page prints 5.
+expect(cells).toEqual(["5", "5"]);
+const tableText = mustText("workflows-table-wrap", document.body);
+for (const label of ["助手", "工作流", "托管"]) expect(tableText).not.toContain(label);
+const header = must(
+document.querySelector("th[title='上游 flow_type：服务端给出标签时显示标签，否则显示原始码']"),
+"flow type column header title",
+);
+expect(header.textContent).toBe("类型");
+});
+
+it("keeps the page and list at fluid width (no fixed-width classes) for 375", async () => {
     await mount(page(false));
     const pageEl = must(document.querySelector("[data-testid='workflows-page']"), "workflows-page");
     expect(pageEl.className).toContain("min-w-0");
@@ -180,5 +233,85 @@ describe("workflows read", () => {
       /\b(?:w|min-w|max-w)-\[\d+(?:px|rem)\]/.test(node.className),
     );
     expect(fixed).toEqual([]);
+  });
+
+  it("sends no flowType until a filter is picked, then re-reads with it", async () => {
+    await mount(page(false));
+    expect(urls()).toEqual(["/agent-api/api/workflows?limit=20"]);
+    await pickType("助手");
+    expect(urls()).toEqual([
+      "/agent-api/api/workflows?limit=20",
+      "/agent-api/api/workflows?limit=20&flowType=assistant",
+    ]);
+    expect(selectValue("workflows-type-filter")).toBe("assistant");
+  });
+
+  it("goes back to the unfiltered query when the filter returns to 全部", async () => {
+    await mount(page(false));
+    await pickType("工作流");
+    await pickType("全部");
+    expect(urls()[urls().length - 1]).toBe("/agent-api/api/workflows?limit=20");
+  });
+
+  it("shows the server's 助手 label in the type cell and keeps 5 out of it", async () => {
+    await mount(page(false, ITEMS.map((item) => ({ ...item, flowTypeLabel: "助手" }))));
+    const cells = [...document.querySelectorAll("[data-testid='workflows-flow-type']")].map(
+      (node) => must(node, "workflows-flow-type").textContent,
+    );
+    expect(cells).toEqual(["助手", "助手"]);
+    expect(cells).not.toContain("5");
+  });
+
+  it("prints an unknown code as the raw number when the server sends a null label", async () => {
+    await mount(page(false, [{ ...ITEMS[0], flowType: 99, flowTypeLabel: null }]));
+    const cell = must(
+      document.querySelector("[data-testid='workflows-flow-type']"),
+      "type cell for an unknown code",
+    ).textContent;
+    expect(cell).toBe("99");
+    expect(mustText("workflows-table-wrap", document.body)).not.toMatch(/助手|工作流|托管/);
+  });
+
+  it("keeps flowTypeLabel null in the parsed row instead of an empty string", () => {
+    expect(readWorkflowPage(page(false, [{ ...ITEMS[0], flowTypeLabel: null }])).rows[0]).toMatchObject({
+      flowType: 5,
+      flowTypeLabel: null,
+    });
+    expect(readWorkflowPage(page(false, [ITEMS[0]])).rows[0].flowTypeLabel).toBeNull();
+  });
+
+  it("says the upstream returned nothing of that type when a filtered read is empty", async () => {
+    routeBy((url) => (url.includes("flowType=") ? page(false, []) : page(false)));
+    await render();
+    await waitFor(() => document.querySelector("[data-testid='workflows-loading']") === null, "settled");
+    await pickType("托管");
+    expect(mustText("workflows-empty-headline", document.body)).toBe("上游未返回该类型的条目");
+    expect(mustText("workflows-status-line", document.body)).toBe("读取成功，上游未返回该类型的条目");
+    expect(mustText("workflows-empty", document.body)).not.toContain("服务已响应，没有工作流");
+    expect(must(document.querySelector("[data-testid='workflows-reload']"), "空态重新读取")).toBeTruthy();
+  });
+
+  it("keeps the retry button on a failed filtered read and retries with the filter", async () => {
+    const fail = (url?: string) =>
+      Promise.reject(
+        new ApiError("upstream unreachable", {
+          status: 502,
+          body: '{"code":"workflow.upstream_unreachable"}',
+          url: url ?? "",
+        }),
+      );
+    api.fetchJSON.mockReset();
+    api.fetchJSON.mockImplementation((url?: string) => fail(url));
+    await render();
+    await waitFor(() => document.querySelector("[data-testid='workflows-error']") !== null, "error shown");
+    await pickType("助手");
+    await waitFor(() => document.querySelector("[data-testid='workflows-error']") !== null, "error stays");
+    const retry = must(document.querySelector("[data-testid='workflows-retry']"), "失败态重试按钮");
+    const before = api.fetchJSON.mock.calls.length;
+    await act(async () => {
+      (retry as HTMLElement).click();
+    });
+    await waitFor(() => api.fetchJSON.mock.calls.length > before, "重试再读一次");
+    expect(urls()[urls().length - 1]).toBe("/agent-api/api/workflows?limit=20&flowType=assistant");
   });
 });
