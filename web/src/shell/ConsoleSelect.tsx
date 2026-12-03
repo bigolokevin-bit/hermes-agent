@@ -179,8 +179,8 @@ export function ConsoleSelect({
           "tracking-normal focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-2",
           className ?? "",
           disabled ? "cursor-not-allowed opacity-60" : "",
+          "inline-flex",
         ].join(" ")}
-        style={{ display: "inline-flex", alignItems: "center" }}
       >
         <span className="min-w-0 flex-1 truncate">{shown}</span>
         <svg

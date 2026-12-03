@@ -247,6 +247,7 @@ const ChatModulePage = lazy(() => import("@/modules/chat/ChatModulePage"));
 // Console shell tokens (PRD v4 skeleton :root block). Imported exactly once
 // app-wide, here (stage-2 brief 6).
 import "@/shell/tokens.css";
+import "@/styles/nav-tab.css";
 import { FixtureProvider } from "@/shell/fixtures";
 import {
   ConsoleEmployeeDetailPage,
@@ -1638,7 +1639,7 @@ function SidebarNavLink({
         onBlur={collapsed ? hideTooltip : undefined}
         className={({ isActive }) =>
           cn(
-            "group/nav relative flex items-center gap-3",
+            "app-nav-tab group/nav relative flex items-center gap-3",
             "px-5 py-2.5",
             "font-sans text-display uppercase text-sm tracking-[0.12em]",
             "whitespace-nowrap transition-colors cursor-pointer",
@@ -1648,9 +1649,6 @@ function SidebarNavLink({
               : "text-text-secondary hover:text-midground",
           )
         }
-        style={{
-          clipPath: "var(--component-tab-clip-path)",
-        }}
       >
         {({ isActive }) => (
           <>

@@ -2350,3 +2350,6 @@
 .kn-upload-panel .knw5-scroll {
   min-width: 0;
 }
+.knv-pane--tight {
+  gap: 6px;
+}

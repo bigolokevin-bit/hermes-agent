@@ -4010,7 +4010,7 @@ function SourcesPane({ nonce }: { nonce: string }): ReactNode {
         />
         {warnRows.length > 0 ? (
           <CardBlock label="问题" meta={`${warnRows.length} 条`} testid="knv-sources-problems">
-            <div className="knv-pane" style={{ gap: 6 }}>
+            <div className="knv-pane knv-pane--tight">
               {warnRows.map((row) => (
                 <p key={row.id} className="knv-missing">
                   {row.name} · {row.failure ?? row.status}

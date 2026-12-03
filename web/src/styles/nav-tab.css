@@ -1,0 +1,6 @@
+/* 侧栏导航标签的斜切形制。
+   原先是 NavLink 上的内联 style（clipPath: var(--component-tab-clip-path)）——
+   值来自令牌，与主题无关，故落到样式表；DOM 与计算值不变。 */
+.app-nav-tab {
+  clip-path: var(--component-tab-clip-path);
+}

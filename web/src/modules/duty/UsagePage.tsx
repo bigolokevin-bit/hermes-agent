@@ -53,6 +53,7 @@ import { usd } from "./format";
 import { panelUrls, useUsagePanels, type NearDayPanel, type Panel, type TrendPanel } from "./usagePanels";
 import { legShortText, type SourceLeg } from "./usageSources";
 import { estimatedRunsNote, type TrendDay } from "./usageTrend";
+import "./duty.css";
 
 /** 请求编号's own honest word when the answer carried none. */
 const NO_REQUEST_ID = "未提供";
@@ -390,17 +391,17 @@ function TrendCardBody({ panel }: { panel: Panel<TrendPanel> }): ReactNode {
   return (
     <>
       <TrendChart days={days} />
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px]" style={{ color: "var(--color-text-muted-ls)" }}>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] usg4-text-muted">
         <span className="inline-flex items-center gap-1">
-          <i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: "var(--color-info-ls)" }} />
+          <i aria-hidden="true" className="usg4-swatch usg4-swatch--run" />
           运行
         </span>
         <span className="inline-flex items-center gap-1">
-          <i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 1, background: "var(--color-warning-ls)" }} />
+          <i aria-hidden="true" className="usg4-swatch usg4-swatch--cost" />
           成本
         </span>
         <span className="inline-flex items-center gap-1">
-          <i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: "var(--color-text-faint-ls)", opacity: 0.34 }} />
+          <i aria-hidden="true" className="usg4-swatch usg4-swatch--gap" />
           无读数断口
         </span>
         {summary.empty ? (
@@ -415,8 +416,7 @@ function TrendCardBody({ panel }: { panel: Panel<TrendPanel> }): ReactNode {
       </div>
       <div className="mt-2 min-w-0">
         <div
-          className="console-grid-row console-grid-head"
-          style={{ gridTemplateColumns: "minmax(0,1fr) 52px 64px 64px" }}
+          className="console-grid-row console-grid-head usg4-trend-cols"
         >
           <span className="console-grid-head__cell">日期</span>
           <span className="console-grid-head__cell console-grid-head__cell--right">运行</span>
@@ -426,8 +426,7 @@ function TrendCardBody({ panel }: { panel: Panel<TrendPanel> }): ReactNode {
         {days.map((day) => (
           <div
             key={day.key}
-            className="console-grid-row console-mono"
-            style={{ gridTemplateColumns: "minmax(0,1fr) 52px 64px 64px", minHeight: 34 }}
+            className="console-grid-row console-mono usg4-trend-cols usg4-minh-34"
             data-testid={`usg4-trend-row-${day.label}`}
           >
             <span className="console-grid-row__cell">{day.label}</span>
@@ -461,11 +460,11 @@ function TrendCardBody({ panel }: { panel: Panel<TrendPanel> }): ReactNode {
 
 function SourceLegRow({ leg }: { leg: SourceLeg }): ReactNode {
   return (
-    <div className="flex min-w-0 items-baseline justify-between gap-x-3" style={{ minHeight: 30 }}>
-      <span className="min-w-0 break-words" style={{ fontSize: "var(--font-size-ls-1)" }}>
+    <div className="flex min-w-0 items-baseline justify-between gap-x-3 usg4-minh-30">
+      <span className="min-w-0 break-words usg4-leg-name">
         {legShortText(leg)}
       </span>
-      <span className="console-mono shrink-0 text-right text-[10px]" title={`${leg.rawKey}${leg.reason ? ` ${leg.reason}` : ""}`} style={{ color: "var(--color-text-faint-ls)" }}>
+      <span className="console-mono shrink-0 text-right text-[10px] usg4-leg-key" title={`${leg.rawKey}${leg.reason ? ` ${leg.reason}` : ""}`}>
         {leg.rawKey}
       </span>
     </div>
@@ -482,9 +481,9 @@ function nearDayReads(data: NearDayPanel): {
     <span className="flex min-w-0 flex-col gap-0.5" title="读口：近 24 小时账本块">
       <span className="console-mono">
         <MoneyText cell={data.cost.cell} testId="usg4-today-total" besideReason={false} />
-        {data.cost.entries !== null ? <span className="ml-1 text-[11px]" style={{ color: "var(--color-text-subtle-ls)" }}>· {data.cost.entries.toLocaleString("en-US")} 条</span> : null}
+        {data.cost.entries !== null ? <span className="ml-1 text-[11px] usg4-text-subtle">· {data.cost.entries.toLocaleString("en-US")} 条</span> : null}
       </span>
-      <span className="text-[11px]" style={{ color: "var(--color-text-subtle-ls)" }}>{data.cost.cell.statusLabel}</span>
+      <span className="text-[11px] usg4-text-subtle">{data.cost.cell.statusLabel}</span>
     </span>
   ) : (
     <Dashed reason="近 24 小时的回答没有带成本账本块" />
@@ -512,9 +511,9 @@ function nearDayReads(data: NearDayPanel): {
 function KpiTile({ label, value, sub, title }: { label: string; value: ReactNode; sub?: ReactNode; title?: string }): ReactNode {
   return (
     <div className="flex min-w-0 flex-col gap-1" title={title}>
-      <span className="console-card__label" style={{ textTransform: "none" }}>{label}</span>
-      <span className="min-w-0 break-words text-2xl font-medium tabular-nums" style={{ fontFamily: "var(--font-family-mono-ls)" }}>{value}</span>
-      {sub ? <span className="min-w-0 break-words text-[11px]" style={{ color: "var(--color-text-subtle-ls)" }}>{sub}</span> : null}
+      <span className="console-card__label usg4-label-plain">{label}</span>
+      <span className="min-w-0 break-words text-2xl font-medium tabular-nums usg4-value-mono">{value}</span>
+      {sub ? <span className="min-w-0 break-words text-[11px] usg4-text-subtle">{sub}</span> : null}
     </div>
   );
 }
@@ -586,7 +585,7 @@ export function UsagePage() {
     ].filter((x): x is string => x !== null);
 
     return (
-      <div className="min-w-0" style={{ display: "grid", gap: 12, alignContent: "start" }}>
+      <div className="min-w-0 usg4-stack">
         <p className="min-w-0 break-words text-xs text-white/50" data-testid="usg4-meta">
           {`范围 ${windowLabel(windowKey)} · 对象 当前租户 · 更新 数据截至 `}
           {read.asOf ? (
@@ -599,14 +598,14 @@ export function UsagePage() {
           {" · 金额只来自成本账本的实际扣费；单价与估算在「模型与单价 · 单价」"}
         </p>
 
-        <div className="grid min-w-0 gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", alignItems: "start" }}>
+        <div className="grid min-w-0 gap-3 usg4-cards-wide">
           {/* 卡一：token 三读口合并为一张＋有读口的替代指标 */}
           <ConsoleCard
             label={`用量读数 · ${windowLabel(windowKey)}`}
             action={<span>窗口切换会重发这一路</span>}
             availability={tokenMissing.length ? tokenMissing.map((name) => ({ label: `${name}（仪表盘用量腿）`, reason: "这次回答没有带这个计数" })) : undefined}
           >
-            <div className="grid min-w-0 gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 96px), 1fr))" }}>
+            <div className="grid min-w-0 gap-3 usg4-cards-dense">
               <div data-testid="usg4-token-input" className="flex min-w-0 flex-col gap-1">
                 <span className="text-[11px] text-white/50">输入 Token</span>
                 <StatValue value={<TokenValue read={read} field="input" />} />
@@ -638,7 +637,7 @@ export function UsagePage() {
                     {total !== null ? (
                       <>
                         <span className="text-white/40">合计 </span>
-                        <b className="console-mono" style={{ color: "var(--color-text-ls)" }}>{total.toLocaleString("en-US")}</b>
+                        <b className="console-mono usg4-text">{total.toLocaleString("en-US")}</b>
                         <span className="text-white/40"> tokens（本页相加：输入 + 输出 + 缓存读取）</span>
                       </>
                     ) : (
@@ -673,7 +672,7 @@ export function UsagePage() {
                 {countKpis.map((kpi) => (
                   <span key={kpi.key} className="flex min-w-0 items-baseline gap-1.5 text-xs text-white/60">
                     <span>{SUMMARY_KPI_WORDS[kpi.key]}</span>
-                    <b className="console-mono text-sm" style={{ color: "var(--color-text-ls)" }}>{kpi.value?.toLocaleString("en-US")}</b>
+                    <b className="console-mono text-sm usg4-text">{kpi.value?.toLocaleString("en-US")}</b>
                   </span>
                 ))}
               </div>
@@ -692,7 +691,7 @@ export function UsagePage() {
               { label: "浪费（失败与重试计价）", reason: "失败运行没有计价读口" },
             ]}
           >
-            <div className="grid min-w-0 gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 132px), 1fr))" }} data-testid="usg4-cost">
+            <div className="grid min-w-0 gap-3 usg4-cards-cost" data-testid="usg4-cost">
               <KpiTile
                 label={`本窗口实扣（${windowLabel(windowKey)}）`}
                 title="金额来源与状态原值只进悬停与技术详情"
@@ -729,7 +728,7 @@ export function UsagePage() {
               {cost && cost.rows.length > 0 ? (
                 <div className="flex min-w-0 flex-col">
                   {cost.rows.map((row, index) => (
-                    <div key={`${row.rawId}-${index}`} className="flex min-w-0 items-baseline justify-between gap-x-3" style={{ minHeight: 34 }}>
+                    <div key={`${row.rawId}-${index}`} className="flex min-w-0 items-baseline justify-between gap-x-3 usg4-minh-34">
                       <span className="min-w-0 break-words text-xs text-white/60" title={row.rawId ?? undefined}>
                         {row.code}
                         <span className="ml-2 text-[11px] text-white/40">{row.entries === null ? <Dashed reason="账目条数未随回答发送" /> : `${row.entries.toLocaleString("en-US")} 条`}</span>
@@ -793,21 +792,21 @@ export function UsagePage() {
           </div>
           <div className="console-divider" />
           <div className="flex min-w-0 flex-col gap-1" data-testid="usg4-projection-rows">
-            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3" style={{ minHeight: 30 }}>
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 usg4-minh-30">
               <span className="text-xs text-white/60">用量与成本明细</span>
-              <Link to="/capabilities?tab=models" className="text-xs underline underline-offset-2" style={{ color: "var(--color-text-muted-ls)" }}>模型与单价 · 用量与单价 →</Link>
+              <Link to="/capabilities?tab=models" className="text-xs underline underline-offset-2 usg4-text-muted">模型与单价 · 用量与单价 →</Link>
             </div>
-            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3" style={{ minHeight: 30 }}>
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 usg4-minh-30">
               <span className="text-xs text-white/60">成本账本与来源标记</span>
               <span className="text-xs text-white/40">账本明细并入「模型与单价 · 用量与账本」摘要</span>
             </div>
-            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3" style={{ minHeight: 30 }}>
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 usg4-minh-30">
               <span className="text-xs text-white/60">单价定义（估算用）</span>
               <span className="text-xs text-white/40">单价在「模型与单价 · 单价」段，本页不做估算</span>
             </div>
-            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3" style={{ minHeight: 30 }}>
+            <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 usg4-minh-30">
               <span className="text-xs text-white/60">员工级成本</span>
-              <Link to="/employees" className="text-xs underline underline-offset-2" style={{ color: "var(--color-text-muted-ls)" }}>数字员工 →</Link>
+              <Link to="/employees" className="text-xs underline underline-offset-2 usg4-text-muted">数字员工 →</Link>
             </div>
             <p className="console-sub pt-1">总览不承接任何写操作：改预算去「预算策略」，改单价去「单价」，保存后生成草稿，发布后对新运行生效。</p>
           </div>

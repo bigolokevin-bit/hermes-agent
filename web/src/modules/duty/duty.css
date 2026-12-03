@@ -1076,3 +1076,75 @@
 .duty-page .text-sm {
   font-size: var(--font-size-2);
 }
+
+/* ------------------------------------------------------------------ *
+ * UsagePage（用量页）内联样式 → 具名类（形制迁移，逐属性恒等）。
+ * 前缀 usg4- 与页内 data-testid 同源；px 就是 px（gap:12 → 12px，
+ * minHeight:34 → 34px，width/height 数字 → px），颜色沿用原 var 令牌。
+ * 作用域用页面根 .console-primitives-scope（UsagePage 878 行）而非
+ * .duty-page：本页没有 .duty-page 祖先。加一层类选择器也为的是在
+ * 与 .console-card__label[text-transform] / .console-grid-row[min-height]
+ * 同特异性时不吃级联顺序的亏（内联原本恒胜，具名类必须同样恒胜）。
+ * ------------------------------------------------------------------ */
+.console-primitives-scope .usg4-text-muted {
+  color: var(--color-text-muted-ls);
+}
+.console-primitives-scope .usg4-text-subtle {
+  color: var(--color-text-subtle-ls);
+}
+.console-primitives-scope .usg4-text {
+  color: var(--color-text-ls);
+}
+.console-primitives-scope .usg4-swatch {
+  width: 8px;
+  height: 8px;
+}
+.console-primitives-scope .usg4-swatch--run {
+  border-radius: 2px;
+  background: var(--color-info-ls);
+}
+.console-primitives-scope .usg4-swatch--cost {
+  border-radius: 1px;
+  background: var(--color-warning-ls);
+}
+.console-primitives-scope .usg4-swatch--gap {
+  border-radius: 2px;
+  background: var(--color-text-faint-ls);
+  opacity: 0.34;
+}
+.console-primitives-scope .usg4-trend-cols {
+  grid-template-columns: minmax(0, 1fr) 52px 64px 64px;
+}
+.console-primitives-scope .usg4-minh-30 {
+  min-height: 30px;
+}
+.console-primitives-scope .usg4-minh-34 {
+  min-height: 34px;
+}
+.console-primitives-scope .usg4-leg-name {
+  font-size: var(--font-size-ls-1);
+}
+.console-primitives-scope .usg4-leg-key {
+  color: var(--color-text-faint-ls);
+}
+.console-primitives-scope .usg4-label-plain {
+  text-transform: none;
+}
+.console-primitives-scope .usg4-value-mono {
+  font-family: var(--font-family-mono-ls);
+}
+.console-primitives-scope .usg4-stack {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.console-primitives-scope .usg4-cards-wide {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  align-items: start;
+}
+.console-primitives-scope .usg4-cards-dense {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
+}
+.console-primitives-scope .usg4-cards-cost {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+}
