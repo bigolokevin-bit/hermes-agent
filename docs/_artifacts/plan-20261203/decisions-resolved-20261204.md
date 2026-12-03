@@ -135,3 +135,34 @@
 `bff probe OK port=8092 http=401`。**但机器上实际在跑的是 l0-board 旧分叉副本**，
 canonical 生效要等用户把 launchd/cron 指向 `l7-ops/ops/keepalive.sh` ⇒ 本机「bff 已被看护」
 暂不成立。54458 dashboard 仍无 sanctioned 启停脚本，只记待决策。
+
+## ⑨附 · 写口门在临港实例上验证，并纠正两处读数（2026-12-04 06:3x）
+
+在 **9123** 起一份 HEAD 代码的临港实例（`V4_SERVE_PORT=9123 SEAKOI_V4_DIST=…/hermes_cli/web_dist python3 l7-ops/ops/v4_proxy.py`，cwd `/`，验证完即 kill），
+用匿名 curl 打同一批路径，把 e31645e5aa + 0001fae47d 的说法从「代码里有」变成「跑起来是」：
+
+| 请求（无 cookie） | 9123 = HEAD | 9122 = 线上 |
+|---|---|---|
+| `POST /api/pairing/clear-pending` | **401** `console.unauthenticated` | 401 同 |
+| `POST /api/ops/doctor` | **401**（未起进程） | 401 同 |
+| `POST` 带 `Origin: http://evil.example` | **403** `console.csrf_origin` | **401**（无 Origin 门） |
+| `GET /api/pairing` | 200 `{"pending":[],"approved":[]}` | 200 同 |
+| `OPTIONS /agent-api/api/employees` | **401** `identity-check-failed` | 401 同 |
+
+### 纠正一：`X-Console-Reason: identity-check-failed` 不是反代自造的
+首见时它不在 `ops/v4_proxy.py`（worktree 与任何提交都 0 命中），一度怀疑线上跑着废弃代码。
+全树 grep 定位：该串在 **BFF 的 `apps/console/server.py`**（l2-dataplane / tasks/AP-05 各副本同有）。
+反代只是把上游头透传出来 ⇒ **OPTIONS 的答案来自 BFF，不是 v4_proxy 自己的判定**，线上与 HEAD 一致，不存在「不可复现构建」。
+
+### 纠正二：`OPTIONS` 匿名不是 405，是 401
+`e31645e5aa` 的消息与台账 §20 都写「BFF 直连同路径诚实答 **405 console.read_only**」。
+实测匿名打是 **401 `console.unauthenticated` + `X-Console-Reason: identity-check-failed`**——
+BFF 的身份检查在方法判定之前，405 只在**已登录**时才是诚实答复。
+影响：控制台能力探针（`PROBE_METHOD=OPTIONS`）若在未登录态采样，读到的是「未登录」而不是
+「这条方法只读」；芯片文案若把 401 归到 `closed` 是**碰巧对**，归因链却是错的。属读数口径问题，
+不是功能红；已登录态仍应得 405（未在临港实例上验，因需真 cookie，记为残余）。
+
+### 线上与 HEAD 的实际差
+9122 进程 `pid 88872`，`lstart 06:17:28`（文件先落、06:18:09 才提交 e31645e5aa ⇒ **线上 = e31645e5aa 的内容**），
+故线上有 cookie 门 + do_OPTIONS，**只缺 0001fae47d 的 Origin 收口**（所以跨源写仍是 401 而不是 403）。
+不收口也拦得住（无 cookie 先死），但「跨站借已有 cookie 写」这条面要等 9122 重启才关。
