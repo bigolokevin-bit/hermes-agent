@@ -118,13 +118,15 @@ const approvalsUrlCount = () =>
 describe("R92 ① ed8 aggregate cap sentence", () => {
   it("states the fixed page cap, never fakes 加载更多, and links to the queue", async () => {
     serve([
-      { approvalId: "ap_c92a", title: "口径护栏", status: "pending", createdAt: "2026-11-19T02:00:00Z" },
+      // 详情区按 requestedBy 前端筛选（服务端不按员工过滤），夹具不带它就落空集分支。
+      { approvalId: "ap_c92a", requestedBy: { id: EMP }, title: "口径护栏", status: "pending", createdAt: "2026-11-19T02:00:00Z" },
     ]);
     await renderInto(`/employees/${encodeURIComponent(EMP)}?zone=approvals`, <EmployeeDetailModulePage employeeId={EMP} />);
     const scope = q("ed8-appr-scope");
     expect(scope, "cap sentence on screen").toBeTruthy();
-    expect(scope?.textContent).toContain("本区按聚合口径读取，单页最多 20 条");
-    expect(scope?.getAttribute("title")).toContain("nextCursor 恒 null");
+    expect(scope?.textContent).toContain("本区按聚合口径单页最多 200 条");
+    expect(scope?.getAttribute("title")).toContain("不在这里伪造加载更多");
+    expect(scope?.getAttribute("data-ed8-appr-scope")).toBe("aggregate-cap-200");
     expect(q("ed8-appr-more"), "no fake paging control").toBeNull();
     expect(document.body.textContent).not.toContain("加载更多");
     const queue = q("ed8-appr-scope-queue") as HTMLAnchorElement | null;

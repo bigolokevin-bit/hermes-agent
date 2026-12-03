@@ -101,6 +101,8 @@ describe("R78 approval parity (ed8 zone vs apv queue)", () => {
     serve([
       {
         approvalId: "ap_p78a",
+        // 详情区按 requestedBy 前端筛选（服务端不按员工过滤），夹具不带它就落空集分支。
+        requestedBy: { id: EMP },
         title: "轮换密钥",
         status: "expired",
         riskLevel: "high",
@@ -148,6 +150,7 @@ describe("R78 approval parity (ed8 zone vs apv queue)", () => {
     serve([
       {
         approvalId: "ap_p78m",
+        requestedBy: { id: EMP },
         status: "weird_state",
         createdAt: "2026-11-19T02:00:00Z",
       },
