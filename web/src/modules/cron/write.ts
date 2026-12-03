@@ -126,13 +126,19 @@ export async function createCronJob(input: CronCreateInput): Promise<CronCreateR
   );
   const verified = out?.verified;
   const name = typeof verified?.name === "string" ? verified.name : null;
-  if (!verified || !name || name.trim() !== body.name || verified.enabled !== true) {
+  // id 必须是个真实字符串：新建后前端要靠它定位这一行（停/启用都按 id 打）。
+  // 只验名字不验 id，会让「同名旧行」或「漏回 id」的响应被当成建成。
+  const verifiedId = typeof verified?.id === "string" && verified.id
+    ? verified.id
+    : null;
+  if (!verified || !name || !verifiedId || name.trim() !== body.name
+    || verified.enabled !== true) {
     throw unverifiedWrite("/agent-api/api/cron/jobs");
   }
   return {
     ok: true,
     verified: {
-      id: typeof verified.id === "string" ? verified.id : null,
+      id: verifiedId,
       name,
       enabled: true,
     },

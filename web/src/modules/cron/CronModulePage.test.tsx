@@ -337,6 +337,19 @@ describe("pause and resume through the write gate", () => {
       expect(rows()).toHaveLength(1);
     });
 
+    it("does not claim success when the gate returns a row without an id", async () => {
+      stubCreate({ verified: { ...CREATED, id: undefined } as unknown as typeof CREATED });
+      await mountStubbed();
+      await openForm();
+      typeInto(document.querySelector("[data-testid='cron5-create-name']"), "每日异常汇总");
+      typeInto(document.querySelector("[data-testid='cron5-create-schedule']"), "every 2h");
+      typeInto(document.querySelector("[data-testid='cron5-create-prompt']"), "汇总昨日异常");
+      const submit = document.querySelector<HTMLButtonElement>("[data-testid='cron5-create-submit']")!;
+      await act(async () => submit.click());
+      await waitFor(() => !!document.querySelector("[data-testid='cron5-create-error']"), "unverified notice");
+      expect(document.querySelector("[data-testid='cron5-write-flash']")).toBeNull();
+    });
+
     it("refuses to submit with a missing field and sends no POST", async () => {
       stubCreate({ verified: { ...CREATED } });
       await mountStubbed();
