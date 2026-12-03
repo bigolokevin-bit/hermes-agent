@@ -1,8 +1,26 @@
-# 控制台收口 · 状态台账（2026-12-04 01:4x 现查）
+# 控制台收口 · 状态台账（2026-12-04 夜，末次更新 01:0x）
 
 口径：只写磁盘/线上能看到的东西。每条给「证据」；没证据的写「未验」。
 两个夜班车道同时在 `forks/hermes-agent` 干活（另一车道 PID 17835，会话 `ses_e3b112a09ffeenCqcy9OG1tKUl`），
 下面区分「它做的」与「我做的」。
+
+## 〇、一页速览（先读这段）
+
+本夜八笔提交，**真正改变屏幕/接口行为的有五处**，其余是文档与门禁：
+
+| # | 提交 | 行为改变 | 线上证据 |
+|---|---|---|---|
+| 1 | l7-ops `4ec8cc7de3` | 共享指标同意横幅能存了 | 9122 同 URL 401→200；上游 PUT 空体 422 证到达 handler（未替用户作答，`decided` 仍 false） |
+| 2 | l7-ops `5ffd7baeb1` | 侧栏版本/日志/门户/系统指标四读数活了 | 9122 `/api/{status,logs,portal,system/stats}` 全 401→200 |
+| 3 | l7-ops `8e0fb0e8fe` | 工具页读口不再被吞成 404 | 9122 `/api/tools` FastAPI-404 → BFF 401（BFF 侧 `_tools_probe()` 实测 26 条 toolset） |
+| 4 | hermes-agent `b522840778` | 安全页 config 腿不再恒显示「接口未接入」 | vitest 5 passed；**上屏未验**（dist 仍是 00:44 的旧构建） |
+| 5 | bff-v4-serve `7a56bd4e` | BFF 终于有可跑的门禁 | 逐目录跑真基线 7 failed / 3136 passed，注入自检 exit 1 |
+
+**最值得记住的一条**：`web/src/modules/channels/**` 是**孤儿模块**，没有任何路由挂载它 ⇒ 今晚三笔「渠道文案修复」全打空、屏幕零变化（真值表见 `live-vs-dead-surfaces.md`）。
+
+**最具误导性的一条**：计划里的 BFF 门禁 `uvx pytest` **按字面跑不起来**（无 pyproject/.venv、多目录同名测试文件冲突）⇒ 过去所有「497 passed」都没有可信来源，现用 `bash scripts/check-python-tests.sh`。
+
+**没做到的事**（不许当绿灯）：全量 vitest 未绿（15 failed 文件 / 32 例 vs 基线 11 / 18，差 4/14 未归因，另一车道在飞无法干净对照）；安全页修复未上屏；`/api/gateway-connections` 仍是死口。
 
 ## 一、仓库 tip 快照
 
