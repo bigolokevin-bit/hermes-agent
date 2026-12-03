@@ -71,15 +71,16 @@ describe("the routes", () => {
   it("are exactly the names this repo or the task supplies, in the tried order", () => {
     // Pinned on purpose: adding a path here means inventing a route, and the
     // whole point of the pane is that it does not do that. The first name is the
-    // gateway's own summary (a console BFF route); the rest are real dashboard
-    // routes (`mcp.py:94`, `gateway_connections.py:41`, `messaging.py`).
+    // gateway's own summary (a console BFF route); the rest are routes this repo
+    // registers (`mcp.py:94`, `gateway_connections.py:41` — webapp face only,
+    // `messaging.py`).
     expect(pathOf("platforms")).toEqual([
       "/agent-api/api/hermes-summary",
       "/api/messaging/platforms",
       "/api/channels",
     ]);
-    // The dashboard route exists but the v4 proxy whitelist does not pass it,
-    // so this source reads 未接入 (see the missingReason pin below).
+    // The route exists upstream, but the dashboard face this console talks to
+    // leaves it unmounted, so this source reads 未接入 (see the pin below).
     expect(pathOf("connectors")).toEqual(["/api/gateway-connections"]);
     expect(pathOf("datasources")).toEqual(["/agent-api/api/datasources"]);
     expect(pathOf("mcp")).toEqual(["/api/mcp/servers"]);
@@ -91,6 +92,12 @@ describe("the routes", () => {
     // never 已接入/正常.
     expect(connectors.missingReason).toContain("缺读口：");
     expect(connectors.missingReason).toContain("网关连接清单");
+    // The reason must name the real blocker — the surface — and must not revive
+    // the two claims already disproven: the proxy does pass the path now, and
+    // native Desktop never used this HTTP route (it reads the store itself).
+    expect(connectors.missingReason).toContain("Webapp 面");
+    expect(connectors.missingReason).not.toContain("代理尚未放行");
+    expect(connectors.missingReason).not.toContain("桌面端");
     expect(connectors.missingReason).not.toContain("已接入");
     expect(connectors.missingReason).not.toContain("正常");
 

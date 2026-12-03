@@ -163,8 +163,6 @@ export const SOURCES: readonly SourceSpec[] = [
     kindLabel: "连接器",
     originLabel: "上游的连接器清单",
     role: "channels",
-    // The dashboard does serve `GET /api/gateway-connections`
-    // (`hermes_cli/web_routers/gateway_connections.py:41`), but the console's v4
     // `GET /api/gateway-connections` exists (`hermes_cli/web_routers/gateway_connections.py:41`)
     // but its router is gated by `SurfacePolicy.gateway_connections`, which only the
     // Webapp surface turns on — the dashboard face this console talks to answers 404
@@ -174,7 +172,7 @@ export const SOURCES: readonly SourceSpec[] = [
     // reason names the real port instead of promising a whitelist fix.
     paths: ["/api/gateway-connections"],
     missingReason: failureCopy("not_wired", {
-      port: "网关连接清单（该读口只对桌面端开放，控制台所在的面拿不到）",
+      port: "网关连接清单（该读口只在 Webapp 面挂载，控制台这个 dashboard 面没有）",
     }).headline,
     gap: GAP,
   },
