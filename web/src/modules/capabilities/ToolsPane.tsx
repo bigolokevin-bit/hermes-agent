@@ -21,10 +21,18 @@ type ToolRow = {
 
 type WriteNote = { phase: "busy" | "ok" | "fail"; text: string; requestId: string | null };
 
-/** MCP 服务器写口（与读口同源，裸 /api/*，由仪表盘 54458 承接）。
+/** MCP 服务器写口（经 BFF 写门 `/agent-api/*`，不再裸写仪表盘）。
+ *  三关：登录身份 fail-closed / CSRF 同源+双提交 cookie / Idempotency-Key；
+ *  BFF 写后回读清单校验落地，取不到行回 502 `console.write_unverified`。
  *  形状按上游 Pydantic 模型 MCPServerCreate：name 必填，url 与 command 二选一；
  *  重名 409、被插件占用 409、被安全校验拒绝 400、不存在 404。 */
-const SERVER_WRITE_URL = "/api/mcp/servers";
+const SERVER_WRITE_URL = "/agent-api/api/mcp/servers";
+
+/** 双提交 CSRF：BFF 登录时下发 `console_csrf` cookie，写动作须在头里复述同一值。 */
+function csrfCookie(): string | null {
+  const hit = document.cookie.match(/(?:^|;\s*)console_csrf=([^;]+)/);
+  return hit ? decodeURIComponent(hit[1]) : null;
+}
 
 async function serverWrite(
   method: "POST" | "DELETE",
@@ -32,10 +40,18 @@ async function serverWrite(
   body?: Record<string, unknown>,
 ): Promise<{ ok: boolean; message: string; requestId: string | null }> {
   const url = method === "DELETE" ? `${SERVER_WRITE_URL}/${encodeURIComponent(name)}` : SERVER_WRITE_URL;
+  const headers: Record<string, string> = {
+    "x-console-write": "1",
+    "idempotency-key": `mcp-${method.toLowerCase()}-${Date.now().toString(36)}`,
+  };
+  if (method === "POST") headers["content-type"] = "application/json";
+  const csrf = csrfCookie();
+  if (csrf) headers["x-console-csrf"] = csrf;
   const res = await fetch(url, {
     method,
-    credentials: "same-origin",
-    headers: method === "POST" ? { "content-type": "application/json" } : undefined,
+    credentials: "include",
+    mode: "same-origin",
+    headers,
     body: method === "POST" ? JSON.stringify(body ?? {}) : undefined,
   });
   const requestId = res.headers.get("x-request-id") ?? res.headers.get("x-console-request-id");
@@ -162,7 +178,8 @@ export function CapToolsPane() {
   // toolsets 直读不经过那层包装。
   const tools = usePort("/api/tools/toolsets", parseTools, (rows) => rows.length === 0, "工具登记");
   const servers = usePort("/api/mcp/servers", parseServers, (rows) => rows.length === 0, "MCP 服务器清单");
-  // 5.2：服务器增删走真写口。表单不取数，只在提交时写；写后按服务端重读清单。
+  // 5.2：服务器增删经 BFF 写门（/agent-api/api/mcp/servers）。表单不取数，只在提交时写；
+  // 写后按服务端重读清单（BFF 已做过一次写后回读校验，前端再读是为上屏真相）。
   const [addName, setAddName] = useState("");
   const [addKind, setAddKind] = useState<"stdio" | "url">("stdio");
   const [addTarget, setAddTarget] = useState("");
@@ -332,7 +349,7 @@ export function CapToolsPane() {
       {/* 2 服务器 */}
       <div className="console-card">
         <CardHead title="服务器" action="MCP 连接" />
-        {/* 5.2：新增服务器（真写口 POST /api/mcp/servers）。表单不自取数；
+        {/* 5.2：新增服务器（经 BFF 写门 POST /agent-api/api/mcp/servers）。表单不自取数；
             提交按钮旁复述将写入什么，空名称/空目标禁用并写明原因。 */}
         <div className="console-card__body">
           <div className="cap-filters" data-testid="cap-server-add">

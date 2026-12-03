@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 //
 // console-capabilities-gates 5.2 —— MCP 服务器增删：
-//   · 只接已实测存在的写口：POST /api/mcp/servers（体 name + url|command 二选一）、
-//     DELETE /api/mcp/servers/{name}；不做真写探测，形状取自上游 Pydantic 模型。
+//   · 写口一律经 BFF 写门 `/agent-api/api/mcp/servers`（身份 + CSRF + 幂等键三关，
+//     写后 BFF 回读清单校验）；POST 体 name + url|command 二选一、DELETE /{name}。
 //   · 新增表单看得见将写入什么：名称 / 传输方式 / 命令或 URL，按钮旁复述；
 //     空名称或空目标禁用并给原因。
 //   · 删除必须二次确认，确认文案带名称与服务端当前状态，禁一键直删。
@@ -31,7 +31,16 @@ function reply(status: number, body: unknown, headers: Record<string, string> = 
 }
 
 const routes = new Map<string, Reply>();
-const calls: { url: string; method: string; body: string | null }[] = [];
+const calls: { url: string; method: string; body: string | null; headers: Record<string, string> }[] = [];
+
+function normalizeHeaders(headers: RequestInit["headers"]): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!headers) return out;
+  if (headers instanceof Headers) headers.forEach((value, key) => (out[key.toLowerCase()] = value));
+  else if (Array.isArray(headers)) for (const [key, value] of headers) out[String(key).toLowerCase()] = String(value);
+  else for (const [key, value] of Object.entries(headers)) out[key.toLowerCase()] = String(value);
+  return out;
+}
 
 function stub(routeset: Record<string, Reply>) {
   routes.clear();
@@ -42,7 +51,12 @@ function stub(routeset: Record<string, Reply>) {
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const method = (init?.method ?? "GET").toUpperCase();
-      calls.push({ url, method, body: typeof init?.body === "string" ? init.body : null });
+      calls.push({
+        url,
+        method,
+        body: typeof init?.body === "string" ? init.body : null,
+        headers: normalizeHeaders(init?.headers),
+      });
       const hit = routes.get(`${method} ${url}`) ?? routes.get(url) ?? routes.get(`${method} ${new URL(url, "http://x").pathname}`);
       if (!hit) return reply(404, { code: "console.unknown_route" });
       return reply(hit.status, hit.body, hit.headers);
@@ -154,7 +168,7 @@ describe("MCP 服务器 5.2：新增表单", () => {
     stub({
       "/api/tools/toolsets": TOOLSETS,
       "/api/mcp/servers": SERVERS,
-      "POST /api/mcp/servers": { status: 200, body: { name: "probe-mcp", transport: "stdio", source: "config" } },
+      "POST /agent-api/api/mcp/servers": { status: 200, body: { name: "probe-mcp", transport: "stdio", source: "config" } },
     });
     await mount();
     const readsBefore = calls.filter((call) => call.method === "GET" && call.url === "/api/mcp/servers").length;
@@ -165,7 +179,11 @@ describe("MCP 服务器 5.2：新增表单", () => {
 
     const posts = calls.filter((call) => call.method === "POST");
     expect(posts).toHaveLength(1);
-    expect(posts[0].url).toBe("/api/mcp/servers");
+    expect(posts[0].url).toBe("/agent-api/api/mcp/servers");
+    // 写门四件：显式写标记、幂等键（每次唯一）、JSON 体类型；CSRF cookie 缺席时不发该头。
+    expect(posts[0].headers["x-console-write"]).toBe("1");
+    expect(posts[0].headers["idempotency-key"]).toMatch(/^mcp-post-[0-9a-z]+$/);
+    expect(posts[0].headers["content-type"]).toBe("application/json");
     expect(JSON.parse(posts[0].body ?? "{}")).toEqual({ name: "probe-mcp", command: "npx -y @scope/server" });
     expect(q('[data-testid="cap-server-add-note"]')?.getAttribute("data-phase")).toBe("ok");
     expect(text('[data-testid="cap-server-add-note"]')).toContain("已添加：probe-mcp");
@@ -180,7 +198,7 @@ describe("MCP 服务器 5.2：新增表单", () => {
     stub({
       "/api/tools/toolsets": TOOLSETS,
       "/api/mcp/servers": SERVERS,
-      "POST /api/mcp/servers": {
+      "POST /agent-api/api/mcp/servers": {
         status: 409,
         body: { detail: "Server 'probe-mcp' already exists" },
         headers: { "x-request-id": "rid-409-x" },
@@ -230,7 +248,7 @@ describe("MCP 服务器 5.2：删除二次确认", () => {
     stub({
       "/api/tools/toolsets": TOOLSETS,
       "/api/mcp/servers": SERVERS,
-      "DELETE /api/mcp/servers/notion-mcp": { status: 200, body: { ok: true } },
+      "DELETE /agent-api/api/mcp/servers/notion-mcp": { status: 200, body: { ok: true } },
     });
     await mount();
 
@@ -239,7 +257,10 @@ describe("MCP 服务器 5.2：删除二次确认", () => {
 
     const deletes = calls.filter((call) => call.method === "DELETE");
     expect(deletes).toHaveLength(1);
-    expect(deletes[0].url).toBe("/api/mcp/servers/notion-mcp");
+    expect(deletes[0].url).toBe("/agent-api/api/mcp/servers/notion-mcp");
+    expect(deletes[0].headers["x-console-write"]).toBe("1");
+    expect(deletes[0].headers["idempotency-key"]).toMatch(/^mcp-delete-[0-9a-z]+$/);
+    expect(deletes[0].headers["content-type"]).toBeUndefined();
     expect(q('[data-testid="cap-server-result-note-srv_1"]')?.getAttribute("data-phase")).toBe("ok");
     expect(text('[data-testid="cap-server-result-note-srv_1"]')).toContain("已移除：notion-mcp");
     expect(q('[data-testid="cap-server-confirm-srv_1"]')).toBeNull();
@@ -249,7 +270,7 @@ describe("MCP 服务器 5.2：删除二次确认", () => {
     stub({
       "/api/tools/toolsets": TOOLSETS,
       "/api/mcp/servers": SERVERS,
-      "DELETE /api/mcp/servers/notion-mcp": { status: 404, body: { detail: "Server 'notion-mcp' not found" } },
+      "DELETE /agent-api/api/mcp/servers/notion-mcp": { status: 404, body: { detail: "Server 'notion-mcp' not found" } },
     });
     await mount();
 
