@@ -3013,9 +3013,9 @@ function SpaceDetailSurface({
         })}
       </div>
 
-      {/* 上传/解析/失败删除：三条写口都已接 BFF。行只来自下面的列表读口重拉，
-          这里不乐观插行；解析状态与删除钮都挂在上传过的文件对上号的那一行。 */}
-      <KnowledgeUploadPanel spaceId={spaceId} rows={combined} onReload={surface.retry} />
+      {/* 上传/解析/失败删除：写口与文件级读口（/knowledge/files）都已接 BFF。文件行只来自
+          文件级读口重拉，这里不乐观插行；解析状态与删除钮都挂在上传过的文件对上号的那一行。 */}
+      <KnowledgeUploadPanel spaceId={spaceId} onReload={surface.retry} />
 
       <Surface
         testid="kn3-docs"

@@ -172,6 +172,89 @@ export async function processKnowledgeFiles(
   });
 }
 
+/**
+ * 文件级读口的一行：只描述**上游给的文件**，不冒充库行。
+ * 四个字段都是「上游没给就是 null」——绝不 `?? ""`、绝不把缺失写成 0。
+ */
+export interface FileRow {
+  fileId: number | null;
+  fileName: string | null;
+  parseStatus: number | null;
+  updatedAt: string | null;
+}
+
+const FILES_BAD_SHAPE = "文件列表回包形状不符";
+
+function intOrNull(value: unknown): number | null {
+  return typeof value === "number" && Number.isInteger(value) ? value : null;
+}
+
+function nonEmptyOrNull(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value : null;
+}
+
+function fileRowOf(value: unknown, index: number): FileRow {
+  const rec = recordOf(value);
+  if (!rec) {
+    throw new KnowledgeWriteError("upstream", `${FILES_BAD_SHAPE}：第 ${index + 1} 项不是对象`);
+  }
+  return {
+    fileId: intOrNull(rec.fileId),
+    fileName: nonEmptyOrNull(rec.fileName),
+    parseStatus: intOrNull(rec.parseStatus),
+    updatedAt: typeof rec.updatedAt === "string" ? rec.updatedAt : null,
+  };
+}
+
+/**
+ * 读某个知识空间的文件级列表（BFF `GET /agent-api/api/knowledge/files`）。
+ *
+ * 只读：不发 CSRF 头、不带 Idempotency-Key；但仍沿用同一套会话约定
+ * （会话 token 头 + cookie + 同源）。形状严格：`items` 不是数组、某项不是对象
+ * 都是坏形 → 抛错；字段级只做「合法值或 null」，不猜、不填默认值。
+ */
+export async function fetchKnowledgeFiles(spaceId: string): Promise<FileRow[]> {
+  const url = `/agent-api/api/knowledge/files?knowledgeId=${encodeURIComponent(spaceId)}`;
+  const headers = new Headers({ accept: "application/json" });
+  const token = typeof window === "undefined" ? null : window.__HERMES_SESSION_TOKEN__;
+  if (token) headers.set(SESSION_HEADER, token);
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "GET",
+      headers,
+      credentials: "include",
+      mode: "same-origin",
+    });
+  } catch {
+    throw new KnowledgeWriteError("network", "知识服务当前不可达，请检查连接后重试。");
+  }
+
+  const requestId =
+    response.headers.get("x-console-request-id") ?? response.headers.get("x-request-id");
+  const text = await response.text().catch(() => "");
+  const body = parseJson(text);
+
+  if (!response.ok) {
+    throw new KnowledgeWriteError("upstream", `上游回 ${response.status}`, {
+      status: response.status,
+      requestId,
+      code: codeOf(body),
+    });
+  }
+
+  const rec = recordOf(body);
+  if (!rec || !Array.isArray(rec.items)) {
+    throw new KnowledgeWriteError("upstream", `${FILES_BAD_SHAPE}：缺少 items 数组`, {
+      status: response.status,
+      requestId,
+      code: codeOf(body),
+    });
+  }
+  return rec.items.map((item, index) => fileRowOf(item, index));
+}
+
 /** 删单个文件。404（已不存在）算「已经没有这个文件」，由调用方当成可消失。 */
 export async function deleteKnowledgeFile(fileId: string): Promise<{ alreadyGone: boolean }> {
   const csrf = csrfOrThrow();
