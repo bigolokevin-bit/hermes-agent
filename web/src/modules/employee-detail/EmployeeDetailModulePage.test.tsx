@@ -2912,3 +2912,52 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     expect(qid("edcfg-knowledge-scope-toggle-0")).toBeNull();
   });
 });
+
+describe("EmployeeDetailModulePage — 工具与 MCP 的读口地址", () => {
+  const qid = (id: string) => container.querySelector(`[data-testid="${id}"]`);
+  const asked = (): string[] => vi.mocked(fetchJSON).mock.calls.map((call) => String(call[0]));
+
+  async function openTools(handler: (url: string) => Promise<unknown>) {
+    vi.mocked(fetchJSON).mockImplementation(((url: string) => handler(url)) as never);
+    await renderAt(page, at("config"));
+    const rail = container.querySelector('[data-testid="edcfg-rail-item-tools"]') as HTMLElement | null;
+    expect(rail, "edcfg-rail-item-tools").toBeTruthy();
+    await act(async () => {
+      rail!.click();
+    });
+    for (let i = 0; i < 4; i += 1) await act(async () => {});
+  }
+
+  it("MCP 清单读 dashboard 的 /api/mcp/servers，不再问 BFF 的幻影路由", async () => {
+    // `hermes_cli/web_routers/mcp.py:94` 注册了 GET /api/mcp/servers，且
+    // `/api/mcp/` 在 v4 代理白名单里；`/agent-api/api/mcp/servers` 不在 BFF 的
+    // PROXY_ROUTES，只会 404。这一条把地址逐字钉住，并证明真回包形状能上屏。
+    await openTools((url) => {
+      if (url === "/api/mcp/servers") {
+        return Promise.resolve({ servers: [{ name: "filesystem", transport: "stdio" }] });
+      }
+      if (url.startsWith("/api/tools/toolsets")) return Promise.resolve({ toolsets: [] });
+      return Promise.resolve({});
+    });
+
+    expect(asked()).toContain("/api/mcp/servers");
+    expect(asked().join("\n")).not.toContain("/agent-api/api/mcp/servers");
+    // 成功态只由真数据达成：名单在，失败文案与空态都不在。
+    expect(qid("edcfg-mcp-list")).toBeTruthy();
+    expect(qid("edcfg-mcp-row-0")?.textContent).toContain("filesystem");
+    expect(qid("edcfg-mcp-failed")).toBeNull();
+    expect(qid("edcfg-mcp-empty")).toBeNull();
+  });
+
+  it("MCP 读口被拒时如实报未接线，不画静默空列表", async () => {
+    await openTools((url) => {
+      if (url === "/api/mcp/servers") return missing(url);
+      if (url.startsWith("/api/tools/toolsets")) return Promise.resolve({ toolsets: [] });
+      return Promise.resolve({});
+    });
+
+    expect(qid("edcfg-mcp-failed")?.textContent).toContain("未接线");
+    expect(qid("edcfg-mcp-list")).toBeNull();
+    expect(qid("edcfg-mcp-empty")).toBeNull();
+  });
+});

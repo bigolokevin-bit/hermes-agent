@@ -39,31 +39,64 @@ import {
   statusOf,
   type SourceRead,
 } from "./channels";
+import { failureCopy } from "@/components/console/failureCopy";
 
 const pathOf = (id: string): readonly string[] => SOURCES.find((source) => source.id === id)?.paths ?? [];
 
 describe("the routes", () => {
-  it("keep the /api/ segment, which is what makes them BFF routes", () => {
+  it("keep the /api/ segment, and never ask the BFF for a route it does not register", () => {
+    // Two collections live on this origin: `/api/…` is the dashboard's own
+    // surface (reached through the v4 proxy whitelist) and `/agent-api/api/…`
+    // is the console BFF. Either way the `/api/` segment is part of the path —
+    // dropping it would address the SPA bundle, not a collection.
     for (const source of SOURCES) {
       for (const path of source.paths) {
-        expect(path.startsWith("/agent-api/api/")).toBe(true);
+        expect(path.includes("/api/")).toBe(true);
+        expect(path.startsWith("/api/") || path.startsWith("/agent-api/api/")).toBe(true);
       }
+    }
+    // The 2026-11-19 spellings: both are absent from the BFF's `PROXY_ROUTES`,
+    // so asking them could only ever answer 404. Pinned as a negative so a
+    // revert to them fails right here.
+    const phantomBffRoutes = [
+      "/agent-api/api/mcp/servers",
+      "/agent-api/api/gateway-connections",
+      "/agent-api/api/messaging/platforms",
+    ];
+    for (const source of SOURCES) {
+      for (const path of source.paths) expect(phantomBffRoutes).not.toContain(path);
     }
   });
 
   it("are exactly the names this repo or the task supplies, in the tried order", () => {
     // Pinned on purpose: adding a path here means inventing a route, and the
     // whole point of the pane is that it does not do that. The first name is the
-    // gateway's own summary — the only surface this BFF actually answers
-    // (2026-11-19 probes: messaging/platforms and channels are 404).
+    // gateway's own summary (a console BFF route); the rest are real dashboard
+    // routes (`mcp.py:94`, `gateway_connections.py:41`, `messaging.py`).
     expect(pathOf("platforms")).toEqual([
       "/agent-api/api/hermes-summary",
-      "/agent-api/api/messaging/platforms",
-      "/agent-api/api/channels",
+      "/api/messaging/platforms",
+      "/api/channels",
     ]);
-    expect(pathOf("connectors")).toEqual(["/agent-api/api/gateway-connections", "/agent-api/api/connectors"]);
+    // The dashboard route exists but the v4 proxy whitelist does not pass it,
+    // so this source reads 未接入 (see the missingReason pin below).
+    expect(pathOf("connectors")).toEqual(["/api/gateway-connections"]);
     expect(pathOf("datasources")).toEqual(["/agent-api/api/datasources"]);
-    expect(pathOf("mcp")).toEqual(["/agent-api/api/mcp/servers"]);
+    expect(pathOf("mcp")).toEqual(["/api/mcp/servers"]);
+  });
+
+  it("names the missing read port for the two routes the console cannot reach", () => {
+    const connectors = SOURCES.find((source) => source.id === "connectors")!;
+    // `not_wired` wording, with the port named — not a hand-written sentence and
+    // never 已接入/正常.
+    expect(connectors.missingReason).toContain("缺读口：");
+    expect(connectors.missingReason).toContain("网关连接清单");
+    expect(connectors.missingReason).not.toContain("已接入");
+    expect(connectors.missingReason).not.toContain("正常");
+
+    const mcp = SOURCES.find((source) => source.id === "mcp")!;
+    expect(mcp.missingReason).toBe(failureCopy("not_wired", { port: "MCP 服务器清单" }).headline);
+    expect(mcp.gap).toBe(GAP);
   });
 
   it("splits into the two sections this page is about", () => {
@@ -71,9 +104,12 @@ describe("the routes", () => {
     expect(LEDGER_SOURCES.map((source) => source.id)).toEqual(["datasources", "mcp"]);
   });
 
-  it("names the gap it belongs to, and keeps MCP's own number", () => {
+  it("names the gap it belongs to, and gives MCP the page's own gap", () => {
     expect(GAP).toBe("GAP-08");
-    expect(SOURCES.find((source) => source.id === "mcp")?.gap).toBe("GAP-04");
+    // GAP-04 said 「MCP 路由未注册」; `mcp.py:94` registers it and `/api/mcp/` is
+    // whitelisted, so that premise is disproven. A refusal here is this console
+    // not getting through — GAP-08.
+    expect(SOURCES.find((source) => source.id === "mcp")?.gap).toBe(GAP);
   });
 
   it("numbers the ledger's own gaps past every number already in use", () => {
@@ -82,8 +118,42 @@ describe("the routes", () => {
     // and 12. Pinned so a later lane cannot quietly reuse them for something else.
     expect(GAP_NO_ENTRIES).toBe("GAP-11");
     expect(GAP_UNVERIFIABLE).toBe("GAP-12");
-    const mine = new Set([GAP, GAP_NO_ENTRIES, GAP_UNVERIFIABLE, "GAP-04"]);
-    expect(mine.size).toBe(4);
+    const mine = new Set([GAP, GAP_NO_ENTRIES, GAP_UNVERIFIABLE]);
+    expect(mine.size).toBe(3);
+  });
+});
+
+describe("the real MCP route, read", () => {
+  const mcp = SOURCES.find((source) => source.id === "mcp")!;
+
+  it("turns the dashboard's `{servers: [...]}` answer into rows", () => {
+    // The shape `_mcp_server_summary` actually sends (`hermes_cli/web_server_mcp.py:84`).
+    const read = readSource(
+      { servers: [{ name: "filesystem", transport: "stdio", url: null, enabled: true }] },
+      mcp,
+      "/api/mcp/servers",
+    );
+    expect(read.kind).toBe("rows");
+    if (read.kind !== "rows") return;
+    expect(read.path).toBe("/api/mcp/servers");
+    expect(read.rows).toHaveLength(1);
+    expect(read.rows[0]!.name).toBe("filesystem");
+  });
+
+  it("is 已接入 only because entries actually arrived, and 未接入 with the port named when refused", () => {
+    const answered = readSource({ servers: [{ name: "filesystem" }] }, mcp, "/api/mcp/servers");
+    const live = ledgerRows({ mcp: answered }, new Date("2026-12-03T00:00:00Z"));
+    expect(live[3]!.status).toBe("available");
+
+    const refused: SourceRead = {
+      kind: "failed",
+      denied: true,
+      failure: { sentence: "forbidden", requestId: null, technical: null },
+    };
+    const denied = ledgerRows({ mcp: refused }, new Date("2026-12-03T00:00:00Z"));
+    expect(denied[3]!.status).toBe("unavailable");
+    expect(denied[3]!.reason).toBe(failureCopy("not_wired", { port: "MCP 服务器清单" }).headline);
+    expect(denied[3]!.gap).toBe(GAP);
   });
 });
 

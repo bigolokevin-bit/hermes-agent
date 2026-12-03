@@ -72,7 +72,7 @@ const PLATFORMS = {
  */
 function ok(payload: unknown): (url: string) => Promise<unknown> {
   return async (url: string) => {
-    if (url.startsWith("/agent-api/api/messaging/platforms")) return payload;
+    if (url.startsWith("/api/messaging/platforms")) return payload;
     throw new ApiError("missing", {
       status: 404,
       body: '{"code":"console.not_found"}',
@@ -120,12 +120,16 @@ afterEach(() => {
 describe("the read asks the real routes", () => {
   it("asks every candidate with the /api/ segment kept, and the limit stated", async () => {
     await mount(byUrl);
-    expect(urls()).toContain("/agent-api/api/messaging/platforms?limit=50");
+    expect(urls()).toContain("/api/messaging/platforms?limit=50");
     expect(urls()).toContain("/agent-api/api/datasources?limit=50");
-    expect(urls()).toContain("/agent-api/api/mcp/servers?limit=50");
-    expect(urls()).toContain("/agent-api/api/gateway-connections?limit=50");
-    // no request ever loses the /api/ segment, which is what makes it a BFF route
+    expect(urls()).toContain("/api/mcp/servers?limit=50");
+    expect(urls()).toContain("/api/gateway-connections?limit=50");
+    // No request ever loses the /api/ segment, and none asks the BFF for the
+    // two phantom routes it does not register (`PROXY_ROUTES` has neither).
     for (const url of urls()) expect(url).toContain("/api/");
+    const asked = urls().join("\n");
+    expect(asked).not.toContain("/agent-api/api/mcp/servers");
+    expect(asked).not.toContain("/agent-api/api/gateway-connections");
     expect(document.querySelector("[data-testid='chn4-page']")).toBeTruthy();
   });
 
@@ -133,13 +137,28 @@ describe("the read asks the real routes", () => {
     await mount(byUrl);
     const order = urls();
     // The gateway summary is asked first; it does not answer in this fixture,
-    // so the legacy platform name is asked too and carries the rows.
+    // so the dashboard's messaging route is asked too and carries the rows.
     expect(order[0]).toBe("/agent-api/api/hermes-summary?limit=50");
-    expect(order).toContain("/agent-api/api/messaging/platforms?limit=50");
-    // the first candidate answered, so its second name is not asked
-    expect(order).not.toContain("/agent-api/api/channels?limit=50");
-    // the connector source's first name 404s, so its second name is asked too
-    expect(order).toContain("/agent-api/api/connectors?limit=50");
+    expect(order).toContain("/api/messaging/platforms?limit=50");
+    // the first candidate answered, so its third name is not asked
+    expect(order).not.toContain("/api/channels?limit=50");
+    // the connector source has one real route, and it is the one asked
+    expect(order).toContain("/api/gateway-connections?limit=50");
+    expect(order).not.toContain("/api/connectors?limit=50");
+  });
+
+  it("the connector ledger row says which read port is missing, and never 已接入", async () => {
+    await mount(byUrl);
+    // SOURCES order: platforms, connectors, datasources, mcp.
+    const connectors = document.querySelector("[data-testid='chn4-source-1']")!;
+    expect(connectors.getAttribute("data-status")).toBe("unavailable");
+    expect(connectors.textContent).toContain("缺读口：");
+    expect(connectors.textContent).toContain("网关连接清单");
+    expect(connectors.textContent).not.toContain("已接入");
+    expect(connectors.querySelector("[data-testid='chn4-source-1-badge']")?.textContent?.trim()).toBe("未接入");
+    // the route that DID answer (platforms) is the only ledger row that may be green
+    expect(document.querySelector("[data-testid='chn4-source-0']")?.getAttribute("data-status")).toBe("available");
+    expect(document.querySelector("[data-testid='chn4-source-3']")?.getAttribute("data-status")).toBe("unavailable");
   });
 
   it("paints the rows the answer carried and nothing more", async () => {
@@ -176,7 +195,7 @@ describe("the platform list keeps the bad rows visible", () => {
 
   it("the 未启用 choice narrows the list to the switched-off rows only", async () => {
     await mount(byUrl, "/capabilities?tab=channels&status=disabled");
-    expect(urls()).toContain("/agent-api/api/messaging/platforms?limit=50&status=disabled");
+    expect(urls()).toContain("/api/messaging/platforms?limit=50&status=disabled");
     expect(statusRows()).toBe(1);
     const row = document.querySelector("[data-testid='chn4-row-0']")!;
     expect(row.getAttribute("data-status")).toBe("disabled");
@@ -286,11 +305,14 @@ describe("engineering language stays off the human layer", () => {
     expect(text()).toContain("读取地址：/agent-api/api/datasources");
   });
 
-  it("keeps MCP's own gap number, since that route is T27's known hole", async () => {
+  it("gives MCP the page's own gap number, now that its route is real", async () => {
     await mount(byUrl);
+    // `mcp.py:94` registers `/api/mcp/servers` and `/api/mcp/` is whitelisted, so
+    // GAP-04's premise (「MCP 路由未注册」) no longer explains a refusal here: this
+    // pane could not get through, which is GAP-08.
     const mcp = document.querySelector("[data-testid='chn4-source-3']")!;
-    expect(mcp.getAttribute("data-gap")).toBe("GAP-04");
-    expect(mcp.textContent).toContain("GAP-04");
+    expect(mcp.getAttribute("data-gap")).toBe("GAP-08");
+    expect(mcp.textContent).toContain("GAP-08");
   });
 
   it("says 已接入 only where entries really arrived", async () => {
@@ -308,7 +330,7 @@ describe("the data-source ledger carries its own ds4-* ids", () => {
 
   /** Platforms answer; the 数据源目录 answers with an empty list; the rest 404. */
   const withEmptySource = async (url: string): Promise<unknown> => {
-    if (url.startsWith("/agent-api/api/messaging/platforms")) return PLATFORMS;
+    if (url.startsWith("/api/messaging/platforms")) return PLATFORMS;
     if (url.startsWith("/agent-api/api/datasources")) return { sources: [] };
     throw new ApiError("missing", { status: 404, body: "{}", url, requestId: "chn-probe" });
   };
@@ -364,7 +386,7 @@ describe("the data-source ledger carries its own ds4-* ids", () => {
 
   it("a service error leaves the row 待核实 with its own gap number, not 未接入", async () => {
     await mount(async (url) => {
-      if (url.startsWith("/agent-api/api/messaging/platforms")) return PLATFORMS;
+      if (url.startsWith("/api/messaging/platforms")) return PLATFORMS;
       if (url.startsWith("/agent-api/api/datasources"))
         throw new ApiError("boom", { status: 500, body: '{"detail":"upstream exploded"}', url, requestId: "ds-500" });
       throw new ApiError("missing", { status: 404, body: "{}", url, requestId: "chn-probe" });
@@ -425,7 +447,7 @@ describe("the data-source ledger carries its own ds4-* ids", () => {
     expect(datasources.getAttribute("data-status")).toBe("unavailable");
     expect(datasources.querySelector("[data-testid='ds4-gap']")?.textContent).toContain("GAP-08");
     const mcp = document.querySelector("[data-testid='chn4-source-3']")!;
-    expect(mcp.querySelector("[data-testid='ds4-gap']")?.textContent).toContain("GAP-04");
+    expect(mcp.querySelector("[data-testid='ds4-gap']")?.textContent).toContain("GAP-08");
     // and a source that answered honestly shows no gap cell at all
     const answered = document.querySelector("[data-testid='chn4-source-0']")!;
     expect(answered.querySelector("[data-testid='ds4-gap']")).toBeNull();
@@ -460,7 +482,7 @@ describe("the four states", () => {
 
   it("an answer that is not a list is a failure, not an empty list", async () => {
     await mount(async (url) => {
-      if (url.startsWith("/agent-api/api/messaging/platforms")) return { status: "ok", note: "nothing" };
+      if (url.startsWith("/api/messaging/platforms")) return { status: "ok", note: "nothing" };
       throw new ApiError("gone", { status: 404, body: "{}", url, requestId: "x" });
     });
     expect(document.querySelector("[data-testid='chn4-error']")).toBeTruthy();
@@ -549,15 +571,15 @@ describe("the controls change what is asked", () => {
     await pickOption("chn4-filter-status", "已接入");
     await waitFor(() => !skeleton(), "filtered read settled");
     const afterAvailable = urls();
-    expect(afterAvailable).toContain("/agent-api/api/messaging/platforms?limit=50&status=available");
+    expect(afterAvailable).toContain("/api/messaging/platforms?limit=50&status=available");
     expect(afterAvailable.at(-1)).not.toBe(before.at(-1));
 
     await pickOption("chn4-filter-status", "未接入与未知");
     await waitFor(() => !skeleton(), "second filtered read settled");
     const asked = urls();
-    expect(asked).toContain("/agent-api/api/messaging/platforms?limit=50");
-    expect(asked).toContain("/agent-api/api/messaging/platforms?limit=50&status=available");
-    expect(asked).toContain("/agent-api/api/messaging/platforms?limit=50&status=unavailable");
+    expect(asked).toContain("/api/messaging/platforms?limit=50");
+    expect(asked).toContain("/api/messaging/platforms?limit=50&status=available");
+    expect(asked).toContain("/api/messaging/platforms?limit=50&status=unavailable");
     expect(new Set(asked.filter((url) => url.includes("messaging/platforms"))).size).toBe(3);
   });
 
@@ -576,7 +598,7 @@ describe("the controls change what is asked", () => {
 
   it("a shared filter link opens the same view", async () => {
     await mount(byUrl, "/capabilities?tab=channels&status=unavailable");
-    expect(urls()).toContain("/agent-api/api/messaging/platforms?limit=50&status=unavailable");
+    expect(urls()).toContain("/api/messaging/platforms?limit=50&status=unavailable");
     expect(statusRows()).toBe(2);
   });
 
@@ -587,9 +609,9 @@ describe("the controls change what is asked", () => {
     const asked = urls();
     // every source carries the condition, so no part of the page is a leftover
     expect(asked).toContain("/agent-api/api/datasources?limit=50&status=disabled");
-    expect(asked).toContain("/agent-api/api/mcp/servers?limit=50&status=disabled");
-    expect(asked).toContain("/agent-api/api/gateway-connections?limit=50&status=disabled");
-    expect(asked).toContain("/agent-api/api/messaging/platforms?limit=50&status=disabled");
+    expect(asked).toContain("/api/mcp/servers?limit=50&status=disabled");
+    expect(asked).toContain("/api/gateway-connections?limit=50&status=disabled");
+    expect(asked).toContain("/api/messaging/platforms?limit=50&status=disabled");
     // and the four choices are four different asks
     const paths = [
       sourceUrl("/agent-api/api/datasources", "all"),

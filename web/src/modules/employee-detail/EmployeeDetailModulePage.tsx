@@ -2390,10 +2390,13 @@ function yesNo(v: unknown): string {
 function ToolsSection({ empId }: { empId: string }) {
   // 工具组按「这位员工」的运行时档案读：`/api/tools/toolsets?profile=` 直接问
   // Hermes（不经 BFF），回包是裸数组，每行带 enabled/available/configured。
-  // MCP 仍是租户级清单（本代次没有按档案的 MCP 读口）。
+  // MCP 仍是租户级清单（本代次没有按档案的 MCP 读口），读口是 dashboard 自己的
+  // `GET /api/mcp/servers`（`hermes_cli/web_routers/mcp.py:94`，`/api/mcp/` 在
+  // v4 代理白名单里，能直通）。此前写的 `/agent-api/api/mcp/servers` 是 BFF 的
+  // 幻影路由：`apps/console/server.py` 的 `PROXY_ROUTES` 里没有它，只会 404。
   const profileName = employeeProfileName(empId) ?? "";
   const profileQuery = profileName ? `?profile=${encodeURIComponent(profileName)}` : "";
-  const [mcp, mcpRetry] = useList(`/agent-api/api/mcp/servers`, (b) => listAt(b, "servers"));
+  const [mcp, mcpRetry] = useList(`/api/mcp/servers`, (b) => listAt(b, "servers"));
   // 实测回包是 `{toolsets: [...]}`（不是裸数组）；裸数组写法会静默落 empty，
   // 界面上看起来像"真 0"——那是读法错误，不是数据为空。
   const [tools, toolsRetry, toolsRefresh] = useList(`/api/tools/toolsets${profileQuery}`, (b) =>

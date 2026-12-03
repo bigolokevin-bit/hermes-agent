@@ -1,42 +1,49 @@
 /**
  * 平台接入 / 数据源 data layer — T29 + T24 (lane console-aud).
  *
- * Same-origin BFF only, and the `/api/` segment is part of every route: the
- * shell's proxy forwards `/agent-api/api/…` and nothing else, so dropping the
- * segment would address a static file instead of the BFF.
+ * Same-origin, and `/api/` is part of every route. Two collections live on this
+ * origin and they are NOT interchangeable:
  *
- * THE ROUTES WERE DISCOVERED, NOT INVENTED. Probed on 2026-11-19 against the
- * console BFF on 127.0.0.1:8092 and cross-checked against two route tables in
- * this repo:
+ *   `/agent-api/api/…`  the console BFF (`apps/console/server.py`), which only
+ *                       answers its own `PROXY_ROUTES` table
+ *   `/api/…`            the Hermes dashboard's own routes, reached when the v4
+ *                       proxy whitelist (`ops/v4_proxy.py` `HERMES_API_EXACT` /
+ *                       `HERMES_API_PREFIXES`) passes the path through
+ *
+ * THE ROUTES WERE DISCOVERED, NOT INVENTED. Cross-checked on 2026-12-03 against
+ * `hermes_cli/web_routers/`, `ops/v4_proxy.py` and the BFF's `PROXY_ROUTES`:
  *
  *   route                                    where it comes from
  *   ---------------------------------------  ---------------------------------
- *   /api/channels                            named by the task; NOT in any route
- *                                            table of this repo or of
- *                                            `apps/console/server.py`
- *   /api/messaging/platforms                 REAL upstream route
- *                                            (`hermes_cli/web_routers/messaging.py:987`,
- *                                            read by `web/src/lib/api.ts:971` and
- *                                            `web/src/pages/ChannelsPage.tsx`);
- *                                            NOT registered by the console BFF
- *   /api/connectors                          named by the task; no such route
+ *   /api/hermes-summary                      console BFF (`PROXY_ROUTES`)
+ *   /api/mcp/servers                         REAL dashboard route
+ *                                            (`hermes_cli/web_routers/mcp.py:94`)
+ *                                            and `/api/mcp/` IS whitelisted, so
+ *                                            it reaches the dashboard
+ *   /api/gateway-connections                 REAL dashboard route
+ *                                            (`hermes_cli/web_routers/gateway_connections.py:41`)
+ *                                            but NOT whitelisted — `/api/gateway/`
+ *                                            only covers the slashed family, so
+ *                                            the BFF answers 404
+ *                                            console.unknown_route
+ *   /api/messaging/platforms                 REAL dashboard route
+ *                                            (`hermes_cli/web_routers/messaging.py`),
+ *                                            `/api/messaging/` whitelisted
+ *   /api/channels                            named by the task; no such route
  *                                            anywhere in this repo
- *   /api/gateway-connections                 REAL upstream route
- *                                            (`hermes_cli/web_routers/gateway_connections.py:41`);
- *                                            NOT registered by the console BFF
- *   /api/mcp/servers                         REAL upstream route
- *                                            (`hermes_cli/web_routers/mcp.py:94`);
- *                                            NOT registered by the console BFF
- *                                            (that gap is GAP-04, owned by T27)
  *   /api/datasources                         named by the task; no such route in
  *                                            this repo, and the shell's own tab
  *                                            table says 数据源「尚无读取接口」
  *                                            (`web/src/shell/routes.ts:159`)
  *
- * So: the console BFF registers none of them (its `PROXY_ROUTES` table holds
- * employees/approvals/audit/tasks/runs/skills/sessions/… and nothing channel-,
- * connector- or data-source-shaped). A route that is not registered answers 404
- * and the screen says 「未接入」 — it does not answer with a demo row, a demo
+ * The 2026-11-19 spellings `/agent-api/api/mcp/servers` and
+ * `/agent-api/api/gateway-connections` were PHANTOM BFF routes: neither is in
+ * `PROXY_ROUTES` nor in `apps/console/BFF-ROUTE-MATRIX.md`, so both answered
+ * 404 while the real dashboard route was never tried. `mcp` now asks the real
+ * route; `connectors` has a real route that the proxy whitelist (outside this
+ * lane's write domain) still refuses, so it reads 「未接入」 naming that port —
+ * never 已接入, never a silent empty list. A route that is not registered answers
+ * 404 and the screen says 「未接入」 — it does not answer with a demo row, a demo
  * count, or a green badge. Candidate paths are tried in order per source and
  * the first answer that really is a list wins; the upstream-proven spelling is
  * tried first because it is the one a mounted proxy can actually reach, and the
@@ -57,8 +64,8 @@
  * unreadable shape, a cycle that produced nothing. The ledger never prints
  * 「未知」: on a row that speaks for a whole source, an unverified state is an
  * instruction to go check, not a shrug. Every non-green row carries the gap
- * number that says which kind of gap it is (GAP-08 / GAP-11 / GAP-12, or MCP's
- * own GAP-04). 来源 names whose list the row speaks for, in human words.
+ * number that says which kind of gap it is (GAP-08 / GAP-11 / GAP-12). 来源 names
+ * whose list the row speaks for, in human words.
  * 最近同步 is the newest instant the ANSWER carried, and 「—」 plus
  * `NO_SYNC_REASON` when it carried none — this page's own clock stays a separate
  * line (本次核验) and is never dressed up as a sync stamp.
@@ -86,8 +93,8 @@ export const GAP = "GAP-08";
  *   GAP-12  服务回了错误，或回了读不出来的东西 —— 状态无法核实 → 待核实
  *
  * A ledger row that is not 已接入 always carries one of the three numbers
- * (GAP-08 / GAP-11 / GAP-12, or the source's own GAP-04 for MCP), never a bare
- * verdict. The meaning of each is written out in `docs/_artifacts/aud/DONE.md`.
+ * (GAP-08 / GAP-11 / GAP-12), never a bare verdict. The meaning of each is
+ * written out in `docs/_artifacts/aud/DONE.md`.
  */
 export const GAP_NO_ENTRIES = "GAP-11";
 export const GAP_UNVERIFIABLE = "GAP-12";
@@ -141,12 +148,12 @@ export const SOURCES: readonly SourceSpec[] = [
     label: "平台与渠道接入",
     kindLabel: "消息平台",
     // The gateway's own runtime summary is the only answer on this machine that
-    // names platforms (`gateway.platforms`). The messaging/channel routes below
-    // were probed on 2026-11-19 and each one answered 404 console.unknown_route,
-    // so they stay as fallbacks only.
+    // names platforms (`gateway.platforms`). The dashboard's messaging route is
+    // the real fallback once the summary has no `gateway.platforms`; `/api/channels`
+    // is the task's spelling and is registered nowhere.
     originLabel: "网关自己报告的运行状态",
     role: "channels",
-    paths: ["/agent-api/api/hermes-summary", "/agent-api/api/messaging/platforms", "/agent-api/api/channels"],
+    paths: ["/agent-api/api/hermes-summary", "/api/messaging/platforms", "/api/channels"],
     missingReason: failureCopy("read_failed").headline,
     gap: GAP,
   },
@@ -156,8 +163,16 @@ export const SOURCES: readonly SourceSpec[] = [
     kindLabel: "连接器",
     originLabel: "上游的连接器清单",
     role: "channels",
-    paths: ["/agent-api/api/gateway-connections", "/agent-api/api/connectors"],
-    missingReason: "本控制台还没有接通连接器清单的读取",
+    // The dashboard does serve `GET /api/gateway-connections`
+    // (`hermes_cli/web_routers/gateway_connections.py:41`), but the console's v4
+    // proxy whitelist does not pass that path through (`/api/gateway/` only
+    // covers the slashed family), so from this origin it answers 404. The read
+    // port is named in the reason instead of pretending the route does not
+    // exist — and the moment the whitelist grows, this path starts working.
+    paths: ["/api/gateway-connections"],
+    missingReason: failureCopy("not_wired", {
+      port: "网关连接清单（上游有读口，控制台代理尚未放行）",
+    }).headline,
     gap: GAP,
   },
   {
@@ -179,9 +194,14 @@ export const SOURCES: readonly SourceSpec[] = [
     kindLabel: "MCP 连接",
     originLabel: "上游的工具与 MCP 服务清单",
     role: "datasources",
-    paths: ["/agent-api/api/mcp/servers"],
-    missingReason: "上游有这份清单，本控制台还没有把它接通（与工具与 MCP 页是同一条缺口）",
-    gap: "GAP-04",
+    // Real, whitelisted dashboard route; the answer is `{servers: [...]}` and
+    // each entry carries name/transport/url/enabled, which `readSource` reads.
+    paths: ["/api/mcp/servers"],
+    missingReason: failureCopy("not_wired", { port: "MCP 服务器清单" }).headline,
+    // GAP-04's premise (「MCP 路由未注册」) no longer holds for this pane: the
+    // route is registered and whitelisted. A refusal here is this console not
+    // getting through, which is what GAP-08 says.
+    gap: GAP,
   },
 ];
 
