@@ -312,3 +312,16 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 唯一 NOT_MEASURED 是 `#/sessions`：mainTextLen=9（=「正在读取会话列表…」加载态），截图同刻也停在加载行 ⇒ 54 路并发下的采样时序工件；`--only-routes=#/sessions` 单跑 **pass=1 / fail=0 / notMeasured=0**。不计产品红，不为过闸改文案。
 
 其余 53 路全 PASS；本轮 `/sessions`（path 型）、`/tasks`、`/cron` 均在列。构建一致性：磁盘与 9122 同 entry `assets/index-D5rr_OGE.js`，`未按员工筛选` 命中 `SessionsList-C9A8fChl.js`；页脚「构建 4abd974b6」是构建时 HEAD 盖章，判包内容以 entry + chunk 符号为准。详见 `beat-375-sweep-20261204.md`。
+
+
+## 20. 收尾复验（03:1x，本车道）与一条未修的发现
+
+**门禁复验**（HEAD `93c313b58a` 工作区，web/src 只有他人一笔未提交的 KnowledgeUploadPanel 改动）：
+- `npx tsc --noEmit -p tsconfig.app.json` → exit 0。
+- `node_modules/.bin/vitest run src` → **Test Files 3 failed | 643 passed (646)；Tests 5 failed | 4952 passed (4957)**；三个失败文件全是棘轮存量（`font-scale.test.ts` 乙/丁、`inline-style-ratchet.test.ts` 双口径、`scrollbar-utility.test.ts` 定义点），相对基线 11 failed 文件 / 18 例无新红。
+- 构建一致性：磁盘 `hermes_cli/web_dist/index.html` 与 `curl 127.0.0.1:9122/` 同 entry **`assets/index-BDaHEdf7.js`**（他车道 knowledge 上传面板那笔的构建）。
+
+**未修的一条发现（本车道判定：低优，不为它改反代）**：`OPTIONS` 打到 `/agent-api/api/*`（含纯 GET 路由如 `employees`）一律 **501 + Python `http.server` 的 HTML 错误页**，两种写法都复现（`approval/decision`、`workflow-status`、`task-assign`、`config-proposals`、`employees`）。同一浏览面下控制台是**同源**，浏览器不为此发预检 ⇒ 今日零用户体验影响；它只会在“控制台被跨源嵌入/第三方页面直调”时成为隐患。修它要动反代的未知方法兜底（v4_proxy / BFF 都属他车道路径），收益低于风险，故只记不修。判据留档：`curl -X OPTIONS -H 'Origin: http://127.0.0.1:9122' -H 'Access-Control-Request-Method: POST' http://127.0.0.1:9122/agent-api/api/employees` → 501。
+
+**本车道今夜交付清单（8 笔，全部已推，远端 tip 与本地 HEAD 逐笔回读一致）**：
+`f5bbcf5846` 工具页计数条跟可见行 / `98083e681f` 员工详情任务状态词带 assignee / `1852e12b9c` 十五节+拍记 / `4abd974b6a` gap-config 纠正+十六节 / `f92bc6ca5c` `/sessions` 顶部入口读全局 / `61f8c6ac11` 十七节 / `1d070b9661` 十八节+域双源文档 / `3cdc3a02a2` 十九节+375 全量扫掠。
