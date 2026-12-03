@@ -9,6 +9,8 @@
 // （叠加层写失败仍可对话，界面说清影响与「重开本页会重试」）
 // 覆盖规格 Scenario: 管理员手改过身份正文
 // （无受管标记、非控制台建档 —— 一个字都不改）
+// 覆盖规格 Scenario: 管理员删除受管标记
+// （控制台建档但正文已不是默认档原文 ⇒ 视为已接管，不再改写）
 // 覆盖规格 Scenario: 员工没有含岗位职责的版本
 // （不建档、退回默认档、点名「配置 → 版本与变更」）
 // Chat module gate tests (PRD v4.1 §9.2-B: CHAT-01..04, CHAT-10/11).
@@ -454,6 +456,34 @@ describe("ChatModulePage", () => {
       if (url.startsWith("/agent-api/api/employees/"))
         return Promise.resolve({ name: "小鲤", title: "产品助理" });
       return Promise.resolve({ items: [] });
+    });
+    await mount("/chat?employee=emp_AAAA1111");
+    for (let i = 0; i < 4; i += 1) await settle();
+
+    expect(
+      fetchJSON.mock.calls.some((c) => (c[1] as { method?: string } | undefined)?.method === "PUT"),
+    ).toBe(false);
+    expect(hostEvents).toEqual(["mount:emp-aaaa1111"]);
+  });
+
+  it("管理员删除受管标记并改写内容：视为已接管，不再自动改写（受管标记）", async () => {
+    fetchJSON.mockImplementation((url: string, init?: { method?: string; body?: string }) => {
+      if (url === "/api/profiles")
+        return Promise.resolve({
+          profiles: [{ name: "emp-aaaa1111", description: "数字员工 emp_AAAA1111 的独立对话档（控制台自动创建）" }],
+        });
+      if (url === "/api/profiles/default/soul")
+        return Promise.resolve({ content: "You are Hermes Agent, built by Nous Research.", exists: true });
+      if (url.endsWith("/soul")) {
+        if (init?.method === "PUT") return Promise.resolve({ ok: true });
+        // 管理员删掉了受管标记，换成自己写的正文
+        return Promise.resolve({ content: "# 我改过的\n\n只说短句，不提工程编号。", exists: true });
+      }
+      if (url.startsWith("/agent-api/api/employees/"))
+        return Promise.resolve({ name: "小鲤", title: "产品助理" });
+      return Promise.resolve({
+        items: [{ effectiveFrom: "2026-11-20T00:00:00Z", jobDescription: "负责控制台需求。", responsePolicy: {} }],
+      });
     });
     await mount("/chat?employee=emp_AAAA1111");
     for (let i = 0; i < 4; i += 1) await settle();

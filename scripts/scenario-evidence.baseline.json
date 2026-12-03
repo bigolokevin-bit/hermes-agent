@@ -1,13 +1,5 @@
 {
   "frozenAt": "2026-12-04",
   "note": "只准减：证据补上或 Scenario 改名后必须删掉对应条目，闸会报「基线条目已不再缺失」。blockedBy 指向 docs/_artifacts/plan-20261203/pending-decisions-20261204.md 的条目号。",
-  "items": [
-    {
-      "change": "console-employee-soul",
-      "spec": "openspec/changes/console-employee-soul/specs/employee-persona/spec.md",
-      "scenario": "管理员删除受管标记",
-      "blockedBy": "待决策⑤：受管标记被删后控制台是否还改写人格未定，两条同形数据无法区分",
-      "frozenAt": "2026-12-04"
-    }
-  ]
+  "items": []
 }

@@ -32,6 +32,9 @@
   - **证据已齐、只差归档动作**（10/10 Scenario 均有 `web/src/modules/chat/*.test.tsx` 用例引用）；
     P5 明确不执行 archive，等待总控对「准予归档」拍板（见 console-plan §四.5）。
 ## 6. Scenario 缺证据（P5 补记）
-- 缺证据：Scenario「管理员删除受管标记」——实现对「控制台建档的档」按 profile description
-  （`控制台自动创建`）判受管并继续校正人格（`web/src/modules/chat/ChatModulePage.tsx:268`），
-  只有「无标记且非控制台建档」才跳过；Scenario 要求「删掉标记即不再自动改写」，未实现。
+- [x] 「管理员删除受管标记」已补齐（2026-12-04）：`soulIsOurs()`
+  （`web/src/modules/chat/ChatModulePage.tsx`）把判定改为——带 `SOUL_MARKER` 才归控制台；
+  控制台建档但正文无标记时，只有正文**逐字等于默认档原文**（`GET /api/profiles/default/soul`）
+  才继续校正，管理员改过内容即视为已接管、不再改写。
+  用例：`ChatModulePage.test.tsx`「管理员删除受管标记并改写内容」；同文件 17 项全过、`tsc` 0。
+  语义口径：标记是开关，建档来源只用来识别「克隆默认档留下的通用人设」这一种历史遗留形态。

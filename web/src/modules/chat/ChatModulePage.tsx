@@ -228,6 +228,22 @@ async function writeEmployeeOverlay(name: string, source: SoulSource): Promise<s
   }
 }
 
+/**
+ * 这一档的身份正文还归控制台管吗？
+ * - 带受管标记：归。管理员把标记删掉就是明确让位，标记本身就是开关。
+ * - 控制台建档、正文却没标记：只有正文还**逐字等于默认档原文**时才归 —— 那是
+ *   `clone_from_default` 留下的通用人设，留着就等于纵容「人格继承他人」。
+ *   管理员改过哪怕一个字，就按「已接管」处理，不再改写。
+ * 默认档读不到时不改写（fail-closed：宁可留着用户的字，也不抢笔）。
+ */
+async function soulIsOurs(managedByConsole: boolean, content: string): Promise<boolean> {
+  if (content.includes(SOUL_MARKER)) return true;
+  if (!managedByConsole) return false;
+  const def = await fetchJSON<{ content?: string }>("/api/profiles/default/soul").catch(() => null);
+  const body = typeof def?.content === "string" ? def.content.trim() : "";
+  return body !== "" && body === content.trim();
+}
+
 function useEmployeeProfile(employeeId: string, enabled = true): ProfileState {
   const [state, setState] = useState<ProfileState>({ k: "idle", name: "" });
 
@@ -256,7 +272,7 @@ function useEmployeeProfile(employeeId: string, enabled = true): ProfileState {
           `/api/profiles/${encodeURIComponent(name)}/soul`,
         ).catch(() => null);
         const content = typeof cur?.content === "string" ? cur.content : "";
-        if (content.trim() && !content.includes(SOUL_MARKER) && !managedByConsole) {
+        if (content.trim() && !(await soulIsOurs(managedByConsole, content))) {
           if (alive) setState({ k: "ready", name, created: false });
           return;
         }
