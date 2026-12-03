@@ -353,3 +353,73 @@ it("keeps the page and list at fluid width (no fixed-width classes) for 375", as
     expect(urls()[urls().length - 1]).toBe("/agent-api/api/workflows?limit=20&flowType=assistant");
   });
 });
+
+describe("workflows paging", () => {
+  it("hasMore=false hides the paging control entirely", async () => {
+    await mount(page(false));
+    expect(document.querySelector("[data-testid='workflows-load-more']")).toBeNull();
+    expect(document.querySelector("[data-testid='workflows-more-no-cursor']")).toBeNull();
+  });
+
+  it("loads the next page with the server's cursor, appends, and never repeats a flowId", async () => {
+    const second = {
+      flowId: "33333333-3333-4c2b-9d8e-000000000003",
+      name: "第二页的行",
+      description: "",
+      flowType: 5,
+      status: 2,
+      statusLabel: "在线",
+      createdAt: "2026-11-13T21:52:26",
+      updatedAt: "2026-11-14T09:29:03",
+      ownerName: "opsadmin",
+      write: false,
+      versionCount: 0,
+      hasVersions: false,
+    };
+    routeBy((url) =>
+      url.includes("cursor=cursor-2")
+        ? { items: [ITEMS[0], second], pageSize: 20, hasMore: false, nextCursor: null, source: "bisheng" }
+        : page(true),
+    );
+    await render();
+    await waitFor(() => document.querySelector("[data-testid='workflows-loading']") === null, "首屏落定");
+    const more = must(document.querySelector("[data-testid='workflows-load-more']"), "加载下一页按钮");
+    expect((more as HTMLElement).textContent).toContain("每页 20 条");
+    await act(async () => {
+      (more as HTMLElement).click();
+    });
+    await waitFor(() => urls()[urls().length - 1].includes("cursor=cursor-2"), "第二页请求带上游标");
+    await waitFor(() => document.querySelectorAll("[data-testid='workflows-row']").length === 3, "追加后三行");
+    expect(urls()[urls().length - 1]).toBe("/agent-api/api/workflows?limit=20&cursor=cursor-2");
+    expect(mustText("workflows-status-line", document.body)).toBe("已加载 3 条");
+    const names = mustText("workflows-table-wrap", document.body);
+    expect(names.match(/L4V22B3/g)).toHaveLength(1);
+    expect(document.querySelector("[data-testid='workflows-load-more']")).toBeNull();
+  });
+
+  it("a failed next page keeps the rows already read and names the request", async () => {
+    routeBy((url) =>
+      url.includes("cursor=cursor-2")
+        ? Promise.reject(new ApiError("502: request.upstream", { status: 502, body: "{\"code\":\"request.upstream\"}", url }))
+        : page(true),
+    );
+    await render();
+    await waitFor(() => document.querySelector("[data-testid='workflows-loading']") === null, "首屏落定");
+    const more = must(document.querySelector("[data-testid='workflows-load-more']"), "加载下一页按钮");
+    await act(async () => {
+      (more as HTMLElement).click();
+    });
+    await waitFor(() => document.querySelector("[data-testid='workflows-more-error']") !== null, "追加失败上屏");
+    expect(document.querySelectorAll("[data-testid='workflows-row']")).toHaveLength(2);
+    const copy = mustText("workflows-more-error", document.body);
+    expect(copy.length).toBeGreaterThan(0);
+    expect(must(document.querySelector("[data-testid='workflows-load-more']"), "按钮仍在")).not.toBeNull();
+  });
+
+  it("hasMore without a cursor explains instead of requesting page one again", async () => {
+    await mount({ items: ITEMS, pageSize: 20, hasMore: true, nextCursor: null, source: "bisheng" });
+    expect(document.querySelector("[data-testid='workflows-load-more']")).toBeNull();
+    expect(mustText("workflows-more-no-cursor", document.body)).toContain("没有给出下一页的游标");
+    expect(urls()).toHaveLength(1);
+  });
+});

@@ -196,18 +196,43 @@ export function readWorkflowPage(payload: unknown): WorkflowPage {
 
 /**
  * The list query. `limit` always rides along; `flowType` is appended only when a
- * filter is chosen, so the unfiltered read stays exactly
- * `/agent-api/api/workflows?limit=20`.
+ * filter is chosen, so the unfiltered first read stays exactly
+ * `/agent-api/api/workflows?limit=20`. `cursor` rides only when the user asked
+ * for the next page — an opaque token from the previous response.
  */
-export function workflowsQuery(limit: number = PAGE_LIMIT, flowType?: WorkflowTypeFilter | null): string {
-  return `${WORKFLOWS_PATH}?limit=${limit}${flowType ? `&flowType=${flowType}` : ""}`;
+export function workflowsQuery(
+  limit: number = PAGE_LIMIT,
+  flowType?: WorkflowTypeFilter | null,
+  cursor?: string | null,
+): string {
+  const base = `${WORKFLOWS_PATH}?limit=${limit}${flowType ? `&flowType=${flowType}` : ""}`;
+  return cursor === undefined || cursor === null || cursor === ""
+    ? base
+    : `${base}&cursor=${encodeURIComponent(cursor)}`;
 }
 
 export async function fetchWorkflows(
   limit: number = PAGE_LIMIT,
   flowType?: WorkflowTypeFilter | null,
+  cursor: string | null = null,
 ): Promise<WorkflowPage> {
-  return readWorkflowPage(await fetchJSON<unknown>(workflowsQuery(limit, flowType)));
+  return readWorkflowPage(await fetchJSON<unknown>(workflowsQuery(limit, flowType, cursor)));
+}
+
+/**
+ * Append a next page to what is already on screen, keeping first-seen order.
+ * Upstream is keyset-paged, but a row can still repeat across pages when the
+ * table changes mid-paging; the same flowId must never render twice.
+ */
+export function appendWorkflowRows(current: WorkflowRow[], next: WorkflowRow[]): WorkflowRow[] {
+  const seen = new Set(current.map((row) => row.flowId));
+  const merged = [...current];
+  for (const row of next) {
+    if (seen.has(row.flowId)) continue;
+    seen.add(row.flowId);
+    merged.push(row);
+  }
+  return merged;
 }
 
 export interface FailureInfo {

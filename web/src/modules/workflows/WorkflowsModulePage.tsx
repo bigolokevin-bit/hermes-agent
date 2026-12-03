@@ -45,6 +45,7 @@ import {
   detailTimeText,
   fetchAssistantDetail,
   fetchWorkflows,
+  appendWorkflowRows,
   flowIdShort,
   nextStatusTarget,
   pageNote,
@@ -418,6 +419,11 @@ export function WorkflowsModulePage() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [rows, setRows] = useState<WorkflowRow[]>([]);
   const [hasMore, setHasMore] = useState(false);
+  /** Opaque keyset token for the next page; null means upstream gave none. */
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  /** A failed "load more" never clears the rows already read. */
+  const [moreFailure, setMoreFailure] = useState<WorkflowsFailure | null>(null);
   const [failure, setFailure] = useState<WorkflowsFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
   /** Server-side filter: null is 「全部类型」and sends no `flowType` at all. */
@@ -495,17 +501,21 @@ export function WorkflowsModulePage() {
     let alive = true;
     setPhase("loading");
     setFailure(null);
+    setMoreFailure(null);
+    setNextCursor(null);
     fetchWorkflows(PAGE_LIMIT, flowType)
       .then((page) => {
         if (!alive) return;
         setRows(page.rows);
         setHasMore(page.hasMore);
+        setNextCursor(page.nextCursor);
         setPhase(page.rows.length === 0 ? "empty" : "ready");
       })
       .catch((err: unknown) => {
         if (!alive) return;
         setRows([]);
         setHasMore(false);
+        setNextCursor(null);
         setFailure(readFailure(err));
         setPhase("error");
       });
@@ -513,6 +523,29 @@ export function WorkflowsModulePage() {
       alive = false;
     };
   }, [attempt, flowType]);
+
+  /**
+   * Next page, appending in place. Without a cursor there is nothing to ask
+   * for: `hasMore` alone is not a token, so the button hides instead of
+   * issuing a request that would repeat page 1.
+   */
+  const loadMore = useCallback(() => {
+    if (loadingMore || nextCursor === null) return;
+    setLoadingMore(true);
+    setMoreFailure(null);
+    fetchWorkflows(PAGE_LIMIT, flowType, nextCursor)
+      .then((page) => {
+        setRows((current) => appendWorkflowRows(current, page.rows));
+        setHasMore(page.hasMore);
+        setNextCursor(page.nextCursor);
+      })
+      .catch((err: unknown) => {
+        setMoreFailure(readFailure(err));
+      })
+      .finally(() => {
+        setLoadingMore(false);
+      });
+  }, [flowType, loadingMore, nextCursor]);
 
   const body = (() => {
     if (phase === "loading") {
@@ -716,6 +749,43 @@ export function WorkflowsModulePage() {
       <ConsoleCard flush label="Bisheng 工作流与助手" data-testid="workflows-card">
         {body}
       </ConsoleCard>
+      {phase === "ready" && (hasMore || moreFailure !== null) ? (
+        <div className="flex min-w-0 flex-col items-start gap-1.5">
+          {moreFailure === null ? null : (
+            <p
+              className="min-w-0 break-words text-xs text-muted-foreground"
+              data-testid="workflows-more-error"
+              role="alert"
+            >
+              {[
+                moreFailure.headline,
+                moreFailure.requestId === null ? null : `请求编号=${moreFailure.requestId}`,
+              ]
+                .filter((part): part is string => part !== null)
+                .join(" · ")}
+            </p>
+          )}
+          {hasMore && nextCursor !== null ? (
+            <button
+              type="button"
+              onClick={loadMore}
+              disabled={loadingMore}
+              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-midground disabled:opacity-60"
+              data-testid="workflows-load-more"
+            >
+              {loadingMore ? "正在读取下一页…" : `加载下一页（每页 ${PAGE_LIMIT} 条）`}
+            </button>
+          ) : null}
+          {hasMore && nextCursor === null ? (
+            <p
+              className="min-w-0 break-words text-xs text-muted-foreground"
+              data-testid="workflows-more-no-cursor"
+            >
+              上游说还有更多，但没有给出下一页的游标；本页只显示已经读到的这些，不重复请求第一页。
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       {openRow === null ? null : detailRoute(openRow) === "assistant" ? (
         <AssistantDetailCard assistantId={openRow.id} rowName={openRow.name} onClose={closeDetail} />
       ) : (
