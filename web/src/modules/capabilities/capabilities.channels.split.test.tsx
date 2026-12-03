@@ -228,3 +228,108 @@ describe("平台接入状态 3.2：不一致分支与两个读取时刻", () => 
     expect(text("cap-channel-source-gateway-at")).toContain("上游未提供采集时刻");
   });
 });
+
+// 2026-12-04：渠道目录已回 `enabled`/`configured`/`env_vars[].is_set`，
+// 「平台凭据」与「凭证明细」不再整卡/整列写「没有读口」。只显示是否已设置，
+// 明文永不上屏；未启用平台不点名。
+const CATALOG_CREDENTIALS = {
+  platforms: [
+    {
+      id: "feishu",
+      name: "飞书",
+      state: "connected",
+      enabled: true,
+      configured: true,
+      env_vars: [
+        { key: "FEISHU_APP_ID", required: true, is_set: true, prompt: "Feishu App ID" },
+        { key: "FEISHU_APP_SECRET", required: true, is_set: true, prompt: "Feishu App Secret" },
+      ],
+    },
+    {
+      id: "telegram",
+      name: "Telegram",
+      state: "disabled",
+      enabled: false,
+      configured: false,
+      env_vars: [{ key: "TELEGRAM_BOT_TOKEN", required: true, is_set: false, prompt: "Telegram bot token" }],
+    },
+    {
+      id: "slack",
+      name: "Slack",
+      state: "disabled",
+      enabled: false,
+      configured: false,
+      env_vars: [],
+    },
+  ],
+};
+
+describe("平台凭据真读数（2026-12-04）", () => {
+  it("已启用平台的凭据状态上屏：只写是否已设置，未启用平台不点名", async () => {
+    stub({
+      "/api/hermes-summary": { status: 200, body: SUMMARY },
+      "/api/messaging/platforms": { status: 200, body: CATALOG_CREDENTIALS },
+    });
+    await render();
+    expect(text("cap-credential-feishu")).toContain("已配置");
+    expect(text("cap-credential-feishu")).toContain("2/2 已设置");
+    expect(text("cap-credential-others")).toContain("另有 2 个未启用的平台");
+    expect(q("cap-credential-telegram")).toBeNull();
+    expect(q("cap-credential-slack")).toBeNull();
+    // 凭证明细表为已启用平台填真读数；其余列仍无读口写 —。
+    expect(q("cap-credential-row-feishu")?.textContent).toContain("2/2 已设置");
+    expect(q("cap-credential-row-telegram")).toBeNull();
+    const body = container.textContent ?? "";
+    expect(body).not.toContain("FEISHU_APP_SECRET");
+    expect(body).not.toContain("sk-");
+  });
+
+  it("缺必需凭据时点名缺失项（人话名称），不把未设置并进未知", async () => {
+    stub({
+      "/api/hermes-summary": { status: 200, body: { gateway: { platforms: { telegram: { state: "connected" } } } } },
+      "/api/messaging/platforms": {
+        status: 200,
+        body: {
+          platforms: [
+            {
+              id: "telegram",
+              name: "Telegram",
+              state: "connected",
+              enabled: true,
+              configured: false,
+              env_vars: [{ key: "TELEGRAM_BOT_TOKEN", required: true, is_set: false, prompt: "Telegram bot token" }],
+            },
+          ],
+        },
+      },
+    });
+    await render();
+    expect(text("cap-credential-telegram")).toContain("未配置");
+    expect(text("cap-credential-telegram")).toContain("0/1 已设置");
+    expect(text("cap-credential-telegram")).toContain("缺 Telegram bot token");
+  });
+
+  it("目录回 enabled 但缺 is_set 时写状态未知，不判成未设置", async () => {
+    stub({
+      "/api/hermes-summary": { status: 200, body: { gateway: { platforms: { feishu: { state: "connected" } } } } },
+      "/api/messaging/platforms": {
+        status: 200,
+        body: {
+          platforms: [
+            {
+              id: "feishu",
+              name: "飞书",
+              state: "connected",
+              enabled: true,
+              configured: null,
+              env_vars: [{ key: "FEISHU_APP_ID", required: true, prompt: "Feishu App ID" }],
+            },
+          ],
+        },
+      },
+    });
+    await render();
+    expect(text("cap-credential-feishu")).toContain("配置状态未知");
+    expect(text("cap-credential-feishu")).toContain("1 项状态未知");
+  });
+});

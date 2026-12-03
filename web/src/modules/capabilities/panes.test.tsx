@@ -715,9 +715,9 @@ describe("能力与接入 · 平台接入", () => {
     expect(tiles[0]!.textContent).toContain("已连接");
     expect(tiles[0]!.textContent).not.toContain("—");
 
-    // 凭证明细：除平台名外整列无读口 ⇒ 骨架表头 + 一行声明，缺列卡底点名。
+    // 凭证明细：目录未读到时除平台名外整列无读数 ⇒ 骨架表头 + 一行声明，缺列卡底点名。
     expect(headers(0)).toEqual(["平台", "凭证", "模式", "限流 / 分钟", "最近调用", "操作"]);
-    expect(text()).toContain("凭证、模式、限流与调用时刻都没有读口");
+    expect(text()).toContain("列「凭证」");
     expect(all("table")[0]!.querySelectorAll("tbody tr")).toHaveLength(1);
     expect(text()).toContain("5 项缺口");
     // 拦截明细同样保留骨架表头。

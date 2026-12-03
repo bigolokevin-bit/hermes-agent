@@ -3,9 +3,10 @@
 // 骨架 7 块 + 瓷片区：说明条 / 平台凭据 / 平台状态(瓷片) / 凭证明细 / 可接入的渠道 /
 // 发送门 / 熔断 / 最近拦截明细。
 //
-// 读口真相（2026-11-24 实测）：唯一真读口是网关运行摘要 —— 平台名、连接状态、
-// 状态更新时刻、网关级当日计数（进程启动后计数，不按平台拆分）。凭证、模式、限流、
-// 逐平台消息数与调用时刻、渠道目录、发送门计数、熔断状态、拦截台账都没有读口。
+// 读口真相（2026-11-24 实测，2026-12-04 复核）：两个真读口 —— 网关运行摘要（平台名、
+// 连接状态、状态更新时刻、网关级当日计数）与渠道目录（平台清单 + `enabled`/`configured`
+// + 每个环境变量只回 `is_set`，不回明文）。模式、限流、逐平台消息数与调用时刻、
+// 发送门计数、熔断状态、拦截台账仍没有读口。
 // 规则：整列/整行无读口就不画，缺失只在卡底「数据可用性」声明一次，正文只留「—」；
 // 一行真读数都没有的表保留骨架表头 + 一行声明，不把整表抹掉。
 import { useEffect, useState } from "react";
@@ -32,13 +33,47 @@ type Gateway = {
 };
 
 /** 渠道目录条目（`/api/messaging/platforms` 的 `platforms[]`）。 */
+export type CatalogCredential = {
+  /** 人话名称（上游 `prompt`，缺则退回 `description`）；环境变量名不上屏。 */
+  name: string;
+  required: boolean;
+  /** 上游只回是否已设置，不回明文；字段缺失时 null。 */
+  isSet: boolean | null;
+};
+
 export type CatalogRow = {
   id: string;
   name: string;
   /** 上游 `state` 原文；缺则 null。 */
   stateRaw: string | null;
   description: string | null;
+  /** 上游 `enabled` / `configured`；缺或非布尔时 null（不猜）。旧夹具可省略。 */
+  enabled?: boolean | null;
+  configured?: boolean | null;
+  credentials?: CatalogCredential[];
 };
+
+function boolOf(value: unknown): boolean | null {
+  return typeof value === "boolean" ? value : null;
+}
+
+function credentialsOf(row: Record<string, unknown> | null): CatalogCredential[] {
+  const raw = row?.env_vars;
+  if (!Array.isArray(raw)) return [];
+  const out: CatalogCredential[] = [];
+  for (const item of raw) {
+    const entry = recordOf(item);
+    if (!entry) continue;
+    const name = textOf(entry.prompt) ?? textOf(entry.description);
+    if (!name) continue;
+    out.push({
+      name,
+      required: entry.required === true,
+      isSet: boolOf(entry.is_set),
+    });
+  }
+  return out;
+}
 
 /** 认识的目录状态值；不在集合里的原样进「未识别」单列，不归到任何一边。 */
 const KNOWN_STATES = new Set([
@@ -66,6 +101,9 @@ export function parseCatalog(body: unknown): CatalogRow[] | null {
       name: textOf(row.name) ?? textOf(row.label) ?? (id || "未命名平台"),
       stateRaw: textOf(row.state),
       description: textOf(row.description),
+      enabled: boolOf(row.enabled),
+      configured: boolOf(row.configured),
+      credentials: credentialsOf(row),
     };
   });
 }
@@ -108,6 +146,34 @@ export function splitPlatforms(gateway: Platform[], catalog: CatalogRow[]): Plat
     (row) => (row.stateRaw ?? "").toLowerCase() === "connected" && !connectedKeys.has(row.id),
   );
   return { connected: connectedRows, connectable, unknownState, gatewayOnly, catalogConnectedOnly };
+}
+
+/** 必需凭据的已设置/缺失统计；状态未知的项单列，不并进「未设置」。 */
+export type CredentialSummary = {
+  requiredTotal: number;
+  requiredSet: number;
+  unknown: number;
+  missing: string[];
+};
+
+export function credentialSummary(row: CatalogRow): CredentialSummary {
+  const required = (row.credentials ?? []).filter((item) => item.required);
+  const missing = required.filter((item) => item.isSet === false).map((item) => item.name);
+  return {
+    requiredTotal: required.length,
+    requiredSet: required.filter((item) => item.isSet === true).length,
+    unknown: required.filter((item) => item.isSet === null).length,
+    missing,
+  };
+}
+
+export function credentialsCell(row: CatalogRow): string {
+  const summary = credentialSummary(row);
+  if (summary.requiredTotal === 0) return "无必需凭据";
+  const base = `${summary.requiredSet}/${summary.requiredTotal} 已设置`;
+  if (summary.unknown > 0) return `${base} · ${summary.unknown} 项状态未知`;
+  if (summary.missing.length > 0) return `${base} · 缺 ${summary.missing.join("、")}`;
+  return base;
 }
 
 const PLATFORM_LABEL: Record<string, string> = {
@@ -177,6 +243,7 @@ export function CapChannelsPane() {
     if (catalogReady) setCatalogAt(new Date().toISOString());
   }, [catalogReady]);
   const catalogRows = catalogPort.read.k === "ready" ? catalogPort.read.data : [];
+  const enabledCatalog = catalogRows.filter((row) => row.enabled === true);
   // 集合互斥只在两份清单都读到后成立：缺一边就只出有证据的那一边，另一半写明读不到。
   const split = catalogReady && grounded ? splitPlatforms(platforms, catalogRows) : null;
 
@@ -204,19 +271,52 @@ export function CapChannelsPane() {
         </div>
       </ConsoleCard>
 
-      {/* 2 平台凭据（网关级）：四项都没有读口，整卡一行「—」，缺的项在卡底点名 */}
+      {/* 2 平台凭据（网关级）：目录回 enabled/configured 与每个变量的 is_set；
+          只显示「是否已设置」，明文永不经过本页。未启用平台不在这里点名。 */}
       <ConsoleCard
         label={<CardTitle title="平台凭据" />}
         action={<span className="cap-action">网关级 · 员工侧不持有</span>}
         availability={[
-          { label: "App ID" },
-          { label: "App Secret" },
-          { label: "全局发送开关" },
+          { label: "凭据明文", reason: "页面只回是否已设置，不返回任何明文" },
           { label: "限流" },
         ]}
-        note="网关级凭证与开关不在本控制台的读口范围，页面也不返回任何明文"
+        note="启用状态与「是否已设置」来自渠道目录；密钥值不会经过本页"
       >
-        <p className="cap-dash">—</p>
+        {catalogReady && enabledCatalog.length > 0 ? (
+          <div data-testid="cap-credential-rows">
+            {enabledCatalog.map((row) => {
+              return (
+                <div className="cap-inline" key={row.id} data-testid={`cap-credential-${row.id}`}>
+                  <span className="cap-tile-name">{row.name}</span>
+                  <Pill tone={row.configured === true ? "ok" : row.configured === false ? "warn" : "mut"}>
+                    {row.configured === true ? "已配置" : row.configured === false ? "未配置" : "配置状态未知"}
+                  </Pill>
+                  <span className="cap-grow" />
+                  <span className="cap-mono cap-mut">{credentialsCell(row)}</span>
+                </div>
+              );
+            })}
+            <p className="cap-para cap-mut" data-testid="cap-credential-others">
+              {catalogRows.length > enabledCatalog.length
+                ? `另有 ${catalogRows.length - enabledCatalog.length} 个未启用的平台不在这里点名；启用后才会校验其必需凭据。`
+                : "目录里的平台都已启用。"}
+            </p>
+          </div>
+        ) : catalogReady ? (
+          <p className="cap-para" data-testid="cap-credential-empty">
+            目录没有已启用的平台（真零）：启用平台后这里会列出已设置与缺失的凭据。
+          </p>
+        ) : (
+          <p className="cap-para">
+            <GapBody
+              read={catalogPort.read}
+              loading="正在读取渠道目录…"
+              zero="渠道目录回了空清单（真零）"
+              onRetry={catalogPort.reload}
+              retrying={catalogPort.retrying}
+            />
+          </p>
+        )}
       </ConsoleCard>
 
       {/* 3 已连接平台（来源：网关运行摘要 `gateway.platforms`）。
@@ -274,7 +374,8 @@ export function CapChannelsPane() {
         ) : null}
       </div>
 
-      {/* 4 凭证明细：除平台名外整列无读口，保留骨架表头 + 一行声明 */}
+      {/* 4 凭证明细：平台与「是否已设置」有读口；模式/限流/最近调用/操作仍无读口，
+          保留骨架表头，缺列在卡底点名。 */}
       <ConsoleCard
         label={<CardTitle title="凭证明细" />}
         action={
@@ -283,14 +384,23 @@ export function CapChannelsPane() {
           </span>
         }
         flush
-        availability={[
-          { label: "列「凭证」", reason: "页面不返回明文，也没有末四位读数" },
-          { label: "列「模式」" },
-          { label: "列「限流 / 分钟」" },
-          { label: "列「最近调用」", reason: "网关只报全局当日计数，不按平台拆消息数与回调时刻" },
-          { label: "列「操作」", reason: "轮换与验证写口未开放" },
-        ]}
-        note="已连接平台与状态见上方瓷片；连接状态来自网关运行摘要"
+        availability={
+          catalogReady
+            ? [
+                { label: "列「模式」" },
+                { label: "列「限流 / 分钟」" },
+                { label: "列「最近调用」", reason: "网关只报全局当日计数，不按平台拆消息数与回调时刻" },
+                { label: "列「操作」", reason: "轮换与验证写口未开放" },
+              ]
+            : [
+                { label: "列「凭证」", reason: "渠道目录未读到，无法判断凭据是否已设置" },
+                { label: "列「模式」" },
+                { label: "列「限流 / 分钟」" },
+                { label: "列「最近调用」", reason: "网关只报全局当日计数，不按平台拆消息数与回调时刻" },
+                { label: "列「操作」", reason: "轮换与验证写口未开放" },
+              ]
+        }
+        note="凭据只显示是否已设置（不含明文）；模式与调用时刻来自网关，本控制台没有逐平台读数"
       >
         <div className="cap-tw">
           <table className="cap-t">
@@ -305,19 +415,42 @@ export function CapChannelsPane() {
               </tr>
             </thead>
             <tbody>
-              <GapRow colSpan={6}>
-                {grounded ? (
-                  "凭证、模式、限流与调用时刻都没有读口，本表没有可填真读数的行。"
-                ) : (
-                  <GapBody
-                    read={gateway.read}
-                    loading="正在读取网关运行摘要…"
-                    zero="网关没有报出任何平台（真零）"
-                    onRetry={gateway.reload}
-                    retrying={gateway.retrying}
-                  />
-                )}
-              </GapRow>
+              {catalogReady && enabledCatalog.length > 0 ? (
+                enabledCatalog.map((row) => (
+                  <tr key={row.id} data-testid={`cap-credential-row-${row.id}`}>
+                    <td>{row.name}</td>
+                    <td>{credentialsCell(row)}</td>
+                    <td className="cap-num">—</td>
+                    <td className="cap-num cap-sm-hide">—</td>
+                    <td className="cap-num">—</td>
+                    <td className="cap-num">—</td>
+                  </tr>
+                ))
+              ) : (
+                <GapRow colSpan={6}>
+                  {grounded ? (
+                    catalogReady ? (
+                      "目录没有已启用的平台（真零），本表没有可填真读数的行。"
+                    ) : (
+                      <GapBody
+                        read={catalogPort.read}
+                        loading="正在读取渠道目录…"
+                        zero="渠道目录回了空清单（真零）"
+                        onRetry={catalogPort.reload}
+                        retrying={catalogPort.retrying}
+                      />
+                    )
+                  ) : (
+                    <GapBody
+                      read={gateway.read}
+                      loading="正在读取网关运行摘要…"
+                      zero="网关没有报出任何平台（真零）"
+                      onRetry={gateway.reload}
+                      retrying={gateway.retrying}
+                    />
+                  )}
+                </GapRow>
+              )}
             </tbody>
           </table>
         </div>
