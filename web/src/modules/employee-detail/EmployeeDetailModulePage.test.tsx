@@ -2245,7 +2245,7 @@ describe("EmployeeDetailModulePage — 保存反馈四态", () => {
 
     expect(qid("edcfg-vers-publish-toggle")).toBeNull();
     expect(qid("edcfg-vers-seed-0")).toBeNull();
-    expect(qid("edcfg-vers-readonly-note")?.textContent).toContain("只读");
+    expect(qid("edcfg-vers-readonly-note")?.textContent).toContain("历史版本不会被改写");
     expect(qid("edcfg-vers-readonly-note")?.textContent).toContain("审计");
     expect(qid("edcfg-vers-row-0")?.textContent).toContain("v5");
     // 只读档不会产生任何写请求。
@@ -2344,7 +2344,7 @@ describe("EmployeeDetailModulePage — 历史版本与对比（只读）", () =>
     expect(qid("edcfg-vers-publish-toggle")).toBeNull();
     expect(qid("edcfg-vers-seed-0")).toBeNull();
     expect(qid("edcfg-vers-seed-1")).toBeNull();
-    expect(qid("edcfg-vers-readonly-note")?.textContent).toContain("只读");
+    expect(qid("edcfg-vers-readonly-note")?.textContent).toContain("历史版本不会被改写");
     expect(qid("edcfg-vers-readonly-note")?.textContent).toContain("审计");
     expect(qid("edcfg-vers-row-0")?.textContent).toContain("v4");
     expect(qid("edcfg-vers-row-1")?.textContent).toContain("v5");

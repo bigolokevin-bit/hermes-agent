@@ -120,6 +120,8 @@ buildKnowledgeVersionBody,
   readIdentityDraft,
   readRevision,
   revokeGrant,
+  rollbackEmployeeVersion,
+  rollbackFailure,
   saveEmployeeIdentity,
   transitionNeedsHandover,
   transitionOptions,
@@ -135,6 +137,7 @@ buildKnowledgeVersionBody,
   type HandoverCandidate,
   type IdentityDraft,
   type PublishedVersion,
+  type RollbackFailure,
   type ScopeType,
   type TransitionOption,
   type VersionDiffRow,
@@ -2891,13 +2894,81 @@ function effectiveVersionIndex(rows: Rec[]): number | null {
   return fallback ? rows.indexOf(fallback) : null;
 }
 
+/** 版本行 → 屏上标签：`v4`；编号未回传时退回 id，仍无则如实说明。 */
+function versionRowLabel(row: Rec): string {
+  const no = pickNumber(row.versionNo);
+  if (no !== null) return `v${no}`;
+  const id = pickString(row.id);
+  return id ? `（${id}）` : "（版本编号未回传）";
+}
+
 function VersionsSection({ empId }: { empId: string }) {
   const enc = encodeURIComponent(empId);
-  const [versions, retry] = useList(`/agent-api/api/employee-versions?id=${enc}`, (b) => itemsOf(b));
-  // 2026-11-30 用户拍板：版本不再承担编辑/生效职责，本节只作历史快照与对比（只读）。
+  const [versions, retry, refresh] = useList(`/agent-api/api/employee-versions?id=${enc}`, (b) => itemsOf(b));
+  // 2026-11-30 用户拍板：版本列表只作历史快照与对比；2026-12-03 起补回滚。
   // 对比面板只开一格：再点另一行就切过去，点同一行收起。全部是已在内存里的
   // 版本行做本地比较，不触发任何请求（对比是纯读）。
   const [diffIndex, setDiffIndex] = useState<number | null>(null);
+  // 回滚：二次确认 → POST → 重读版本列表与生效配置（不做乐观更新，成功以重读为准）。
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [rollingId, setRollingId] = useState<string | null>(null);
+  const [rollbackFail, setRollbackFail] = useState<RollbackFailure | null>(null);
+  const [rolled, setRolled] = useState<{ versionNo: number | null; effectiveFrom: string | null } | null>(null);
+  const [rereadFail, setRereadFail] = useState<string | null>(null);
+
+  async function rollback(row: Rec): Promise<void> {
+    const versionId = pickString(row.id);
+    const label = versionRowLabel(row);
+    if (!versionId) {
+      setRollbackFail({
+        kind: "other",
+        text: "这个版本行没有 id，无法回滚；本条没有提交。",
+        code: null,
+        status: 0,
+        requestId: null,
+      });
+      return;
+    }
+    setConfirmId(null);
+    setRollingId(versionId);
+    setRollbackFail(null);
+    setRolled(null);
+    setRereadFail(null);
+    try {
+      await rollbackEmployeeVersion(empId, versionId);
+    } catch (err: unknown) {
+      setRollbackFail(rollbackFailure(err, label));
+      setRollingId(null);
+      return;
+    }
+    // 写后重读：版本列表静默刷新（不卸面板），生效配置再读一次定生效时间。
+    refresh();
+    try {
+      const cfg = await fetchJSON<unknown>(`/agent-api/api/effective-config?id=${enc}`);
+      const versionRow = readEffectiveVersionRow(cfg);
+      if (!versionRow) {
+        setRolled({ versionNo: null, effectiveFrom: null });
+        setRereadFail("版本已创建，但重读生效配置没有回传版本行：生效时机未知。历史版本没有被改写。");
+      } else {
+        setRolled({
+          versionNo: pickNumber(versionRow.versionNo),
+          effectiveFrom: pickString(versionRow.effectiveFrom),
+        });
+      }
+    } catch (err: unknown) {
+      setRolled({ versionNo: null, effectiveFrom: null });
+      setRereadFail(`版本已创建，但重读生效配置失败：${writeErrorText(err, "读取生效配置失败：").text}生效时机未知。`);
+    } finally {
+      setRollingId(null);
+    }
+  }
+
+  const rolledText = rolled
+    ? `已创建新版本 ${rolled.versionNo === null ? "（版本编号未回传）" : `v${rolled.versionNo}`}，` +
+      (rolled.effectiveFrom ? `生效时间 ${beijing(rolled.effectiveFrom)}（北京时间）。` : "生效时机未知。") +
+      "历史版本没有被改写。"
+    : null;
+
   if (versions.phase === "loading") return <ZoneLoading testid="edcfg-vers-loading" />;
   if (versions.phase === "denied") return <ZoneDenied title="历史版本与对比" message={versions.message} requestId={versions.requestId} onRetry={retry} testid="edcfg-vers-denied" />;
   if (versions.phase === "error") return <ZoneError title="历史版本与对比" message={versions.message} requestId={versions.requestId} onRetry={retry} testid="edcfg-vers-error" />;
@@ -2912,16 +2983,19 @@ function VersionsSection({ empId }: { empId: string }) {
         <div className="ui-c-head">
           <h3 className="ui-c-head-title">历史版本与对比</h3>
         </div>
-        <EffectNote id="versions" effect="readonly" />
+        <EffectNote id="versions" effect="unknown" />
         <p className="px-4 py-2 text-[11px] text-white/45" data-testid="edcfg-vers-readonly-note">
-          本节只读：历史快照与逐字段对比，没有写口，因此没有生效时机。
-          各节的生效条件见那一节内的说明；谁在何时改了什么，去「证据 → 审计」查看。
+          历史快照与逐字段对比；回滚会用这一版的内容新建一个版本，历史版本不会被改写。
+          谁在何时改了什么，去「证据 → 审计」查看。
         </p>
         <div className="console-divider" />
         <ul className="divide-y divide-white/5" data-testid="edcfg-vers-list">
           {versions.data.map((v, i) => {
             const isEffective = i === effectiveIndex;
             const open = diffIndex === i;
+            const versionId = pickString(v.id);
+            const label = versionRowLabel(v);
+            const confirming = versionId !== null && confirmId === versionId;
             return (
               <li key={`${pickString(v.id) ?? i}`} className="px-4 py-3" data-testid={`edcfg-vers-row-${i}`}>
                 <div className="grid grid-cols-1 gap-1 sm:grid-cols-[minmax(0,0.5fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-2">
@@ -2950,8 +3024,43 @@ function VersionsSection({ empId }: { empId: string }) {
                     >
                       {open ? "收起对比" : "与生效版对比"}
                     </Button>
+                    <Button
+                      size="sm"
+                      outlined
+                      aria-expanded={confirming ? "true" : "false"}
+                      disabled={rollingId !== null || versionId === null}
+                      onClick={() => {
+                        setRollbackFail(null);
+                        setRolled(null);
+                        setRereadFail(null);
+                        setConfirmId(confirming ? null : versionId);
+                      }}
+                      data-testid={`edcfg-vers-rollback-${i}`}
+                      title={
+                        versionId === null
+                          ? "这一行没有回传版本 id，无法回滚。"
+                          : "回滚 = 用这一版的内容新建一个版本，历史版本不会被改写"
+                      }
+                    >
+                      {rollingId === versionId ? "回滚中…" : "回滚到此版本"}
+                    </Button>
                   </div>
                 </div>
+                {confirming ? (
+                  <div className="mt-2 rounded-md border border-white/10 p-2" data-testid={`edcfg-vers-rollback-confirm-${i}`}>
+                    <p className="text-xs text-white/70">
+                      回滚=用这个版本的内容新建一个版本，历史版本不会被改写。生效时间由服务端校验：必须严格晚于最新版。
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <Button size="sm" onClick={() => void rollback(v)} data-testid={`edcfg-vers-rollback-go-${i}`}>
+                        确认回滚到 {label}
+                      </Button>
+                      <Button size="sm" outlined onClick={() => setConfirmId(null)} data-testid={`edcfg-vers-rollback-cancel-${i}`}>
+                        取消
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
                 {open && effective !== null ? (
                   <VersionDiffPanel
                     base={effective}
@@ -2965,8 +3074,23 @@ function VersionsSection({ empId }: { empId: string }) {
             );
           })}
         </ul>
+        {rollbackFail ? (
+          <p className="px-4 py-2 text-xs text-[#ff8f8f]" data-testid="edcfg-vers-rollback-fail">
+            {rollbackFail.text}
+            {rollbackFail.requestId ? `（请求编号 ${rollbackFail.requestId}）` : null}
+          </p>
+        ) : null}
+        {rolledText ? (
+          <p className="px-4 py-2 text-xs text-white/70" data-testid="edcfg-vers-rollback-ok">
+            {rolledText}
+          </p>
+        ) : null}
+        {rereadFail ? (
+          <p className="px-4 py-2 text-xs text-white/55" data-testid="edcfg-vers-rollback-reread">
+            {rereadFail}
+          </p>
+        ) : null}
         <SourceLine source="版本链" at={versions.at} testid="edcfg-source-versions" />
-        <p className="px-4 py-2 text-[11px] text-white/45">只读历史快照，本节不提供回滚入口。</p>
       </CardContent>
     </Card>
   );

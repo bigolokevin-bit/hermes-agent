@@ -1176,21 +1176,6 @@ export async function saveEmployeeBudget(
   return patchEmployeeProfile(empId, revision, { budget });
 }
 
-/**
- * 配置回滚（release-surface 2.4）：把单个实时配置字段写回某个历史版本的值。
- * 走既有 PATCH /api/employee?id=（If-Match + 幂等键 + CSRF），体里只带该字段，
- * 域侧会落 employee.live_config_changed 审计。注意：这是「配置回滚」，
- * 不是「对外上线回滚」（后者没有写口）。
- */
-export async function saveEmployeeLiveField(
-  empId: string,
-  revision: number,
-  field: string,
-  value: unknown,
-): Promise<Rec> {
-  return patchEmployeeProfile(empId, revision, { [field]: value });
-}
-
 /* ------------------------------------------------------------------ *
  * 表单取值（与既有读口同一拼写宽容度）
  * ------------------------------------------------------------------ */
@@ -1329,4 +1314,120 @@ export async function postEmployeeVersion(
     throw new Error("后台说版本已创建，但回包不是版本对象；请刷新版本列表核对。");
   }
   return readPublishedVersion(res);
+}
+
+/* ------------------------------------------------------------------ *
+ * 版本回滚：POST /api/employee-version-rollback
+ *
+ * 语义（BFF 2026-12-03）：**用该历史版本的内容新建一个版本**，历史行一行都不改写。
+ * 体：{employeeId, versionId, changeNote?, effectiveFrom?, approvalRef?}；versionId
+ * 取自版本列表行的 id。
+ * 失败码：404 employee.version_not_found（该版本不存在）、400
+ * employee.rollback_noop（目标就是当前 head）、409
+ * employee.version_effective_conflict（effectiveFrom 必须严格晚于最新版）、409
+ * employee.version_requires_approval（回滚内容含提权且没有审批引用）。
+ * 纪律：四类失败逐条给人话，不说「保存失败」也不说「已回滚」；成功也不承诺
+ * 「立即生效」——生效时间以重读生效配置 / 回包为准，读不到就写「生效时机未知」。
+ * ------------------------------------------------------------------ */
+
+export const VERSION_ROLLBACK_URL = "/agent-api/api/employee-version-rollback";
+
+export type RollbackOptions = {
+  changeNote?: string;
+  effectiveFrom?: string;
+  approvalRef?: string;
+};
+
+/** 回滚：用旧版内容新建版本（不覆盖历史）。回包不是版本对象就不宣布成功。 */
+export async function rollbackEmployeeVersion(
+  empId: string,
+  versionId: string,
+  options: RollbackOptions = {},
+  idempotencyKey?: string,
+): Promise<PublishedVersion> {
+  const body: Rec = { employeeId: empId, versionId };
+  if (options.changeNote?.trim()) body.changeNote = options.changeNote.trim();
+  if (options.effectiveFrom?.trim()) body.effectiveFrom = options.effectiveFrom.trim();
+  if (options.approvalRef?.trim()) body.approvalRef = options.approvalRef.trim();
+  const res = await fetchJSON<unknown>(VERSION_ROLLBACK_URL, {
+    method: "POST",
+    headers: writeHeaders({}, idempotencyKey),
+    body: JSON.stringify(body),
+  });
+  if (!res || typeof res !== "object" || Array.isArray(res)) {
+    throw new Error("后台说回滚已创建版本，但回包不是版本对象；请刷新版本列表核对。");
+  }
+  return readPublishedVersion(res);
+}
+
+export type RollbackFailureKind = "not_found" | "noop" | "conflict" | "needs_approval" | "other";
+
+export type RollbackFailure = {
+  kind: RollbackFailureKind;
+  /** 屏上一句给人话；四类已知失败各有独立措辞，其余原样带上游 code。 */
+  text: string;
+  code: string | null;
+  status: number;
+  requestId: string | null;
+};
+
+/** 回滚失败的界面投影；`targetLabel` 形如 `v4`，用于点名要回滚的那个版本。 */
+export function rollbackFailure(err: unknown, targetLabel: string | null): RollbackFailure {
+  const target = targetLabel ? ` ${targetLabel}` : "";
+  if (err instanceof NoWriteSessionError) {
+    return { kind: "other", text: err.message, code: null, status: 0, requestId: null };
+  }
+  const f = writeFailure(err);
+  if (f.status === 404 && f.code === "employee.version_not_found") {
+    return {
+      kind: "not_found",
+      text: `回滚没有成功：要回滚的版本${target}在服务端不存在（employee.version_not_found），可能已被删除或编号有误。历史版本没有被改写。`,
+      code: f.code,
+      status: f.status,
+      requestId: f.requestId,
+    };
+  }
+  if (f.status === 400 && f.code === "employee.rollback_noop") {
+    return {
+      kind: "noop",
+      text: `回滚没有成功：这个版本${target}就是当前生效版本，回滚不会产生新版本（employee.rollback_noop）。历史版本没有被改写。`,
+      code: f.code,
+      status: f.status,
+      requestId: f.requestId,
+    };
+  }
+  if (f.status === 409 && f.code === "employee.version_effective_conflict") {
+    return {
+      kind: "conflict",
+      text: "回滚没有成功：生效时间必须严格晚于最新版（employee.version_effective_conflict）；请把生效时间调到最新版之后再提交。历史版本没有被改写。",
+      code: f.code,
+      status: f.status,
+      requestId: f.requestId,
+    };
+  }
+  if (f.status === 409 && f.code === "employee.version_requires_approval") {
+    return {
+      kind: "needs_approval",
+      text: "回滚没有成功：这个版本的内容含新增授权（提权），需要审批引用 approvalRef 才能提交（employee.version_requires_approval）。请先走审批流程，再把审批引用 approvalRef 填进来重试。",
+      code: f.code,
+      status: f.status,
+      requestId: f.requestId,
+    };
+  }
+  if (f.readOnly) {
+    return {
+      kind: "other",
+      text: `回滚写口未接，已降级为只读。${failureLine(f)}`,
+      code: f.code,
+      status: f.status,
+      requestId: f.requestId,
+    };
+  }
+  return {
+    kind: "other",
+    text: `回滚没有成功：${failureLine(f)}`,
+    code: f.code,
+    status: f.status,
+    requestId: f.requestId,
+  };
 }

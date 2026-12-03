@@ -146,7 +146,7 @@ const EFFECTS: ReadonlyArray<{ sub: string; effect: string; text: string }> = [
   { sub: "capability", effect: "next-session", text: "生效条件：下一次新会话生效" },
   { sub: "tools", effect: "next-session", text: "生效条件：下一次新会话生效" },
   { sub: "budget", effect: "unknown", text: "生效条件未知" },
-  { sub: "versions", effect: "readonly", text: "本节只读：没有写口，无生效时机" },
+  { sub: "versions", effect: "unknown", text: "生效条件未知" },
   { sub: "knowledge", effect: "unknown", text: "生效条件未知" },
   { sub: "model", effect: "next-session", text: "生效条件：下一次新会话生效" },
 ];
@@ -260,11 +260,12 @@ describe("EmployeeDetailModulePage — 逐节生效声明（P0-2）", () => {
     expect(saved).not.toContain("立即生效");
   });
 
-  it("版本节只读：不承诺任何生效时机", async () => {
+  it("版本节：回滚写新版本，不承诺任何生效时机", async () => {
     serveAll();
     await openSub("versions");
-    expect(effectText("versions")).toBe("本节只读：没有写口，无生效时机");
+    expect(effectText("versions")).toBe("生效条件未知");
     const block = must(qid("edcfg-vers"), "版本卡片").textContent ?? "";
     expect(block).not.toContain("保存后立即生效");
+    expect(block).not.toContain("立即生效");
   });
 });
