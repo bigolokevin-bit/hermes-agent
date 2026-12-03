@@ -106,6 +106,8 @@
 
 **SHALL** 9122 白名单开放 `/api/cron`、`/api/pairing`、`/api/webhooks`、`/api/ops`（按最小必要）。
 **SHALL** 控制台提供定时任务列表/建/停，与任务的「周期请到定时任务」文案闭环。
+
+> 2026-12-04 · **停/启已交付**：l7 `2b130fcebd` 把 cron 写方法改道 BFF（此前 `/api/cron/` 全方法直通 54458，任何写都绕开 CSRF/幂等/审计/回读）；bff `b6a9f954` 给写表加 template 匹配与 `pause`/`resume` 两条空体路由，成功判据是回读 `enabled` 真翻；hermes `32a9dee3bb` 行内按钮走三门头写门、只画服务端回读。生产实测：匿名 POST 得 401 `console.unauthenticated`（此前会直通上游）；带登录态点击 `pause`→`GET /api/cron/jobs` 200 显示停用→`resume`→恢复启用，控制台 0 error，任务已还原。**建（`CronJobCreate`）仍未做**，本 SHALL 未闭合。375 腿 `--paths=/cron`：PASS（逐元素无越界、截图非 NOT_MEASURED）；1440 取图与回读在 `docs/_artifacts/gates/cron-write-20261204/`。
 **SHALL NOT** 开放 `/api/actions`（发布更新/备份回滚）直到有审批门。
 
 验收：`GET /api/cron` 200；新建 job 出现在 `~/.hermes/cron/jobs.json`；停用后 ticker 不再触发。
