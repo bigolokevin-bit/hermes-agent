@@ -111,3 +111,24 @@
    结构性缺席，不是白名单缺口；真身 `pages/ChannelsPage.tsx`，`modules/channels/**` 是孤儿模块」。
 
 两条都不改变控制台行为，只防止后续车道重复接线劳动。
+
+---
+
+## 七、员工列表「主模型」列：现在整列写「未接入」，但按档读口是有的
+
+现查（2026-12-04 04:3x）：
+
+- `web/src/modules/employees/EmployeesModulePage.tsx:1743-1745` 与 `:2115` 把整列标「未接入」，理由写
+  「员工域读口（/api/employees、/api/matrix、/api/employee-versions）都不回传主模型字段，
+  档案级 /api/profiles 只按 Hermes 档案给模型，不按员工区分。当前路由以员工详情「模型路由」为准」。
+- 但同一仓的 `modules/employee-detail/modelRoute.ts` 走的是 `employeeProfileName(employeeId)` → `GET /api/model/info?profile=emp-xxxx`，
+  真值包括 model / provider / effective_context_length，**已经上屏**（员工详情侧栏「模型路由」卡，P3 已验）。
+  ⇒「没有读口」不成立，缺的是「按员工扇出 N 条请求」这个决定。
+
+待定：
+
+- 选项 A：员工列表保持「未接入」，文案改成「不在此列展示，见员工详情『模型路由』」（不改一个字也不撒谎，只把指针写明）。
+- 选项 B：列表按行扇出 `/api/model/info?profile=`（5 人可接受；生产 200 人 = 200 条请求，需并发上限与失败逐行降级）。
+- 选项 C：等 BFF 出一条 `GET /api/employees/models`（一次回全员 model/provider），列表才接。
+
+建议：先 A（零风险、立刻把「没有读口」这句话改准），C 作为后续独立格，B 不采用。
