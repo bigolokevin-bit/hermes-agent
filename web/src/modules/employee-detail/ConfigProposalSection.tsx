@@ -201,6 +201,35 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
     void loadDetail(id);
   }
 
+  /**
+   * 重读回来后复核已写下的成功条：成功文案是「服务端回包说成功」，
+   * 列表是「服务端现在的状态」，两者不一致时不能让成功条继续挂着——
+   * 批准后这行仍是「待审批」，就说明本次操作还没在列表里成立，
+   * 而页面上那颗「批准」钮还点得动。
+   */
+  const reconcileNotices = useCallback((rows: Rec[]) => {
+    const statusById = new Map<string, string>();
+    for (const row of rows) {
+      const id = pickString(row.proposalId, row.id);
+      if (id) statusById.set(id, pickString(row.status) ?? "");
+    }
+    setNotices((prev) => {
+      let changed = false;
+      const next: typeof prev = { ...prev };
+      for (const [id, notice] of Object.entries(prev)) {
+        if (id.startsWith("__") || notice.kind !== "ok") continue;
+        if (statusById.get(id) !== "pending") continue;
+        next[id] = {
+          kind: "error",
+          text: "列表重读后这条仍显示为「待审批」：本次操作结果未在列表里成立，请点「重新读取」核对后再决定，不要重复提交。",
+          title: "",
+        };
+        changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, []);
+
   /** 批准/驳回成功后的静默重读：不卸已渲染列表，不做乐观更新。 */
   const refreshList = useCallback(async () => {
     const gen = ++listGen.current;
@@ -208,6 +237,7 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
       const page = await fetchProposalPage(empId, filter, null);
       if (gen !== listGen.current) return;
       setList({ k: "ready", items: page.items, nextCursor: page.nextCursor });
+      reconcileNotices(page.items);
     } catch {
       if (gen !== listGen.current) return;
       setNotices((prev) => ({
@@ -215,7 +245,7 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
         __refresh__: { kind: "error", text: "列表已写入，但重读列表失败；请点「重新读取」核对。", title: "" },
       }));
     }
-  }, [empId, filter]);
+  }, [empId, filter, reconcileNotices]);
 
   async function rereadEffective(id: string, expectedVersionId: string): Promise<void> {
     try {

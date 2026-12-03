@@ -366,7 +366,29 @@ it("④ 提权错误 employee.version_requires_approval：点名 approvalRef", a
     expect(calls((u) => u.startsWith("/agent-api/api/effective-config")).length).toBeGreaterThanOrEqual(1);
   });
 
-  it("⑪ 重读生效配置会把「当前 vN」与本次生成的 versionId 比对，不留给读者猜", async () => {
+  it("⑬ 批准成功但列表重读仍是「待审批」：成功条降级为待核实，不诱使二次提交", async () => {
+  serve({
+    list: { items: [pending()] },
+    // 服务端说批准成功，但重读回来的这行仍是 pending —— 两句话冲突时以列表为准。
+    listSecond: { items: [pending()] },
+    approve: () =>
+      Promise.resolve({ proposalId: PID, status: "approved", versionId: "empv_10", effectiveFrom: "2026-12-04T00:00:00Z" }),
+  });
+  await render();
+
+  await click("edcfg-proposal-approve-0");
+  await type("edcfg-proposal-approval-ref", "OA-2026-99");
+  await click("edcfg-proposal-decision-go-0");
+
+  const notice = text("edcfg-proposal-notice-0");
+  expect(notice).toContain("仍显示为「待审批」");
+  expect(notice).not.toContain("已创建新版本");
+  expect(node("edcfg-proposal-notice-0").dataset.kind).toBe("error");
+  // 列表也如实仍是待审批，不把本地状态改写成已批准。
+  expect(text("edcfg-proposal-status-0")).toBe("待审批");
+});
+
+it("⑪ 重读生效配置会把「当前 vN」与本次生成的 versionId 比对，不留给读者猜", async () => {
     serve({
       list: { items: [pending()] },
       listSecond: { items: [pending({ status: "approved" })] },
