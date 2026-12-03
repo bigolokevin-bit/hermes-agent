@@ -12,10 +12,14 @@
   e)  EnvironmentFile= 路径不在 env-manifest.txt
   f)  .timer 缺 OnCalendar= 或 Persistent=
   g)  .service 的 ExecStart= 为空或不存在
+  h)  有 ~/Library/LaunchAgents（macOS）时：每个 seakoi plist 必须有同名模板，
+      且 plist EnvironmentVariables 里除 HOME/PATH 外的每个键都要出现在模板里；
+      无 plist 的机器（目标 Linux）跳过并打印一行，不让本条款在那边误报。
 成功打印 units=N services=N timers=N problems=0 与逐条 unit -> verdict。
 """
 import argparse
 import os
+import plistlib
 import re
 import sys
 
@@ -147,9 +151,40 @@ def main():
             if not es or all(not v for _, v in es):
                 problems.append((name, "g) ExecStart= 缺失或为空"))
 
+    # h) 与源 launchd 对账（仅在有 plist 的 macOS 上生效；目标机无 plist 则跳过）
+    #    每个在册 cn/com.seakoi.*.plist 必须有同名模板，且其 EnvironmentVariables
+    #    里除 HOME/PATH 外的每个键都要在模板里出现为 KEY= ——
+    #    这是 3s 首屏修复踩过的坑：runtime 的 HERMES_METRICS_BASE 只在 plist 里，
+    #    模板不同步则上 Linux 后同一处静默退化。
+    agents = os.path.expanduser("~/Library/LaunchAgents")
+    plists = sorted(
+        f for f in os.listdir(agents)
+        if f.endswith(".plist") and ("seakoi." in f)
+    ) if os.path.isdir(agents) else []
+    if not plists:
+        print("h) host 无 plist，跳过 launchd↔模板对账")
+    for pf in plists:
+        label = pf[: -len(".plist")]
+        tpl = [f for f in files if f.startswith(label + ".")]
+        if not tpl:
+            problems.append((label, f"h) 有 plist 无 systemd 模板: {pf}"))
+            continue
+        text = open(os.path.join(HERE, tpl[0]), encoding="utf-8").read()
+        with open(os.path.join(agents, pf), "rb") as fh:
+            envs = (plistlib.load(fh).get("EnvironmentVariables") or {})
+        for key in envs:
+            if key in ("HOME", "PATH"):
+                continue
+            if f"{key}=" not in text:
+                problems.append(
+                    (tpl[0], f"h) 源 plist env {key} 未进模板（{label}）"))
+
     for name in files:
         mine = [t for (u, t) in problems if u == name]
         print(f"{name} -> {'FAIL ' + '; '.join(mine) if mine else 'ok'}")
+    for unit, t in problems:
+        if unit not in files:
+            print(f"{unit} -> FAIL {t}")
     if waived_workdir:
         print("waived(oneshot 缺 WorkingDirectory, --allow-no-workdir): "
               + ", ".join(waived_workdir))

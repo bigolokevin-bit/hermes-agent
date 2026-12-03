@@ -120,6 +120,9 @@ systemd `Restart` 等价于第三种看护）。**结论：迁移时 keepalive �
 ```
 python3 verify-units.py                     # 全绿 → exit 0, problems=0
 python3 verify-units.py --allow-no-workdir  # oneshot 缺 WorkingDirectory 显式放行并打印名单
+# h) 条款（仅 macOS）：逐个 ~/Library/LaunchAgents 的 seakoi plist 校验模板存在、
+# 且 plist 里除 HOME/PATH 外的环境键都进得了模板；无 plist 的机器打印「跳过」不判红。
+# 由来：3s 首屏修复时 HERMES_METRICS_BASE 只加进了 plist，模板漏同步会在 Linux 静默退化。
 ```
 
 条款 a–g 见脚本头注。口径说明：**a) 只扫生效行**（整行 `#` 注释与行内 `#` 尾巴不计），因为任务同时要求
