@@ -213,3 +213,29 @@ entry `index-BEHkeKqw.js` → **`index-Dm0s7C8D.js`**；新文案在懒加载块
 `git show HEAD:web/src/modules/employee-detail/ConfigProposalSection.tsx | grep -c __refresh__` = 5。
 ⇒ **该缺陷不存在，无需修**；记在这里，避免下一拍重复劳动。教训：`sed` 输出经压缩器可能只留摘要行，
 判「某行是否为空操作」必须用 `read` 指定 offset 或 `git show … | grep -n` 看原文。
+
+## ⑨戊 · 提案列表刷新缩水已修（d7e0a1898b）
+
+**缺陷**：批准/驳回后的静默重读 `refreshList` 恒 `cursor=null` + 默认 `limit=20`。读者翻到第 3 页
+（已加载 60 条）再操作，列表静默缩回 20 条，「已加载 N 条」随之变小——看起来像提案消失了，
+而不是「刷新只取了第一页」。属「不可信读数」。
+
+**改法**（`ConfigProposalSection.tsx` + `configProposals.ts`）：
+- `proposalListUrl` / `fetchProposalPage` 增可选 `limit`，默认仍是 `PROPOSALS_PAGE_LIMIT`(20)；
+  新增 `PROPOSALS_MAX_LIMIT = 100`，与域侧 `_parse_proposal_limit` 上限一致（超过 400 `request.invalid_query`）。
+- 新增 `loadedRef`（`list.k==="ready" ? items.length : 0`）。
+- `refreshList` 按 `target = max(20, loadedRef)` 取回；每页 `min(100, target - 已取)`，
+  按 `nextCursor` 续取，按 `proposalId` 去重；取不够时保留实际条数与真实 cursor（不伪造「已全部加载」）。
+
+**证据**：新用例 ⑭（首屏 20 + `nextCursor` → 点「加载更多」得 40 → 批准 → 断言末次列表请求
+`limit=40`、仍渲染 40 行、状态以重读为准）。门禁：`npx tsc --noEmit -p tsconfig.app.json` 0；
+`npx vitest run src/modules/employee-detail` → **18 files / 300 tests passed**；
+`npx vitest run .../ConfigProposalSection.test.tsx` → 17 passed；pre-commit lint web 0 error。
+
+**上屏**：`cd web && node_modules/.bin/vite build` → entry `index-B3LTK3US.js` → **`index-biwlTvb5.js`**，
+9122 `/` 的 entry 与新构建一致、`/assets/index-biwlTvb5.js` 200（241325B）。
+
+**必须记账的一条**：本次构建时工作区另有他道未提交的 `web/src/modules/metrics/MetricsModulePage.tsx`
+与 `metrics.provider.gap.test.tsx`（`git status` 可见），构建因而**把这两处半成品打进了产物**
+（build 通过、语法完整，但内容不属我的交付）。教训：build 前不仅要核员工详情目录，要核
+**整个 `web/src` 是否干净**；共享工作区里「构建即发布」，他道在飞时构建会把别人的中间态推上屏。
