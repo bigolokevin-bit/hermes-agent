@@ -53,10 +53,11 @@ function clampLimit(limit: number | undefined): number {
 /**
  * 组装读口 URL：只带白名单 query（employeeId / limit / cursor）。
  * 不带 offset、不带 total —— 上游不认这两项，带上会被 BFF 拒。
+ * employeeId 为空＝全局视图：整项不发（空串参数会被上游当成一个员工编号来解析）。
  */
 export function buildSessionsUrl({ employeeId, limit, cursor }: SessionsQuery): string {
   const params = new URLSearchParams();
-  params.set("employeeId", employeeId);
+  if (employeeId.trim()) params.set("employeeId", employeeId.trim());
   params.set("limit", String(clampLimit(limit)));
   if (typeof cursor === "string" && cursor.trim()) params.set("cursor", cursor.trim());
   return `${CONSOLE_SESSIONS_URL}?${params.toString()}`;

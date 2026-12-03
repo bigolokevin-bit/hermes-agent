@@ -97,14 +97,15 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
   const uid = useId();
   const filterId = `se6-filter-${uid}`;
   const listId = `se6-list-${uid}`;
+  /* 是否处于「全局会话」视图（顶部入口无员工上下文）。只在文案与口径行上分叉，读口同一个。 */
+  const globalScope = employeeId.trim().length === 0;
 
   const load = useCallback(
     (cursor: string | null) => {
+      /* 空 employeeId 不再当错误：读口白名单参数缺省即「全部会话」
+         （实测 GET /agent-api/api/console-sessions?limit=5 不带 employeeId → 200 带 items）。
+         从员工详情进入时仍按该员工读；顶部入口（侧栏网关/会话条、导航表）就是全局视图。 */
       const scoped = employeeId.trim();
-      if (!scoped) {
-        setState({ ...INITIAL, phase: "error", message: "缺少员工编号，无法确定会话归属。" });
-        return;
-      }
       const myReq = ++reqRef.current;
       if (cursor) setLoadingMore(true);
       else setState(INITIAL);
@@ -213,7 +214,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
   if (state.phase === "loading") {
     return (
       <div className="p-6 text-sm text-white/60" data-testid="se2-sessions-loading">
-        正在读取该员工的会话列表…
+        正在读取{globalScope ? "会话列表" : "该员工的会话列表"}…
       </div>
     );
   }
@@ -252,9 +253,11 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
   if (state.phase === "empty") {
     return (
       <div className="flex flex-col gap-1 p-6 text-sm" data-testid="se2-sessions-empty">
-        <p className="text-white/80">该员工暂无可查会话。</p>
+        <p className="text-white/80">{globalScope ? "当前没有可查会话。" : "该员工暂无可查会话。"}</p>
         <p className="text-xs text-white/50">
-          请求带了该员工的 employeeId（读口白名单参数），这是服务端的真实空集 —— 不是加载失败，也不在这里造会话。
+          {globalScope
+            ? "本页未按员工筛选，读的是全部会话；没有行是服务端的真实空集 —— 不是加载失败，也不在这里造会话。"
+            : "请求带了该员工的 employeeId（读口白名单参数），这是服务端的真实空集 —— 不是加载失败，也不在这里造会话。"}
         </p>
       </div>
     );
@@ -269,6 +272,11 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
       data-testid="se2-sessions"
       aria-label="员工会话列表"
     >
+      {globalScope ? (
+        <p className="se6-sessions__note" data-testid="se2-sessions-global-scope">
+          未按员工筛选：本页显示全部会话；从员工详情进入时按该员工读取。
+        </p>
+      ) : null}
       <div className="se6-sessions__toolbar">
         <label className="sr-only" htmlFor={filterId}>
           筛选已加载的会话（按会话编号或员工编号）

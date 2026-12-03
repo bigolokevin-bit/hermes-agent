@@ -235,11 +235,26 @@ describe("SessionsList 真行列表", () => {
     expect(q("se2-sessions-list")).toBeNull();
   });
 
-  it("缺员工编号不发请求（不猜归属）", async () => {
+  it("缺员工编号（顶部入口）改读全局会话，并在页上写清未按员工筛选", async () => {
+    fetchMock.mockResolvedValueOnce({ items: [ROW_A], nextCursor: null });
     await render("   ");
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(q("se2-sessions-error")).toBeTruthy();
-    expect(container.textContent).toContain("缺少员工编号");
+    // 读口支持全局：不带 employeeId 就发请求，而不是先拦成错误。
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const firstUrl = String(fetchMock.mock.calls[0][0]);
+    expect(firstUrl).toContain("/api/console-sessions");
+    expect(firstUrl).not.toContain("employeeId=");
+    expect(q("se2-sessions-error")).toBeNull();
+    expect(q("se2-sessions-global-scope")?.textContent).toContain("未按员工筛选");
+    expect(q("se2-sessions-list")?.children.length).toBe(1);
+  });
+
+  it("全局视图的空集说的是「当前没有可查会话」，不是加载失败", async () => {
+    fetchMock.mockResolvedValueOnce({ items: [], nextCursor: null });
+    await render("");
+    expect(q("se2-sessions-empty")).toBeTruthy();
+    expect(container.textContent).toContain("当前没有可查会话");
+    expect(container.textContent).toContain("真实空集");
+    expect(q("se2-sessions-error")).toBeNull();
   });
 });
 // ─────────────────────────── SE-06：本页筛选 / 375 / a11y ───────────────────────────
