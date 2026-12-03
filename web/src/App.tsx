@@ -182,9 +182,13 @@ const CapModelsConsolePage = lazy(() =>
     default: m.CapModelsPane,
   })),
 );
-/* R11 item 3: V4 channels page body (lane aud contract: named export
- * ChannelsPage from @/modules/channels/ChannelsPage) replaces the bare
- * upstream English shell in the capabilities live slot. */
+/* R11 item 3: the capabilities live slot renders the console's own channel
+ * pane (capabilities/ChannelsPane). It is NOT the V4 body promised by the
+ * aud contract: @/modules/channels/ChannelsPage (a read-only 平台接入/数据源
+ * view) is mounted by no route — /channels serves the upstream interactive
+ * pages/ChannelsPage instead. Copy changes inside modules/channels/** are
+ * therefore invisible on screen; see
+ * docs/_artifacts/plan-20261203/live-vs-dead-surfaces.md. */
 const CapChannelsConsolePage = lazy(() =>
   import("@/modules/capabilities/panes.tsx").then((m) => ({
     default: m.CapChannelsPane,
