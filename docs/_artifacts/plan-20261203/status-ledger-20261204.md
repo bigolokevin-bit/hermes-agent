@@ -236,3 +236,24 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 **读数**：`npx vitest run src/modules/security` → **6 tests passed**；`npx tsc --noEmit -p tsconfig.app.json` → **rc=0（全仓 0 错，此时另一车道已把 workflows.test.tsx 的 TS7017 修掉）**。已推 `897078b634`，`ls-remote` 回读 `897078b63478540a45edbaa6805205e4b143cd10`。
 
 **净结果**：安全页 config 腿仍是「未接入」，但现在是**有据可查的未接入**（五个端点 404 + 一个形状不符的假 200 都写在注释与测试里）。要真接通，只有等上游加安全读口，或在 BFF 里新写一个把 `/api/config` 的 `security` 节点映射成六项的只读口——后者是 bff 写域，属下一夜的事。
+
+## 十三、上屏验证（01:03 重建，本夜唯一一次成功构建）
+
+另一车道的在飞编辑在 01:00 前全部提交（`git status` 只剩我自己改的计划文档），构建新鲜度闸不再报 `Build inputs changed during compilation`，于是重建一次。
+
+**构建**：`cd web && node scripts/check-test-helpers.mjs && node ../scripts/build/web.mjs` → **rc=0**（check-test-helpers 扫 459 个测试文件，未发现假真空兜底）。
+**产物换代**：entry `assets/index-BslHS0qt.js` → **`assets/index-dZIXuWlB.js`**；`hermes-build.json` outputHash `f285ccd9…` → **`f7ed6001a7b9…`**；`index.html` mtime 01:03。
+**9122 一致**：`GET /` 引用 `assets/index-dZIXuWlB.js`（与磁盘一致，说明 9122 直读磁盘、无缓存层）；`/` 200、entry 200（236812 B）。
+
+**产物字符串核查（`hermes_cli/web_dist/assets/*.js`）**
+| 串 | 命中 | 判定 |
+|---|---|---|
+| 配置变更提案 | 1 | 配置提案面已上屏 |
+| 工作流清单 | 1 | Bisheng 工作流只读面已上屏 |
+| 安全配置未接入 | 1 | 我回滚后的诚实 gap 横幅在屏上（证明 `897078b634` 真生效） |
+| `shared-metrics-consent-banner` | 1 | 同意横幅在包里（文案是英文 `Help improve Hermes?`，所以中文串「共享指标」0 命中属预期） |
+| 网关连接清单 | 0 | 第四次独立证明 `modules/channels/**` 是孤儿模块 |
+
+**上屏后的活表面测试**：`npx vitest run src/shell src/modules/security src/modules/workflows src/modules/employee-detail` → **37 files / 449 tests passed，rc=0**。即 App 级挂载、安全页、工作流页、员工详情（含配置提案）在**当前这份已上屏的代码**上全绿。
+
+**顺带测量的 P0 事实（飞书凭据）**：`~/.hermes/logs/gateway.log` 里 `app_id or app_secret is invalid` 累计 **19762 次**，最新一条 `2026-12-04 01:02:55`，`[Lark]` 行与裸行成对写入，**每约 5.2 秒一轮**（01:02:50 / 01:02:55 / 01:03:01）。这不是新故障，是同一凭据被上游持续拒绝的稳态重试。⇒ 用户换上新 secret 后，应看到这串日志停止增长才是真的复位成功；只看 `/test` 返回 Connected 不够（见 memory：三层口径）。
