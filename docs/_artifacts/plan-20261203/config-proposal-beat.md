@@ -71,3 +71,27 @@
 
 
 UI 提案面：展示服务端 `diff` 的 before/after；生效语义必须上屏（立即 / 下次新会话 / 重启 / 未知），不得写「已保存·立即生效」。
+
+## 2026-12-04 夜 · 复核发现并修复：提案列表的「假筛选 / 假分页」
+
+**问题（假状态）**：BFF 只读表注释与前端 `proposalListUrl` 都把 `status/limit/cursor` 当域侧语义，但域 `list_proposals` 签名只收 `tenant_id/employee_id`，全量返回。后果：
+- 控制台「待审批」筛选会把已批准/已驳回条目一起列出来 —— 屏幕上的状态与筛选标签不符；
+- `limit=20` 不生效，「还有更多」永不出现；`cursor` 被静默忽略。
+
+**修复**（bff-v4-serve `lane/console-task-actions` → `099255ce`，已推并回读）：
+- `repository.page_config_proposals()`：`created_at DESC, id DESC` keyset，`status` 条件过滤，多取一行判 `has_next`；
+- `list_proposals()`：`status ∈ {pending,approved,rejected}`，缺省或 `all` 不过滤；`limit` 1..100 缺省 20；`cursor = <createdAt>|<proposalId>`；坏值 400 `request.invalid_query`（与版本链分页同族）；
+- 回包带 `nextCursor`（不透明复合键），BFF 只透传。
+
+**真实 E2E（8101 现网 dev 实例，tenant `t_seakoi_pilot`，QA 员工 `emp_2952...`）**：
+| 动作 | 读数 |
+|---|---|
+| 建提案（basedOn=head v1）→ 批准 | 200，`versionId=empv_FE47...`、`effectiveFrom=2026-12-03T17:22:29.293Z`；版本链 v1→**v2**，`effective-config` 回读新 jobDescription |
+| 基于 v1 的过期提案再批准 | 409 `employee.proposal_conflict_base_version`，details.conflicts=[`jobDescription`]；版本数不变（2） |
+| 驳回 | 200 `rejected`；版本数不变（2） |
+| `?status=pending/approved/rejected` | 分别只回 `prop_24B2F` / `prop_9FF3D` / `prop_50BC2`（修复前四档都回三条） |
+| `?limit=2` + `nextCursor` | 第一页 2 条 + cursor；第二页 1 条且无 cursor（不重不漏） |
+| `?status=weird`、`?limit=101` | 400 `request.invalid_query` |
+
+**门禁**：`bash scripts/check-python-tests.sh` → 7 目录 failed=7（仅存量 apps/console）/ passed=3192，无新红；域新件 19 passed。
+**结论**：P2 提案面从「批准语义真」补到「列表筛选/分页也真」；UI 无需改（它本来就按契约写）。
