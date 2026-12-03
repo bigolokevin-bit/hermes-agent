@@ -90,3 +90,48 @@
   ⇒ 死了没人知道（8092 今晚 33 分钟前刚被手工重启）。纳入需各自探针口径（bff 需鉴权读口），单独一拍。
 - 推送：`7e9aad5de0..f27e6ce7c3`，ls-remote 回读 `f27e6ce7c36258dd3cd74899a2f8c60c164c60be` 一致。
   未碰他道三个未提交文件（`docs/governance/lanes.yaml`、`scripts/lane-receipt.sh`、`ops/v4_proxy.py.bak.2339`）。
+
+## ⑨ `/pairing` `/webhooks` `/ops`：前提过期——不是「无写路由」，是「匿名可写」（2026-12-04 06:1x）
+
+**待决策 ⑨ 原文的前提错了**：它说这三族「路由可达但 BFF 无写路由」，建议摘页。实测不是摘页问题。
+
+### 事实
+- `l7-ops/ops/v4_proxy.py` 的 `HERMES_API_EXACT` 含 `/api/pairing`、`/api/webhooks`，
+  `HERMES_API_PREFIXES` 含 `/api/pairing/`、`/api/ops/`、`/api/webhooks/`
+  （注释写明 2026-12-03 扩容）⇒ **这三族直通 54458 仪表盘并注入部署令牌，不经 BFF 写门**。
+- 8082/8092 BFF 同路径 → `401 console.unauthenticated`；9122 同路径 → `200`
+  （`GET /api/pairing` = `{"pending":[],"approved":[]}`，`GET /api/webhooks` = 200）。
+- 匿名写实测：`POST /api/pairing/clear-pending` → **200 `{"ok":true,"cleared":0}`**；
+  `POST /api/ops/doctor` → **200 `{"ok":true,"pid":80458,"name":"doctor"}`——真起了一个进程，副作用已发生**。
+- 54458 `/openapi.json` 的 ops 面含 `import`/`import-upload`/`dump`/`config-migrate`/`debug-share`/
+  `backup`/`checkpoints`/`hooks`/`doctor`/`prompt-size`/`security-audit`（多为 POST），
+  `POST /api/pairing/approve` = 「批准即放行一个平台用户」⇒ 后果不止「页面没写口」。
+- 9122 监听 `*:9122`，但 `_auth_guard()` 只放行回环 ⇒ 实际暴露面 = 本机任意进程/本机浏览器。
+
+### 处置（两笔，分属两个车道，必须分清）
+- **cookie 门**：并行车道在 `e31645e5aa`（消息是 OPTIONS 探针那条，门是搭车落的）已加
+  `CONSOLE_SESSION_WRITE_EXACT`/`write_needs_console_session`/`_console_session_ok`/
+  `_require_console_session` 与 `do_POST` 分支。**这笔不是我的交付**。
+- **我方增量 `0001fae47d`**：①Origin 同站收口——带了 `Origin` 必须等于 `Host`，否则
+  `403 console.csrf_origin`（cookie 门之后「跨站借浏览器 cookie 发 POST」是新面，本代理拿不到
+  BFF 双提交令牌，只能弱一档收口；不带 Origin 的 curl/脚本仍要过身份门）；
+  ②新 `ops/tests/test_v4_proxy_write_gate.py` 11 例（无 cookie 401 且仪表盘零命中 / 带 cookie 200 /
+  跨站 Origin 403 零命中 / 同源 200 / 判定表不误伤 `/api/sessions`、`/api/tools/toolsets`、
+  `/api/mcp/servers`、`/api/cron/jobs`、`/api/pairingx`）。
+- 门禁 `uv run --no-project --with pytest python -m pytest ops/tests -q` → **102 passed**。
+- **生效需重启 9122**：本轮不重启（并行车道在用）⇒ 线上仍是旧代码，别当已生效报。
+
+### 读侧残留（记一笔，未动）
+`GET /api/ops/checkpoints|hooks` 匿名 200（当前都为空：`{"sessions":[],"total_bytes":0}` /
+`{"hooks":[],…}`，配了 hook 就会露命令行）；`GET /api/ops/backup/download` 缺 `archive` 参数回 422、
+`GET /api/ops/backup` 404 ⇒ 不构成「匿名拖走整库」。这三族读侧是否也该要会话，属口径问题，
+写待决策，不在本拍扩面。
+
+## ⑥b 补充：bff 已纳入 keepalive（`2c4f5178f9`）
+
+8092 由 `SERVICES` 第六项覆盖：探针 `GET /api/health`，`000`=down，**`200/401/403`=ok
+（401 是 fail-closed 的正常证据）**，其余=warn（不重启）；`restart_svc` 走既有
+`ops/console.sh bff stop|start`（不新造启停）；self-check 41/41；实测线上
+`bff probe OK port=8092 http=401`。**但机器上实际在跑的是 l0-board 旧分叉副本**，
+canonical 生效要等用户把 launchd/cron 指向 `l7-ops/ops/keepalive.sh` ⇒ 本机「bff 已被看护」
+暂不成立。54458 dashboard 仍无 sanctioned 启停脚本，只记待决策。
