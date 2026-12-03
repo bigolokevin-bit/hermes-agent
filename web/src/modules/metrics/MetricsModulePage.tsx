@@ -1557,6 +1557,12 @@ export function MetricsModulePage() {
         })()
       : [];
   const sharePrefix = groupBy === 'employee' ? 'met8' : 'met7';
+  // metT — 页脚只有在每一行都给出读数时才配说「合计」。缺行时下面这行改成
+  // 「已知部分合计」并点名缺了什么：把读得到的几行加起来还叫合计，读者无法
+  // 从屏上看出少了哪几行（2026-12-04 夜班修的就是这个）。
+  const shareRunsMissing = shareRows.filter((row) => row.runs === null || !Number.isFinite(row.runs)).length;
+  const shareCostMissing = shareRows.filter((row) => row.costUsd === null || !Number.isFinite(row.costUsd)).length;
+  const shareComplete = shareRunsMissing === 0 && shareCostMissing === 0;
   const shareRunsTotal = sumOrNull(shareRows.map((row) => row.runs));
   const shareCostTotal = sumOrNull(shareRows.map((row) => row.costUsd));
   const sharePctTotal = shareOfWhole(shareRows.map((row) => row.costUsd), shareCostTotal);
@@ -1567,9 +1573,15 @@ export function MetricsModulePage() {
     cost: formatUsd(shareCostTotal),
     share: formatSharePct(sharePctTotal),
   };
+  const shareMissingParts = [
+    shareRunsMissing > 0 ? `${shareRunsMissing} 行缺运行数` : null,
+    shareCostMissing > 0 ? `${shareCostMissing} 行缺成本` : null,
+  ].filter((part): part is string => part !== null);
   const summaryTotalLine =
     shareRows.length > 0
-      ? `合计：运行 ${shareTotals.runs} · 成本 ${shareTotals.cost} · 占比 ${shareTotals.share}`
+      ? shareComplete
+        ? `合计：运行 ${shareTotals.runs} · 成本 ${shareTotals.cost} · 占比 ${shareTotals.share}`
+        : `已知部分合计（${shareMissingParts.join('，')}）：运行 ${shareTotals.runs} · 成本 ${shareTotals.cost} · 占比 ${shareTotals.share}`
       : '合计：该窗口无可渲染行';
   const sortColumnLabel = sortKey === 'runs' ? '运行数' : sortKey === 'cost' ? '成本' : groupBy === 'employee' ? '员工' : '模型';
   const shareTotal = shareView.kind === 'ready' ? shareView.value.rows.reduce<number | null>((sum, row) => {
@@ -1731,6 +1743,9 @@ export function MetricsModulePage() {
   // metT — the totals row is summed from the very rows the body renders, so a
   // reader can add them up and land on the same numbers. Sorting never moves it
   // or changes it, and a column nobody could read totals to «—», not 0.
+  const detailCostMissing = detailRows.filter((line) => line.costUsd === null || !Number.isFinite(line.costUsd)).length;
+  const detailCountMissing = detailRows.filter((line) => line.count === null || !Number.isFinite(line.count)).length;
+  const detailComplete = detailCostMissing === 0 && detailCountMissing === 0;
   const detailCostTotal = sumOrNull(detailRows.map((line) => line.costUsd));
   const detailCountTotal = sumOrNull(detailRows.map((line) => line.count));
   const detailShareTotal = shareOfWhole(
@@ -1809,9 +1824,15 @@ export function MetricsModulePage() {
     count: detailCountTotal === null ? '—' : String(detailCountTotal),
     share: formatSharePct(detailShareTotal),
   };
+  const detailMissingParts = [
+    detailCostMissing > 0 ? `${detailCostMissing} 行缺成本` : null,
+    detailCountMissing > 0 ? `${detailCountMissing} 行缺次数` : null,
+  ].filter((part): part is string => part !== null);
   const detailTotalLine =
     detailRows.length > 0
-      ? `合计：成本 ${detailTotals.cost} · 次数 ${detailTotals.count} · 占比 ${detailTotals.share}`
+      ? detailComplete
+        ? `合计：成本 ${detailTotals.cost} · 次数 ${detailTotals.count} · 占比 ${detailTotals.share}`
+        : `已知部分合计（${detailMissingParts.join('，')}）：成本 ${detailTotals.cost} · 次数 ${detailTotals.count} · 占比 ${detailTotals.share}`
       : '合计：该窗口无可渲染行';
   const exportable = detailRows.length > 0;
   const ariaSortFor = (key: DetailSort): 'ascending' | 'descending' | 'none' =>
@@ -3417,7 +3438,8 @@ export function MetricsModulePage() {
                   占比按可读到的实扣金额归一，合计 100%；缺金额的行不参与分摊，显示「—」。排序写在地址里，刷新与前进后退都保留。
                 </p>
                 <p className="met6-hint" data-testid="metU-consistency-note">
-                  上面的「复制摘要」里有一行合计，和这张表的合计行是同一处算出来的：{summaryTotalLine.replace(/^合计：/, '')}。缺失的格子写「—」，整表没有可渲染的行时不造合计。
+                  上面的「复制摘要」里的话，和这张表的合计行是同一处算出来的：
+                  {summaryTotalLine.replace(/^(已知部分合计（[^）]*）|合计)：/, '')}。缺失的格子写「—」；有行缺读数时，这一行会改称「已知部分合计」并点名缺了什么，整表没有可渲染的行时不造合计。
                 </p>
                 <p className="met6-hint" data-testid="metT-rounding-note">
                   占比逐行按一位小数四舍五入，合计按未舍入的原值相加，因此合计恰好是全部可读部分之和（占满时即 100%），不会因为逐行进位变成 99.9% 或 100.1%；合计行不参与排序。导出文件的行仍是逐行明细，合计不写进数据行。

@@ -3015,7 +3015,7 @@ describe('metT — totals row and rounding note', () => {
     const lines = (await (captured.blob as Blob).text()).replace(/^\uFEFF/, '').split('\r\n');
     expect(dataOnly(lines)).toHaveLength(rows.length + 1);
     expect(lines.some((line) => line.startsWith('合计'))).toBe(false);
-    expect(lines.filter((line) => line.startsWith('# 合计：')).length).toBe(1);
+    expect(lines.filter((line) => /^# (已知部分合计（[^）]*）|合计)：/.test(line)).length).toBe(1);
   });
 
   it('sums the detail table from the rendered rows and keeps unreadable columns at —', async () => {
@@ -3077,14 +3077,16 @@ describe('metU — the copied summary and the totals row are one number', () => 
     const body = await copyNow();
 
     expect(urls().length).toBe(before);
-    const line = '合计：运行 13 · 成本 $4.00 · 占比 100.0%';
+    // SHARE_USAGE 的分享表里有一行（缺失员工的补位行）没有成本/运行数，
+  // 所以这一行合计必须自称部分合计——旧的期望值把它当成了全量合计。
+  const line = '已知部分合计（1 行缺运行数，1 行缺成本）：运行 13 · 成本 $4.00 · 占比 100.0%';
     expect(body).toContain(line);
     expect(q('metU-copy-total')?.textContent).toBe(line);
     // Footer cells and the copied line hold the very same strings.
     expect(q('metT-share-total-runs')?.textContent).toBe('13');
     expect(q('metT-share-total-cost')?.textContent).toBe('$4.00');
     expect(q('metT-share-total-share')?.textContent).toBe('100.0%');
-    expect(q('metU-consistency-note')?.textContent).toContain(line.replace('合计：', ''));
+    expect(q('metU-consistency-note')?.textContent).toContain(line.replace(/^已知部分合计（[^）]*）：/, ''));
     expect(q('metR-copy-state')?.textContent).toBe('摘要可复制');
     expect(body).not.toContain('emp_');
   });
@@ -3098,7 +3100,7 @@ describe('metU — the copied summary and the totals row are one number', () => 
     expect(q('metL-copy-status')?.textContent).toBe('复制没成功');
     const fallback = q('metL-fallback-text') as HTMLTextAreaElement;
     expect(fallback.value).toBe(body);
-    expect(fallback.value).toContain('合计：运行 13 · 成本 $4.00 · 占比 100.0%');
+    expect(fallback.value).toContain('已知部分合计（1 行缺运行数，1 行缺成本）：运行 13 · 成本 $4.00 · 占比 100.0%');
   });
 
   it('keeps a readable zero at $0.00 and an unreadable share at — in the summary', async () => {
@@ -3112,8 +3114,11 @@ describe('metU — the copied summary and the totals row are one number', () => 
 
     const body = await copyNow();
 
-    expect(body).toContain('合计：运行 2 · 成本 $0.00 · 占比 —');
-    expect(q('metU-copy-total')?.textContent).toBe('合计：运行 2 · 成本 $0.00 · 占比 —');
+    // 2026-12-04：这一格里有一行没给成本、没给运行数。旧的断言把「读得到的两行
+    // 加起来」当成合计（合计：运行 2 · 成本 $0.00），读者无法从屏上看出少了一行。
+    expect(body).toContain('已知部分合计（1 行缺运行数，1 行缺成本）：运行 2 · 成本 $0.00 · 占比 —');
+    expect(q('metU-copy-total')?.textContent).toBe('已知部分合计（1 行缺运行数，1 行缺成本）：运行 2 · 成本 $0.00 · 占比 —');
+    expect(body).not.toContain('合计：运行 2 · 成本 $0.00');
     expect(q('metT-share-total-cost')?.textContent).toBe('$0.00');
     expect(q('metT-share-total-share')?.textContent).toBe('—');
   });
@@ -3167,8 +3172,9 @@ describe('metV — exports carry the totals as a comment line', () => {
     expect(shownCount).toBe(`可导出 ${onScreen} 行`);
 
     const comment = lines.at(-1) ?? '';
-    expect(comment).toBe('# 合计：运行 13 · 成本 $4.00 · 占比 100.0%');
+    // 注释行必须与屏上那一行逐字相同（含「已知部分合计」前缀），不再各自拼字。
     expect(comment).toBe(`# ${q('metU-copy-total')?.textContent}`);
+    expect(comment).toContain('运行 13 · 成本 $4.00 · 占比 100.0%');
     // Same strings the footer shows.
     expect(comment).toContain(String(q('metT-share-total-runs')?.textContent));
     expect(comment).toContain(String(q('metT-share-total-cost')?.textContent));
@@ -3192,8 +3198,10 @@ describe('metV — exports carry the totals as a comment line', () => {
     expect(q('metR-export-state')?.textContent).toContain(`明细可导 ${onScreen} 行`);
 
     const comment = lines.at(-1) ?? '';
-    expect(comment).toBe(
-      `# 合计：成本 ${q('metT-detail-total-cost')?.textContent} · 次数 ${q('metT-detail-total-count')?.textContent} · 占比 ${q('metT-detail-total-share')?.textContent}`,
+    // 这一批明细里有行缺次数（账本不记运行次数），因此脚注自称已知部分合计。
+    expect(comment).toMatch(/^# (已知部分合计（[^）]*）|合计)：/);
+    expect(comment).toContain(
+      `成本 ${q('metT-detail-total-cost')?.textContent} · 次数 ${q('metT-detail-total-count')?.textContent} · 占比 ${q('metT-detail-total-share')?.textContent}`,
     );
     // A readable zero stays $0.00 in the comment; an unreadable column stays «—».
     expect(comment).toContain('成本 $0.00');
@@ -3215,7 +3223,7 @@ describe('metV — exports carry the totals as a comment line', () => {
 
     const lines = await readLines(captured.blob);
     expect(lines.at(-1)).toContain('# 本次导出缺少 1 块：运行统计');
-    expect(lines.at(-2)).toContain('# 合计：成本');
+    expect(lines.at(-2)).toMatch(/^# (已知部分合计（[^）]*）|合计)：成本/);
     expect(dataLines(lines).some((line) => line.includes('本次导出缺少'))).toBe(false);
   });
 

@@ -213,8 +213,9 @@ describe('metAC — P2: the totals comment repeats the footer and is not a row',
 
     await download('met6-export');
     const lines = await csvLines(captured.blob);
-    const note = comments(lines).find((line) => line.startsWith('# 合计：')) ?? '';
-    expect(note).toBe(`# 合计：成本 ${cost} · 次数 ${count} · 占比 ${share}`);
+    const note = comments(lines).find((line) => /^# (已知部分合计（[^）]*）|合计)：/.test(line)) ?? '';
+    expect(note).toMatch(/^# (已知部分合计（[^）]*）|合计)：/);
+    expect(note).toContain(`成本 ${cost} · 次数 ${count} · 占比 ${share}`);
     expect(lines.at(-1)).toContain('# 本次导出缺少 1 块：运行统计');
     // Neither comment counts as a data row.
     expect(dataRows(lines)).toHaveLength(onScreen + 1);
@@ -230,7 +231,10 @@ describe('metAC — P2: the totals comment repeats the footer and is not a row',
 
     await download('metA-export');
     const lines = await csvLines(captured.blob);
-    expect(comments(lines)).toEqual([`# 合计：运行 ${runs} · 成本 ${cost} · 占比 ${share}`]);
+    const [comment] = comments(lines);
+    expect(comments(lines)).toHaveLength(1);
+    expect(comment).toMatch(/^# (已知部分合计（[^）]*）|合计)：/);
+    expect(comment).toContain(`运行 ${runs} · 成本 ${cost} · 占比 ${share}`);
     expect(dataRows(lines)).toHaveLength(onScreen + 1);
   });
 });

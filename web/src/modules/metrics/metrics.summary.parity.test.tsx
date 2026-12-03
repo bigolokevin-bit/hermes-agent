@@ -290,9 +290,10 @@ function shareCells(kind: 'runs' | 'cost' | 'share'): HTMLElement[] {
   return found;
 }
 
-/** `合计：运行 X · 成本 $Y · 占比 Z%` split by the label the page itself prints. */
+/** `合计：运行 X · 成本 $Y · 占比 Z%` split by the label the page itself prints.
+ *  缺行时页面改称「已知部分合计（N 行缺…）：」，前缀先剥掉，剩下的仍是同一句式。 */
 function summaryTokens(): Record<'runs' | 'cost' | 'share', string | null> {
-  const line = face('metU-copy-total') ?? '';
+  const line = (face('metU-copy-total') ?? '').replace(/^已知部分合计（[^）]*）：/, '');
   const pick = (label: string): string | null => {
     const match = new RegExp(`${label}\\s*([^·]+)`).exec(line);
     return match ? match[1].trim() : null;
