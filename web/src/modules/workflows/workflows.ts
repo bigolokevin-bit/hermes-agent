@@ -217,6 +217,175 @@ export interface WorkflowsFailure {
   technical: string | null;
 }
 
+/**
+ * ── Row detail: `GET /agent-api/api/assistant?assistantId=<id>` ──────────────
+ *
+ * The BFF forwards one assistant record verbatim. Same honesty discipline as the
+ * list, with one extra rule: **absent is not empty**. `null` means the upstream
+ * never sent the field (「上游未返回」); `""` means it sent an empty value
+ * (「无描述」/「未配置」). Neither is ever rendered as 0, and a number that is
+ * missing never becomes 「流程 0」.
+ */
+export const ASSISTANT_PATH = "/agent-api/api/assistant";
+
+/** What a field reads when the upstream did not send it at all. */
+export const DETAIL_MISSING = "上游未返回";
+
+/** Thrown when a 2xx answer is not an assistant record; distinct from a read error. */
+export class AssistantShapeError extends Error {
+  constructor(message = "assistant answer is not a record") {
+    super(message);
+    this.name = "AssistantShapeError";
+  }
+}
+
+/**
+ * Only the fields the panel shows. `guideWord`, `guideQuestionCount`,
+ * `knowledgeAuth`, `isShared`, `canShare` ride in the contract but have no
+ * display rule, so they are deliberately not parsed — nothing renders a value
+ * no rule asked for.
+ */
+export interface AssistantDetail {
+  assistantId: string;
+  name: string | null;
+  /** `null` = field absent; `""` = upstream says it is empty. */
+  description: string | null;
+  status: number | null;
+  statusLabel: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  modelName: string | null;
+  temperature: number | null;
+  maxToken: number | null;
+  prompt: string | null;
+  systemPrompt: string | null;
+  flowCount: number | null;
+  toolCount: number | null;
+  knowledgeCount: number | null;
+}
+
+/** Kept for the DOM: C0 controls except tab/CR/LF go, newlines survive `<pre>`. */
+function bodyText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  // eslint-disable-next-line no-control-regex -- 有意枚举控制字符：除 tab/CR/LF 一律清洗
+  return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, " ").replace(/\r\n?/g, "\n");
+}
+
+export function readAssistantDetail(payload: unknown): AssistantDetail {
+  const body = record(payload);
+  if (body === null) throw new AssistantShapeError("assistant answer is not an object");
+  return {
+    assistantId: cleanText(body.assistantId) ?? "",
+    name: cleanText(body.name),
+    description: bodyText(body.description),
+    status: numberOrNull(body.status),
+    statusLabel: typeof body.statusLabel === "string" ? body.statusLabel : null,
+    createdAt: cleanText(body.createdAt),
+    updatedAt: cleanText(body.updatedAt),
+    // `modelName` is an upstream id ("2"), not a human label: it prints verbatim.
+    modelName: cleanText(body.modelName),
+    temperature: numberOrNull(body.temperature),
+    maxToken: numberOrNull(body.maxToken),
+    prompt: bodyText(body.prompt),
+    systemPrompt: bodyText(body.systemPrompt),
+    flowCount: numberOrNull(body.flowCount),
+    toolCount: numberOrNull(body.toolCount),
+    knowledgeCount: numberOrNull(body.knowledgeCount),
+  };
+}
+
+/** The detail query. The id is URL-encoded so it stays one query value. */
+export function assistantDetailQuery(assistantId: string): string {
+  return `${ASSISTANT_PATH}?assistantId=${encodeURIComponent(assistantId.trim())}`;
+}
+
+export async function fetchAssistantDetail(assistantId: string): Promise<AssistantDetail> {
+  return readAssistantDetail(await fetchJSON<unknown>(assistantDetailQuery(assistantId)));
+}
+
+/** Short fields: a real value verbatim, otherwise the honest statement of the gap. */
+export function detailText(value: string | null, emptyCopy?: string): string {
+  if (value === null) return DETAIL_MISSING;
+  if (emptyCopy !== undefined && value.trim() === "") return emptyCopy;
+  return value;
+}
+
+/**
+ * Status line: the server's label only. With no label the raw code stays visible
+ * and says so — this module keeps no code→label table of its own.
+ */
+export function detailStatusText(row: Pick<AssistantDetail, "status" | "statusLabel">): string {
+  if (row.statusLabel !== null && row.statusLabel !== "") return row.statusLabel;
+  if (row.status !== null) return `${row.status}（服务端未给标签）`;
+  return DETAIL_MISSING;
+}
+
+/**
+ * Timestamps arrive as `2026-11-14T09:29:03+08:00`. Only the minutes are cut;
+ * a string without that +08:00 offset prints verbatim and is labelled 「上游原文」
+ * instead of being asserted to be Beijing time.
+ */
+export function detailTimeText(value: string | null): string {
+  if (value === null) return DETAIL_MISSING;
+  const trimmed = value.trim();
+  const hit = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}):\d{2}(?:\.\d+)?\+08:00$/.exec(trimmed);
+  if (hit !== null) return `${hit[1]} ${hit[2]}（北京时间）`;
+  return `${trimmed}（上游原文，未带 +08:00 偏移）`;
+}
+
+/** Numbers are printed as-is; a missing one is never 0. */
+export function detailNumber(value: number | null): string {
+  return value === null ? DETAIL_MISSING : String(value);
+}
+
+/** Either a body to render in `<pre>`, or the sentence that replaces it. */
+export type DetailBody = { kind: "body"; text: string } | { kind: "note"; text: string };
+
+/**
+ * Prompt fields. `""` is 「未配置」 — the upstream says there is none — while
+ * `null` is 「上游未返回」; an empty one renders no `<pre>` at all.
+ */
+export function detailPrompt(value: string | null, emptyCopy: string): DetailBody {
+  if (value === null) return { kind: "note", text: DETAIL_MISSING };
+  if (value.trim() === "") return { kind: "note", text: emptyCopy };
+  return { kind: "body", text: value };
+}
+
+/**
+ * Binding counts. The upstream sends numbers only, never per-item titles, so a
+ * null slot reads 「未返回」 rather than 0 — and the panel says the titles are
+ * not in the answer at all.
+ */
+export function detailBindings(row: Pick<AssistantDetail, "flowCount" | "toolCount" | "knowledgeCount">): string {
+  const slot = (n: number | null) => (n === null ? "未返回" : String(n));
+  return `流程 ${slot(row.flowCount)} · 工具 ${slot(row.toolCount)} · 知识库 ${slot(row.knowledgeCount)}`;
+}
+
+export interface DetailFailure {
+  /** Sentence layer, from the shared failure-key table (404 is its own truth). */
+  headline: string;
+  /** Which read port failed — rendered next to the sentence, always literal. */
+  port: string;
+  status: number;
+  requestId: string | null;
+  technical: string | null;
+}
+
+/** 404 says the record is gone; a bad body says the shape drifted; all else is read_failed. */
+export function detailFailure(err: unknown, info: FailureInfo = failureInfo(err)): DetailFailure {
+  let headline: string;
+  if (info.status === 404) headline = "上游没有这条记录（可能已删除）。";
+  else if (err instanceof AssistantShapeError) headline = failureCopy("bad_shape", { segment: "助手记录", field: "详情" }).headline;
+  else headline = failureCopy("read_failed").headline;
+  return {
+    headline,
+    port: ASSISTANT_PATH,
+    status: info.status,
+    requestId: info.requestId,
+    technical: info.technical,
+  };
+}
+
 /** Failure key per status: 401/403/404 are one neutral body; a bad body is bad_shape. */
 export function readFailure(err: unknown, info: FailureInfo = failureInfo(err)): WorkflowsFailure {
   let key: FailureKey = "read_failed";

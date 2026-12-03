@@ -8,18 +8,33 @@
  * The type filter is a server parameter, not a client filter: switching it re-
  * runs the same loader with `flowType` appended, so the row count and the empty
  * copy always describe what the service actually returned for that filter.
+ *
+ * Clicking a row name opens a read-only detail card under the table
+ * (`/agent-api/api/assistant?assistantId=`). The detail has its own read and its
+ * own lifecycle: a list refresh never re-spends it, closing drops every field,
+ * and a failed detail read renders only the failure — never a half-populated
+ * record, never a 0 invented from a missing count.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Inbox, RefreshCw, TriangleAlert } from "lucide-react";
 
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { ConsoleSelect } from "@/shell/ConsoleSelect";
 import { Spinner } from "@nous-research/ui/ui/components/spinner";
 import {
+  ASSISTANT_PATH,
   PAGE_LIMIT,
   WORKFLOW_TYPE_FILTERS,
   WORKFLOWS_PATH,
   descriptionText,
+  detailBindings,
+  detailFailure,
+  detailNumber,
+  detailPrompt,
+  detailStatusText,
+  detailText,
+  detailTimeText,
+  fetchAssistantDetail,
   fetchWorkflows,
   flowIdShort,
   pageNote,
@@ -27,6 +42,9 @@ import {
   readFailure,
   statusText,
   typeText,
+  type AssistantDetail,
+  type DetailBody,
+  type DetailFailure,
   type WorkflowRow,
   type WorkflowTypeFilter,
   type WorkflowsFailure,
@@ -37,10 +55,32 @@ type Phase = "loading" | "ready" | "empty" | "error";
 /** Honest empty under a filter: it says what the filtered read returned. */
 const EMPTY_FILTERED_LINE = "上游未返回该类型的条目";
 
-function Row({ row }: { row: WorkflowRow }) {
+/** The one sentence the binding line always rides with: counts only, no titles. */
+const BINDING_NOTE = "上游只给数量，不返回逐项标题";
+
+function Row({
+  row,
+  open,
+  onToggle,
+}: {
+  row: WorkflowRow;
+  open: boolean;
+  onToggle: (row: WorkflowRow) => void;
+}) {
   return (
     <tr className="border-b border-border last:border-b-0" data-testid="workflows-row">
-      <td className="min-w-0 px-4 py-2 align-top break-words text-sm">{row.name}</td>
+      <td className="min-w-0 px-4 py-2 align-top text-sm">
+        <button
+          type="button"
+          onClick={() => onToggle(row)}
+          aria-expanded={open}
+          title="展开这条的只读详情；详情走 /api/assistant，本页不编辑、不运行"
+          className="inline-block max-w-full break-words text-left underline decoration-border underline-offset-2 hover:text-midground"
+          data-testid="workflows-row-name"
+        >
+          {row.name}
+        </button>
+      </td>
       <td className="min-w-0 px-4 py-2 align-top text-xs">
         <code className="console-mono" title={row.flowId} data-testid="workflows-flow-id">
           {flowIdShort(row.flowId)}
@@ -68,6 +108,191 @@ function Row({ row }: { row: WorkflowRow }) {
   );
 }
 
+/**
+ * One label + value line of the detail card. The testid sits on the line, so a
+ * missing field fails as a missing node instead of as an empty string; the value
+ * node is separate so a test can read the value without the label glued to it.
+ */
+function DetailLine({ testid, label, children }: { testid: string; label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5" data-testid={testid}>
+      <span className="console-sub shrink-0">{label}</span>
+      <span className="min-w-0 break-words text-sm" data-part="value">
+        {children}
+      </span>
+    </div>
+  );
+}
+
+/** Prompt bodies keep their newlines and wrap; an absent one renders no `<pre>`. */
+function DetailPrompt({ testid, label, body }: { testid: string; label: string; body: DetailBody }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1" data-testid={testid}>
+      <span className="console-sub">{label}</span>
+      {body.kind === "body" ? (
+        <pre
+          className="console-mono min-w-0 max-w-full overflow-hidden rounded-md border border-border bg-muted/30 p-2 text-xs break-words whitespace-pre-wrap"
+          data-part="value"
+        >
+          {body.text}
+        </pre>
+      ) : (
+        <span className="min-w-0 break-words text-sm" data-part="value">
+          {body.text}
+        </span>
+      )}
+    </div>
+  );
+}
+
+type DetailPhase = "loading" | "ready" | "error";
+
+/**
+ * Read-only assistant detail, opened from a row name.
+ *
+ * - Owns its own read (`/api/assistant?assistantId=`), so a list refresh never
+ *   re-fetches it; it unmounts when closed, which drops every field it held.
+ * - Mounts once per id: the effect keys on the id and on an explicit retry,
+ *   nothing else.
+ * - A failed read renders nothing but the failure — no half-populated record.
+ */
+function AssistantDetailCard({
+  assistantId,
+  rowName,
+  onClose,
+}: {
+  assistantId: string;
+  rowName: string;
+  onClose: () => void;
+}) {
+  const [phase, setPhase] = useState<DetailPhase>("loading");
+  const [detail, setDetail] = useState<AssistantDetail | null>(null);
+  const [failure, setFailure] = useState<DetailFailure | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+
+  useEffect(() => {
+    let alive = true;
+    setPhase("loading");
+    setDetail(null);
+    setFailure(null);
+    fetchAssistantDetail(assistantId)
+      .then((record) => {
+        if (!alive) return;
+        setDetail(record);
+        setPhase("ready");
+      })
+      .catch((err: unknown) => {
+        if (!alive) return;
+        setDetail(null);
+        setFailure(detailFailure(err));
+        setPhase("error");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [assistantId, attempt]);
+
+  const title = phase === "ready" && detail !== null ? detailText(detail.name, "上游给了空名称") : rowName;
+
+  return (
+    <ConsoleCard
+      label="助手详情"
+      data-testid="workflows-detail"
+      action={
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-midground"
+          data-testid="workflows-detail-close"
+        >
+          收起
+        </button>
+      }
+    >
+      <div className="flex min-w-0 flex-col gap-2">
+        <p className="min-w-0 break-words text-sm" data-testid="workflows-detail-title">
+          {`助手详情 · ${title}`}
+        </p>
+        {phase === "loading" ? (
+          <div
+            className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground"
+            data-testid="workflows-detail-loading"
+            aria-busy="true"
+          >
+            <Spinner className="h-3.5 w-3.5" />
+            <span data-testid="workflow-detail-loading">读取中…</span>
+          </div>
+        ) : phase === "error" ? (
+          <div className="flex min-w-0 flex-col items-start gap-2" data-testid="workflows-detail-error" role="alert">
+            <div className="flex min-w-0 items-center gap-2 text-sm">
+              <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="min-w-0 break-words" data-testid="workflows-detail-error-headline">
+                {failure === null ? null : failure.headline}
+              </span>
+            </div>
+            <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="workflows-detail-error-port">
+              {`读口：${ASSISTANT_PATH}`}
+            </p>
+            {failure?.requestId ? (
+              <p className="min-w-0 break-all text-xs text-muted-foreground">{`请求编号：${failure.requestId}`}</p>
+            ) : null}
+            <button
+              type="button"
+              onClick={retry}
+              className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-midground"
+              data-testid="workflows-detail-retry"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden />
+              重新读取
+            </button>
+          </div>
+        ) : detail === null ? null : (
+          <>
+            <DetailLine testid="workflows-detail-status" label="状态">
+              {detailStatusText(detail)}
+            </DetailLine>
+            <DetailLine testid="workflows-detail-desc" label="描述">
+              {detailText(detail.description, "无描述")}
+            </DetailLine>
+            <DetailLine testid="workflows-detail-created" label="创建时间">
+              {detailTimeText(detail.createdAt)}
+            </DetailLine>
+            <DetailLine testid="workflows-detail-updated" label="更新时间">
+              {detailTimeText(detail.updatedAt)}
+            </DetailLine>
+            <DetailLine testid="workflows-detail-model" label="模型">
+              {detailText(detail.modelName, "上游给了空值")}
+            </DetailLine>
+            <DetailLine testid="workflows-detail-temperature" label="温度">
+              {detailNumber(detail.temperature)}
+            </DetailLine>
+            <DetailLine testid="workflows-detail-maxtoken" label="maxToken">
+              {detailNumber(detail.maxToken)}
+            </DetailLine>
+            <DetailPrompt
+              testid="workflows-detail-prompt"
+              label="提示词 prompt"
+              body={detailPrompt(detail.prompt, "未配置（上游空串）")}
+            />
+            <DetailPrompt
+              testid="workflows-detail-system-prompt"
+              label="systemPrompt"
+              body={detailPrompt(detail.systemPrompt, "未配置")}
+            />
+            <DetailLine testid="workflows-detail-bindings" label="绑定">
+              {detailBindings(detail)}
+            </DetailLine>
+            <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="workflows-detail-bindings-note">
+              {BINDING_NOTE}
+            </p>
+          </>
+        )}
+      </div>
+    </ConsoleCard>
+  );
+}
+
 export function WorkflowsModulePage() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [rows, setRows] = useState<WorkflowRow[]>([]);
@@ -76,7 +301,18 @@ export function WorkflowsModulePage() {
   const [attempt, setAttempt] = useState(0);
   /** Server-side filter: null is 「全部类型」and sends no `flowType` at all. */
   const [flowType, setFlowType] = useState<WorkflowTypeFilter | null>(null);
+  /**
+   * The opened row: primitives only, so a list refresh re-renders the card with
+   * the same key and the detail read is never re-spent.
+   */
+  const [openRow, setOpenRow] = useState<{ id: string; name: string } | null>(null);
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  const toggleRow = useCallback((row: WorkflowRow) => {
+    setOpenRow((current) =>
+      current !== null && current.id === row.flowId ? null : { id: row.flowId, name: row.name },
+    );
+  }, []);
+  const closeDetail = useCallback(() => setOpenRow(null), []);
 
   useEffect(() => {
     let alive = true;
@@ -200,7 +436,12 @@ export function WorkflowsModulePage() {
           </thead>
           <tbody>
             {rows.map((row, index) => (
-              <Row key={row.flowId || `row-${index}`} row={row} />
+              <Row
+                key={row.flowId || `row-${index}`}
+                row={row}
+                open={openRow !== null && openRow.id === row.flowId}
+                onToggle={toggleRow}
+              />
             ))}
           </tbody>
         </table>
@@ -216,7 +457,7 @@ export function WorkflowsModulePage() {
     >
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <p className="min-w-0 break-words text-xs text-muted-foreground">
-          只读查看 Bisheng 工作流与助手清单；上游同一张表混装助手与工作流，类型列按上游原样显示（服务端标签，缺标签则是原始码），筛选由服务执行。本页不编辑、不运行，也不显示任何按钮式写操作。
+          只读查看 Bisheng 工作流与助手清单；上游同一张表混装助手与工作流，类型列按上游原样显示（服务端标签，缺标签则是原始码），筛选由服务执行。本页不编辑、不运行，也不显示任何按钮式写操作。点击行名可在表格下方展开该条的只读详情（另走 /api/assistant），再点一次或点「收起」关闭。
         </p>
         <button
           type="button"
@@ -263,6 +504,9 @@ export function WorkflowsModulePage() {
       <ConsoleCard flush label="Bisheng 工作流与助手" data-testid="workflows-card">
         {body}
       </ConsoleCard>
+      {openRow === null ? null : (
+        <AssistantDetailCard assistantId={openRow.id} rowName={openRow.name} onClose={closeDetail} />
+      )}
     </div>
   );
 }
