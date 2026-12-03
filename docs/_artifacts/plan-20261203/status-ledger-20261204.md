@@ -89,3 +89,46 @@ modules/channels 的全部文案仍不在 bundle 里，而同批 employee-detail
   这是「验收别人的交付」，不是抢写域。
 - 或做 P1.4 的域侧端点（bff-v4-serve），但需先与另一车道约定写域，避免同文件并发。
 - 不要做的事：再改 `modules/channels/**` 任何文案（死代码）；再给 `/api/gateway-connections` 加白名单（已结构性不可用）。
+
+## 八、BFF 侧门禁：计划里的 `uvx pytest` 跑不起来（已修，01:5x–02:0x）
+
+夜班令写的 BFF 门禁是「用 uvx pytest（基线 7 failed / 497 passed）」。**这条命令按字面执行必然失败**，实测三种形制：
+
+| 形制 | 结果 |
+|---|---|
+| `uvx pytest` / `uvx --with fastapi … python -m pytest` | `No module named 'pytest'` 或 `No module named 'fastapi'`——仓里**没有** `pyproject.toml`、`requirements.txt`、`.venv` |
+| `pytest tests services`（一次跑全部） | `import file mismatch`：各服务测试目录下有同名文件 `test_pg_ddl.py` / `test_ddl_sqlite.py` / `test_skill_summary_read.py` |
+| 同上加 `--import-mode=importlib` | 43 个采集错误——各目录 `conftest.py` 靠 `sys.path.insert(0, ROOT)` 注入，importlib 模式下失效 |
+
+**正确形制（已固化为 `bff-v4-serve/scripts/check-python-tests.sh`，提交 `7a56bd4e`，已推 `lane/console-task-actions` 并 ls-remote 回读）**：按目录分别跑，每一轮带齐五个依赖：
+
+```
+uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[binary]' \
+    python -m pytest <dir> -q -p no:cacheprovider
+```
+
+**真实基线（2026-12-04 02:0x 实测，7 目录逐跑）**：
+
+| 目录 | failed | passed |
+|---|---|---|
+| apps/console/tests | **7** | 549 |
+| services/channels/tests | 0 | 349 |
+| services/domain/tests | 0 | 1222 |
+| services/knowledge/tests | 0 | 150 |
+| services/runtime/tests | 0 | 786 |
+| services/tasks/tests | 0 | 12 |
+| services/workflow/tests | 0 | 68 |
+| **合计** | **7** | **3136** |
+
+⇒ 计划里的「7 failed / 497 passed」只对应 `apps/console/tests` 且 passed 已涨到 549；**服务层 2587 例全绿**，包括 P1.4 的 `services/domain/tests/test_employee_config_access_http.py` **25 passed**（`department`/`accessMode` 落版本并留审计、成员上限 50 的第 50 个成功第 51 个 409）。
+
+脚本是**棘轮**：每个目录允许的 failed 数写死，超出即 exit 1。已做注入自检证明有牙齿——往 `services/tasks/tests` 塞一条 `assert False` 后脚本 `failed=1 … OVER(基线 0)` exit 1，删掉后复跑 exit 0。
+
+**存量 7 红已逐条定性（全部是「实现前进了、断言没跟」，非产品缺陷；未改动——改测试前必须先证实现是对的）**：
+1. `test_bff_auth.py::test_int_user_id_normalized_and_override_grants`：回包多了一个 `display: ''` 字段，测试用全等字典比对。
+2. `test_bff_knowledge_not_wired.py` ×2：错误码已细化为 `knowledge.read_not_wired`（更准确），测试还断言旧的 `knowledge.not_wired`。
+3. `test_bff_r45_read_ports.py` ×2：知识空间读口**已真接通**（200 + 真数据 `seakoi-p0-8-probe`），测试仍断言「配置缺失 → 404／全死名上游 → 404」。
+4. `test_bff_skill_proposals.py` + `test_bff_write_proxies.py`：`base` 已从字符串改为**可调用**（提案族独立基址），测试仍按字符串断言。
+
+第 3 条尤其重要：它说明「知识空间读口」这条在计划里记为未通的，**现在是通的**，只是测试没跟上来。
+
