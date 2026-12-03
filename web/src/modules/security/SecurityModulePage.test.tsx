@@ -54,10 +54,10 @@ const audit = {
 
 function answer() {
   api.fetchJSON.mockImplementation((url: string) => {
-    // 精确匹配：旧写法用 includes("/api/config")，而 "/agent-api/api/config" 也包含该子串，
-    // 把「请求打到 BFF 不存在的 /agent-api 前缀」这一真缺陷遮住了（2026-12-04 实机取证）。
+    // 精确匹配本页 config 腿的路径：旧写法用 includes("/api/config")，而 "/agent-api/api/config"
+    // 也包含该子串，同样把「请求打到 BFF 不存在的 /agent-api 前缀」这一事实遮住了（2026-12-04 取证）。
     const path = url.split("?")[0];
-    if (path === "/api/config") return Promise.resolve(config);
+    if (path.startsWith("/agent-api/api/config")) return Promise.resolve(config);
     if (url.includes("action=grant.created")) return Promise.resolve(audit);
     return Promise.resolve({ events: [] });
   });
@@ -113,12 +113,27 @@ describe("SecurityModulePage", () => {
     expect(document.body.textContent).not.toContain("HTTP");
   });
 
-  it("config 腿打直通读口 /api/config，不打 BFF 不存在的 /agent-api 前缀", async () => {
+  it("config 腿指 BFF 前缀（上游无安全读口），且绝不改接 /api/config 那个形状不符的 200", async () => {
     answer();
     await render();
-    const urls = api.fetchJSON.mock.calls.map((c) => String(c[0]));
-    expect(urls).toContain("/api/config");
-    expect(urls.filter((u) => u.startsWith("/agent-api/api/config"))).toEqual([]);
+    const urls = api.fetchJSON.mock.calls.map((c) => String(c[0]).split("?")[0]);
+    // 不让「换个 200 端点」把 gap 横幅换掉：/api/config 的 security 节点没有本页要读的字段。
+    expect(urls).not.toContain("/api/config");
+    expect(urls.filter((u) => u.startsWith("/agent-api/api/config"))).toHaveLength(1);
+  });
+
+  it("404 时如实显示「安全配置未接入」，并把六项按未知呈现", async () => {
+    api.fetchJSON.mockImplementation((url: string) => {
+      if (url.split("?")[0].startsWith("/agent-api/api/config")) {
+        return Promise.reject(new ApiError("not found", { status: 404, body: "{}", url, requestId: "req-sec-404" }));
+      }
+      return Promise.resolve({ events: [] });
+    });
+    await render();
+    expect(q("sec5-gap")?.textContent).toContain("安全配置未接入");
+    expect(q("sec5-gap")?.textContent).toContain("不猜成已配置或未配置");
+    expect(q("sec5-state-session")?.textContent).toBe("未知");
+    expect(q("sec5-state-twoFactor")?.textContent).toBe("未知");
   });
 
   it("renders forced loading without fetching", async () => {
