@@ -260,3 +260,25 @@ live 进程无该变量 ⇒ 每次 summary 等 3s 超时、`sources.dashboard_sy
 **结论**：⑪ 的「需拍板重启 8103」不再成立（已重启且已落模板），本车道只做读数纠偏，不改旧节。
 
 
+## ⑫ 概览「采集时刻」在本部署结构性为空（新立，2026-12-04 08:4x）
+
+**现状（三跑实测）**：`http://127.0.0.1:9122/overview` 的 `ov6-asof` 恒为「采集时刻 —（北京时间）」。
+按 `OverviewPage.tsx:346-387` 的分支，这只可能是「五来源都无时间戳」：`/api/hermes-summary` 及其
+四来源（`/api/system/stats`、`/api/sessions/stats`、审批统计、成本日账）顶层键逐一看过，没有任何
+一个命中 `overview.ts:22-35` 的 12 个 `STAMP_KEYS`。
+**这不是编造时间**（页面诚实说「—」，title 带原因），但「采集时刻」这一栏在本部署永远不可用，
+等于一个恒空的口径；卡底「数据截至 — · 来源 X」同理。
+
+**建议修法（三选一，都需重启一次服务）**
+- A（推荐，改动最小、语义最正）：runtime `v1/runtime/hermes/summary` 顶层加 `generated_at`
+  = 本次聚合**服务端**的采集时刻。前端 `STAMP_KEYS` 已含 `generatedAt/generated_at`，
+  一行响应字段即可让 asof 与所有卡底脚注同时有真值，**零前端改动、零双源**。
+  代价：改 `Projects/seakoi-agent-os-l0-board`（本车道三仓之外）+ 重启 8103。
+- B：BFF 转发 `/api/hermes-summary` 时补同名顶字段。代价：读口形状在 BFF 侧与 runtime 两份定义，
+  靠近「双源」红线；且重启 8092。
+- C：维持「—」，只把 title/文案改得更明白（零重启）。信息量不增。
+
+**排除**：前端用 fetch 时刻顶上屏——`overview.ts:61-64` 明文禁止（「A client fetch time is never
+substituted here: that would make stale data look fresh」），这条不许破。
+
+**影响**：只有读数质量，不阻塞任何业务；不改也不会错，只是每次都要解释为什么是「—」。
