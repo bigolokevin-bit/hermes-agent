@@ -282,3 +282,11 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 - **190a7e3e76 定性纠正（必须记住）**：改的 `modules/people/EmployeeDetailPanel.tsx` 是**孤儿面**（`PeopleModulePage` 无产品入口，同 `modules/channels` 类），死码中的真 bug、屏幕零效果；不得再据该类提交宣称屏幕修复。
 - 屏幕：构建 98083e68 · 02:35、entry `assets/index-oEn8tatj.js` 与 9122 同条；`/employees/emp_0166…/tasks` 1440 与 375 均 `worst=0`、pageErrors=[]、chip 措辞「已取消」。域内 `status=open` 任务 = 0 ⇒「已指派」今日屏幕无对象可对照，只宣称不再输出错误词。
 - 门禁：tsc exit 0；定向 27 files / 367 tests passed。
+
+## 十六 · 登录态 GET 全量扫描（02:45）＋ gap-config 复核纠正
+- **方法**：从 `web/src` 非测试源抽静态 `/agent-api/*` 路径 76 条（去模板后 70 条），带 `access_token_cookie`（`~/.local/state/sekoi-ops/v4-auth-state.json`）逐条 GET `127.0.0.1:9122`。
+- **读数**：200 真数据 28 条；非 200 共 42 —— 14 条 POST-only（GET 回 `console.unknown_route`，正常）、19 条 400 缺必填参数、4 条诚实 `not_wired`（`knowledge/ingest-status`、`knowledge/sources`、`models/pricing`、`pump-status`，UI 均有专门「未接入」面 + 理由 + 重试）、3 条孤儿面（`datasources`、`employee-grants`、`employee-transitions` 的 GET 404，产品入口 0）。
+- **结论**：登录态下**没有新的假接/假读数**；每个非 200 都能归因到 POST-only／缺参／设计性未接／孤儿面之一。`workbench/summary?range=1d` → 200（有 kpis、prevWindow），裸 `/api/workbench` 404 而代码只调 summary，不是假接。`/api/version`、`/api/retention` 的 404 是**设计性诚实未接**（`modules/audit/retention.ts` 文件头写明 BFF 路由表无 retention 行；`versionHealth.ts` 接错即出失败面），不拿 0 顶替。
+- **孤儿模块新增两处台账**：`modules/access/access.ts`（`v1/roles`、`v1/role/list`，无产品入口）、`modules/channels/**`（已记）。`modules/people/**`（ppl5d）同列，见十五节。
+- **gap-config.md 复核纠正**（该文件当时 untracked，本拍一并入库）：§1 表写于 12-03，依据的 `PATCHABLE` 只有 6 字段；live 域实例（`bff-v4-serve/services/domain/`，不是 `l2-dataplane`）现值 `versions.py:18-31` 已含 `department`、`accessMode`（提交 `a0d9c6d6`），access-members 路由在 `http_app.py:300/352`，版本回滚在 `http_app.py:699`（`37a5b0df`）。⇒ identity/permission 的「PATCH 会被拒」与「域侧无 access-members 路由」「无 rollback 端点」**均已不成立**；**knowledgeScopes 仍不在 PATCHABLE**（PATCH 仍整单 400，走 `POST /versions` 或配置提案）。
+- **未做 live 写探针**：PATCH 通过与否只凭部署树源码 + 提交 + P1.4 25 例测试；不对试点员工发 PATCH（会 `revision+1` 改真数据）。首次真实保存时以「写后回读」为准。
