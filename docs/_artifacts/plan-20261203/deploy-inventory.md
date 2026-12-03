@@ -63,7 +63,7 @@
 
 ## 6. 补充实测（2026-12-04 00:3x，进程/容器读数；补第 5 节缺口）
 
-- **uv 临时环境（8110 系服务的隐雷）**：8101/8103/8104 的实际监听进程 cmdline 是 `~/.cache/uv/builds-v0/.tmpXXXX/bin/python …`，即 `uv run --with …` **每次启动现构建一个新的临时环境**。systemd 下必须改锁 venv（`uv sync --frozen` / `uv venv` + 固定路径），否则每次 restart 都换 env 目录、`--offline` 一旦本机 cache 缺包就起不来。
+- **uv 临时环境（81xx 系服务的隐雷）**：8101/8103/8104 的实际监听进程 cmdline 是 `~/.cache/uv/builds-v0/.tmpXXXX/bin/python …`，即 `uv run --with …` **每次启动现构建一个新的临时环境**。systemd 下必须改锁 venv（`uv sync --frozen` / `uv venv` + 固定路径），否则每次 restart 都换 env 目录、`--offline` 一旦本机 cache 缺包就起不来。
 - **Python 运行时三分**：8092（BFF）与 9122（v4_proxy）跑系统 `/usr/bin/python3`（本机 3.9，CommandLineTools 框架）；54458（dashboard）跑 `forks/hermes-agent/.venv`；8104 钉 `--python 3.14`。目标机需同时具备 3.9 与 3.14，或改 pin。
 - **端口绑定面**：9122 绑 `*`（唯一对外）；127.0.0.1 上有 8092 / 8101 / 8103 / 8104 / 54458 / 7860，另有 gateway 8642（`gateway-run.sh` 设 `API_SERVER_PORT=8642`）。
 - **Bisheng 容器 RSS（`docker stats --no-stream`）**：backend 2.20 GiB、es 2.07、redis 1.46、milvus-standalone 0.73、mysql 0.61、minio 0.24、etcd 0.13、openfga 0.09、code-runner×2 各 0.06 ⇒ **合计 ≈7.5 GiB**。参考机：36 GiB RAM / 18 核 / 根分区 460 GiB（用 13 GiB）。⇒ 16G 单机 console + Bisheng 同放余量不足 8G（能跑无冗余），与计划 §四.3「16G 不叠 Bisheng」一致。
