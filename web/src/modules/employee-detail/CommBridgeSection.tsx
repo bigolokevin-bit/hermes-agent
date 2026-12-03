@@ -56,6 +56,11 @@ import {
   type BridgePlatformSpec,
   type BridgeUpdate,
 } from "@/modules/employee-detail/commBridgeWrite";
+import {
+  failureLine,
+  NoWriteSessionError,
+  writeFailure,
+} from "@/modules/employee-detail/employeeEdits";
 
 type BridgeState =
   | { k: "loading" }
@@ -238,11 +243,19 @@ function profileNamesOf(body: unknown): string[] {
     .filter((name) => name !== "");
 }
 
+/**
+ * 保存失败的一句话：与员工详情其它写口同一套投影（`writeFailure` / `failureLine`），
+ * 写口未接（405）时先说清「已降级为只读」，再把上游 `code · message` 原样附上——
+ * 不把 `first console is read-only; only GET/HEAD allowed` 这类英文原文单独甩给用户，
+ * 也不给写操作造「成功」。
+ */
 function writeErrorInfo(err: unknown): { text: string; requestId: string | null } {
-  if (err instanceof ApiError) {
-    return { text: err.message || "请求失败", requestId: err.requestId ?? null };
+  if (err instanceof NoWriteSessionError) {
+    return { text: err.message, requestId: null };
   }
-  return { text: err instanceof Error && err.message ? err.message : "请求失败", requestId: null };
+  const f = writeFailure(err);
+  const prefix = f.readOnly ? "写口未接，已降级为只读。" : "";
+  return { text: `${prefix}${failureLine(f)}`, requestId: f.requestId };
 }
 
 /** 读回行里的「实际状态」：屏上用中文短标，原始 state 只进 title。 */

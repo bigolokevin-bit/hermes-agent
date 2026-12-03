@@ -389,6 +389,37 @@ describe("写口 6：上游 error_code 如实显示，不冒充已绑定", () =>
   });
 });
 
+describe("写口 6b：写口未接（405 console.read_only）⇒ 先说清已降级只读，再附上游码", () => {
+  it("PUT 405 ⇒ 出现「写口未接，已降级为只读。」与 console.read_only，且不出现已保存", async () => {
+    onPut = () =>
+      Promise.reject(
+        new ApiError("first console is read-only; only GET/HEAD allowed", {
+          status: 405,
+          body: JSON.stringify({
+            code: "console.read_only",
+            message: "first console is read-only; only GET/HEAD allowed",
+          }),
+          url: "/api/messaging/platforms/feishu",
+          requestId: "REQ-405",
+        }),
+      );
+    await mount();
+    await click("edcfg-bridge-enabled-feishu");
+    await click("edcfg-bridge-save-feishu");
+
+    await waitFor(
+      () => textOf("edcfg-bridge-error-feishu").includes("写口未接"),
+      "只读降级提示出现",
+    );
+    const err = textOf("edcfg-bridge-error-feishu");
+    expect(err).toContain("写口未接，已降级为只读。");
+    expect(err).toContain("console.read_only");
+    expect(err).toContain("请求编号 REQ-405");
+    expect(mustText("edcfg-bridge")).not.toContain("已保存并读回生效");
+    expect(mustText("edcfg-bridge")).not.toContain("已绑定");
+  });
+});
+
 describe("写口 7：解绑 = 全键 clear_env + enabled:false", () => {
   it("确认解绑后覆盖该平台全部键，并说明不影响默认档案", async () => {
     mine = catalog(
