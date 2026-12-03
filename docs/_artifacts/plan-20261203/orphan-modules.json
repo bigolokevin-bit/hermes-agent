@@ -1,0 +1,22 @@
+{
+  "generatedAt": "2026-12-03T18:44:55.335Z",
+  "rule": "module surface live iff imported by non-test/non-manifest file outside it, or named by a non-glob string literal",
+  "surfaces": 33,
+  "orphans": [
+    "access",
+    "channels",
+    "org",
+    "people",
+    "tenant"
+  ],
+  "frozen": [
+    "access",
+    "channels",
+    "org",
+    "people",
+    "tenant"
+  ],
+  "newOrphans": [],
+  "stale": [],
+  "baselineIssues": []
+}

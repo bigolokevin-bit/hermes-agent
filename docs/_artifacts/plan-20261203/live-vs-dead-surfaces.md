@@ -17,6 +17,11 @@
 1. **改前先证明文件在屏**：`grep -rn "<模块路径>" web/src --include=*.ts --include=*.tsx | grep -v '<模块目录>/'`
    命中为空 ⇒ 该模块没有任何路由/页面引用，改它等于改死代码。
 2. **只在 bundle 里搜到才算上屏**：重建后 `grep -r "<新文案>" hermes_cli/web_dist/assets/*.js`。
+   > 2026-12-04 02:5x 更正：bundle 命中是**必要不充分**。`shell/bridge.ts:192` 的
+   > `import.meta.glob` 把每个 `*ModulePage.tsx` 都打成 chunk（如 `AccessModulePage-bzKUgzJb.js`），
+   > 但对应路由是重定向、chunk 永不加载。充分条件是**路由可达**。
+   > 自动化判据：`node web/scripts/check-orphan-modules.mjs`（棘轮基线
+   > `web/scripts/orphan-modules.baseline.json`），真值表见 `orphan-surfaces-20261204.md`。
    2026-12-04 00:5x 本人跑过完整构建（`cd web && node scripts/check-test-helpers.mjs && node ../scripts/build/web.mjs`，exit 0，entry `index-OnfTHSPc.js`），
    `modules/channels` 的全部文案（「网关连接清单」「数据源目录」「只在 Webapp 面挂载」等）**不在产物中**；
    同批 `employee-detail` 的「配置变更提案」文案在产物 `EmployeeDetailModulePage-*.js` 中。⇒ dist 不旧，是模块没被引用。
