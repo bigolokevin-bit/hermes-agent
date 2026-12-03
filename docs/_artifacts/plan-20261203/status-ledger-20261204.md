@@ -304,3 +304,11 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 - **后果**：l2 的实时配置层（`4464c3170a`+`1702f822ab`，后者仍未推，远端 42872c4f00）在 8101 未生效；bff 的提案/成员读口在 l2 不存在。
 - **不是故障**：`GET /agent-api/api/config-proposals?employeeId=emp_86A8…` 200 `{"items":[]}` 是真实空集（库内 3 行属别的员工）；日志 4 次 `no such table: employee_config_proposal` 全在启动 ensure 之前，属旧迹。前端 liveConfig 缺键即 null、预算写走建版本，页面不承诺「立即生效」⇒ 本格无代码改动。
 - **产物**：`docs/_artifacts/plan-20261203/domain-dual-source-20261204.md`；待裁定项同步写 note（待决策｜域服务唯一事实源）。
+
+## 十九节 · 375 全量扫掠（02:5x）
+
+命令与读数：`node web/scripts/assert-375.mjs --base=http://127.0.0.1:9122 --auth-state=~/.local/state/sekoi-ops/v4-auth-state.json --paths=/sessions,/tasks,/cron` → **routes=54 pass=53 fail=0 notMeasured=1 matrixPresent=true matrixOk=true**；登录态前置断言 `GET /agent-api/api/employees → 200`（非匿名）。
+
+唯一 NOT_MEASURED 是 `#/sessions`：mainTextLen=9（=「正在读取会话列表…」加载态），截图同刻也停在加载行 ⇒ 54 路并发下的采样时序工件；`--only-routes=#/sessions` 单跑 **pass=1 / fail=0 / notMeasured=0**。不计产品红，不为过闸改文案。
+
+其余 53 路全 PASS；本轮 `/sessions`（path 型）、`/tasks`、`/cron` 均在列。构建一致性：磁盘与 9122 同 entry `assets/index-D5rr_OGE.js`，`未按员工筛选` 命中 `SessionsList-C9A8fChl.js`；页脚「构建 4abd974b6」是构建时 HEAD 盖章，判包内容以 entry + chunk 符号为准。详见 `beat-375-sweep-20261204.md`。
