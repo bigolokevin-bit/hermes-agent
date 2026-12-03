@@ -107,6 +107,11 @@ const CONSOLE_PAGE_PATHS: readonly string[] = [
   "/integrations", // NotWiredPage
   "/forms", // NotWiredPage
   "/chat", // 常驻聊天宿主（上游面，标题由顶栏出）
+  // /cron 在路由表里是 redirect-only 行，`isConsoleShellPath` 按设计把它算 false
+  // （源址由 App 改写、可能挂原生页）；但控制台实际直挂 CronConsolePage，顶栏
+  // 已用表内 meta 出标题，于是页头又补一枚「Cron」——文档级 h1 变 3。
+  // 记进这张「表外外壳页」账：标题权归顶栏，页头不出第二枚。
+  "/cron", // CronConsolePage（App.tsx 直挂）
 ];
 
 /** True when the shell top bar owns this page's title outside the route table. */

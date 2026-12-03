@@ -129,6 +129,7 @@ describe("isConsoleOffshellPage（表外外壳页的标题权账）", () => {
       "/integrations",
       "/forms",
       "/chat",
+      "/cron",
     ]) {
       expect(isConsoleOffshellPage(path)).toBe(true);
     }
