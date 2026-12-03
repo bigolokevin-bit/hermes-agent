@@ -1,0 +1,35 @@
+# cn.seakoi.runtime-8103 — 来源: ~/Library/LaunchAgents/cn.seakoi.runtime-8103.plist（plutil -p 现查 2026-12-04）
+# ProgramArguments 原文:
+#   [0] /bin/sh
+#   [1] -c
+#   [2] set -a; . $HOME/.seakoi/sekoi.env; . $HOME/.sekoi/domain.env; set +a; exec /opt/homebrew/bin/uv run --offline --no-project --with fastapi --with uvicorn --with httpx python Projects/seakoi-agent-os-l0-board/ops/runtime-dev-server.py
+# EnvironmentVariables 原文: HOME=/Users/kevin_studio, PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
+# KeepAlive=true, RunAtLoad=true, WorkingDirectory=Projects/seakoi-agent-os-l0-board（相对）
+#
+# 改写理由:
+#   /opt/homebrew/bin/uv → __UV_BIN__
+#   `--offline --with …` 依赖本机 uv cache，cache 缺包即起不来（清单 §6）；同样属 uv 临时环境类，见 README
+#   env source 顺序 sekoi.env → domain.env：清单 §8 指出 SEAKOI_DOMAIN_INTERNAL_TOKEN 在两份文件里值不同，
+#     后 source 的 domain.env 覆盖前者 ⇒ systemd EnvironmentFile 按列出顺序后者覆盖，顺序保持一致
+#   脚本相对 $HOME 路径 → WorkingDirectory=__APP_DIR__（l0-board 仓根）+ ops/runtime-dev-server.py
+#   无 ThrottleInterval → RestartSec=5
+
+[Unit]
+Description=Seakoi runtime dev server（8103；seakoi-agent-os-l0-board ops/runtime-dev-server.py）
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=__HOME__/.seakoi/sekoi.env
+EnvironmentFile=__HOME__/.sekoi/domain.env
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+WorkingDirectory=__APP_DIR__
+ExecStart=__UV_BIN__ run --offline --no-project --with fastapi --with uvicorn --with httpx python ops/runtime-dev-server.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

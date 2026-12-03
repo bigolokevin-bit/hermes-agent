@@ -1,0 +1,13 @@
+# com.seakoi.audit-checkpoint.timer — 来源: 同目录 .service 头注（plist StartCalendarInterval Minute=0）
+# OnCalendar=*-*-* *:00:00 = 每小时整点，等价 StartCalendarInterval{Minute:0}
+# Persistent=true：停机错过后开机补跑一次（launchd 无此语义，systemd 侧新增，符合审计快照用途；不需要可删）
+
+[Unit]
+Description=每小时触发 Seakoi 审计快照（对应 launchd StartCalendarInterval Minute=0）
+
+[Timer]
+OnCalendar=*-*-* *:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

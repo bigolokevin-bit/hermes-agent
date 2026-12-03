@@ -1,0 +1,16 @@
+# env-manifest.txt — systemd 单元引用的环境文件（绝对路径占位，__HOME__ 上机替换为服务账号 home）
+# 格式: <路径占位> :: <依赖单元>（direct=EnvironmentFile= 直引；via-script=由 ExecStart 目标脚本 source；indirect=脚本重启路径引用）
+# 本清单 = deploy-inventory.md §4 的 6 份 + dashboard-run.sh/pump-run.sh/keepalive.sh 内 source 的实测并集。
+# 注意: 原 env 文件是 shell source 形制；systemd EnvironmentFile 只认 KEY=VALUE 行，
+#   若含 export/条件/变量展开，上机需先规整（见 README 未取事实）。
+
+__HOME__/.sekoi/feishu.env :: cn.seakoi.v4-serve(direct); cn.seakoi.hermes-dashboard(via-script dashboard-run.sh); cn.seakoi.channel-pump(via-script pump-run.sh); cn.seakoi.keepalive(indirect gateway 重启路径)
+__HOME__/.sekoi/domain.env :: cn.seakoi.domain-8101(direct); cn.seakoi.runtime-8103(direct); cn.seakoi.task-dispatch(direct)
+__HOME__/.sekoi/hermes.env :: cn.seakoi.hermes-dashboard(via-script dashboard-run.sh); cn.seakoi.channel-pump(via-script pump-run.sh)
+__HOME__/.sekoi/c1.env :: cn.seakoi.channel-pump(via-script pump-run.sh)
+__HOME__/.sekoi/sekoi.env :: 清单§4在册；本轮 12 个 plist 与 3 个脚本均未直接 source（unknown，保留待上机核对）
+__HOME__/.seakoi/sekoi.env :: cn.seakoi.console-bff(direct); cn.seakoi.runtime-8103(direct); cn.seakoi.dispatch-worker(direct); cn.seakoi.task-dispatch(direct)
+__HOME__/.seakoi/hermes.env :: cn.seakoi.dispatch-worker(direct); cn.seakoi.keepalive(indirect SEAKOI_ENV_FILE)
+__HOME__/.seakoi/c1.env :: cn.seakoi.dispatch-worker(direct); cn.seakoi.keepalive(indirect SEAKOI_EXTRA_ENV_FILES)
+__HOME__/.seakoi/feishu.env :: cn.seakoi.keepalive(indirect SEAKOI_EXTRA_ENV_FILES)
+__HOME__/.hermes/dashboard.token :: cn.seakoi.hermes-dashboard(via-script，token 文件非 env；HERMES_DASHBOARD_SESSION_TOKEN=file: 引用)

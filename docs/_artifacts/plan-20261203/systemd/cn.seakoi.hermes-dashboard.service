@@ -1,0 +1,33 @@
+# cn.seakoi.hermes-dashboard — 来源: ~/Library/LaunchAgents/cn.seakoi.hermes-dashboard.plist（plutil -p 现查 2026-12-04）
+# ProgramArguments 原文:
+#   [0] /bin/bash
+#   [1] .sekoi/dashboard-run.sh
+# EnvironmentVariables 原文: HOME=/Users/kevin_studio, PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+# KeepAlive=true, RunAtLoad=true, ThrottleInterval=20, WorkingDirectory 未设（脚本路径相对 $HOME）
+#
+# 改写理由:
+#   `.sekoi/dashboard-run.sh` 相对 $HOME → __HOME__/.sekoi/dashboard-run.sh（脚本在盘上已核实存在；
+#     内容已读，见清单 §7：无 GUI/Keychain 依赖，system-level 可跑）
+#   脚本内部仍有两处换机必断（不改脚本、只标注，详见 README）:
+#     cd Projects/forks/hermes-agent（相对）；exec .venv/bin/hermes（uv venv 相对路径）
+#   env source 由脚本自己做（hermes.env、feishu.env + dashboard.token 默认值），unit 不重复列 EnvironmentFile，
+#     依赖关系记入 env-manifest.txt
+#   ThrottleInterval=20 → RestartSec=20；清单注：改 hermes_cli/** 后需 kickstart → systemctl restart 本单元
+
+[Unit]
+Description=Seakoi Hermes dashboard（54458；dashboard-run.sh 启 forks/hermes-agent .venv hermes dashboard）
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+WorkingDirectory=__HOME__
+ExecStart=/bin/bash __HOME__/.sekoi/dashboard-run.sh
+Restart=always
+RestartSec=20
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

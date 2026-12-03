@@ -1,0 +1,118 @@
+# systemd 单元模板 + 校验闸（plan-20261203）
+
+来源：本机 12 个在册 launchd 单元逐字翻译（`plutil -p` 现查 2026-12-04），字段映射以
+`../deploy-inventory.md` 为准、以 plist 实读为最终依据。**这里只是模板与闸，未部署、未 enable，
+不含任何"已运行"声称。** 每个文件头注释逐行记录了来源 plist 的 ProgramArguments 原文与每处改写理由。
+
+## 0. 单元数算式
+
+期望 12 单元 = 在册 14 个 plist − 2 个 disabled（`cn.seakoi.beats.plist.disabled`、`com.seakoi.monitor.plist.disabled`）；
+`*.bak*` 5 份不在 glob 命中面（`*.plist` 匹配不到，已核对）。
+产出 13 个文件 = 12 个 `.service` + 1 个 `.timer`（仅 `com.seakoi.audit-checkpoint` 有 `StartCalendarInterval`）。
+
+label 全名单：`cn.seakoi.v4-serve`、`cn.seakoi.console-bff`、`cn.seakoi.domain-8101`、
+`cn.seakoi.runtime-8103`、`cn.seakoi.skill-proposals`、`cn.seakoi.dispatch-worker`、
+`cn.seakoi.task-dispatch`、`cn.seakoi.hermes-dashboard`、`cn.seakoi.channel-pump`、
+`cn.seakoi.keepalive`、`cn.seakoi.console-beat`、`com.seakoi.audit-checkpoint`。
+
+## 1. 占位符清单与上机取值命令
+
+| 占位符 | 含义 | 上机取值命令（在目标机跑，勿抄本机值） |
+|---|---|---|
+| `__HOME__` | 服务账号 home 根 | `echo ~<svc-user>` |
+| `__APP_DIR__` | **该 unit 主脚本所在仓的根**（各 unit 不同，见 §5 表末列） | `ls -d /opt/seakoi/<repo>` 或部署后的检出路径 |
+| `__UV_BIN__` | uv 可执行绝对路径（原 `/opt/homebrew/bin/uv`，换机必断） | `command -v uv` |
+| `__UVX_BIN__` | uvx 绝对路径（与 uv 同次安装；dispatch-worker 用） | `command -v uvx` |
+| `__PYTHON_BIN__` | 系统 python3 绝对路径（v4-serve/console-bff 原用 `/usr/bin/python3`，本机实为 CLT 3.9；目标机版本未核实） | `command -v python3 && python3 -V` |
+| `__WEB_DIST_DIR__` | hermes-agent 的 `hermes_cli/web_dist` 目录（v4-serve 的 `SEAKOI_V4_DIST`，属另一仓故单列） | `ls -d <hermes-agent>/hermes_cli/web_dist` |
+
+替换示例：`sed -i "s|__HOME__|/home/seakoi|g; s|__UV_BIN__|/usr/local/bin/uv|g" cn.seakoi.*.service`，
+替换后**必须重跑 `python3 verify-units.py`**（占位符被替换成绝对路径后闸的 d) 仍过，但若塞回 mac 路径 a) 会拦）。
+
+## 2. launchd → systemd 字段映射（抄自 deploy-inventory.md §2，未重编）
+
+| launchd | systemd | 备注 |
+|---|---|---|
+| `Label` | 文件名 `<label>.service` | 保持 `cn.seakoi.*`/`com.seakoi.*` 前缀 |
+| `ProgramArguments`（`sh -c "set -a; . env; exec …"`） | `EnvironmentFile=` + `ExecStart=`（派生变量保留一层 `sh -c`） | unit 内不留 token 字面量 |
+| `WorkingDirectory`（相对形态） | `WorkingDirectory=__APP_DIR__` | **必须绝对化**；plist 里的相对值 launchd 本就不受理（实际按 $HOME cwd 生效），模板改为仓根+仓内相对脚本路径 |
+| `KeepAlive=true` | `Restart=always` + `RestartSec=`（有 `ThrottleInterval` 的取其值 5/10/20，否则默认 5） | |
+| `RunAtLoad=true` | `WantedBy=multi-user.target` | |
+| `RunAtLoad=false`（console-beat） | `Type=oneshot`（不 enable） | 触发源见 §4 差异行 |
+| `StartCalendarInterval Minute=0` | `.timer` `OnCalendar=*-*-* *:00:00` + `Persistent=true`，service `Type=oneshot` | 仅 audit-checkpoint |
+| stdout/stderr 重定向 | `StandardOutput=journal` / `StandardError=journal` | `journalctl -u <unit>` 查 |
+| `launchctl kickstart -k …` | `systemctl restart <unit>` | |
+
+## 3. 双重拉起冲突（迁移必答题）
+
+`keepalive.sh`（盘上已读）循环看护 **c1:8100 / domain:8101 / runtime:8103 / gateway:8642**，
+不健康即走 `ops/local-services.sh` / `ops/hermes.sh` 重启；而本目录 `cn.seakoi.domain-8101.service`、
+`cn.seakoi.runtime-8103.service` 均按 plist `KeepAlive=true` 译成了 `Restart=always`。
+两套看护同跑 = 互相抢重启、烧限流配额（脚本自述「循环模式与 cron `--once` 二选一，别同时跑」，
+systemd `Restart` 等价于第三种看护）。**结论：迁移时 keepalive 单元必须停用（不 enable），
+以 systemd `Restart=` 为单一看护来源；或反向——保留 keepalive 为唯一看护、把 domain/runtime
+单元的 `Restart=` 摘掉。二者只能取一，不允许双开。** c1 与 gateway（8642）没有独立 unit（本机由
+`ops/local-services.sh`/`ops/hermes.sh` 手工或 keepalive 带起），选哪种都要先给它们定归属。
+
+## 4. 清单 vs plist 差异（以 plist 为准，各记一行）
+
+1. 清单 §1#2 写 console-bff source `.sekoi/sekoi.env`；plist 实读为 **`.seakoi/sekoi.env`**（e 少个 k 的另一目录）。
+2. 清单 §1#6 写 dispatch-worker source `sekoi.env/.hermes.env/.c1.env`；plist 实读三条全在 **`.seakoi/`** 下。
+3. 清单 §4 说 env 共 6 份；plist+脚本实测并集为 **9 份 env 文件 + 1 个 token 文件**（多出 `.seakoi/hermes.env`、
+   `.seakoi/c1.env`、`.seakoi/feishu.env`、`.sekoi/c1.env` 引用面），且 `.sekoi/sekoi.env` 在盘上存在但**没有任何
+   单元 source 它**——unknown，保留在 manifest 里待上机核对。
+4. 清单 §1#11 说 console-beat「由 keepalive 拉起（待复核）」；已复核否定：keepalive.sh L53
+   `SERVICES="c1 domain runtime gateway"`，不含 console-beat；其 plist 自带 `StartInterval=1200`，触发源就是 launchd。
+   按本任务口径（只有 `StartCalendarInterval` 建 timer）未给 console-beat 建 timer，上机定稿时二选一：
+   补 `OnUnitActiveSec=20min` 型 timer 或维持手工触发。
+
+## 5. 每单元一行用途
+
+| unit | 用途 | __APP_DIR__ 指向 |
+|---|---|---|
+| `cn.seakoi.v4-serve.service` | v4 反向代理 9122（唯一对外绑定面），l7-ops `v4_proxy.py` | l7-ops 仓根 |
+| `cn.seakoi.console-bff.service` | 控制台 BFF 8092（bff-v4-serve `apps/console/server.py`） | bff-v4-serve 仓根 |
+| `cn.seakoi.domain-8101.service` | 领域服务 dev 8101（uv `--with` 临时环境，见 §6） | bff-v4-serve 仓根 |
+| `cn.seakoi.runtime-8103.service` | runtime dev 8103（l0-board，uv `--offline --with` 临时环境） | seakoi-agent-os-l0-board 仓根 |
+| `cn.seakoi.skill-proposals.service` | 技能提案服务 8104（钉 `--python 3.14` + pin 版本） | l2-dataplane 仓根 |
+| `cn.seakoi.dispatch-worker.service` | 派单 worker（`uvx … services.runtime.scheduler`） | seakoi-agent-os-l0-board 仓根 |
+| `cn.seakoi.task-dispatch.service` | 任务派单循环 `--loop --interval 30` | bff-v4-serve 仓根 |
+| `cn.seakoi.hermes-dashboard.service` | Hermes dashboard 54458（`__HOME__/.sekoi/dashboard-run.sh`） | （无仓脚本，WorkingDirectory=`__HOME__`） |
+| `cn.seakoi.channel-pump.service` | 渠道 pump（`ops/pump-run.sh`，flock 单实例；**脚本未修不可 enable**，见 §6） | seakoi-agent-os-l0-board 仓根 |
+| `cn.seakoi.keepalive.service` | 自愈看护循环（**与 systemd Restart 二选一，默认不 enable**，见 §3） | seakoi-agent-os-l0-board 仓根 |
+| `cn.seakoi.console-beat.service` | 控制台心跳一次性（不 enable，触发方式待定稿） | （WorkingDirectory=`__HOME__`） |
+| `com.seakoi.audit-checkpoint.service`+`.timer` | 每小时整点审计快照（seakoi-agent-os `ops/audit-checkpoint.sh run`） | seakoi-agent-os 仓根 |
+
+### uv 缓存临时目录高危点（清单 §6/§7 实测，翻译时逐 unit 点名）
+
+- `ops/pump-run.sh` 的 exec 行是 `exec .cache/uv/builds-v0/.tmpaa5kNy/bin/python …` ——
+  **原路径是 uv 缓存临时目录（`~/.cache/uv/builds-v0/.tmp*/python`），换机必断**；channel-pump 单元上机前
+  必须先把脚本改成固定 venv 解释器。
+- domain-8101 / runtime-8103 / skill-proposals / task-dispatch / dispatch-worker 用 `uv run --with …`
+  每次启动现建临时环境，`--offline` 时 cache 缺包即起不来；上机建议锁 venv（`uv sync --frozen`/`uv venv`）。
+
+## 6. 未取事实（禁猜，上机前补齐）
+
+1. 目标机 SB2（Ubuntu 16G）：`lscpu`、`free -h`、`df -h`、`command -v uv`、`command -v uvx`、python3 版本 —— **未取**。
+2. 目标机是否有 python **3.9**（v4-serve/console-bff 现用系统 3.9）与 **3.14**（skill-proposals 钉版）—— **未核实**。
+3. 目标机 8101/8103/8104/8092/54458/9122/7860 端口占用与 Dify 共存 —— **未测**（清单 §5/§6 原样挂账）。
+4. env 文件形制：9 份 env 原为 shell `source` 用；若含 `export`/条件/`$VAR` 展开，systemd `EnvironmentFile`
+   不解析 shell 语法，需先规整为 KEY=VALUE —— **逐文件内容未读（涉密不读），unknown**。
+5. plist 里 4 处 `*_TOKEN`/`*_API_KEY` 字面量（console-bff、dispatch-worker×2、task-dispatch）下沉到哪份 env 文件——
+   键在现有 env 文件里是否已存在 **未核**（`plutil` 输出被工具 redact，未见明文，也无须见）。
+6. `cn.seakoi.console-beat` → `__HOME__/.seakoi/console-beat.sh` 脚本内容未读，是否含 mac 专有依赖 **unknown**。
+7. `SEAKOI_ALLOWED_ORIGINS` 里的 tailscale IP（100.117.184.117:8183/8182）在目标网络是否成立 **未确认**。
+8. plist 无本任务读不懂的字段（`Nice`/`ThrottleInterval`/`Standard*Path`/`StartInterval`/`StartCalendarInterval`
+   均在 §2 映射表有归宿）；仅 disabled 单元 `com.seakoi.monitor` 的 `Nice=10` 随排除项一并弃置。
+
+## 7. 校验闸
+
+```
+python3 verify-units.py                     # 全绿 → exit 0, problems=0
+python3 verify-units.py --allow-no-workdir  # oneshot 缺 WorkingDirectory 显式放行并打印名单
+```
+
+条款 a–g 见脚本头注。口径说明：**a) 只扫生效行**（整行 `#` 注释与行内 `#` 尾巴不计），因为任务同时要求
+文件头逐行记录 plist 原文——原文必含 `/opt/homebrew/bin/uv`、`HOME=/Users/kevin_studio` 这些 mac 路径；
+硬编码判定落在会被 systemd 实际加载的指令行上。反证已通过：临时把某 unit 的 ExecStart 改回
+`/opt/homebrew/bin/uv` 并删 `RestartSec=`，闸点名 a) 与 b) 两条并 exit 1（临时文件已删）。

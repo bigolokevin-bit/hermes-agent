@@ -1,0 +1,40 @@
+# cn.seakoi.task-dispatch — 来源: ~/Library/LaunchAgents/cn.seakoi.task-dispatch.plist（plutil -p 现查 2026-12-04）
+# ProgramArguments 原文:
+#   [0] /bin/sh
+#   [1] -c
+#   [2] set -a; . $HOME/.seakoi/sekoi.env; . $HOME/.sekoi/domain.env; set +a; export PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin; export TASK_DISPATCH_ENABLED=true; export TASK_DISPATCH_TENANT=t_seakoi_pilot; export TASK_DISPATCH_INTERNAL_TOKEN=<redacted>; export DOMAIN_BASE_URL=http://127.0.0.1:8101; export RUNTIME_BASE_URL=http://127.0.0.1:8103; exec uv run --offline --no-project --with fastapi --with httpx python ops/task-dispatch.py --loop --interval 30 --state $HOME/.local/state/sekoi-ops/task-dispatch-state.json
+# EnvironmentVariables 原文: HOME=/Users/kevin_studio, PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
+# KeepAlive=true, RunAtLoad=true, WorkingDirectory=Projects/bff-v4-serve（相对）
+#
+# 改写理由:
+#   裸 `uv` 依赖 sh -c 里 export 的 PATH=/opt/homebrew/bin → 改绝对占位 __UV_BIN__，unit 不再依赖 PATH 找 uv
+#   TASK_DISPATCH_INTERNAL_TOKEN 原为 plist 字面量 → 下沉到 __HOME__/.seakoi/sekoi.env（unit 不留 token）
+#   循环模式 --loop --interval 30 常驻 → 直接 Type=simple + Restart=always，不需要 timer；
+#     keepalive.sh 不看护本服务（清单 §7），无双重拉起
+#   `--state $HOME/.local/state/sekoi-ops/task-dispatch-state.json`（注意目录名是 sekoi-ops，与 seakoi-ops 混用系原样）→ __HOME__ 占位
+#   内层 export PATH 行不再需要，删；env source 顺序 sekoi→domain 保持（同 runtime-8103 的覆盖判读）
+#   无 ThrottleInterval → RestartSec=5
+
+[Unit]
+Description=Seakoi 任务派单循环（bff-v4-serve ops/task-dispatch.py --loop 30s）
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=__HOME__/.seakoi/sekoi.env
+EnvironmentFile=__HOME__/.sekoi/domain.env
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+Environment=TASK_DISPATCH_ENABLED=true
+Environment=TASK_DISPATCH_TENANT=t_seakoi_pilot
+Environment=DOMAIN_BASE_URL=http://127.0.0.1:8101
+Environment=RUNTIME_BASE_URL=http://127.0.0.1:8103
+WorkingDirectory=__APP_DIR__
+ExecStart=__UV_BIN__ run --offline --no-project --with fastapi --with httpx python ops/task-dispatch.py --loop --interval 30 --state __HOME__/.local/state/sekoi-ops/task-dispatch-state.json
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

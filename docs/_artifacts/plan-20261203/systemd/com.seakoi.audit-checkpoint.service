@@ -1,0 +1,29 @@
+# com.seakoi.audit-checkpoint — 来源: ~/Library/LaunchAgents/com.seakoi.audit-checkpoint.plist（plutil -p 现查 2026-12-04）
+# ProgramArguments 原文:
+#   [0] /bin/bash
+#   [1] Projects/seakoi-agent-os/ops/audit-checkpoint.sh
+#   [2] run
+# EnvironmentVariables 原文: SEAKOI_DOMAIN_DB=.local/state/seakoi-ops/domain-dev.db
+# KeepAlive 未设, RunAtLoad=false, StartCalendarInterval={Minute=0}（每小时整点）, WorkingDirectory=Projects/seakoi-agent-os（相对）
+#
+# 改写理由:
+#   StartCalendarInterval → 本 oneshot + 同名 .timer（OnCalendar=*-*-* *:00:00, Persistent=true）
+#   SEAKOI_DOMAIN_DB 相对 $HOME → __HOME__/.local/state/seakoi-ops/domain-dev.db
+#   脚本路径相对 $HOME 且 WorkingDirectory 同为相对（launchd 未受理，实际 $HOME cwd）→
+#     WorkingDirectory=__APP_DIR__（seakoi-agent-os 仓根）+ ops/audit-checkpoint.sh run（仓内脚本盘上存在）
+#   oneshot 不设 Restart（RunAtLoad/定时语义与 Restart 无关，任务口径）
+
+[Unit]
+Description=Seakoi 审计快照（seakoi-agent-os ops/audit-checkpoint.sh run，每小时；由 com.seakoi.audit-checkpoint.timer 触发）
+
+[Service]
+Type=oneshot
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+Environment=SEAKOI_DOMAIN_DB=__HOME__/.local/state/seakoi-ops/domain-dev.db
+WorkingDirectory=__APP_DIR__
+ExecStart=/bin/bash __APP_DIR__/ops/audit-checkpoint.sh run
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=timers.target

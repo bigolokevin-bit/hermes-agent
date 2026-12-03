@@ -1,0 +1,51 @@
+# cn.seakoi.dispatch-worker — 来源: ~/Library/LaunchAgents/cn.seakoi.dispatch-worker.plist（plutil -p 现查 2026-12-04）
+# ProgramArguments 原文:
+#   [0] /bin/sh
+#   [1] -c
+#   [2] set -a
+#       . .seakoi/sekoi.env
+#       . .seakoi/hermes.env
+#       . .seakoi/c1.env
+#       set +a
+#       export SEAKOI_RUNTIME_DB_PATH="$HOME/.local/state/seakoi-ops/runtime-dev.db"
+#       export HERMES_API_KEY=<redacted>
+#       export SEAKOI_CHANNELS_BASE_URL="$SEAKOI_C1_BASE_URL"
+#       export SEAKOI_CHANNELS_INTERNAL_TOKEN=<redacted>
+#       export SEAKOI_WORKER_SEND_GATE=1
+#       export UV_OFFLINE=1
+#       cd Projects/seakoi-agent-os-l0-board || exit 1
+#       exec /opt/homebrew/bin/uvx --offline --with httpx --with pydantic python -m services.runtime.scheduler >> "$HOME/.local/state/seakoi-ops/dispatch-worker.err.log" 2>&1
+# EnvironmentVariables 原文: HOME=/Users/kevin_studio, PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin, UV_OFFLINE=1
+# KeepAlive=true, RunAtLoad=true, WorkingDirectory=Projects/seakoi-agent-os-l0-board（相对）
+#
+# 改写理由:
+#   /opt/homebrew/bin/uvx → __UVX_BIN__（与 __UV_BIN__ 同一次 uv 安装，上机 `command -v uvx` 取值）
+#   HERMES_API_KEY / SEAKOI_CHANNELS_INTERNAL_TOKEN 原为 plist 字面量 → 下沉到 __HOME__/.seakoi/sekoi.env（unit 不留 token）
+#   SEAKOI_CHANNELS_BASE_URL="$SEAKOI_C1_BASE_URL" 是运行期派生 → 保留 /bin/sh -c 一层
+#   `>> …/dispatch-worker.err.log 2>&1` 与 StandardOut/ErrorPath → journal（清单 §2：改 journalctl -u 查）
+#   三条 env source 实际都在 .seakoi/（清单写 sekoi.env/.hermes.env/.c1.env 前缀不全，以 plist 为准，README 差异行）
+#   无 ThrottleInterval → RestartSec=5
+
+[Unit]
+Description=Seakoi 派单 worker（l0-board services.runtime.scheduler，uvx 临时环境）
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=__HOME__/.seakoi/sekoi.env
+EnvironmentFile=__HOME__/.seakoi/hermes.env
+EnvironmentFile=__HOME__/.seakoi/c1.env
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+Environment=UV_OFFLINE=1
+Environment=SEAKOI_RUNTIME_DB_PATH=__HOME__/.local/state/seakoi-ops/runtime-dev.db
+Environment=SEAKOI_WORKER_SEND_GATE=1
+WorkingDirectory=__APP_DIR__
+ExecStart=/bin/sh -c 'export SEAKOI_CHANNELS_BASE_URL="$SEAKOI_C1_BASE_URL"; exec __UVX_BIN__ --offline --with httpx --with pydantic python -m services.runtime.scheduler'
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

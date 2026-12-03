@@ -1,0 +1,36 @@
+# cn.seakoi.keepalive — 来源: ~/Library/LaunchAgents/cn.seakoi.keepalive.plist（plutil -p 现查 2026-12-04）
+# ProgramArguments 原文:
+#   [0] /bin/sh
+#   [1] Projects/seakoi-agent-os-l0-board/ops/keepalive.sh
+# EnvironmentVariables 原文: HOME=/Users/kevin_studio, PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin,
+#   SEAKOI_KEEPALIVE_INTERVAL=45, UV_OFFLINE=1
+# KeepAlive=true, RunAtLoad=true, WorkingDirectory=Projects/seakoi-agent-os-l0-board（相对）
+#
+# 改写理由:
+#   脚本已读：循环模式探针 c1:8100 / domain:8101 / runtime:8103 / gateway:8642，不健康即走
+#     ops/local-services.sh / ops/hermes.sh 重启（脚本注释自述「循环模式与 cron --once 二选一」）
+#   【双重拉起冲突，见 README §3】domain-8101/runtime-8103 的 systemd 单元已 Restart=always，
+#     本单元若同时 enable 会与之互抢重启配额 ⇒ 迁移时本单元必须停用，或保持本单元为唯一看护来源
+#     （此时 domain/runtime/c1/gateway 不设 Restart=always）。二者只能取一。
+#   模板按「原样翻译 + 默认不 enable」写；Environment 里保留 SEAKOI_KEEPALIVE_INTERVAL=45 与 UV_OFFLINE=1
+#   脚本重启 gateway 时引用 ~/.seakoi/{hermes,feishu,c1}.env（脚本内路径）→ 记入 env-manifest.txt 依赖列
+
+[Unit]
+Description=Seakoi keepalive 自愈循环（l0-board ops/keepalive.sh；与 systemd Restart 二选一，默认不 enable）
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+Environment=SEAKOI_KEEPALIVE_INTERVAL=45
+Environment=UV_OFFLINE=1
+WorkingDirectory=__APP_DIR__
+ExecStart=/bin/sh __APP_DIR__/ops/keepalive.sh
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

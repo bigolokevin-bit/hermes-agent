@@ -1,0 +1,42 @@
+# cn.seakoi.v4-serve — 来源: ~/Library/LaunchAgents/cn.seakoi.v4-serve.plist（plutil -p 现查 2026-12-04）
+# ProgramArguments 原文:
+#   [0] /bin/sh
+#   [1] -c
+#   [2] set -a; . .sekoi/feishu.env; export SEAKOI_FEISHU_APP_ID=$FEISHU_APP_ID SEAKOI_FEISHU_APP_SECRET=$FEISHU_APP_SECRET SEAKOI_SSO_HMAC_SECRET=$SEAKOI_SSO_HMAC_SECRET; exec /usr/bin/python3 Projects/l7-ops/ops/v4_proxy.py
+# EnvironmentVariables 原文: PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin, SEAKOI_V4_DIST=Projects/forks/hermes-agent/hermes_cli/web_dist,
+#   V4_BFF_UPSTREAM=http://127.0.0.1:8092, V4_SERVE_HOST=0.0.0.0, V4_SERVE_PORT=9122
+# KeepAlive=true, RunAtLoad=true, ThrottleInterval=5, WorkingDirectory 未设（相对 CWD，plist 里脚本与环境文件路径实际按 $HOME 解析）
+#
+# 改写理由:
+#   `. .sekoi/feishu.env`（相对）→ EnvironmentFile=__HOME__/.sekoi/feishu.env（绝对占位）
+#   $FEISHU_APP_ID→$SEAKOI_FEISHU_* 变量改名是运行时派生，systemd EnvironmentFile 不做变量展开，保留 /bin/sh -c 一层
+#   /usr/bin/python3 → __PYTHON_BIN__（本机为 CommandLineTools 3.9，目标机版本未核实，见 README 未取事实）
+#   Projects/l7-ops/… → __APP_DIR__/ops/v4_proxy.py 并配 WorkingDirectory=__APP_DIR__（l7-ops 仓根）
+#   Projects/forks/hermes-agent/hermes_cli/web_dist → __WEB_DIST_DIR__（web_dist 属另一个仓，不能复用本单元 __APP_DIR__）
+#   PATH 去掉 /opt/homebrew/bin；uv 本单元不用，但 v4_proxy 若子进程需要 uv 再按 README 取值补
+#   StandardOut/ErrorPath .local/state/seakoi-ops/v4-serve.log → journal
+#   ThrottleInterval=5 → RestartSec=5
+#   注意: V4_SERVE_HOST=0.0.0.0 是唯一对外绑定面（清单 §6），上机前确认防火墙口径
+
+[Unit]
+Description=Seakoi v4 反向代理（9122，唯一对外端口；l7-ops v4_proxy.py）
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=__HOME__/.sekoi/feishu.env
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+Environment=SEAKOI_V4_DIST=__WEB_DIST_DIR__
+Environment=V4_BFF_UPSTREAM=http://127.0.0.1:8092
+Environment=V4_SERVE_HOST=0.0.0.0
+Environment=V4_SERVE_PORT=9122
+WorkingDirectory=__APP_DIR__
+ExecStart=/bin/sh -c 'export SEAKOI_FEISHU_APP_ID="$FEISHU_APP_ID" SEAKOI_FEISHU_APP_SECRET="$FEISHU_APP_SECRET" SEAKOI_SSO_HMAC_SECRET="$SEAKOI_SSO_HMAC_SECRET"; exec __PYTHON_BIN__ __APP_DIR__/ops/v4_proxy.py'
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

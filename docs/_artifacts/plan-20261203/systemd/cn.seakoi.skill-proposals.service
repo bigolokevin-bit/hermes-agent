@@ -1,0 +1,44 @@
+# cn.seakoi.skill-proposals — 来源: ~/Library/LaunchAgents/cn.seakoi.skill-proposals.plist（plutil -p 现查 2026-12-04）
+# ProgramArguments 原文:
+#   [0] /opt/homebrew/bin/uv
+#   [1] run
+#   [2] --offline
+#   [3] --python
+#   [4] 3.14
+#   [5] --with
+#   [6] uvicorn==0.54.0
+#   [7] --with
+#   [8] fastapi==0.165.0
+#   [9] python
+#   [10] Projects/l2-dataplane/services/runtime/skill_proposals_serve.py
+# EnvironmentVariables 原文: SEAKOI_SKILL_PROPOSALS_DB=Projects/l2-dataplane/.data/skill_proposals.sqlite3,
+#   SEAKOI_SKILL_PROPOSALS_LOG_LEVEL=warning, SEAKOI_SKILL_PROPOSALS_PORT=8104
+# KeepAlive=true, RunAtLoad=true, ThrottleInterval=10, WorkingDirectory=Projects/l2-dataplane（相对）
+#
+# 改写理由:
+#   /opt/homebrew/bin/uv → __UV_BIN__（原 ProgramArguments[0] 即此硬编码，换机必断）
+#   --python 3.14 与 pin uvicorn==0.54.0/fastapi==0.165.0 原样保留（清单 §3.4：目标机 python 版本未核实，README 未取事实）
+#   SEAKOI_SKILL_PROPOSALS_DB 相对路径 → __APP_DIR__/.data/skill_proposals.sqlite3
+#   脚本参数带仓名前缀（实际按 $HOME cwd 生效，WorkingDirectory 相对未被 launchd 受理）→ WorkingDirectory=__APP_DIR__ + 仓内相对路径
+#   ThrottleInterval=10 → RestartSec=10
+
+[Unit]
+Description=Seakoi 技能提案服务（8104；l2-dataplane skill_proposals_serve.py）
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+Environment=SEAKOI_SKILL_PROPOSALS_DB=__APP_DIR__/.data/skill_proposals.sqlite3
+Environment=SEAKOI_SKILL_PROPOSALS_LOG_LEVEL=warning
+Environment=SEAKOI_SKILL_PROPOSALS_PORT=8104
+WorkingDirectory=__APP_DIR__
+ExecStart=__UV_BIN__ run --offline --python 3.14 --with uvicorn==0.54.0 --with fastapi==0.165.0 python services/runtime/skill_proposals_serve.py
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

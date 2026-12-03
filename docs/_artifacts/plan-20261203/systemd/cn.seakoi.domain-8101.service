@@ -1,0 +1,36 @@
+# cn.seakoi.domain-8101 — 来源: ~/Library/LaunchAgents/cn.seakoi.domain-8101.plist（plutil -p 现查 2026-12-04）
+# ProgramArguments 原文:
+#   [0] /bin/sh
+#   [1] -c
+#   [2] set -a; . $HOME/.sekoi/domain.env; exec /opt/homebrew/bin/uv run --with fastapi --with uvicorn python Projects/bff-v4-serve/ops/domain-dev-server.py
+# EnvironmentVariables 原文: HOME=/Users/kevin_studio, PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
+# KeepAlive=true, RunAtLoad=true, WorkingDirectory=Projects/bff-v4-serve（相对）
+#
+# 改写理由:
+#   /opt/homebrew/bin/uv → __UV_BIN__（本机 homebrew 路径，换机必断；上机 `command -v uv` 取值）
+#   `--with fastapi --with uvicorn`（无 pin、无 --offline）= 每次启动现建 uv 临时环境，清单 §6 实测监听进程是
+#     ~/.cache/uv/builds-v0/.tmp*/python ⇒ 原语义换机必断。上机应锁 venv（uv sync --frozen / uv venv + 固定解释器），
+#     本模板保留原命令形制并标 README「uv 临时环境」风险
+#   脚本参数 Projects/bff-v4-serve/ops/…（相对 $HOME）→ WorkingDirectory=__APP_DIR__ + ops/domain-dev-server.py
+#     原 plist 的 WorkingDirectory 为相对路径 launchd 未受理，实际按 $HOME 解析，故此处是等价修正而非行为变更
+#   `. $HOME/.sekoi/domain.env` → EnvironmentFile=__HOME__/.sekoi/domain.env
+#   无 ThrottleInterval → RestartSec=5
+
+[Unit]
+Description=Seakoi 领域服务 dev server（8101；bff-v4-serve ops/domain-dev-server.py）
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=__HOME__/.sekoi/domain.env
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+WorkingDirectory=__APP_DIR__
+ExecStart=__UV_BIN__ run --with fastapi --with uvicorn python ops/domain-dev-server.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

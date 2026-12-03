@@ -1,0 +1,29 @@
+# cn.seakoi.console-beat — 来源: ~/Library/LaunchAgents/cn.seakoi.console-beat.plist（plutil -p 现查 2026-12-04）
+# ProgramArguments 原文:
+#   [0] /bin/sh
+#   [1] .seakoi/console-beat.sh
+# EnvironmentVariables 原文: HOME=/Users/kevin_studio, PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:.opencode/bin
+# KeepAlive 未设, RunAtLoad=false, StartInterval=1200, WorkingDirectory 未设（脚本路径相对 $HOME）
+#
+# 改写理由:
+#   周期性一次性任务 → Type=oneshot。按本任务口径只有 StartCalendarInterval 单元建 timer，
+#     StartInterval=1200 未译成 OnUnitActiveSec timer，列 README 差异行，上机定稿时补
+#   清单 §1#11 称其「由 keepalive 拉起，待复核」——已复核并否定：keepalive.sh L53 SERVICES="c1 domain runtime gateway"，
+#     不碰 console-beat；plist 自带 StartInterval=1200，真实触发源就是 launchd 本身
+#   .seakoi/console-beat.sh（盘上存在，未读内容）→ __HOME__/.seakoi/console-beat.sh；
+#     脚本内部 PATH 依赖 .opencode/bin（清单外事实），换机可用性 unknown，见 README 未取事实
+#   不 enable（清单 §2 口径），[Install] 仅按闸要求保留
+
+[Unit]
+Description=Seakoi 控制台心跳（一次性；源 plist StartInterval=1200，迁移触发方式待定稿）
+
+[Service]
+Type=oneshot
+Environment=PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+WorkingDirectory=__HOME__
+ExecStart=/bin/sh __HOME__/.seakoi/console-beat.sh
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
