@@ -7,7 +7,7 @@
 | # | 能力域 | 状态 | 证据 / 缺口 |
 |---|---|---|---|
 | 1 | 员工档案（建/改/停/删） | 半 | 建档、改身份、生命周期、批量流转已通；**身份里的 `department` 曾整单 400**，已随 P1 修（`versions.py` PATCHABLE + 校验） |
-| 2 | 员工配置（七节） | 半 | 预算/知识走版本；accessMode/白名单已通；**工具组、技能、通信桥仍直写 dashboard（绕 BFF 写门、不随版本）**；模型节已接 `/api/model/set?profile=` |
+| 2 | 员工配置（七节） | 半 | 预算/知识走版本；accessMode/白名单已通；**写口已过 BFF 写门**（技能提案 `SkillsPane.tsx:171`、MCP 工具 `ToolsPane.tsx:44`、通信桥 `commBridgeWrite.ts:240` 三处均带 `x-console-write`+`Idempotency-Key`+`X-Console-CSRF`，2026-12-04 复核）；模型节已接 `/api/model/set?profile=`；**仍不随版本**（写 `config.yaml`，下一次新会话才生效，见五条阻塞④） |
 | 3 | 通信桥（按员工绑飞书/企微） | 已闭 | 建档即填 AppID/secret → `verify` 真拨号 → `reconnect` 单 profile 重建；白名单须 **open_id + 平台 user_id 双写**；`gateway.unauthorized_dm_behavior: pair` |
 | 4 | 任务派发与执行 | 已闭 | 真实 run（带 `taskId`、`attemptNo`、`policySnapshotRef`）；task `open→in_progress→done`；审计 `task.transitioned`；派发器 `cn.seakoi.task-dispatch` 30s 常驻 |
 | 5 | 运行观测（runs/统计/成本） | 半 | runs 列表与详情真；P95 样本标注、token 三态、合计只加真值已做；**今日 24h 冷启仍 ~5.7s** |
@@ -23,9 +23,9 @@
 
 | 仓 | 主要未完成 |
 |---|---|
-| hermes-agent | 工具组/技能/通信桥改经 BFF 写门（阻塞于 `CONSOLE_DASHBOARD_WRITE_ENABLED`，待决策①）；页头 h1 字体统一（口味项） |
-| bff-v4-serve | 工具组/技能/通信桥三条代理路由已实现但受 `CONSOLE_DASHBOARD_WRITE_ENABLED` 开关管控（默认关=405）；提案实体与五路由已交付 |
-| l7-ops | 反代白名单已扩 9 族；**`/api/ops` 全 POST，前端若按 GET 调会 404**——需按方法分流 |
+| hermes-agent | 工具组/技能/通信桥写口**已收口到 BFF 写门（12-04 复核，见第一节第 2 行）**；剩技能 lock/新建/改写无 UI（`#/skills` 重定向 `#/capabilities`，台账只读）；页头 h1 字体统一（口味项） |
+| bff-v4-serve | 三条代理路由**已在线上注册**：8092 进程环境含 `CONSOLE_DASHBOARD_WRITE_ENABLED=1`（pid 56516 实测，2026-12-04），`server.py:298-308` 仅在启动期为 `\"1\"` 时注册；提案实体与五路由已交付 |
+| l7-ops | 反代白名单已扩 9 族；`CONSOLE_SESSION_WRITE_EXACT` 含 `/api/pairing`、`/api/webhooks`、`/api/ops`，POST 走「同源 CSRF → 控制台会话 → 直通 54458」三段（`ops/v4_proxy.py`）；**`/ops` 无前端路由（App.tsx 无此路由，SPA 兜底跳 `/overview`）**，不存在「按 GET 调 404」的活体问题 |
 
 ## 三、五条真阻塞（不是没做，是上游/契约没有）
 
@@ -39,4 +39,4 @@
 
 - 最初地图假设「页面齐 = 能力齐」。实际差的是**写口与生效语义**，不是页面数量。
 - 已补齐：配置即版本（预算/知识）、accessMode/白名单、按员工模型、回滚、反代白名单、知识上传族、证据闸真覆盖。
-- 仍缺：工具组/技能/通信桥写门收口（等开关）、部署上机（等容量决策与窗口）。配置提案与部署模板已从「未开」转为「已闭/已就绪」，见第一、二节。
+- 仍缺：技能 lock/新建/改写的 UI（上游端点 `POST /api/skills`、`PUT /api/skills/lock` 存在但无控制台面）、部署上机（等容量决策与窗口）。配置提案与部署模板已从「未开」转为「已闭/已就绪」，见第一、二节。

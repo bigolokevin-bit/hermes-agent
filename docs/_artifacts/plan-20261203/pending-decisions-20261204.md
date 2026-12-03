@@ -190,14 +190,30 @@ employee-detail 24，注释写明换血原因（令牌化后只剩离阶站点�
 建议：**A + 8.2 直做**。A 落地后 丁 台账按实测重写（同时把 inline-style 的豁免面从 24 基线
 向下重钉）；C 否决，B 单列视觉优化格。
 
-## ⑨ `pages/` 遗留页（`/webhooks`、`/pairing`、`/ops`）路由可达但 BFF 无路由
+## ⑨ `pages/` 遗留页（`/webhooks`、`/pairing`、`/ops`）—— **2026-12-04 复核：原判三项全错，降级为产品取舍（无 bug）**
 
-`web/src/pages/{WebhooksPage,PairingPage}.tsx` 在 `App.tsx` 的 ROUTES 表里（lazy import 同处），
-它们的写调用（`api.enableWebhooks` → `POST /api/webhooks/enable`、`api.approvePairing` 等）在
-BFF `DASHBOARD_WRITE_ROUTES` 与注册写口里**都没有对应项**，9122 也没放行这些路径 ⇒ 页面点按钮
-得到的是 BFF 的 405/404，前端 catch 后弹 error toast：**诚实失败，不是假成功**，但功能永不可用。
-待定：接线（扩 BFF 写门 + 账本）还是把这些路由从 `App.tsx` 摘掉（页面随之成孤儿，可并入③删除）。
-建议：先摘 `/pairing`、`/ops`（控制台内有替代面：身份菜单、系统页），`/webhooks` 若产品上要保留则单独立格接线。影响：不决定就一直挂着三张「按钮可以点但永远失败」的页面。
+原判（「写调用在 BFF 无对应项、9122 没放行 ⇒ 按钮永远失败」）不成立。实测证据：
+
+1. **`/ops` 根本不是路由**：`web/src/App.tsx` ROUTES 表只有 `/pairing`（L361→`PairingPage`, L239）与
+   `/webhooks`（L363→`WebhooksPage`, L241）；`/ops` 不在 App.tsx、也不在 `shell/routes.ts` 的 51 行表。
+   playwright 实测 `GET /ops` → SPA 兜底跳 `/overview`，h1「运营总览」。**没有该页，也就没有按钮。**
+2. **写口不走 BFF，走反代直通 Hermes**：`l7-ops/ops/v4_proxy.py` 的
+   `CONSOLE_SESSION_WRITE_EXACT = {"/api/pairing","/api/webhooks","/api/ops"}` + `write_needs_console_session()`；
+   `do_POST` 顺序 `_is_auth` → MCP 写门 → cron 写门 → `_is_hermes and write_needs_console_session`
+   （先 `_origin_same_host()` 否则 403 `console.csrf_origin`，再 `_console_session_ok()` 否则 401
+   `console.unauthenticated`，都过则直通 54458）→ 普通直通。**已在线上**（night-readout 说「9122 未重启、
+   `0001fae47d` 没上线」已过时）。
+3. **9122 实测**：匿名 `POST /api/pairing/clear-pending` → 401 `console.unauthenticated`；
+   带 `docs/_artifacts/parity-own/storageState.json` 的 `access_token_cookie` + 同源 `Origin` →
+   **200 `{"ok":true,"cleared":0}`**；`GET /api/pairing` → 200 `{"pending":[],"approved":[]}`。
+4. **上屏**（`docs/_artifacts/plan-20261203/probe-parked-surfaces.mjs`）：`/pairing` h1「Pairing」、
+   正文「No pending pairing requests / Approved users (0)」、consoleErrors 0；`/webhooks` h1「Webhooks」、
+   正文「Webhook receiver disabled … Enable them here to accept incoming HTTP events」、errors 0。
+   两页均无「缺少/读取失败/未接入」字样，**不是假接**。
+
+⇒ 真正剩下的只有一件，且是**产品取舍**：这两张上游英文页（Pairing / Webhooks）要不要留在中文控制台侧栏
+（`App.tsx:629-638` 已进侧栏）。留＝接受上游原样式与英文；摘＝从 ROUTES+侧栏两处删，页面成孤儿可并入③。
+**无阻塞、不修 bug；不自作主张摘页。**
 
 ## ⑩ 控制台建单的两个产品取舍：能不能「建成即暂停」、要不要「删除」
 
