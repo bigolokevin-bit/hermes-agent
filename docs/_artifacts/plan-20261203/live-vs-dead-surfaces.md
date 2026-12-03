@@ -77,3 +77,19 @@ launchctl kickstart -k gui/$UID/cn.seakoi.hermes-dashboard
 
 - `web/src` 对 `/api/audio/*`（13 个上游端点，含 transcribe/speak/voice-config）**0 消费** ⇒ 反代白名单不缺，是死配置，不补。
 - `ui-preferences`：前端 0 消费，同上。
+
+## 2026-12-04 处置：`modules/channels/**` 已删（孤儿 8 → 7）
+
+- 删除 6 文件：`ChannelsPage.tsx`、`ChannelsPage.test.tsx`、`channels.ts`、
+  `channels.test.ts`、`states.tsx`、`useChannelsData.ts`。
+- 依据：模块外 import 0 命中（`grep -rn "modules/channels" web/src` 只命中 `App.tsx` 注释），
+  `/channels` 挂的是 `@/pages/ChannelsPage`，能力面 channels 页签挂
+  `capabilities/ChannelsPane.tsx` ⇒ 三处都不指向它。
+- 同步：`scripts/orphan-modules.baseline.json` 删 channels 条目（否则闸报陈旧豁免）；
+  `App.tsx` 那段 R11 注释改写为「该 V4 只读体已作为死代码删除」，避免后人照着注释去改一个
+  不存在的页面。闸读数 32 表面 / 7 孤儿 / 冻结 7 一致。
+- 未删的三个（models / skills / tools）不是「懒得删」：`modules/models/fetchJson.ts` 是共享
+  严格读器（被 metrics/sessions/knowledge/tenant 等源码 import，且约 130 个测试
+  `vi.mock("@/modules/models/fetchJson")`）；`modules/skills/skills.ts`、`modules/tools/tools.ts`
+  是 `capabilities/counts.tsx` 的 `SKILLS_GAP` / `TOOLS_GAP` 常量来源 ⇒ 删除这些目录必须改
+  `capabilities/**`，属跨写域，单独裁定。

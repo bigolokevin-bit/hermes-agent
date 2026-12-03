@@ -5,11 +5,6 @@
     "evidence": "App.tsx:1408-1411 `/access` -> Navigate /identity?tab=roles；modules/access 之外 import 说明符 0 命中（2026-12-04 实测）"
   },
   {
-    "module": "channels",
-    "reason": "V4 只读渠道模块从未接线；/channels 实际挂 pages/ChannelsPage.tsx（上游英文交互页）",
-    "evidence": "App.tsx:362 `\"/channels\": ChannelsPage`；grep -rn \"modules/channels/\" web/src 仅命中 App.tsx 注释；产物 grep「网关连接清单」0 命中"
-  },
-  {
     "module": "models",
     "reason": "V4 模型模块页是死代码；/models 直接 Navigate /capabilities?tab=models（真页面是 capabilities/panes.tsx）",
     "evidence": "App.tsx:1365-1370 `/models` -> Navigate /capabilities?tab=models；modules/models 之外只 import fetchJson.ts（.ts 支撑件，tenant/metrics 的测试用），ModelsModulePage.tsx 0 引用。实测：改该页读口门禁全绿、屏幕零变化（225a538580）"
