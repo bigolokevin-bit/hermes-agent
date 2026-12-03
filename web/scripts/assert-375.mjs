@@ -432,6 +432,7 @@ for (const row of target) {
 
   let navError = null;
   let mainLen = 0;
+  let navWaitedMs = 0;
   try {
     const h = row.path ?? (row.hash.startsWith("#") ? row.hash : `#${row.hash}`);
     // 模板路由代入在岗真实 ID（L0：EMP-01/EMP-02 现网可用）
@@ -439,14 +440,18 @@ for (const row of target) {
     await page.goto(`${BASE}/${nav}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     let prev = -1;
     const t0 = Date.now();
-    while (Date.now() - t0 < 4000) {
+    while (Date.now() - t0 < 6000) {
       await page.waitForTimeout(150);
       mainLen = await page
         .evaluate(() => (document.querySelector('main')?.innerText || '').trim().length)
         .catch(() => 0);
-      if (mainLen > 0 && mainLen === prev) break;
+      // 只有「已过骨架阈值且读数稳定」才算加载完；加载壳本身也是稳定的（#/sessions 的
+      // mainTextLen=9 会连读两次相等），按旧条件会在 300ms 就跳出、把还在取数的页面
+      // 判成骨架级空页（2026-12-04：375 腿 51 PASS + 1 NOT_MEASURED 就是这么来的）。
+      if (mainLen >= SKELETON_MIN_MAIN && mainLen === prev) break;
       prev = mainLen;
     }
+    navWaitedMs = Date.now() - t0;
   } catch (e) {
     navError = String(e.message ?? e).slice(0, 160);
   }
@@ -577,7 +582,7 @@ for (const row of target) {
       // 例外（本拍窄口径）：页面给出具名诚实终态（honestState）时是真渲染，走同一条目逐元素判据。
       verdict = 'NOT_MEASURED';
       notMeasured += 1;
-      navError = navError || `skeleton-below-threshold: mainTextLen=${mainLen}<${SKELETON_MIN_MAIN} 页面未真渲染（153 加硬）`;
+      navError = navError || `skeleton-below-threshold: mainTextLen=${mainLen}<${SKELETON_MIN_MAIN} 等了 ${navWaitedMs}ms 仍未真渲染（153 加硬）`;
     } else if (STORM_NM.includes(row.hash)) {
       // L0 令 153：同窗两段计数线性增长的路由（风暴探针供给清单）一律 NOT_MEASURED 禁签 PASS
       verdict = 'NOT_MEASURED';
@@ -714,7 +719,7 @@ for (const row of target) {
       // L0 令 153：骨架级空页禁签 PASS（旁路重判腿同口径）
       verdict = 'NOT_MEASURED';
       notMeasured += 1;
-      navError = navError || `skeleton-below-threshold: mainTextLen=${mainLen}<${SKELETON_MIN_MAIN} 页面未真渲染（153 加硬）`;
+      navError = navError || `skeleton-below-threshold: mainTextLen=${mainLen}<${SKELETON_MIN_MAIN} 等了 ${navWaitedMs}ms 仍未真渲染（153 加硬）`;
     } else if (STORM_NM.includes(row.hash)) {
       // L0 令 153：风暴清单命中禁签 PASS（旁路重判腿同口径）
       verdict = 'NOT_MEASURED';
