@@ -176,18 +176,20 @@ describe("real reads", () => {
     expect(planned.getAttribute("title")).toContain("还没有工具写入口");
   });
 
-  it("keeps the tab count at the unfiltered total when a search matches nothing", async () => {
-    // 计数条报的是清单条数，不是这次筛中的条数：搜不到东西时环上不许变成 0。
+  it("keeps the tab count on the visible rows when a search matches nothing, with the loaded total in the search note", async () => {
+    // 计数条与段头同源：环上报「这次筛中几条」，搜不到时是 0（有源·空），
+    // 不是把已加载的 6 项顶在环上。「已加载 6 项」由搜索框下方注记单独说明。
     await mount(answer, "/capabilities?tab=tools&q=zzz-no-such-tool");
     await waitFor(
-      () => document.querySelector("[data-testid='cap4-count-tools']")?.textContent?.includes("6") ?? false,
-      "tools count stays at the total",
+      () => document.querySelector("[data-testid='cap4-count-tools']")?.textContent?.includes("有源") ?? false,
+      "tools count settles",
     );
     const count = must(document.querySelector("[data-testid='cap4-count-tools']"), "计数条");
-    expect(count.textContent).toContain("6");
-    expect(count.textContent).toContain("有源");
-    expect(count.textContent).not.toContain("0 个");
+    expect(count.textContent).toContain("0");
+    expect(count.textContent).toContain("有源（空）");
+    expect(count.textContent).not.toContain("6 个");
     expect(rows()).toHaveLength(0);
+    expect(text()).toContain("仅在当前已加载 6 项内搜索");
   });
 
   it("renders toolset and MCP rows with type, enabled state, credential state and last-call gap", async () => {
