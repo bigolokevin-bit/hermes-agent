@@ -77,6 +77,8 @@
 
 状态（2026-12-04 收口）：P2 两项均已交付。① 回滚 = 再发一版：域端点 `POST /v1/employees/{id}/versions/{vid}/rollback`、BFF `/api/employee-version-rollback`、前端 `VERSION_ROLLBACK_URL` 全链在位。② 配置提案：域实体与五路由 + 审批走 `versions._commit_new_version` + 服务端字段级 `diff`（bff-v4-serve `lane/console-task-actions` → `5a93ec8f`，链上 `aa81104d`/`8ac6e337`）；控制台提案面（建/详情/批/驳，两列 before→after 直接渲染服务端 `diff`）由本仓 `lane/hermes-console` → `02518ddd0d` 交付。落档见 `docs/_artifacts/plan-20261203/config-proposal-beat.md`。
 
+- [x] 2026-12-04 · **提案 → 版本可回查**（bff-v4-serve `2a15f5aa` + 本仓 `267c6d2314`）：批准响应有 `versionId`、审计行有 ref，但重读提案详情看不到自己生成了哪一版（刷新后只能靠 changeNote 猜）。域侧 `employee_config_proposal` 增 `result_version_id`（migrations `029`/`029b` + `sqlite_schema.sql`，`approve_proposal` 与 `status=approved` 同事务写入；`_public_proposal` 投影 `resultVersionId`），`ops/domain-dev-server.py` 增幂等补列 `ensure_proposal_result_version()`（`PRAGMA table_info` 查列，缺则 ALTER），8101 kickstart 后启动日志有补列行。前端：批准成功文案点名生成版本（回包无 `versionId` 就明说「未给版本号，请到版本列表核对」），详情页对 approved 显示「这条提案生成的版本：empv_…（服务端回读）」，无回传时写「没有回传生成版本号」而不拿别的版本冒充。线上 E2E（经 BFF，零语义漂移）：建提案 201 → 批准 200 `versionId=empv_04A9A2E8153D41E497524C3831` → GET 详情 `resultVersionId` 与之逐字一致。读数：`test_config_proposals_http.py` 20 passed；bff 全量 7 failed / 3280 passed（基线）；前端 tsc 0；`vitest run src` 3 failed 文件 / 5 例（仍 CSS 棘轮三件）；`ConfigProposalSection.test.tsx` 12 passed；build entry `index-D84OPqAd.js` 与 9122 一致。
+
 ### P3 · 按员工模型 + 写门统一
 
 **SHALL** 员工详情「模型」节可选择 provider/model 并按 profile 落盘（现成 `POST /api/model/set` + `setModelAssignment`）。
