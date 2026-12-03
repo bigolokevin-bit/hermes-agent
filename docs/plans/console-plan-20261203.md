@@ -132,6 +132,7 @@
 
 验收：目标机 `systemctl status` 十单元 running；控制台 200；派一次任务端到端；飞书入站一条。
 - [x] 2026-12-04 · **P6 只读摸底完成**（不写代码、不改造）：产物 `docs/_artifacts/plan-20261203/deploy-inventory.md`（§1-5 单元与字段映射、§6-9 补充实测）。读数：12 个 launchd 单元（含 `console-beat` StartInterval=1200、`audit-checkpoint` RunAtLoad=false）；多数以相对 `Projects/...` 起、`WorkingDirectory` 无绝对路径 ⇒ systemd 必断；8101/8103/8104 实际跑在 `~/.cache/uv/builds-v0/.tmpXXXX/bin/python`（非幂等，迁前须锁 venv）；一套栈跨 python3.9/`.venv`/`3.14` 三种运行时；Bisheng 10 容器 RSS 合计 ≈7.5 GiB（16G 单机全上=能跑无冗余）；路径硬编码 bff 7 / l7 8 / l2 6 / board 18 文件。`SEAKOI_DOMAIN_INTERNAL_TOKEN` 两处值不同但 8101 不校验该头 ⇒ 影响未判定，收敛单源。仍未做（属改造）：env 单源+缺失即 fatal、venv 锁定、真实 unit 文件。
+  - [x] 2026-12-04 · **P6 前置缺口 5 补读**（三脚本，均为读盘实测）：`dashboard-run.sh`/`pump-run.sh`/`keepalive.sh` **零 GUI/Keychain/osascript 依赖** ⇒ 可在 system-level 无会话跑。新增两处迁移雷点：`pump-run.sh` 硬编码 `ROOT` 与 uv 临时解释器 `.cache/uv/builds-v0/.tmpaa5kNy/bin/python`（迁前必改 `uv run`）；`keepalive.sh` 用进程级 stop/start 自愈，与 systemd `Restart=always` 会互相打架 ⇒ 二选一（systemd 管重启 + keepalive `--once` cron 探针，或 keepalive 循环 + unit 不设 Restart）。另确认三脚本 env 全是"有则 source"、缺键不 fatal。已回写 `deploy-inventory.md` §3 第 5 条与 §5。
 
 ---
 

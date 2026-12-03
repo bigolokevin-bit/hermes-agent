@@ -43,7 +43,20 @@
 2. `Projects/...` 相对工作目录 → 目标机绝对路径（建议统一 `/opt/seakoi/<repo>`），全部 12 个单元都要过一遍。
 3. `$HOME/.sekoi` / `$HOME/.seakoi` / `$HOME/.hermes` / `$HOME/.local/state/sekoi-ops` → 目标机服务账号的同一组路径，或在 unit 里用 `Environment=HOME=…` 固定。
 4. `--python 3.14`（skill-proposals）与固定版本 `uvicorn==0.54.0`/`fastapi==0.165.0` → 目标机 python 版本必须匹配或改 pin（**未核实目标机版本**）。
-5. `launchd` 的 GUI 会话依赖（`dashboard-run.sh` 可能假设有桌面会话/Keychain）→ 需读该脚本确认是否能在 system-level 无会话跑（**未读，列为缺口**）。
+5. ~~`launchd` 的 GUI 会话依赖~~（2026-12-04 夜已读，结论：**无 GUI/Keychain 依赖**）：
+   - `~/.sekoi/dashboard-run.sh`（12 行）：只 `set -a` source `hermes.env`/`feishu.env`（两份**都可缺**，`[ -f ] &&` 静默跳过），
+     然后 `cd Projects/forks/hermes-agent`（相对路径）+ `exec .venv/bin/hermes dashboard --port 54458 --host 127.0.0.1 --no-open --skip-build`。
+     `--no-open` ⇒ 不碰浏览器/桌面会话；`HERMES_DASHBOARD_SESSION_TOKEN` 缺省 `file:$HOME/.hermes/dashboard.token`（纯文件，无 Keychain）。
+     迁移只需：绝对化 `cd`、保证 `.venv` 存在且 `hermes` 可执行。
+   - `ops/pump-run.sh`（9 行）：**两个硬编码**——`ROOT=<本机绝对路径>`；解释器 `.cache/uv/builds-v0/.tmpaa5kNy/bin/python`
+     （uv 临时构建目录，目标机必然不存在）。迁移必须改成 `uv run --no-project … ops/channel-pump.py` 或用仓库内 venv；
+     单实例由 `channel-pump.py` 自己 `fcntl` 锁 `$STATE_DIR/channel-pump.lock`，与 systemd 无冲突。
+   - `ops/keepalive.sh`（401 行）：零 `launchctl`/`osascript`/`security`/`open -a`；重启只走
+     `ops/local-services.sh stop|start`（`nohup uv run … &`）与 `ops/hermes.sh stop|start`（SIGTERM/进程级）。
+     两者也不含 `launchctl` ⇒ systemd 下可跑，但**与 `Restart=always` 会互相打架**：二选一——
+     要么 systemd 管重启、keepalive 只用 `--once` 做 cron 探针；要么 keepalive 循环模式 + unit 不设 `Restart`。
+   - env 缺失形态确认：`dashboard-run.sh`/`pump-run.sh` 的 env 文件全是"有则 source"，**缺键不 fatal**，
+     systemd 下只会表现为进程反复重启（与 §4 结论一致，env-check 包装仍必要）。
 
 ## 4. env 注入链（plist 实际 source 的文件集合）
 
@@ -53,7 +66,8 @@
 ## 5. 缺口（本轮未取到，禁编）
 
 - 目标机 SB2（Ubuntu 16G）的 `lscpu` / `free -h` / `df -h` / `command -v uv` / python 版本：**未取**。
-- `~/.sekoi/dashboard-run.sh`、`ops/pump-run.sh`、`ops/keepalive.sh` 是否含 GUI/Keychain 依赖：**未读**。
+- ~~`~/.sekoi/dashboard-run.sh`、`ops/pump-run.sh`、`ops/keepalive.sh` 是否含 GUI/Keychain 依赖~~：**2026-12-04 夜已读，三者均无**；
+  已把结论与两处硬编码（pump-run 的 `ROOT` 与 uv 临时解释器路径）、keepalive 与 `Restart=always` 的归属冲突写进 §3.5。
 - Dify 是否在目标机共存（端口冲突）：**未确认**。
 - 目标机上 8101/8103/8104/8092/54458/9122/7860 端口占用：**未测**。
 
