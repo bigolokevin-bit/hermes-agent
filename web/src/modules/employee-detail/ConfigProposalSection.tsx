@@ -114,6 +114,7 @@ const NOTE_TEXT_CLASS = "text-xs text-white/60";
 
 export function ConfigProposalSection({ empId }: { empId: string }) {
   const [filter, setFilter] = useState<ProposalStatusFilter>("all");
+  const filterLabel = PROPOSAL_STATUS_FILTERS.find((o) => o.value === filter)?.label ?? filter;
   const [list, setList] = useState<ListState>({ k: "loading" });
   const [loadingMore, setLoadingMore] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -216,15 +217,27 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
     }
   }, [empId, filter]);
 
-  async function rereadEffective(id: string): Promise<void> {
+  async function rereadEffective(id: string, expectedVersionId: string): Promise<void> {
     try {
       const cfg = await fetchJSON<unknown>(`/agent-api/api/effective-config?id=${encodeURIComponent(empId)}`);
       const row = readEffectiveVersionRow(cfg);
       const no = row && typeof row.versionNo === "number" ? row.versionNo : null;
+      const headId = row ? pickString(row.id, row.versionId) : null;
+      const head = no === null ? "当前版本编号未回传" : `当前 v${no}`;
+      // 回包带了 versionId 就把它和生效版本对上：「已创建新版本」与「当前 vN」
+      // 是两句独立读数，不比对就等于让读者自己猜 N 是不是刚刚那一版。
+      const same =
+        headId && expectedVersionId ? (headId === expectedVersionId ? "same" : "other") : "unknown";
+      const tail =
+        same === "same"
+          ? "，即本次生成的版本。"
+          : same === "other"
+            ? "，但不是本次生成的版本（可能尚未到生效时点，或另有版本）。"
+            : "。";
       setReread({
         id,
         text: row
-          ? `已重读员工生效配置：${no === null ? "当前版本编号未回传" : `当前 v${no}`}。`
+          ? `已重读员工生效配置：${head}${tail}`
           : "已重读员工生效配置，但回包没有版本行：生效状态未知。",
       });
     } catch (err: unknown) {
@@ -324,7 +337,7 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
         }));
         setReread(null);
         void refreshList();
-        void rereadEffective(id);
+        void rereadEffective(id, versionId ?? "");
       } else {
         setNotices((prev) => ({ ...prev, [id]: { kind: "ok", text: "已驳回这条提案；生效配置没有被改写。" } }));
         void refreshList();
@@ -466,9 +479,17 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
             {list.k === "ready" && list.items.length === 0 ? (
               <div className="flex flex-col items-center gap-2 px-4 py-6 text-center" data-testid="edcfg-proposal-empty">
                 <Inbox className="h-5 w-5 text-white/40" />
-                <p className="text-sm">该员工暂无配置变更提案。</p>
+                {/* 空态主语必须跟着筛选走：筛「待审批」为空只说明这一档为空，
+                    不能说成「该员工没有提案」（员工可能有已批准/已驳回的）。 */}
+                <p className="text-sm">
+                  {filter === "all"
+                    ? "该员工暂无配置变更提案。"
+                    : `当前筛选（${filterLabel}）下没有提案。`}
+                </p>
                 <p className={`${NOTE_TEXT_CLASS} text-center`}>
-                  这是服务端的真实回答：当前筛选条件下确实没有提案；本页不放宽条件来凑数。
+                  {filter === "all"
+                    ? "这是服务端的真实回答：该员工名下确实没有提案；本页不放宽条件来凑数。"
+                    : "这是服务端的真实回答，只代表这一档为空；切到「全部状态」可核对该员工是否有其它状态的提案。"}
                 </p>
               </div>
             ) : null}

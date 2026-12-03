@@ -366,6 +366,37 @@ it("④ 提权错误 employee.version_requires_approval：点名 approvalRef", a
     expect(calls((u) => u.startsWith("/agent-api/api/effective-config")).length).toBeGreaterThanOrEqual(1);
   });
 
+  it("⑪ 重读生效配置会把「当前 vN」与本次生成的 versionId 比对，不留给读者猜", async () => {
+    serve({
+      list: { items: [pending()] },
+      listSecond: { items: [pending({ status: "approved" })] },
+      approve: () =>
+        Promise.resolve({ proposalId: PID, status: "approved", versionId: VERSION_ROW.id }),
+    });
+    await render();
+    await click("edcfg-proposal-approve-0");
+    await type("edcfg-proposal-approval-ref", "OA-2026-88");
+    await click("edcfg-proposal-decision-go-0");
+    expect(text("edcfg-proposal-reread-0")).toContain(`当前 v${VERSION_ROW.versionNo}`);
+    expect(text("edcfg-proposal-reread-0")).toContain("即本次生成的版本");
+  });
+
+  it("⑫ 生效版本不是刚生成的那一版时，明说不是，不冒充已生效", async () => {
+    serve({
+      list: { items: [pending()] },
+      listSecond: { items: [pending({ status: "approved" })] },
+      approve: () =>
+        Promise.resolve({ proposalId: PID, status: "approved", versionId: "empv_10" }),
+    });
+    await render();
+    await click("edcfg-proposal-approve-0");
+    await type("edcfg-proposal-approval-ref", "OA-2026-89");
+    await click("edcfg-proposal-decision-go-0");
+    const reread = text("edcfg-proposal-reread-0");
+    expect(reread).toContain("不是本次生成的版本");
+    expect(reread).not.toContain("即本次生成的版本");
+  });
+
   it("⑥ 驳回必填理由；有理由时发 decisionNote 并重读", async () => {
     serve({ list: { items: [pending()] }, listSecond: { items: [pending({ status: "rejected" })] } });
     await render();
@@ -405,6 +436,28 @@ it("④ 提权错误 employee.version_requires_approval：点名 approvalRef", a
       basedOnVersionId: "empv_9",
     });
     expect(text("edcfg-proposal-submit-ok")).toContain("等待审批");
+  });
+
+  it("⑩ 空态主语跟着筛选走：筛「待审批」为空不等于该员工没有提案", async () => {
+    serve({ list: { items: [] } });
+    await render();
+
+    expect(text("edcfg-proposal-empty")).toContain("该员工暂无配置变更提案。");
+
+    const select = must(
+      container.querySelector<HTMLSelectElement>("[data-testid='edcfg-proposal-filter']"),
+      "edcfg-proposal-filter",
+    );
+    await act(async () => {
+      select.value = "pending";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await settle();
+
+    const empty = text("edcfg-proposal-empty");
+    expect(empty).toContain("当前筛选（待审批）下没有提案。");
+    expect(empty).toContain("切到「全部状态」");
+    expect(empty).not.toContain("该员工暂无配置变更提案。");
   });
 
   it("⑧ 读失败：走 failureCopy 的句子并给重试，不冒充空态", async () => {
