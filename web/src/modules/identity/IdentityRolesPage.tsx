@@ -2,10 +2,11 @@
  * 人员与访问 · 角色与权限（`/identity?tab=roles`）。
  *
  * 立屏理由是角色 × 动作矩阵：结构照骨架九卡保留，只允许值缺。
- * 权限矩阵没有读口（`/api/roles` 404），矩阵行因此取成员台账里**显式给出**的
- * role 值；台账也没有角色字段时渲染一行「未读到角色定义」的占位行，列头与
- * 六类动作照样立着，不删表、不补示例勾叉。条件权限、成员角色与最近操作同样
- * 没有读口：格内留 `—`，缺读口只在卡底「数据可用性」声明一次。
+ * 角色定义取平台角色读口（`/api/identity/roles`），行与成员数来自平台；读口
+ * 本轮没到时才退回成员台账里**显式给出**的 role 值，并渲染一行「未读到角色
+ * 定义」的占位行，列头与六类动作照样立着，不删表、不补示例勾叉。读口只给
+ * 角色名与成员数，六类动作的允许与条件没有上游读数：格内留 `—`，缺读口只在
+ * 卡底「数据可用性」声明一次。
  *
  * 有读口的部分按骨架密度做实：部门归组、成员明细（部门范围 / 状态）、异常与
  * 建议都由成员台账现算；副行按骨架形制写「角色 × 6 类动作 · 条件权限」。
@@ -156,6 +157,15 @@ export function IdentityRolesPage() {
   const notices = useMemo(() => ledgerNotices(members, groups), [members, groups]);
   const advice = useMemo(() => ledgerAdvice(members, groups), [members, groups]);
   const roles = useMemo(() => roleBuckets(members), [members]);
+  /** 角色定义真源：平台读口到了就用它的行；没到才退回成员台账的显式角色字段。 */
+  const rolesReady = data?.rolesReady === true && (data?.roles?.length ?? 0) > 0;
+  const matrixRows = useMemo(
+    () =>
+      rolesReady
+        ? (data?.roles ?? []).map((role) => ({ name: role.name, count: role.userCount }))
+        : roles.map((role) => ({ name: role.name, count: role.members.length })),
+    [rolesReady, data, roles],
+  );
 
   const namedGroups = groups.filter((group) => !group.unassigned);
   const namedCount = namedGroups.length;
@@ -166,9 +176,9 @@ export function IdentityRolesPage() {
   const sub =
     phase === "ready" ? (
       <>
-        {roles.length > 0 ? (
+        {matrixRows.length > 0 ? (
           <>
-            <b className="id-num">{roles.length}</b> 个角色
+            <b className="id-num">{matrixRows.length}</b> 个角色
           </>
         ) : (
           "角色定义未读到"
@@ -222,10 +232,17 @@ export function IdentityRolesPage() {
             flush
             note="行 = 角色 · 列 = 六类动作 · 右端 = 成员数"
             availability={[
-              {
-                label: "角色定义/权限矩阵",
-                reason: "无读口：角色读口返回 404，六类动作的允许与条件权限都没有上游读数",
-              },
+              rolesReady
+                ? {
+                    label: "权限矩阵",
+                    reason:
+                      "平台只给菜单可见性，六类动作的允许与条件没有读数，格内不显示推断值",
+                  }
+                : {
+                    label: "角色定义/权限矩阵",
+                    reason:
+                      "本轮没读到角色定义；行取成员台账的显式角色字段，六类动作没有上游读数",
+                  },
             ]}
           >
             <div className="id-tw">
@@ -246,16 +263,18 @@ export function IdentityRolesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {roles.length === 0 ? (
-                    <EmptyRoleRow cols={MATRIX_COLS.length}>未读到角色定义</EmptyRoleRow>
+                  {matrixRows.length === 0 ? (
+                    <EmptyRoleRow cols={MATRIX_COLS.length}>
+                      {rolesReady ? "平台没有返回角色定义" : "未读到角色定义"}
+                    </EmptyRoleRow>
                   ) : (
-                    roles.map((role) => (
-                      <tr key={role.name}>
-                        <td>{role.name}</td>
+                    matrixRows.map((row) => (
+                      <tr key={row.name}>
+                        <td>{row.name}</td>
                         {ACTION_COLS.map((col) => (
                           <DashCell key={col} />
                         ))}
-                        <td className="id-right id-mono">{role.members.length}</td>
+                        <td className="id-right id-mono">{row.count ?? DASH}</td>
                       </tr>
                     ))
                   )}

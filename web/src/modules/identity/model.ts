@@ -7,6 +7,7 @@
  *   - 数字员工矩阵：每位成员的技能数、日 token 上限、月费上限、单次上限。
  *   - 本租户身份：账号名与 org_id（org_id 只进 title，不上屏）。
  *   - 部门名册：实测 404「该读口尚未接入」→ 记为未接线，不当错误态。
+ *   - 角色定义：平台角色读口（`/api/identity/roles`）→ 角色名、类型、成员数。
  *
  * 读口之外的字段一律交回 null，由页面「整列不渲染 + 卡底可用性清单」承接；
  * 本文件不产生任何占位数字：没有示例行、没有假比例。可选读口本轮没读到就按
@@ -33,8 +34,7 @@ export interface MemberRow {
 }
 
 /** 数字员工矩阵一行：只取本轮确实读到的额度与预算字段。 */
-export interface MatrixRow {
-  id: string;
+export interface MatrixRow {  id: string;
   name: string;
   lifecycle: string | null;
   skillCount: number | null;
@@ -42,6 +42,19 @@ export interface MatrixRow {
   monthlyCostUsd: number | null;
   perRunMaxUsd: number | null;
   effectiveFrom: string | null;
+}
+
+/** 角色定义一行（平台读口，非成员台账派生）。 */
+export interface RoleRow {
+  id: number | null;
+  name: string;
+  type: string | null;
+  department: string | null;
+  userCount: number | null;
+  remark: string | null;
+  readonly: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
 }
 
 /** 成员计数的本轮读数。 */
@@ -83,6 +96,9 @@ export interface IdentityData {
   /** 数字员工矩阵读口本轮是否读到。 */
   matrixReady: boolean;
   matrix: MatrixRow[];
+  /** 角色定义读口（平台真源）本轮是否读到；它不是成员台账派生。 */
+  rolesReady: boolean;
+  roles: RoleRow[];
   /** 本租户身份（orgId 只进 title）。 */
   identity: TenantIdentity | null;
 }
@@ -297,6 +313,30 @@ export function roleBuckets(rows: MemberRow[]): RoleBucket[] {
 }
 
 /** 本地检索：姓名 / 岗位 / 部门三处包含即命中（空词返回全量）。 */
+/** 平台角色定义 → 行；未知字段一律 null，不补占位值。 */
+export function rolesFrom(payload: unknown): RoleRow[] {
+  const body = isRec(payload) ? payload : null;
+  const rows = body && Array.isArray(body.items) ? body.items : [];
+  const out: RoleRow[] = [];
+  for (const raw of rows) {
+    if (!isRec(raw)) continue;
+    const name = pickString(raw.name);
+    if (!name) continue;
+    out.push({
+      id: pickNumber(raw.id),
+      name,
+      type: pickString(raw.type),
+      department: pickString(raw.department),
+      userCount: pickNumber(raw.userCount),
+      remark: pickString(raw.remark),
+      readonly: raw.readonly === true,
+      createdAt: pickString(raw.createdAt),
+      updatedAt: pickString(raw.updatedAt),
+    });
+  }
+  return out;
+}
+
 export function filterMembers(rows: MemberRow[], keyword: string): MemberRow[] {
   const k = keyword.trim().toLowerCase();
   if (!k) return rows;
@@ -321,12 +361,13 @@ export function isDenied(error: unknown): boolean {
  * 部门读口的问题传染给整页。
  */
 export async function loadIdentity(): Promise<IdentityData> {
-  const [employees, departments, stats, matrix, me] = await Promise.allSettled([
+  const [employees, departments, stats, matrix, me, roles] = await Promise.allSettled([
     fetchJSON<unknown>("/api/employees"),
     fetchJSON<unknown>("/api/departments"),
     fetchJSON<unknown>("/api/employee-stats"),
     fetchJSON<unknown>("/api/matrix"),
     fetchJSON<unknown>("/api/auth/me"),
+    fetchJSON<unknown>("/api/identity/roles"),
   ]);
 
   if (employees.status === "rejected") throw employees.reason;
@@ -359,6 +400,8 @@ export async function loadIdentity(): Promise<IdentityData> {
     stats: parsedStats,
     matrixReady: matrix.status === "fulfilled",
     matrix: parsedMatrix,
+    rolesReady: roles.status === "fulfilled",
+    roles: roles.status === "fulfilled" ? rolesFrom(roles.value) : [],
     identity,
   };
 }

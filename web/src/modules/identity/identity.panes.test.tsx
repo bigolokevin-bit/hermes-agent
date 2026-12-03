@@ -450,6 +450,60 @@ describe("人员与访问 · 角色与权限", () => {
     expect(gaps("identity-matrix-card")).toEqual(["角色定义/权限矩阵"]);
   });
 
+  it("角色读口接线后矩阵取平台角色与成员数，不再声称角色读口 404", async () => {
+    mocked.mockImplementation(((url: unknown) => {
+      const path = String(url);
+      if (path.includes("/api/identity/roles")) {
+        return Promise.resolve({
+          items: [
+            {
+              id: 3,
+              name: "Agent Console Viewer",
+              type: "global",
+              department: null,
+              userCount: 1,
+              remark: null,
+              readonly: false,
+              createdAt: null,
+              updatedAt: null,
+            },
+            {
+              id: 4,
+              name: "平台审批人",
+              type: "department",
+              department: "产品部",
+              userCount: 2,
+              remark: "本地试点",
+              readonly: true,
+              createdAt: null,
+              updatedAt: null,
+            },
+          ],
+        });
+      }
+      return route(url);
+    }) as unknown as typeof fetchJSON);
+
+    await mount(<IdentityRolesPage />);
+
+    expect(flat('[data-testid="identity-roles-sub"]')).toBe("2个角色×6类动作·条件权限未读到");
+    const rows = [...host.querySelectorAll('[data-testid="identity-matrix-table"] tbody tr')];
+    expect(rows).toHaveLength(2);
+    expect(cells(rows[0])).toEqual([
+      "Agent Console Viewer",
+      "—",
+      "—",
+      "—",
+      "—",
+      "—",
+      "—",
+      "1",
+    ]);
+    expect(cells(rows[1])).toEqual(["平台审批人", "—", "—", "—", "—", "—", "—", "2"]);
+    expect(gaps("identity-matrix-card")).toEqual(["权限矩阵"]);
+    expect(text('[data-testid="identity-matrix-card"]')).not.toContain("404");
+  });
+
   it("按部门聚合真台账：部门 / 成员数 / 成员 chip / 在职待激活", async () => {
     await mount(<IdentityRolesPage />);
 

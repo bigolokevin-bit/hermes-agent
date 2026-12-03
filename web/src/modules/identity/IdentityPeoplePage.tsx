@@ -199,12 +199,12 @@ export function IdentityPeoplePage() {
 
   /** 同一块缺失只在这里出现一次：没有读口的列与被整块摘掉的骨架卡。 */
   const availability = [
-    { label: "角色", reason: "角色定义没有读口" },
+    { label: "角色", reason: "角色定义已在「角色与权限」屏接入；本表不列角色列" },
     { label: "可管理员工", reason: "成员管理关系没有读口" },
     { label: "最近登录", reason: "登录时刻没有读口" },
-    { label: "管理员名单", reason: "角色与级别没有读口，故整块不渲染" },
+    { label: "管理员名单", reason: "平台角色只给名称与成员数，没有管理员级别，故整块不渲染" },
     { label: "最近管理员操作", reason: "审计读口在 /api/audit，本页还没接这张卡，故整块不渲染" },
-    { label: "真人成员名录", reason: "统一用户名录没有读口，本表来自数字员工台账" },
+    { label: "真人成员名录", reason: "统一用户名录属于组织目录屏；本表来自数字员工台账" },
     ...(matrixReady ? [] : [{ label: "月费上限与额度", reason: "本轮未取到数字员工矩阵" }]),
     ...(anyUpdated ? [] : [{ label: "台账更新时刻", reason: "本轮未取到更新字段" }]),
   ];
