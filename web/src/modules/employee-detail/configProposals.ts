@@ -40,6 +40,8 @@ export const PROPOSAL_REJECT_URL = "/agent-api/api/config-proposal-reject";
 
 /** 一页取多少条。游标分页，翻页只追加，不把「本页条数」当总数。 */
 export const PROPOSALS_PAGE_LIMIT = 20;
+/** 域侧 `_parse_proposal_limit` 的上限；刷新重读时需要它，避免已加载多页被缩回一页。 */
+export const PROPOSALS_MAX_LIMIT = 100;
 
 export type ProposalStatusFilter = "all" | "pending" | "approved" | "rejected";
 
@@ -140,10 +142,11 @@ export function proposalListUrl(
   empId: string,
   filter: ProposalStatusFilter,
   cursor: string | null,
+  limit: number = PROPOSALS_PAGE_LIMIT,
 ): string {
   const params = new URLSearchParams();
   params.set("employeeId", empId);
-  params.set("limit", String(PROPOSALS_PAGE_LIMIT));
+  params.set("limit", String(limit));
   if (filter !== "all") params.set("status", filter);
   if (cursor) params.set("cursor", cursor);
   return `${PROPOSALS_URL}?${params.toString()}`;
@@ -164,8 +167,9 @@ export function fetchProposalPage(
   empId: string,
   filter: ProposalStatusFilter,
   cursor: string | null,
+  limit: number = PROPOSALS_PAGE_LIMIT,
 ): Promise<ProposalPage> {
-  return fetchJSON<unknown>(proposalListUrl(empId, filter, cursor)).then((body) => {
+  return fetchJSON<unknown>(proposalListUrl(empId, filter, cursor, limit)).then((body) => {
     const page = readProposalPage(body);
     if (!page) throw new Error("提案列表回包里没有 items 这一段，这一页读不到。");
     return page;

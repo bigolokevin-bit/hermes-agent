@@ -21,6 +21,7 @@ import { ApiError } from "@/lib/api-error";
 import { NoWriteSessionError, parseBudgetLimitInput, readEffectiveVersionRow, writeFailure } from "./employeeEdits";
 import {
   PROPOSALS_PAGE_LIMIT,
+  PROPOSALS_MAX_LIMIT,
   PROPOSAL_STATUS_FILTERS,
   approveConfigProposal,
   buildBudgetProposal,
@@ -131,6 +132,11 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
 
   const listGen = useRef(0);
   const detailGen = useRef(0);
+  /** 已渲染的条数：刷新重读要按这个数取回，否则翻过页再操作会把列表缩回第一页。 */
+  const loadedRef = useRef(0);
+  useEffect(() => {
+    loadedRef.current = list.k === "ready" ? list.items.length : 0;
+  }, [list]);
 
   const load = useCallback(
     async (cursor: string | null, append: boolean) => {
@@ -230,14 +236,29 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
     });
   }, []);
 
-  /** 批准/驳回成功后的静默重读：不卸已渲染列表，不做乐观更新。 */
+  /** 批准/驳回成功后的静默重读：不卸已渲染列表，不做乐观更新。
+   *  取回条数按已加载条数（上限 PROPOSALS_MAX_LIMIT/页），避免操作一次就从第 3 页缩回 20 条。 */
   const refreshList = useCallback(async () => {
     const gen = ++listGen.current;
+    const target = Math.max(PROPOSALS_PAGE_LIMIT, loadedRef.current);
     try {
-      const page = await fetchProposalPage(empId, filter, null);
-      if (gen !== listGen.current) return;
-      setList({ k: "ready", items: page.items, nextCursor: page.nextCursor });
-      reconcileNotices(page.items);
+      const items: Rec[] = [];
+      const seen = new Set<string>();
+      let cursor: string | null = null;
+      do {
+        const want = Math.min(PROPOSALS_MAX_LIMIT, Math.max(1, target - items.length));
+        const page = await fetchProposalPage(empId, filter, cursor, want);
+        if (gen !== listGen.current) return;
+        for (const row of page.items) {
+          const id = proposalIdOf(row) ?? "";
+          if (id && seen.has(id)) continue;
+          if (id) seen.add(id);
+          items.push(row);
+        }
+        cursor = page.nextCursor;
+      } while (cursor && items.length < target);
+      setList({ k: "ready", items, nextCursor: cursor });
+      reconcileNotices(items);
     } catch {
       if (gen !== listGen.current) return;
       setNotices((prev) => ({

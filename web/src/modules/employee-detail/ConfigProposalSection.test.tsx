@@ -504,4 +504,37 @@ it("⑪ 重读生效配置会把「当前 vN」与本次生成的 versionId 比�
     await click("edcfg-proposal-error-retry");
     expect(has("edcfg-proposal-empty")).toBe(true);
   });
+
+  it("⑭ 刷新按已加载条数取回：翻到第二页再批准，列表不缩回第一页", async () => {
+    const page1 = Array.from({ length: 20 }, (_, i) => pending({ proposalId: `cp_${i}` }));
+    const page2 = Array.from({ length: 20 }, (_, i) => pending({ proposalId: `cp_${i + 20}` }));
+    const refreshed = [
+      pending({ proposalId: "cp_0", status: "approved" }),
+      ...page1.slice(1),
+      ...page2,
+    ];
+    serve({
+      list: { items: page1, nextCursor: "c1" },
+      listSecond: { items: page2, nextCursor: null },
+      listThird: { items: refreshed, nextCursor: null },
+      approve: () =>
+        Promise.resolve({ proposalId: "cp_0", status: "approved", versionId: "empv_10", effectiveFrom: "2026-12-04T00:00:00Z" }),
+    });
+    await render();
+    expect(has("edcfg-proposal-row-19")).toBe(true);
+    expect(has("edcfg-proposal-row-20")).toBe(false);
+
+    await click("edcfg-proposal-more");
+    expect(has("edcfg-proposal-row-39")).toBe(true);
+
+    await click("edcfg-proposal-approve-0");
+    await type("edcfg-proposal-approval-ref", "OA-2026-78");
+    await click("edcfg-proposal-decision-go-0");
+    await settle(12);
+
+    const listUrls = calls((url) => url.startsWith(LIST_PREFIX)).map(([url]) => String(url));
+    expect(listUrls[listUrls.length - 1]).toContain("limit=40");
+    expect(has("edcfg-proposal-row-39")).toBe(true);
+    expect(text("edcfg-proposal-status-0")).toBe("已批准");
+  });
 });
