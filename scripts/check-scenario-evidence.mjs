@@ -4,17 +4,45 @@
 // 由来：多次出现「delta 里留着未实现的 Scenario，归档后并入主 specs 成为没人守的承诺」。
 // 靠人逐页看规格不可靠，所以把这条做成可执行检查：
 //   §1 扫 `openspec/changes/<active>/specs/**/spec.md`（不含 archive/）里的每个 Scenario 标题
-//   §2 在 `web/src/**/*.test.tsx` 与 `docs/_artifacts/**` 里找同名引用（文件名、用例名、注释均可）
-//   §3 找不到的一律打印 `Scenario 无证据` 并以非零退出
+//   §2 在 `web/src/**/*.test.ts(x)` 与 `docs/_artifacts/**` 里找同名引用（文件名、用例名、注释均可）
+//   §3 找不到的：命中基线（`scripts/scenario-evidence.baseline.json`）的打「冻结」并放行，
+//      其余一律打印 `Scenario 无证据` 并以非零退出
+//
+// 基线只准减：基线里那条缺失一旦补上证据（或 Scenario 改名），闸会报「基线条目已不再缺失」
+// 并同样非零退出，逼着删掉那行冻结 —— 否则台账会继续替已经修好的洞背书（与「禁假绿」同源）。
+// 冻结条目必须写 `blockedBy`：冻结的正当理由是「被某个待决策/归档动作挡住」，不是「懒得补」。
 //
 // 用法：
-//   node scripts/check-scenario-evidence.mjs                # 扫全部未归档 change
-//   node scripts/check-scenario-evidence.mjs <change> [...]  # 只扫指定 change（归档自检用这个）
+//   node scripts/check-scenario-evidence.mjs                    # 扫全部未归档 change
+//   node scripts/check-scenario-evidence.mjs <change> [...]      # 只扫指定 change（归档自检用这个）
+//   node scripts/check-scenario-evidence.mjs --baseline <path>   # 换一份基线（闸自检用）
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { join, resolve, relative } from "node:path";
 
 const REPO = resolve(new URL("..", import.meta.url).pathname);
 const CHANGES = join(REPO, "openspec/changes");
+
+const argv = process.argv.slice(2);
+let baselinePath = join(REPO, "scripts/scenario-evidence.baseline.json");
+const only = [];
+for (let i = 0; i < argv.length; i += 1) {
+  const arg = argv[i];
+  if (arg === "--baseline") {
+    const next = argv[i + 1];
+    if (!next) {
+      console.error("--baseline 需要一个路径");
+      process.exit(2);
+    }
+    baselinePath = resolve(next);
+    i += 1;
+    continue;
+  }
+  if (arg.startsWith("--baseline=")) {
+    baselinePath = resolve(arg.slice("--baseline=".length));
+    continue;
+  }
+  if (!arg.startsWith("-")) only.push(arg);
+}
 
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out;
@@ -39,7 +67,6 @@ function scenariosOf(file) {
   return names;
 }
 
-const only = process.argv.slice(2).filter((a) => !a.startsWith("-"));
 const changeDirs = existsSync(CHANGES)
   ? readdirSync(CHANGES)
       .filter((n) => n !== "archive" && !n.startsWith("."))
@@ -82,6 +109,36 @@ function basename(p) {
   return p.split("/").pop() ?? "";
 }
 
+/** 基线条目：{ change, spec, scenario, blockedBy, frozenAt }，匹配键只取 change + scenario。 */
+function loadBaseline(path) {
+  if (!existsSync(path)) return [];
+  let data;
+  try {
+    data = JSON.parse(readFileSync(path, "utf8"));
+  } catch (err) {
+    console.error(`基线不是合法 JSON：${path} —— ${err.message}`);
+    process.exit(2);
+  }
+  const items = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : null;
+  if (!items) {
+    console.error(`基线形状应为数组或 { items: [...] }：${path}`);
+    process.exit(2);
+  }
+  for (const item of items) {
+    if (!item?.change || !item?.scenario) {
+      console.error(`基线条目缺 change/scenario：${JSON.stringify(item)}`);
+      process.exit(2);
+    }
+    if (!item.blockedBy) {
+      console.error(`基线条目必须写 blockedBy（冻结的正当理由）：${item.change} | ${item.scenario}`);
+      process.exit(2);
+    }
+  }
+  return items;
+}
+
+const keyOf = (change, scenario) => `${change}\u0000${scenario}`;
+
 let checked = 0;
 const missing = [];
 for (const dir of changeDirs) {
@@ -98,9 +155,34 @@ for (const dir of changeDirs) {
   }
 }
 
-if (missing.length > 0) {
-  for (const m of missing) console.error(`Scenario 无证据 | ${m.change} | ${m.spec} | ${m.name}`);
-  console.error(`\n共 ${checked} 条 Scenario，${missing.length} 条无证据。`);
-  process.exit(1);
+const baseline = loadBaseline(baselinePath);
+const frozenBy = new Map(baseline.map((item) => [keyOf(item.change, item.scenario), item]));
+const used = new Set();
+const unfrozen = [];
+for (const m of missing) {
+  const key = keyOf(m.change, m.name);
+  const frozen = frozenBy.get(key);
+  if (frozen) {
+    used.add(key);
+    console.log(`冻结 | ${m.change} | ${m.spec} | ${m.name} | ${frozen.blockedBy}`);
+  } else {
+    unfrozen.push(m);
+  }
 }
-console.log(`OK：${changeDirs.length} 个 change、${checked} 条 Scenario 均有证据引用。`);
+// 基线只准减：这条缺失已经不存在了（证据补上或 Scenario 改名），冻结该删。
+const stale = only.length === 0
+  ? baseline.filter((item) => !used.has(keyOf(item.change, item.scenario)))
+  : [];
+
+for (const m of unfrozen) console.error(`Scenario 无证据 | ${m.change} | ${m.spec} | ${m.name}`);
+for (const item of stale) {
+  console.error(`基线条目已不再缺失：${item.change} | ${item.scenario}（证据已具备或已改名，删掉这行冻结）`);
+}
+
+console.log(
+  `\n共 ${checked} 条 Scenario，${used.size} 条冻结在基线，${unfrozen.length} 条无证据` +
+    (only.length === 0 ? `，${stale.length} 条基线已过期` : "（点名模式不判基线过期）") +
+    "。",
+);
+
+if (unfrozen.length > 0 || stale.length > 0) process.exit(1);
