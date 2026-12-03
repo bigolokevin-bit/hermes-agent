@@ -110,3 +110,41 @@ people 那条是**状态词表不统一**（`待分配`/`待处理`），是这�
 ### 仍卡拍板
 ⑧ 8.1 字阶（加 `--font-size-0: 11px`，落地即 382→154 门全绿）；⑨ pages 遗留页；
 ⑩ 建单 paused/删除（属 bff 写域）。bff-v4-serve / l7-ops 仍是他道写域。
+
+---
+
+# 第二轮读数（2026-12-04 09:4x，lane/hermes-console HEAD `69bc2c90`）
+
+前一轮（03:5x）之后又落了 10 笔，均为「不可信读数」治理：验读口 → 改说法 → 有真值就接真值。
+
+## 门禁
+| 项 | 读数 |
+|---|---|
+| `cd web && npx tsc --noEmit -p tsconfig.app.json` | **exit 0** |
+| `npx vitest run src` | **1 failed / 5012 passed (5013)** —— 唯一红 = `components/ui/font-scale.test.ts`（`BASELINE_LITERAL`，待决策⑧，另一车道在收）；此前同族 3 文件 5 例已降到现在 1 例 |
+| `node scripts/build/web.mjs` | exit 0；`web_dist/index.html` 与 9122 所服 entry 一致（9122 直服该目录，无需重启） |
+| `node web/scripts/assert-375.mjs --auth-state=docs/_artifacts/parity-own/storageState.json --paths=/cron` | **routes=52 pass=52 fail=0 notMeasured=0**，exit **0**（登录态 200；产物 `T/assert-375`） |
+| bff `bash scripts/check-python-tests.sh` | **TOTAL failed=0 passed=3309**（apps/console 716；基线已收为 0，新红直接打红） |
+
+## 本段 10 笔（hermes 除注明外）
+1. `e8b3cdc2` 部门页：`/api/departments` 实测 200（`deptId/name/parent_id/path`），页面却写「部门名册没有读口」⇒ 按 `departmentsWired` 分档说真话（负责人/预算字段缺、树仍拼一层）。
+2. `310200fc` 声明清扫第一批：health 钩子卡（`/api/ops/hooks` 200）、检查更新、matrix 工具格（`/api/tools` 200/26 条）、metrics 预算空态、overview 今日实扣、sessions 404 态、knowledge 头注释复测。
+3. `8436371c` 记账。
+4. `abdc074051` version 面拆两层事实：`/agent-api/api/version` 404（逐组件清单确无），`/api/status` 200（整体版本有）。
+5. `e328950d` 记账。
+6. `6340eb0c` 版本页真接 `/api/status`：副行「上游版本 0.23.1」、卡体 上游版本 / 发布日期 2026.9.24 / 可更新 是 / 配置版本 53（最新 53）；读口失败明写 HTTP 码。
+7. `8c4e1b28` `ConsoleCard` 徽标「N 项无读口」→「N 项缺口」（降级、字段缺、参数化读口都不叫无读口）。
+8. `25f4cf45` 记账。
+9. `039e3d8a` 维护操作卡：五个占位原因并不相同（重启/清理=写接口未就绪；重建索引/检查点=接口已存在待适配；检查更新=写接口未接），卡底不再统一编「写接口未就绪」。
+10. `69bc2c90` 记账。
+（bff `5dad2071`：`/api/tasks`、`/api/runs` 也开 `strict_query`，未知查询键 400 `console.unknown_filter` 且零上游请求。）
+
+## 屏幕验收（Playwright `channel:'chrome'` + 登录态 storageState，1440）
+- `/system?tab=version`：副行「上游版本 0.23.1」；卡体四行齐；徽标「1 项缺口」；无「可用更新 无读口」。
+- `/system`（健康）：维护卡徽标「1 项缺口」+ 卡底逐条原因；五个按钮 title 各不相同。
+- `/identity?tab=departments`：出现「名册读口已接线」「没有负责人字段」「没有预算字段」。
+- `/identity?tab=people`：「审计读口在 /api/audit」。
+
+## 仍未做 / 需拍板
+- 待决策①–⑥⑧–⑪（唯一处 `pending-decisions-20261204.md`）；其中 ② 域双源、⑥ 重启归属另有车道刚落记账（`831275d5`、`c36e09fd`）。
+- `version` 的「检查更新」写接口、cron 删除路由、`pages/` 遗留页接线、八孤儿处置都属产品取舍，夜班不动。
