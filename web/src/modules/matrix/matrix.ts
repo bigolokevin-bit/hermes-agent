@@ -920,12 +920,13 @@ function knowledgeCell(person: MatrixPerson, read: Read<ConfigView> | undefined,
   };
 }
 
-/** 工具与接口：员工级授权没有读口（/api/tools 上游不可达），格内「—」+ 卡底声明一次。 */
+/** 工具与接口：工具目录 /api/tools 能读（2026-12-04 实测 200、26 条），但它不含
+ * 「按员工挂的工具」这一层授权，故格内「—」+ 卡底声明一次，不写「上游不可达」。 */
 function toolsCell(person: MatrixPerson, ports: Ports): MatrixCell {
   if (person.caps.tools !== null) return countOrDash(person.caps.tools, "工具与接口", ports.tools, new Map());
   return {
     k: "dash",
-    title: "工具与接口：员工级授权（按员工挂的工具）没有读口；这一格按「—」显示，不代表 0。",
+    title: "工具与接口：员工级授权（按员工挂的工具）没有读口；工具目录 /api/tools 能读，但不含这层授权。这一格按「—」显示，不代表 0。",
   };
 }
 

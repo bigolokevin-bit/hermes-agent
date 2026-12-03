@@ -702,7 +702,7 @@ describe('MetricsModulePage — budget vs actual', () => {
       }),
     );
     const empty = document.querySelector('[data-testid="met6-budget-empty"]');
-    expect(empty?.textContent).toContain('预算读口未接入');
+    expect(empty?.textContent).toContain('这个窗口没有预算行');
     expect(empty?.textContent).not.toContain('$0.00');
     expect(document.querySelector('[data-testid="met6-budget-table"]')).toBeNull();
     expect(empty?.querySelector('p[title]')?.getAttribute('title')).toContain('GAP-MET6-01');

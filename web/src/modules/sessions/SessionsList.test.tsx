@@ -215,7 +215,7 @@ describe("SessionsList 真行列表", () => {
     );
     await render();
     expect(q("se2-sessions-unwired")).toBeTruthy();
-    expect(container.textContent).toContain("未接入");
+    expect(container.textContent).toContain("会话列表这一跳没接上");
     expect(q("se2-sessions-list")).toBeNull();
 
     fetchMock.mockReset();

@@ -63,7 +63,7 @@ function classify(error: unknown): Pick<ListState, "phase" | "message" | "reques
     if (error.status === 404 || error.status === 501) {
       return {
         phase: "unwired",
-        message: "会话读口未接入：本环境没有可用的会话列表接口，这里不展示任何样例数据。",
+        message: "会话列表这一跳没接上（404/501）：/api/console-sessions 正常时应能读到；这里不展示任何样例数据，重试后仍失败请报管理员。",
         requestId,
       };
     }
@@ -221,7 +221,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
 
   if (state.phase !== "ready" && state.phase !== "empty") {
     const title: Record<Exclude<ListPhase, "ready" | "empty" | "loading">, string> = {
-      unwired: "会话读口未接入",
+      unwired: "会话列表这一跳没接上",
       login: "需要登录",
       denied: "没有权限",
       error: failureCopy("label").headline,

@@ -2948,7 +2948,7 @@ export function MetricsModulePage() {
             {budgetView.kind === 'ready' && budgetView.value.lines.length === 0 ? (
               <Card data-testid="met6-budget-empty">
                 <CardContent className="space-y-2 p-4">
-                  <p className="font-medium">预算读口未接入</p>
+                  <p className="font-medium">这个窗口没有预算行</p>
                   <p className="text-sm text-muted-foreground" title={USAGE_GAP}>
                     账本在这个窗口没有返回任何预算行，所以这块不画表、不补 0，也不放样例数据。
                   </p>

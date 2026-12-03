@@ -1,8 +1,11 @@
 /**
  * Knowledge module — read-side adapters for every surface under `/knowledge`.
  *
- * GAP-03: the console BFF has no knowledge read side. Probed on 2026-11-19 with
- * the real login cookie (the token value was never printed, and never is):
+ * GAP-03: most surfaces under `/knowledge` still have no read side. Probed on
+ * 2026-11-19 with the real login cookie (the token value was never printed, and
+ * never is). Re-probed 2026-12-04 — spaces / documents / citations were wired in
+ * the meantime and now answer 200 with real rows; the list below is kept as the
+ * 2026-11-19 record, and the changed lines are marked in the second block.
  *
  *   GET /agent-api/api/knowledge/search?q=员工&limit=5  404 console.unknown_route      0 rows
  *   GET /agent-api/api/knowledge/search?limit=12        404 console.unknown_route      0 rows
@@ -18,6 +21,13 @@
  *   GET /agent-api/api/console-sessions/<id>            404 console_session.not_found
  *   GET /agent-api/api/run-events?kind=citation         400 console.missing_param（要 runId）
  *   GET /agent-api/api/tasks?limit=20                   200 items=20 —— 运营任务看板，不是知识接入
+ *
+ * 2026-12-04 re-probe (same console face, live cookie):
+ *   GET /agent-api/api/knowledge/spaces                 200 real rows（含 seakoi-p0-8-probe）
+ *   GET /agent-api/api/knowledge/documents?limit=20     200 real rows
+ *   GET /agent-api/api/documents?limit=50               200 real rows
+ *   GET /agent-api/api/knowledge/citations?limit=20     200 { wired: true }
+ *   （上面列表里其余条目仍 404/400，未变）
  *
  * So every surface makes one real request and renders the answer it got: rows when
  * the read is wired; ONE body for a 403 and a 404 alike when it is not, because the

@@ -29,11 +29,12 @@ const MAINTENANCE_ACTIONS = [
   { label: "重启网关", tone: "danger" as const, note: "规划中：后端写接口未就绪" },
   { label: "重建知识索引", tone: "plain" as const, note: "接口已存在，待适配租户/版本/审批后开放" },
   { label: "创建检查点", tone: "plain" as const, note: "接口已存在，待适配租户/版本/审批后开放" },
-  { label: "检查更新", tone: "plain" as const, note: "版本更新读口未接入，本页不提供检查" },
+  { label: "检查更新", tone: "plain" as const, note: "规划中：版本与可更新标记有读口（/api/status），触发更新的写接口还没接入" },
   { label: "清理归档数据", tone: "danger" as const, note: "规划中：后端写接口未就绪" },
 ];
 
-/** 骨架 health pane 的「钩子」：四个运行钩子，启停状态没有读口。 */
+/** 骨架 health pane 的「钩子」：卡上四项是内置钩子；注册表读口在 /api/ops/hooks，
+ * 2026-12-04 实测 200（本机注册表为空、valid_events 48），故不能写「没有读口」。 */
 const RUNTIME_HOOKS = [
   { name: "before_run", note: "注入预算与权限检查" },
   { name: "after_step", note: "写步骤时间线" },
@@ -393,7 +394,7 @@ export function HealthPage() {
           action={<span className="hlt5-card-action">{RUNTIME_HOOKS.length} 个</span>}
           availability={[{
             label: "钩子启停状态",
-            reason: "钩子注册表没有读口，四项的启用/停用读不出来",
+            reason: "注册表读口已接线（/api/ops/hooks，本机注册表为空）；卡上四项是内置钩子，不是注册表里的行",
           }]}
         >
           <ul className="hlt5-hooks">
