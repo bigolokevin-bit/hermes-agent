@@ -3252,7 +3252,7 @@ export function MetricsModulePage() {
                 outlined
                 disabled
                 aria-disabled="true"
-                title={`按供应商拆分未接入：缺模型→供应商映射读口（${USAGE_GAP}）`}
+                title={`按供应商拆分未接入：本页分摊表单源 /agent-api/api/hermes-usage 的 by_model 不带 provider；/api/analytics/models 带 provider 但成本口径与账本冲突，不做双源混算（${USAGE_GAP}）`}
                 data-testid="met8-view-provider"
               >
                 按供应商

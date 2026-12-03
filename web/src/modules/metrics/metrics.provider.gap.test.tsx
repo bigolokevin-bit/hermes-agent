@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
 // MT-02 — 分摊分组的「按供应商」维：只能禁着，不能猜。
 //
-// 现网 /agent-api/api/hermes-usage 的 by_model 行没有 provider 字段，BFF 也没有
-// 模型→供应商映射读口（GAP-MET6-01）。所以这一维的正确形态是一个 disabled 钮加
-// 一句原因，DOM 里绝不许出现任何编造的供应商份额行/百分比。夹具故意把模型名换成
+// 现网 /agent-api/api/hermes-usage（本页分摊表的唯一数据源）的 by_model 行没有
+// provider 字段，所以这一维的正确形态是一个 disabled 钮加一句原因，DOM 里绝不许
+// 出现任何编造的供应商份额行/百分比。注意「没有映射读口」是错的说法：2026-12-04
+// 实测 /api/analytics/models?days=7 每行都带 provider（qwen3.8-flash →
+// alibaba-token-plan-cn），/api/model/options 也有 providers[].models[]。禁它的原因
+// 是那两份读口的成本口径与账本冲突（同窗同模型 analytics actual_cost=0，账本
+// cost_ledger=0.199636；且 analytics totals.total_input=35207 与行内 52385 自相
+// 矛盾），拿它做分母就是双源混算，所以直接判禁。夹具故意把模型名换成
 // qwen-plus / gpt-4o / deepseek-v4 这种来自三家供应商的前缀，钉住「禁拿模型名前缀
 // 猜供应商」这条线：前缀猜得出三组，页面一组都不许画。
 import { act, type ReactNode } from 'react';
@@ -206,7 +211,7 @@ afterEach(async () => {
 });
 
 describe('MT-02 — the by-provider group button is an honest gap, not a guess', () => {
-  it('shows the by-provider button disabled and names the missing mapping in its title', async () => {
+  it('shows the by-provider button disabled and names the real blocker in its title', async () => {
     await mount();
 
     const button = q('met8-view-provider') as HTMLButtonElement | null;
@@ -215,9 +220,15 @@ describe('MT-02 — the by-provider group button is an honest gap, not a guess',
     expect(button?.getAttribute('aria-disabled')).toBe('true');
     // 禁钮不冒充已选中的分组：按下态只属于 model / employee 两态。
     expect(button?.getAttribute('aria-pressed')).not.toBe('true');
-    expect(button?.getAttribute('title')).toBe(`按供应商拆分未接入：缺模型→供应商映射读口（${USAGE_GAP}）`);
+    expect(button?.getAttribute('title')).toBe(
+      `按供应商拆分未接入：本页分摊表单源 /agent-api/api/hermes-usage 的 by_model 不带 provider；/api/analytics/models 带 provider 但成本口径与账本冲突，不做双源混算（${USAGE_GAP}）`,
+    );
     expect(button?.getAttribute('title')).toContain('按供应商拆分未接入');
-    expect(button?.getAttribute('title')).toContain('缺模型→供应商映射读口');
+    // 2026-12-04 实测：映射读口存在（/api/analytics/models 行内带 provider），
+    // 旧文案「缺模型→供应商映射读口」把人指向一个已经存在的口子，必须钉住它不再出现。
+    expect(button?.getAttribute('title')).not.toContain('缺模型→供应商映射读口');
+    expect(button?.getAttribute('title')).toContain('/agent-api/api/hermes-usage');
+    expect(button?.getAttribute('title')).toContain('双源');
     expect(button?.getAttribute('title')).toContain('GAP-MET6-01');
     // 屏上只说没接入，不报份额，也不把内部编号读成正文。
     expect(text()).not.toContain('GAP-');

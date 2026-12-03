@@ -339,8 +339,8 @@ return route(url);
 
 await mount(<IdentityDepartmentsPage />);
 
-const tree = (host.querySelector('[data-testid="identity-dept-tree-card"]')?.textContent ?? "").replace(/\s+/g, " ");
-const table = (host.querySelector('[data-testid="identity-dept-table-card"]')?.textContent ?? "").replace(/\s+/g, " ");
+const tree = text('[data-testid="identity-dept-tree-card"]');
+const table = text('[data-testid="identity-dept-table-card"]');
 // 读口在（200）⇒ 说法必须改成「行里没有这个字段」，不能再说没有读口。
 expect(tree).toContain("名册读口已接线（/api/departments，2 个部门）");
 expect(tree).toContain("零成员的部门不显示");

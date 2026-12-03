@@ -181,7 +181,7 @@ it("reads the overall version from /api/status instead of claiming there is no r
   expect(container.querySelector('[data-testid="ver5-sub"]')?.textContent).toContain("上游版本 0.23.1");
   expect(container.querySelector('[data-testid="ver5-sub"]')?.textContent).not.toContain("无读口");
   expect(container.querySelector('[data-testid="ver5-update-state"]')?.textContent).toBe("有可更新版本");
-  const upstream = container.querySelector('[data-testid="ver5-upstream"]')?.textContent ?? "";
+  const upstream = must(container.querySelector('[data-testid="ver5-upstream"]')?.textContent, "ver5-upstream");
   expect(upstream).toContain("0.23.1");
   expect(upstream).toContain("2026.9.24");
   expect(upstream).toContain("53（最新 54）");
@@ -196,7 +196,7 @@ it("names the failing hop when /api/status cannot be read", async () => {
     return json({ prices: [] });
   });
   await render();
-  const err = container.querySelector('[data-testid="ver5-upstream-error"]')?.textContent ?? "";
+  const err = must(container.querySelector('[data-testid="ver5-upstream-error"]')?.textContent, "ver5-upstream-error");
   expect(err).toContain("404");
   expect(err).toContain("这个数据接口还没有接入");
   expect(container.querySelector('[data-testid="ver5-update-state"]')?.textContent).toBe("读不到");
