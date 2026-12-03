@@ -1,9 +1,12 @@
 /**
  * 人员与访问 · 组织与部门（`/identity?tab=departments`）。
  *
- * 真读口：成员台账 /api/employees + 数字员工矩阵 /api/matrix。部门名册
- * /api/departments 实测 404「该读口尚未接入」→ 层级、负责人、月度预算、本月已用
- * 四项因此整列不渲染（不画一整列 `—`），缺失只在卡底「数据可用性」声明一次。
+ * 真读口：成员台账 /api/employees + 数字员工矩阵 /api/matrix + 部门名册
+ * /api/departments（2026-12-04 实测 200，解析见 model.ts 的 departmentsFrom）。
+ * 名册行只有 id / 名称 / 父子 / 排序，没有负责人字段也没有预算字段 ⇒ 那两列整列不渲染
+ * （不画一整列 `—`）；层级字段（parent_id / path）本轮还没用上，树仍按成员部门字段拼
+ * 一层。缺失只在卡底「数据可用性」按实际接线状态声明一次，不把「接线了但没用上」写成
+ * 「没有读口」。
  *
  * 有真值的部分做成真密度：部门由台账部门字段归组，员工数 / 在职 / 待激活按行现算，
  * 员工月费合计取矩阵的 monthlyCostUsd 相加，占月费总额的分母是全租户员工月费合计。
@@ -83,14 +86,34 @@ export function IdentityDepartmentsPage() {
       "部门与成员读取中…"
     );
 
-  /** 每块缺失只声明一次：树讲层级，表讲负责人与预算，构成卡讲消耗。 */
+  /** 每块缺失只声明一次：树讲层级，表讲负责人与预算，构成卡讲消耗。
+   * 名册接线与否决定说法：接线了就点名「行里没有这个字段」，没接线才说「没有读口」。 */
+  const roster = data?.departments ?? [];
+  const rosterWired = data?.departmentsWired === true;
+  const noRoster = "部门名册没有读口，故整列不渲染";
   const treeGaps = [
-    { label: "部门层级与上下级", reason: "部门名册没有读口，树只按成员部门字段拼一层" },
-    { label: "空部门", reason: failureCopy("read_failed").headline },
+    {
+      label: "部门层级与上下级",
+      reason: rosterWired
+        ? `名册读口已接线（/api/departments，${roster.length} 个部门），但本树仍按成员部门字段拼一层；名册的 parent_id / path 还没用上`
+        : "部门名册没有读口，树只按成员部门字段拼一层",
+    },
+    {
+      label: "空部门",
+      reason: rosterWired
+        ? "名册已接线，但本树只从成员反推部门，零成员的部门不显示"
+        : failureCopy("read_failed").headline,
+    },
   ];
   const tableGaps = [
-    { label: "部门负责人", reason: "部门名册没有读口，故整列不渲染" },
-    { label: "月度预算", reason: "部门名册没有读口，故整列不渲染" },
+    {
+      label: "部门负责人",
+      reason: rosterWired ? "名册行只有 id / 名称 / 父子 / 排序，没有负责人字段" : noRoster,
+    },
+    {
+      label: "月度预算",
+      reason: rosterWired ? "名册行只有 id / 名称 / 父子 / 排序，没有预算字段" : noRoster,
+    },
     ...(hasCost ? [] : [{ label: "员工月费合计与占比", reason: "本轮未取到数字员工矩阵" }]),
   ];
 

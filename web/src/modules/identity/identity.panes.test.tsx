@@ -322,7 +322,34 @@ describe("人员与访问 · 组织与部门", () => {
     expect(host.querySelectorAll('[role="tablist"]')).toHaveLength(0);
   });
 
-  it("有成员没给金额时逐组点名，总合计也不许读成整份", async () => {
+  it("名册接线后不许再说「没有读口」：点名字段缺失，并报出名册部门数", async () => {
+mocked.mockImplementation(((url: unknown) => {
+const path = String(url);
+if (path.includes("/departments")) {
+return Promise.resolve({
+source: "bisheng:/api/v1/departments/children",
+items: [
+{ deptId: "BS@root", name: "默认组织", parent_id: null, path: "/1/" },
+{ deptId: "BS@guest", name: "临时访客", parent_id: "BS@root", path: "/1/2/" },
+],
+});
+}
+return route(url);
+}) as unknown as typeof fetchJSON);
+
+await mount(<IdentityDepartmentsPage />);
+
+const tree = (host.querySelector('[data-testid="identity-dept-tree-card"]')?.textContent ?? "").replace(/\s+/g, " ");
+const table = (host.querySelector('[data-testid="identity-dept-table-card"]')?.textContent ?? "").replace(/\s+/g, " ");
+// 读口在（200）⇒ 说法必须改成「行里没有这个字段」，不能再说没有读口。
+expect(tree).toContain("名册读口已接线（/api/departments，2 个部门）");
+expect(tree).toContain("零成员的部门不显示");
+expect(table).toContain("没有负责人字段");
+expect(table).toContain("没有预算字段");
+expect(host.textContent).not.toContain("部门名册没有读口");
+});
+
+it("有成员没给金额时逐组点名，总合计也不许读成整份", async () => {
     mocked.mockImplementation(((url: unknown) => {
       const path = String(url);
       if (path.includes("/api/matrix")) {
