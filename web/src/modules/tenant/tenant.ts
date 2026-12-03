@@ -1,15 +1,13 @@
 // Module: tenant — 租户与配额（identity tenant 槽）
 //
-// The BFF has no tenant, quota or identity read route yet. Tenant profile and
-// quota limits therefore stay explicitly unavailable (GAP-TEN-01); only the
-// two live usage reads below are shown, each with its own source and read time.
+// 租户资料与配额上限来自平台实时读口（经 BFF 汇总为一条只读路由），当前网点
+// 统计（员工/运行）另读。配额语义由平台定义：-1=不限、0=禁止、正数=上限，
+// 一律原样呈现——既不折成 0，也不跨资源求和。
 // A missing number is never replaced by 0.
 
 import { daysAgoWindow } from '../duty/format';
 import { SESSION_REQUIRED_GUIDANCE } from '@/lib/api-error';
 import { failureCopy } from '@/components/console/failureCopy';
-
-export const TENANT_GAP = 'GAP-TEN-01';
 
 export interface UsageRead {
   /** null means the endpoint answered but the shape did not carry a usable total. */
@@ -147,6 +145,159 @@ export function messageFor(error: unknown): string {
 
 export interface ForcedState {
   kind: 'loading' | 'empty' | 'error';
+}
+
+// ---- 平台租户资料与配额 --------------------------------------------------
+//
+// 平台读口（BFF 一次汇总）：租户资料 + 每种资源的额度与用量。字段缺失一律
+// null，页面显示「—」并说明原因；-1 由 quotaLimitText 显示成「不限」。
+
+export interface TenantProfileRead {
+  id: string | null;
+  name: string | null;
+  code: string | null;
+  status: string | null;
+  lastAccessAt: string | null;
+}
+
+export interface QuotaRow {
+  resourceType: string;
+  roleQuota: number | null;
+  tenantQuota: number | null;
+  tenantUsed: number | null;
+  userUsed: number | null;
+  effective: number | null;
+}
+
+export type QuotaState =
+  | { kind: 'loading' }
+  | {
+      kind: 'ready';
+      tenant: TenantProfileRead | null;
+      tenantProblem: string | null;
+      quotas: QuotaRow[];
+      quotaProblem: string | null;
+      asOf: string | null;
+      asOfReason: string | null;
+      requestId: string | null;
+    }
+  | { kind: 'error'; message: string; requestId: string | null; status: number };
+
+export const QUOTA_RESOURCES: Record<string, { label: string; unit: string }> = {
+  knowledge_space: { label: '知识空间', unit: '个' },
+  knowledge_space_file: { label: '知识空间存储', unit: 'GB' },
+  knowledge_space_subscribe: { label: '订阅的知识空间', unit: '个' },
+  channel: { label: '频道', unit: '个' },
+  channel_subscribe: { label: '订阅的频道', unit: '个' },
+  info_source_subscribe: { label: '订阅的信息源', unit: '个' },
+  workflow: { label: '工作流', unit: '个' },
+  assistant: { label: '助手', unit: '个' },
+  tool: { label: '工具', unit: '个' },
+  dashboard: { label: '仪表盘', unit: '个' },
+  storage_gb: { label: '租户存储', unit: 'GB' },
+  user_count: { label: '租户用户数', unit: '人' },
+  model_tokens_monthly: { label: '月度模型 token', unit: 'token' },
+};
+
+function finite(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function quotaRow(value: unknown): QuotaRow | null {
+  const body = record(value);
+  const kind = typeof body?.resourceType === 'string' ? body.resourceType.trim() : '';
+  if (!kind) return null;
+  return {
+    resourceType: kind,
+    roleQuota: finite(body?.roleQuota),
+    tenantQuota: finite(body?.tenantQuota),
+    tenantUsed: finite(body?.tenantUsed),
+    userUsed: finite(body?.userUsed),
+    effective: finite(body?.effective),
+  };
+}
+
+function tenantProfile(value: unknown): TenantProfileRead | null {
+  const body = record(value);
+  if (!body) return null;
+  const id = typeof body.id === 'number' || typeof body.id === 'string' ? String(body.id) : null;
+  return {
+    id,
+    name: stamp(body.name),
+    code: stamp(body.code),
+    status: stamp(body.status),
+    lastAccessAt: stamp(body.lastAccessAt),
+  };
+}
+
+/** Why a half of the platform read is missing, in human language. */
+export function platformProblem(kind: string | null): string | null {
+  if (!kind) return null;
+  if (kind === 'unauthorized') return '平台登录态已失效，暂时读不到这部分数据；刷新知识库登录后重试。';
+  if (kind === 'empty') return '平台读口有回应，但没有返回可展示的数据。';
+  return '平台服务暂时没有回应，这部分数据先空着。';
+}
+
+export function readTenantQuota(payload: unknown): Extract<QuotaState, { kind: 'ready' }> {
+  const body = record(payload);
+  const time = sourceTime(body);
+  const raw = body?.quotas;
+  const quotas = Array.isArray(raw)
+    ? raw.map(quotaRow).filter((row): row is QuotaRow => row !== null)
+    : [];
+  const tenant = tenantProfile(body?.tenant);
+  return {
+    kind: 'ready',
+    tenant,
+    tenantProblem: tenant
+      ? null
+      : platformProblem(typeof body?.tenantError === 'string' ? body.tenantError : 'empty'),
+    quotas,
+    quotaProblem: quotas.length
+      ? null
+      : platformProblem(typeof body?.quotaError === 'string' ? body.quotaError : 'empty'),
+    asOf: time.asOf,
+    asOfReason: time.asOfReason,
+    requestId: null,
+  };
+}
+
+/** 上限文案：-1=不限、0=禁止、正数=上限；null 是「未给出」，不是 0。 */
+export function quotaLimitText(value: number | null): string {
+  if (value === null) return '—';
+  if (value === -1) return '不限';
+  if (value === 0) return '禁用';
+  return String(value);
+}
+
+/** 用量文案：整数原样；小数最多两位，正但小于 0.01 显示「<0.01」，不折成 0。 */
+export function quotaUsedText(value: number | null): string {
+  if (value === null) return '—';
+  if (Number.isInteger(value)) return String(value);
+  if (value > 0 && value < 0.01) return '<0.01';
+  if (value < 0 && value > -0.01) return '>-0.01';
+  return String(Math.round(value * 100) / 100);
+}
+
+/** 剩余量只由同一资源的「生效上限 − 本人已用」得出；不限与未知都不算。 */
+export function quotaRemainingText(row: QuotaRow): string {
+  if (row.effective === null) return '—';
+  if (row.effective === -1) return '不限';
+  if (row.effective === 0) return '禁用';
+  if (row.userUsed === null) return '—';
+  const left = row.effective - row.userUsed;
+  return left < 0 ? `已超出 ${quotaUsedText(Math.abs(left))}` : quotaUsedText(left);
+}
+
+export function tenantStatusText(value: string | null): string {
+  if (!value) return '—';
+  const known: Record<string, string> = {
+    active: '使用中',
+    inactive: '已停用',
+    suspended: '已暂停',
+    disabled: '已停用',
+  };
+  return known[value] ?? '状态未知';
 }
 
 export function readForced(params: URLSearchParams): ForcedState['kind'] | null {

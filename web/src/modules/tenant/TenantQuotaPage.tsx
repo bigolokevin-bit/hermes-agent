@@ -1,9 +1,9 @@
 // Module: tenant — 租户与配额（identity tenant 槽）
 //
-// The tenant profile and quota limits have no BFF route yet. This page says so
-// (GAP-TEN-01) and shows only live usage from employee-stats and run-stats.
-// A missing limit or usage is —, never 0; the two usage rows carry their own
-// source and read time. No App/shell/manifest files are touched.
+// The tenant profile and per-resource quota limits come from the platform read
+// façade (one BFF route); employee and run counts are read separately. A
+// missing number is —, never 0, and the platform's own semantics (-1 unlimited,
+// 0 disabled) are shown as words. No App/shell/manifest files are touched.
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { Copy, RefreshCw } from 'lucide-react';
@@ -16,16 +16,22 @@ import { copyTextToClipboard } from '@/lib/clipboard';
 import { fetchJsonStrict } from '@/modules/models/fetchJson';
 
 import {
-  TENANT_GAP,
+  QUOTA_RESOURCES,
   formatBeijing,
   messageFor,
+  quotaLimitText,
+  quotaRemainingText,
+  quotaUsedText,
   readEmployeeUsage,
   readForced,
   readRunUsage,
+  readTenantQuota,
   requestIdOf,
   runWindow,
   statusOf,
   shortTenantId,
+  tenantStatusText,
+  type QuotaState,
   type RowState,
   type UsageRead,
 } from './tenant';
@@ -33,8 +39,8 @@ import './tenant.css';
 
 type State =
   | { kind: 'loading' }
-  | { kind: 'ready'; employee: RowState; runs: RowState }
-  | { kind: 'empty' }
+  | { kind: 'ready'; employee: RowState; runs: RowState; quota: QuotaState }
+  | { kind: 'empty'; quota: QuotaState }
   | { kind: 'error'; message: string; requestId: string | null };
 
 function RequestId({ id, testid = 'ten4-request-id' }: { id: string | null; testid?: string }): ReactNode {
@@ -99,8 +105,8 @@ function UsageRow({
     <div className="ten4-quota-row" data-testid={`ten4-quota-${id}`}>
       <div className="ten4-quota-head">
         <span className="ten4-quota-name">{label}</span>
-        <span className="ten4-limit" title={`配额上限接口尚未接入（${TENANT_GAP}）`}>
-          配额上限 — · 来源：额度上限 · 待核实
+        <span className="ten4-limit" title="平台配额按知识空间、工作流、助手等资源计量，不覆盖此指标">
+          平台配额未覆盖此指标
         </span>
       </div>
       <p className="ten4-quota-hint">{hint}</p>
@@ -111,8 +117,8 @@ function UsageRow({
           {shown === '—' ? '' : ` ${unit}`}
         </strong>
       </div>
-      <p className="ten4-quota-remaining" data-testid={`ten4-remaining-${id}`} title="额度上限未接入，无法计算剩余">
-        剩余 —（额度上限未接入）
+      <p className="ten4-quota-remaining" data-testid={`ten4-remaining-${id}`} title="该指标没有平台配额，不计算剩余">
+        剩余 —（无平台配额）
       </p>
       <p className="ten4-quota-source" data-testid={`ten4-source-${id}`}>
         来源：{source}
@@ -128,42 +134,121 @@ function UsageRow({
         </>
       ) : null}
       {usage?.reason ? <p className="ten4-quota-error">{usage.reason}</p> : null}
-      <p className="ten4-quota-note">额度上限未接入，无法判断是否已用尽；不显示 0 额度。</p>
+      <p className="ten4-quota-note">该指标没有平台配额定义，这里不显示 0 额度。</p>
     </div>
   );
 }
 
-function TenantProfile(): ReactNode {
+function TenantProfile({ quota }: { quota: QuotaState }): ReactNode {
+  const ready = quota.kind === 'ready' ? quota : null;
+  const tenant = ready?.tenant ?? null;
+  const problem =
+    quota.kind === 'error' ? quota.message : ready ? ready.tenantProblem : null;
   return (
     <Card className="ten4-card" data-testid="ten4-profile">
       <CardContent className="ten4-card-body">
         <div className="ten4-card-head">
           <h2>租户基本信息</h2>
-          <span className="ten4-gap-pill" title={`租户资料接口未接入（${TENANT_GAP}）`}>待核实</span>
+          <span className="ten4-gap-pill" title={problem ?? '来自平台租户资料读口'}>
+            {quota.kind === 'loading' ? '读取中' : tenant ? '平台实时' : '待核实'}
+          </span>
         </div>
         <p className="ten4-quota-source" data-testid="ten4-profile-source">
-          来源：租户资料 · 未接入 · 数据截至 时间未知
+          {problem
+            ? problem
+            : tenant
+              ? `来源：租户资料 · 数据截至 ${ready?.asOf ?? '时间未知'}`
+              : '来源：租户资料 · 读取中'}
         </p>
         <dl className="ten4-kv">
           <div>
             <dt>租户名称</dt>
-            <dd>—<span className="ten4-why">租户资料接口未接入，不显示占位名称</span></dd>
+            <dd>
+              {tenant?.name ?? '—'}
+              {tenant?.name ? null : <span className="ten4-why">平台没有返回租户名称，不显示占位名称</span>}
+            </dd>
           </div>
           <div>
-            <dt>租户 ID 短码</dt>
-            <dd title="接口接入后只显示 8 位短码">{shortTenantId(null)}<span className="ten4-why">接口未接入，不显示占位编号</span></dd>
+            <dt>租户编号短码</dt>
+            <dd title="只显示 8 位短码">
+              {shortTenantId(tenant?.id ?? null)}
+              {tenant?.id ? null : <span className="ten4-why">平台没有返回租户编号，不显示占位编号</span>}
+            </dd>
           </div>
           <div>
-            <dt>创建时间</dt>
-            <dd>—<span className="ten4-why">接口未接入，时间未知</span></dd>
+            <dt>状态</dt>
+            <dd>
+              {tenantStatusText(tenant?.status ?? null)}
+              {tenant?.status ? null : <span className="ten4-why">平台没有返回租户状态</span>}
+            </dd>
           </div>
         </dl>
+        {ready?.asOfReason ? (
+          <p className="ten4-quota-error" data-testid="ten4-profile-asof">{ready.asOfReason}</p>
+        ) : null}
       </CardContent>
     </Card>
   );
 }
 
-function QuotaCard({ employee, runs }: { employee: RowState; runs: RowState }): ReactNode {
+function PlatformQuota({ quota }: { quota: QuotaState }): ReactNode {
+  if (quota.kind === 'loading') {
+    return <p className="ten4-quota-source" data-testid="ten4-platform-quota">平台配额读取中</p>;
+  }
+  if (quota.kind === 'error') {
+    return (
+      <div data-testid="ten4-platform-quota">
+        <p className="ten4-quota-source">平台配额暂不可读</p>
+        <p className="ten4-quota-error">{quota.message}</p>
+        <RequestId id={quota.requestId} testid="ten4-platform-request-id" />
+      </div>
+    );
+  }
+  if (!quota.quotas.length) {
+    return (
+      <p className="ten4-quota-source" data-testid="ten4-platform-quota">
+        {quota.quotaProblem ?? '平台没有返回配额行'}
+      </p>
+    );
+  }
+  const known = quota.quotas.filter((row) => QUOTA_RESOURCES[row.resourceType]);
+  const unknown = quota.quotas.length - known.length;
+  return (
+    <div className="ten4-platform" data-testid="ten4-platform-quota">
+      <h3>平台资源配额</h3>
+      <p className="ten4-quota-source">来自平台配额读口 · 数据截至 {quota.asOf ?? '时间未知'}</p>
+      {known.map((row) => {
+        const meta = QUOTA_RESOURCES[row.resourceType];
+        return (
+          <div className="ten4-platform-row" data-testid={`ten4-platform-${row.resourceType}`} key={row.resourceType}>
+            <div className="ten4-platform-head">
+              <span className="ten4-quota-name">{meta.label}</span>
+              <span className="ten4-limit">
+                上限 {quotaLimitText(row.effective)}
+                {row.effective !== null && row.effective > 0 ? ` ${meta.unit}` : ''}
+              </span>
+            </div>
+            <p className="ten4-platform-used">
+              本人已用 {quotaUsedText(row.userUsed)}
+              {row.userUsed !== null ? ` ${meta.unit}` : ''}
+              {' · '}租户已用 {quotaUsedText(row.tenantUsed)}
+              {row.tenantUsed !== null ? ` ${meta.unit}` : ''}
+            </p>
+            <p className="ten4-quota-remaining" data-testid={`ten4-platform-left-${row.resourceType}`}>
+              剩余 {quotaRemainingText(row)}
+            </p>
+          </div>
+        );
+      })}
+      {unknown > 0 ? (
+        <p className="ten4-quota-note">另有 {unknown} 项资源类型未识别，未在此展示。</p>
+      ) : null}
+      {quota.quotaProblem ? <p className="ten4-quota-error">{quota.quotaProblem}</p> : null}
+    </div>
+  );
+}
+
+function QuotaCard({ employee, runs, quota }: { employee: RowState; runs: RowState; quota: QuotaState }): ReactNode {
   const window = runWindow();
   const range = `${formatBeijing(window.from)} — ${formatBeijing(window.to)}`;
   return (
@@ -173,6 +258,7 @@ function QuotaCard({ employee, runs }: { employee: RowState; runs: RowState }): 
           <h2>配额与当前用量</h2>
           <span className="ten4-readonly">只读</span>
         </div>
+        <PlatformQuota quota={quota} />
         <UsageRow
           id="employees"
           label="员工数"
@@ -208,8 +294,8 @@ function QuotaCard({ employee, runs }: { employee: RowState; runs: RowState }): 
         <div className="ten4-quota-row" data-testid="ten4-quota-storage">
           <div className="ten4-quota-head">
             <span className="ten4-quota-name">存储与 token</span>
-            <span className="ten4-limit" title={`配额上限接口尚未接入（${TENANT_GAP}）`}>
-              配额上限 — · 来源：额度上限 · 待核实
+            <span className="ten4-limit" title="平台配额按知识空间、工作流、助手等资源计量，不覆盖此指标">
+              平台配额未覆盖此指标
             </span>
           </div>
           <p className="ten4-quota-hint">存储容量与模型 token 用量</p>
@@ -223,11 +309,21 @@ function QuotaCard({ employee, runs }: { employee: RowState; runs: RowState }): 
           <p className="ten4-quota-error">存储与 token 用量接口未接入，不显示 0。</p>
         </div>
         <p className="ten4-exhausted" data-testid="ten4-exhausted">
-          额度上限未接入，无法判断是否已用尽。上限接入后，达到上限的运行会被拒绝，请以本页的「当前用量」和额度来源为准。
+          平台配额按资源逐项计量：「不限」不会被用量拒绝，「禁用」当前不可用，剩余只按同一资源自身的读数计算，不跨资源合计。
         </p>
       </CardContent>
     </Card>
   );
+}
+
+function quotaFrom(result: PromiseSettledResult<unknown>): QuotaState {
+  if (result.status === 'fulfilled') return readTenantQuota(result.value);
+  return {
+    kind: 'error',
+    message: messageFor(result.reason),
+    requestId: requestIdOf(result.reason),
+    status: statusOf(result.reason),
+  };
 }
 
 export function TenantQuotaPage() {
@@ -239,17 +335,21 @@ export function TenantQuotaPage() {
   const load = useCallback(async (signal: { live: boolean }) => {
     setState({ kind: 'loading' });
     const window = runWindow();
-    const [employee, runs] = await Promise.allSettled([
+    const [employee, runs, quotaResult] = await Promise.allSettled([
       fetchJsonStrict('/agent-api/api/employee-stats'),
       fetchJsonStrict(
         `/agent-api/api/run-stats?from=${encodeURIComponent(window.from)}&to=${encodeURIComponent(window.to)}&bucket=day`,
       ),
+      fetchJsonStrict('/agent-api/api/tenant-quota'),
     ]);
     if (!signal.live) return;
     const employeeRow = rowFrom(employee, readEmployeeUsage);
     const runsRow = rowFrom(runs, readRunUsage);
-    if (employeeRow.kind === 'error' && runsRow.kind === 'error') {
-      const unavailable = [employeeRow.status, runsRow.status].every((status) => status === 403 || status === 404);
+    const quota = quotaFrom(quotaResult);
+    if (employeeRow.kind === 'error' && runsRow.kind === 'error' && quota.kind === 'error') {
+      const unavailable = [employeeRow.status, runsRow.status, quota.status].every(
+        (status) => status === 403 || status === 404,
+      );
       setState({
         kind: 'error',
         message: unavailable
@@ -265,10 +365,10 @@ export function TenantQuotaPage() {
       employeeRow.usage.value === null &&
       runsRow.usage.value === null
     ) {
-      setState({ kind: 'empty' });
+      setState({ kind: 'empty', quota });
       return;
     }
-    setState({ kind: 'ready', employee: employeeRow, runs: runsRow });
+    setState({ kind: 'ready', employee: employeeRow, runs: runsRow, quota });
   }, []);
 
   useEffect(() => {
@@ -338,8 +438,8 @@ export function TenantQuotaPage() {
           </div>
         </header>
         <p className="ten4-preview" data-testid="ten4-preview-note">预览状态 · 仅用于检查空态样式，未读取接口。</p>
-        <TenantProfile />
-        <EmptyBlock text="这个账号当前还没有可展示的用量" hint="员工统计与运行统计都没有给出可用的当前用量；额度上限仍未接入，不用 0 代替缺失的额度。" testId="ten4-empty" />
+        <TenantProfile quota={{ kind: 'loading' }} />
+        <EmptyBlock text="这个账号当前还没有可展示的用量" hint="员工统计与运行统计都没有给出可用的当前用量；缺失的额度不用 0 代替。" testId="ten4-empty" />
       </div>
     );
   }
@@ -365,8 +465,8 @@ export function TenantQuotaPage() {
         </div>
       </header>
 
-      <p className="ten4-gap" data-testid="ten4-gap" title={`租户资料与配额上限接口尚未接入（${TENANT_GAP}）`}>
-        租户资料与配额上限还没有接入，状态待核实。下面只展示可以读到的「当前用量」，缺失的额度一律显示「—」并说明原因，不补 0。
+      <p className="ten4-gap" data-testid="ten4-gap" title="租户资料与配额上限来自平台实时读口；缺失的数字显示「—」并说明原因">
+        租户资料与配额上限取自平台实时读口，控制台统计另行读取。任一数字缺失时显示「—」并说明原因，不补 0；「不限」「禁用」按平台语义原样呈现。
       </p>
 
       {state.kind === 'loading' ? (
@@ -388,20 +488,20 @@ export function TenantQuotaPage() {
 
       {state.kind === 'empty' ? (
         <>
-          <TenantProfile />
-          <EmptyBlock text="这个账号当前还没有可展示的用量" hint="员工统计与运行统计都没有给出可用的当前用量；额度上限仍未接入，不用 0 代替缺失的额度。" testId="ten4-empty" />
+          <TenantProfile quota={state.quota} />
+          <EmptyBlock text="这个账号当前还没有可展示的用量" hint="员工统计与运行统计都没有给出可用的当前用量；缺失的额度不用 0 代替。" testId="ten4-empty" />
         </>
       ) : null}
 
       {state.kind === 'ready' ? (
         <>
-          <TenantProfile />
-          <QuotaCard employee={state.employee} runs={state.runs} />
+          <TenantProfile quota={state.quota} />
+          <QuotaCard employee={state.employee} runs={state.runs} quota={state.quota} />
         </>
       ) : null}
 
       <p className="ten4-foot">
-        额度上限与租户资料接入后会在本页直接显示；需要开通请
+        配额与租户资料来自平台实时读口；需要调整额度请
         <a href="/approvals">前往审批中心提交申请</a>。
       </p>
     </div>
