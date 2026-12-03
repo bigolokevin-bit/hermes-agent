@@ -257,3 +257,22 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 **上屏后的活表面测试**：`npx vitest run src/shell src/modules/security src/modules/workflows src/modules/employee-detail` → **37 files / 449 tests passed，rc=0**。即 App 级挂载、安全页、工作流页、员工详情（含配置提案）在**当前这份已上屏的代码**上全绿。
 
 **顺带测量的 P0 事实（飞书凭据）**：`~/.hermes/logs/gateway.log` 里 `app_id or app_secret is invalid` 累计 **19762 次**，最新一条 `2026-12-04 01:02:55`，`[Lark]` 行与裸行成对写入，**每约 5.2 秒一轮**（01:02:50 / 01:02:55 / 01:03:01）。这不是新故障，是同一凭据被上游持续拒绝的稳态重试。⇒ 用户换上新 secret 后，应看到这串日志停止增长才是真的复位成功；只看 `/test` 返回 Connected 不够（见 memory：三层口径）。
+
+## 十四、登录态全量读口扫描（01:0x，whoami 前置断言已过）
+
+**形制**：从 `web/src` 抽所有字面 `/agent-api/...` 串（跳过模板与测试），逐个带 `~/.local/state/sekoi-ops/v4-auth-state.json` 的 `access_token_cookie` GET `http://127.0.0.1:9122`。**先断言 whoami**：`/agent-api/api/auth/me` → 200 `{"user_id":"1","display_name":"opsadmin","org_id":"t_seakoi_pilot","provider":"bisheng"}`（其它 whoami 拼法全 404，唯一口就是这条）。
+
+| 分类 | 条数 | 说明 |
+|---|---|---|
+| 200 且带真数据 | 24 | 见下表 |
+| 200 但 list 为空 | 2 | `delegations`、`skills`（域侧台账真的是空，非假 0） |
+| 400 | 11 | 全是 POST-only 路由被 GET 到，路由存在（非缺陷） |
+| 404 | 一批 | 路径模板/子路（`/api/employee`、`employee-grants`、`task-assign`、`run-retry`、`knowledge/process`…）与已知未接入（`datasources`、`gateway-connections`、`config`） |
+
+**200 真数据**：`approvals` items=16、`employees` items=5、`matrix` items=5、`v1/user/list` items=3、`knowledge/spaces` rows=3、`tasks` items=3、`workflows` items=2、`v1/departments`/`dept/list`/`dept/tree` items=2、`knowledge/documents` rows=1、`console-sessions` items=1、`approval-stats`（pending/dueSoon 有值）、`employee-stats`、`health`、`health/sources`、`hermes-summary`、`knowledge/auth-state`、`mcp/servers`、`sessions`、`tools`、`tools/toolsets`、`auth/me`。
+
+**两个空集的定性（都诚实）**：
+- `delegations` 0：BFF → 域 `GET /v1/delegations`（`services/domain/http_app.py:1260`），域表空即真空，BFF 不造数。
+- `skills` 0：BFF → 域 `GET /v1/skills`（技能**治理台账**，`http_app.py:1405`）。**注意这不是假 0**——Hermes dashboard 的 `GET /api/skills` 有 44 条，那是**本机运行时已装技能**，与域台账「已登记」是两件事。`SkillsPage.tsx:398` 副标题写「已登记的技能、共享范围与版本状态。只读。」，页脚 `skl4-source` 写「来源：技能台账 · 读取于 …」，口径已分开、未把两个数混为一谈 ⇒ 判定诚实。若将来要展示「已安装 44 / 已登记 0」，必须两列分开命名，否则会变成读者眼里的自相矛盾。
+
+**结论**：登录态下没有任何一条是「200 假数据」。本夜能查到的假接/假状态只剩已记录的两处（网关连接清单=孤儿模块死代码；`/api/gateway-connections` 白名单在 dashboard 面恒 404）。
