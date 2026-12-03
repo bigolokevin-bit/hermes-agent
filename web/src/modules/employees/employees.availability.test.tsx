@@ -283,6 +283,9 @@ describe("第五轮 · 列结构与说明带补到骨架同级", () => {
     const modelCell = q(`emp-model-${OK_ID}`) as HTMLElement;
     expect(modelCell.textContent?.trim()).toBe("未接入");
     expect(modelCell.getAttribute("title") ?? "").toContain("员工域读口");
+    // 不能只说「没有读口」：按档真值在详情「模型路由」，列表只是不扇出 N 条请求。
+    expect(modelCell.getAttribute("title") ?? "").toContain("模型路由");
+    expect(modelCell.getAttribute("title") ?? "").toContain("model/info");
     expect(text("emp-cost-" + OK_ID)).not.toContain("/");
   });
 
@@ -337,6 +340,9 @@ describe("第五轮 · 列结构与说明带补到骨架同级", () => {
     expect(block?.getAttribute("data-availability-count")).toBe("2");
     expect(block?.textContent).toContain("主模型");
     expect(block?.textContent).toContain("今日预算上限");
+    // 2026-12-04 订正：主模型并非「全站无读口」，只是这一列不扇出；卡底要把指针写到详情。
+    expect(block?.textContent).toContain("模型路由");
+    expect(block?.textContent).not.toContain("都不回传主模型字段，故整列写「未接入」并点名缺的口");
 
     const notes = q("emp-list-notes") as HTMLElement;
     expect(notes.textContent).toContain("按已加载 3 人统计");

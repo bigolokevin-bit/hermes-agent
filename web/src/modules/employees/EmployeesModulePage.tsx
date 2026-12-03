@@ -1742,7 +1742,7 @@ return (
           {
             label: "主模型",
             reason:
-              "员工域读口（/api/employees、/api/matrix、/api/employee-versions）都不回传主模型字段，故整列写「未接入」并点名缺的口，不落「—」冒充已有读数；档案级 /api/profiles 只按 Hermes 档案给模型，不按员工区分。当前路由以员工详情「模型路由」为准。",
+              "员工域三个读口（/api/employees、/api/matrix、/api/employee-versions）都不回传主模型字段，故整列写「未接入」，不落「—」冒充已有读数；档案级 /api/profiles 只按 Hermes 档案给模型，不按员工区分。按档真值在员工详情「模型路由」（/api/model/info?profile=emp-…，一档一请求）；本列不按行扇出 N 条请求，所以不在这里展示，巡检请点进详情看。",
           },
           {
             label: "今日预算上限",
@@ -2112,7 +2112,7 @@ return (
                             <span
                               className="emp-model emp-col-model mono"
                               data-testid={`emp-model-${empId}`}
-                              title="未接入：员工域读口（/api/matrix、/api/employees/{id}、/api/employee-versions）都不回传主模型字段；档案级 /api/profiles 只按 Hermes 档案给模型、不按员工区分。"
+                              title="未接入：员工域读口（/api/matrix、/api/employees/{id}、/api/employee-versions）都不回传主模型字段，档案级 /api/profiles 也不按员工区分；按档真值在员工详情「模型路由」（/api/model/info?profile=emp-…），本列不按行扇出请求。"
                             >
                               <span className="emp-na">未接入</span>
                             </span>
