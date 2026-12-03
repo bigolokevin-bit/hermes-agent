@@ -1,9 +1,10 @@
 // Run every workspace check at the same time and report all failures.
 //
 // The unit of work is a CHECK, and not a workspace. A package that declares
-// `check:*` sub-scripts gives one unit for each sub-script. A package with a
-// plain `check` gives that. This is the same selection rule the old CI matrix
-// used, so the set of commands is unchanged. Only the schedule is different.
+// `check:*` sub-scripts gives one unit for each sub-script, plus one for its
+// own `check` when it declares one; a package with only a plain `check` gives
+// that. workspace-units.mjs holds the rule and says why `check` must not be
+// dropped when sub-scripts appear beside it.
 //
 // This is not `pnpm -r run check`, because that command stops
 // at the first workspace that fails. This runs every unit and fails at the
@@ -20,6 +21,8 @@ import { execFileSync, spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { join, relative } from 'node:path'
+
+import { unitsForPackage } from './workspace-units.mjs'
 
 const IS_CI = Boolean(process.env.GITHUB_ACTIONS)
 const PNPM = 'pnpm'
@@ -41,13 +44,7 @@ function discoverUnits() {
     // The root's `check` runs every workspace's check: it is not a unit.
     if (!location) continue
     const pkg = { location, ...JSON.parse(readFileSync(join(project.path, 'package.json'), 'utf-8')) }
-    const scripts = pkg.scripts || {}
-    const subs = Object.keys(scripts).filter((s) => /^check:.+$/.test(s))
-    if (subs.length > 0) {
-      for (const script of subs) units.push({ pkg: pkg.location, script })
-    } else if (scripts.check) {
-      units.push({ pkg: pkg.location, script: 'check' })
-    }
+    units.push(...unitsForPackage(pkg.location, pkg.scripts || {}))
   }
   return units
 }

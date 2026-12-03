@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T20:48:01.099Z",
+  "generatedAt": "2026-12-03T20:57:06.918Z",
   "rule": "module surface live iff a non-test/non-manifest file outside it references one of its .tsx components (import target resolving to .tsx, or a non-glob string literal ending .tsx); modules with no .tsx fall back to any reference",
   "surfaces": 33,
   "orphans": [
