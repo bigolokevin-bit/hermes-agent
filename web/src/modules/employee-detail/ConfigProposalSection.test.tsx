@@ -218,6 +218,8 @@ describe("ConfigProposalSection", () => {
       '{"dailyTokens":100000,"monthlyCostUsd":20,"perRunMaxUsd":0.5}',
     );
     expect(text("edcfg-proposal-detail-0")).not.toContain("[object Object]");
+    // 待审提案没有「生成版本」这一行——不许提前摆一个空指针。
+    expect(has("edcfg-proposal-result-version-0")).toBe(false);
   });
 
   it("⑨ 服务端没给 diff：只写「服务端未返回 diff」，不自算", async () => {
@@ -227,6 +229,26 @@ describe("ConfigProposalSection", () => {
     await click("edcfg-proposal-open-0");
     expect(text("edcfg-proposal-no-diff-0")).toContain("服务端未返回 diff");
     expect(has("edcfg-proposal-diff-0")).toBe(false);
+  });
+
+  it("⑨b 已批准的提案详情点名自己生成的版本（resultVersionId 回读）", async () => {
+    const row = pending({ status: "approved", resultVersionId: "empv_77" });
+    serve({ list: { items: [row] }, detail: { ...row } });
+    await render();
+
+    await click("edcfg-proposal-open-0");
+    expect(text("edcfg-proposal-result-version-0")).toContain("empv_77");
+    expect(text("edcfg-proposal-result-version-0")).toContain("服务端回读");
+  });
+
+  it("⑨c 已批准但没有回传生成版本号：明说没有，不拿别的版本冒充", async () => {
+    const row = pending({ status: "approved" });
+    serve({ list: { items: [row] }, detail: { ...row } });
+    await render();
+
+    await click("edcfg-proposal-open-0");
+    expect(text("edcfg-proposal-result-version-0")).toContain("没有回传生成版本号");
+    expect(text("edcfg-proposal-result-version-0")).not.toMatch(/empv_/);
   });
 
   it("② cursor 分页：有游标写「还有更多」，加载更多带 cursor，绝不说成总数", async () => {
@@ -335,6 +357,7 @@ it("④ 提权错误 employee.version_requires_approval：点名 approvalRef", a
     expect(postedBody(APPROVE_URL)).toEqual({ employeeId: EMP, proposalId: PID, approvalRef: "OA-2026-77" });
     expect(postedBody(APPROVE_URL)).not.toHaveProperty("effectiveFrom");
     expect(text("edcfg-proposal-notice-0")).toContain("已创建新版本，按 effectiveFrom 生效");
+    expect(text("edcfg-proposal-notice-0")).toContain("empv_10");
     expect(text("edcfg-proposal-notice-0")).toContain("2026-12-04 08:00");
     // 列表被重读（第二次 GET），状态以重读为准。
     expect(calls((u, init) => u.startsWith(LIST_PREFIX) && (init?.method ?? "GET") === "GET").length).toBeGreaterThanOrEqual(2);

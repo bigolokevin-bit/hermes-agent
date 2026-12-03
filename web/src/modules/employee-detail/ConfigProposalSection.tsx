@@ -309,13 +309,17 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
       setDecisionNote("");
       if (mode === "approve") {
         const effectiveFrom = pickString(res.effectiveFrom);
+        // 生成的是哪一版必须点名：回包带 versionId 就写出来，不带就明说没有
+        // 回传（不许让读者以为「已创建」等于知道落在哪一版）。
+        const versionId = pickString(res.versionId);
         setNotices((prev) => ({
           ...prev,
           [id]: {
             kind: "ok",
             text:
               "已创建新版本，按 effectiveFrom 生效" +
-              (effectiveFrom ? `：生效时间 ${beijing(effectiveFrom)}（服务端回包）。` : "：生效时间未回传。"),
+              (effectiveFrom ? `：生效时间 ${beijing(effectiveFrom)}（服务端回包）。` : "：生效时间未回传。") +
+              (versionId ? `生成版本：${versionId}。` : "回包未给生成版本号：请到版本列表核对落在哪一版。"),
           },
         }));
         setReread(null);
@@ -777,6 +781,15 @@ function ProposalDetail({
           ? `决定说明：${pickString(detail.data.decisionNote)}`
           : "字段级差异来自服务端投影（before / after）；本页不重算。"}
       </p>
+      {/* 提案 → 版本的指针：批准时服务端把新版本 id 记在提案上
+          （resultVersionId），刷新后仍可回查；没有就如实说没有。 */}
+      {pickString(detail.data.status) === "approved" ? (
+        <p className={NOTE_TEXT_CLASS} data-testid={`edcfg-proposal-result-version-${testidSuffix}`}>
+          {pickString(detail.data.resultVersionId)
+            ? `这条提案生成的版本：${pickString(detail.data.resultVersionId)}（服务端回读）。`
+            : "这条提案已批准，但详情没有回传生成版本号：请到版本列表核对落在哪一版。"}
+        </p>
+      ) : null}
     </div>
   );
 }
