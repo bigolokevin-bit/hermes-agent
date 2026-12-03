@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   getProfileSoul: vi.fn(),
   updateProfileSoul: vi.fn(),
   getProfileSetupCommand: vi.fn(),
+  setActiveProfile: vi.fn(),
 }));
 vi.mock("@/lib/api", () => ({ api }));
 import ProfilesPage from "@/pages/ProfilesPage";
@@ -105,6 +106,7 @@ beforeEach(() => {
   api.getProfileSoul.mockReset().mockResolvedValue({ content: "old soul", exists: true });
   api.updateProfileSoul.mockReset().mockResolvedValue({ ok: true });
   api.getProfileSetupCommand.mockReset().mockResolvedValue({ command: "" });
+  api.setActiveProfile.mockReset().mockResolvedValue({ ok: true, active: "worker" });
   document.body.replaceChildren();
 });
 afterEach(() => {
@@ -173,5 +175,26 @@ describe("SOUL 保存以回读为准（P2-6）", () => {
     await waitFor(() => !!document.querySelector('[role="status"]'), "toast");
     const message = toastText();
     expect(message).toContain("只影响新会话");
+  });
+});
+
+describe("默认档案切换以写门回读为准", () => {
+  it("没有写入会话：明说没切、不把未切换说成已切换", async () => {
+    api.setActiveProfile.mockResolvedValue({ ok: false, reason: "no_session" });
+    await render();
+    await openAction("Set as active");
+    await waitFor(() => !!document.querySelector('[role="status"]'), "toast");
+    const message = toastText();
+    expect(message).toContain("需要登录");
+    expect(message).toContain("没有切换");
+    expect(message).not.toContain("Active profile set");
+  });
+
+  it("回读确认后按回读值上屏（不用请求原文）", async () => {
+    api.setActiveProfile.mockResolvedValue({ ok: true, active: "worker" });
+    await render();
+    await openAction("Set as active");
+    await waitFor(() => !!document.querySelector('[role="status"]'), "toast");
+    expect(toastText()).toContain("Active profile set: worker");
   });
 });

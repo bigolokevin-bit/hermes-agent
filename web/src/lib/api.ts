@@ -850,12 +850,40 @@ export const api = {
     fetchJSON<{ profiles: ProfileInfo[] }>("/api/profiles"),
   getActiveProfile: () =>
     fetchJSON<ActiveProfileInfo>("/api/profiles/active"),
-  setActiveProfile: (name: string) =>
-    fetchJSON<{ ok: boolean; active: string }>("/api/profiles/active", {
+  /** 切粘性默认档案：只走 9122 的 BFF 写门（裸写 dashboard 会绕掉写门/CSRF/审计）。
+   * 成功判据是写门回读 active 已是这个名字——上游 2xx 只说明写动作被接受。 */
+  setActiveProfile: async (
+    name: string,
+  ): Promise<
+    { ok: true; active: string } | { ok: false; reason: "no_session" }
+  > => {
+    const csrf = csrfWriteHeaders();
+    if (!csrf) return { ok: false as const, reason: "no_session" as const };
+    writeSeq += 1;
+    const out = await fetchJSON<{
+      verified?: Record<string, unknown>;
+    }>("/agent-api/api/profiles/active", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "x-console-write": "1",
+        "Idempotency-Key": `profile-active-${writeSeq}`,
+        ...csrf,
+      },
       body: JSON.stringify({ name }),
-    }),
+    });
+    const verified = out?.verified;
+    const active = verified?.active;
+    if (typeof active !== "string" || !active.trim()) {
+      throw new Error("写请求已被接受，但写门没有回读确认这次写入（未确认生效）。");
+    }
+    // 回读值与请求名大小写/空白不敏感比对：不相等说明生效的是别的档案。
+    if (active.trim().toLowerCase() !== name.trim().toLowerCase()) {
+      throw new Error("写请求已被接受，但回读到的生效档案与所选不一致（未确认生效）。");
+    }
+    return { ok: true as const, active };
+  },
   createProfile: (body: {
     name: string;
     clone_from?: string | null;

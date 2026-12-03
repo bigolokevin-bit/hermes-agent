@@ -27,6 +27,7 @@ import { H2 } from "@nous-research/ui/ui/components/typography/h2";
 import { api } from "@/lib/api";
 import type { ActiveProfileInfo, ProfileInfo } from "@/lib/api";
 import { copyTextToClipboard } from "@/lib/clipboard";
+import { NOT_LOGGED_IN_COPY } from "@/lib/csrf";
 import { DeleteConfirmDialog } from "@/components/DeleteConfirmDialog";
 import { useToast } from "@nous-research/ui/hooks/use-toast";
 import { useConfirmDelete } from "@nous-research/ui/hooks/use-confirm-delete";
@@ -496,9 +497,17 @@ export default function ProfilesPage() {
   const handleSetActive = async (name: string) => {
     setSettingActive(name);
     try {
-      // The backend normalizes/validates the name; trust the canonical
-      // value it returns rather than the raw input.
-      const { active } = await api.setActiveProfile(name);
+      // 写口是 BFF 写门：没有写入会话就零请求，并明说没切成功（不假装切了）。
+      const result = await api.setActiveProfile(name);
+      if (!result.ok) {
+        showToast(
+          `${NOT_LOGGED_IN_COPY}当前没有可用的写入会话，默认档案没有切换。`,
+          "error",
+        );
+        return;
+      }
+      // 回读到的才是生效值（上游会把名字归一），不要用请求里的原文。
+      const active = result.active;
       setProfile(active);
       showToast(
         `${L.activeSet}: ${active} — ${L.activeSetHint.replace("{name}", active)}`,
