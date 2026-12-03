@@ -18,13 +18,16 @@
  *   number. The frontend keeps NO code→label table of its own, so an unknown
  *   code stays visible instead of being guessed into a known bucket.
  * - an empty `description` is an empty description — 「无描述」, not a gap.
- * - `write` is an upstream marker; this page never writes and renders no
- *   action for it.
+ * - `write` is an upstream marker: the row action (上线/下线) is rendered only
+ *   when it is `true`. It is not a permission answer — the upstream write port
+ *   decides publish/unpublish at the moment of the call, and its refusal is
+ *   shown verbatim (see `workflowWriteFailure`).
  * - a failed read never renders an empty list: the failure copy comes from
  *   `components/console/failureCopy.ts` and names the read port.
  */
 import { ApiError } from "@/lib/api-error";
 import { fetchJSON } from "@/lib/api";
+import { csrfWriteHeaders } from "@/lib/csrf";
 import { failureCopy, type FailureKey } from "@/components/console/failureCopy";
 
 export const WORKFLOWS_PATH = "/agent-api/api/workflows";
@@ -71,6 +74,12 @@ export interface WorkflowRow {
   statusLabel: string | null;
   ownerName: string | null;
   updatedAt: string | null;
+  /**
+   * Upstream `write` marker. Only a literal `true` turns on the row action;
+   * anything else (absent, false, non-boolean) leaves it off, so an unknown
+   * answer never becomes a button that fails.
+   */
+  write: boolean;
 }
 
 export interface WorkflowPage {
@@ -166,6 +175,7 @@ function parseRow(item: unknown): WorkflowRow {
     updatedAt: cleanText(rec.updatedAt),
     flowType: numberOrNull(rec.flowType),
     flowTypeLabel: cleanText(rec.flowTypeLabel),
+    write: rec.write === true,
   };
 }
 
@@ -408,5 +418,206 @@ export function readFailure(err: unknown, info: FailureInfo = failureInfo(err)):
     status: info.status,
     requestId: info.requestId,
     technical: info.technical,
+  };
+}
+
+/**
+ * ── Write: `POST /agent-api/api/workflow-status` ─────────────────────────────
+ *
+ * 上下线不是「本地改个字段」：BFF 先读管理租户、再按 `flowType` 走上游写口
+ * （助手走 `/assistant/status`，工作流走 `versions` + `PATCH /workflow/status`，
+ * 托管没有写口），写完**回读一次**再把 `verified` 一起回来。所以这里只有两种
+ * 输出：「已提交并回读一致」或「已提交，回读未确认（读数）」——没有第三种
+ * 乐观措辞，也不在提交成功时自己宣布状态。
+ *
+ * 只有 `row.write === true` 的行才渲染按钮。`write` 是上游「可写应用」标记，
+ * **不是** publish 权限；权限由上游写口在下单时判，被拒就照原话上屏
+ * （`workflowWriteFailure`），不预先替用户下结论。
+ *
+ * 无 CSRF cookie 时**一个字节都不发**：`WorkflowWriteUnavailableError` 直接
+ * 让调用方显示「需要登录」，而不是发出去换一个 401。
+ */
+export const WORKFLOW_STATUS_PATH = "/agent-api/api/workflow-status";
+
+export type WorkflowStatusTarget = "online" | "offline";
+
+/** 按钮与确认行上的动作词，唯一的 1/2 语义在服务端，这里只是动词。 */
+export function statusTargetLabel(target: WorkflowStatusTarget): string {
+  return target === "online" ? "上线" : "下线";
+}
+
+/**
+ * The one status transition a row's current code allows. `null` when the code is
+ * absent or unknown — the page then offers no button at all, because picking a
+ * direction from a code we cannot read would be a guess, not an action.
+ */
+export function nextStatusTarget(row: Pick<WorkflowRow, "status">): WorkflowStatusTarget | null {
+  if (row.status === 1) return "online";
+  if (row.status === 2) return "offline";
+  return null;
+}
+
+/**
+ * Why a row gets no button — the sentence the cell renders instead. `null` means
+ * the row may be switched. Order matters: the upstream marker first (it is the
+ * upstream's own statement), then the type gate, then an unreadable status.
+ */
+export function writeBlockedReason(row: Pick<WorkflowRow, "write" | "flowType" | "status">): string | null {
+  if (row.write !== true) return "上游标记这条不可写";
+  if (row.flowType !== 5 && row.flowType !== 10) return "这类记录没有上下线写口";
+  if (nextStatusTarget(row) === null) return "上游没给可用状态码，无法判断切换方向";
+  return null;
+}
+
+/** 没有写入会话（无 CSRF cookie）。调用方必须显示这句，绝不发写。 */
+export class WorkflowWriteUnavailableError extends Error {
+  constructor() {
+    super("需要登录后才能切换上下线。当前没有可用的写入会话，请先登录。");
+    this.name = "WorkflowWriteUnavailableError";
+  }
+}
+
+/** Thrown when a 2xx write answer is not the status record; distinct from a write error. */
+export class WorkflowStatusShapeError extends Error {
+  constructor(message = "workflow status answer is not a record") {
+    super(message);
+    this.name = "WorkflowStatusShapeError";
+  }
+}
+
+export interface WorkflowStatusAnswer {
+  flowId: string;
+  flowType: number | null;
+  /** What this call asked for (server echo), and what it then read back. */
+  requestedStatus: number | null;
+  requestedLabel: string | null;
+  status: number | null;
+  statusLabel: string | null;
+  /** True only when the read-back equals the target; never assumed. */
+  verified: boolean;
+  /** Why the read-back does not confirm the target (upstream reading verbatim). */
+  verifyNote: string | null;
+}
+
+export function readWorkflowStatusAnswer(payload: unknown): WorkflowStatusAnswer {
+  const body = record(payload);
+  if (body === null) throw new WorkflowStatusShapeError("workflow status answer is not an object");
+  return {
+    flowId: cleanText(body.flowId) ?? "",
+    flowType: numberOrNull(body.flowType),
+    requestedStatus: numberOrNull(body.requestedStatus),
+    requestedLabel: cleanText(body.requestedLabel),
+    status: numberOrNull(body.status),
+    statusLabel: cleanText(body.statusLabel),
+    verified: body.verified === true,
+    verifyNote: cleanText(body.verifyNote),
+  };
+}
+
+/** One key per click: the BFF logs it, and a retried click is its own attempt. */
+function writeKey(): string {
+  const cryptoApi = globalThis.crypto;
+  if (cryptoApi !== undefined && typeof cryptoApi.randomUUID === "function") return cryptoApi.randomUUID();
+  return `wf-status-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+/**
+ * Switch one row online/offline. `flowType` is required: the server routes on it
+ * and refuses to guess, so a row without a usable type never offers the action.
+ */
+export async function setWorkflowStatus(input: {
+  flowId: string;
+  flowType: number;
+  status: WorkflowStatusTarget;
+}): Promise<WorkflowStatusAnswer> {
+  const csrf = csrfWriteHeaders();
+  if (csrf === null) throw new WorkflowWriteUnavailableError();
+  const answer = await fetchJSON<unknown>(WORKFLOW_STATUS_PATH, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "Idempotency-Key": writeKey(),
+      ...csrf,
+    },
+    body: JSON.stringify({ flowId: input.flowId, flowType: input.flowType, status: input.status }),
+  });
+  return readWorkflowStatusAnswer(answer);
+}
+
+export interface WorkflowWriteFailure {
+  /** Sentence layer only — no route, no status code, no upstream jargon. */
+  headline: string;
+  status: number;
+  code: string | null;
+  requestId: string | null;
+  technical: string | null;
+  /** The upstream `{http, biz}` pair when the server sent one. */
+  upstream: string | null;
+}
+
+/**
+ * 一句一码。写失败没有 `failureCopy` 的键可用（那七个键都是读侧口径），所以
+ * 这里自建一张表；未收录的码落一句保守的通用句，绝不改写成「成功」或「没改动」
+ * ——502 那种情况确实可能在写入之后才失败。
+ */
+const WRITE_FAILURE_SENTENCES: Readonly<Record<string, string>> = {
+  "console.unauthenticated": "需要登录后才能切换上下线，这次没有改动。",
+  "console.forbidden": "当前账号没有写入权限，这次没有改动。",
+  "console.csrf_origin": "安全校验拦下了这次写入（来源不符），没有改动。",
+  "console.csrf_token_mismatch": "安全校验拦下了这次写入（令牌不符），请刷新页面后重试。",
+  "workflow.tenant_unresolved": "服务端读不到本次管理租户，这次没有发出写请求。",
+  "workflow.tenant_required": "上游要求先选定管理租户，这次没有改动。",
+  "workflow.tenant_changed": "上游的管理租户与本次不一致（可能刚被切换），这次没有改动，可重试。",
+  "workflow.forbidden": "上游拒绝了这次操作：当前账号没有这条的上下线权限。",
+  "workflow.not_found": "上游没有这条记录（可能已删除），这次没有改动。",
+  "workflow.init_failed": "上游初始化校验没通过，状态没有改动。",
+  "workflow.no_current_version": "这条没有可用版本，无法切换（服务端不猜版本）。",
+  "workflow.status_unsupported": "托管应用没有上下线写口，这次没有改动。",
+  "workflow.bisheng_unauthenticated": "服务端没有可用的 Bisheng 登录态，这次没有发出写请求。",
+};
+
+const WRITE_FAILURE_FALLBACK =
+  "没拿到上游的明确答复，这次是否已生效不确定；请先重新读取列表再判断。";
+
+function errorBody(err: unknown): Record<string, unknown> | null {
+  if (!(err instanceof ApiError)) return null;
+  try {
+    return record(JSON.parse(err.body));
+  } catch {
+    return null;
+  }
+}
+
+export function workflowWriteFailure(err: unknown, info: FailureInfo = failureInfo(err)): WorkflowWriteFailure {
+  if (err instanceof WorkflowWriteUnavailableError) {
+    return { headline: err.message, status: 0, code: null, requestId: null, technical: null, upstream: null };
+  }
+  if (err instanceof WorkflowStatusShapeError) {
+    return {
+      headline: "这次写入的回包不是状态记录：切没切成功无法确认，请先重新读取列表。",
+      status: info.status,
+      code: null,
+      requestId: info.requestId,
+      technical: info.technical,
+      upstream: null,
+    };
+  }
+  const body = errorBody(err);
+  const code = typeof body?.code === "string" ? body.code : null;
+  const upstream =
+    body?.upstream !== null && typeof body?.upstream === "object"
+      ? JSON.stringify(body.upstream)
+      : null;
+  const headline =
+    code !== null && WRITE_FAILURE_SENTENCES[code] !== undefined
+      ? WRITE_FAILURE_SENTENCES[code]
+      : WRITE_FAILURE_FALLBACK;
+  return {
+    headline,
+    status: info.status,
+    code,
+    requestId: info.requestId,
+    technical: info.technical,
+    upstream,
   };
 }

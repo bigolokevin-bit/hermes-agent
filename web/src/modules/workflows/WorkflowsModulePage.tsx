@@ -2,8 +2,15 @@
  * 工作流 — console read-only page for the Bisheng workflow list.
  *
  * The top bar owns the page title (`/workflows` is registered in
- * `lib/resolve-page-title.ts`), so this page renders no <h1>. Nothing here
- * writes or runs a workflow: the upstream `write` marker is not even read.
+ * `lib/resolve-page-title.ts`), so this page renders no <h1>. The only write on
+ * this page is 上线/下线, and it exists only where the row can honour it: the
+ * upstream `write` marker is true, the type has a write port (助手 5 / 工作流
+ * 10), and the current status is known (1 or 2). Everything else renders a
+ * sentence, not a disabled button that pretends a permission verdict.
+ *
+ * A commit is never optimistic: the server reads the row back and returns
+ * `verified`; the page then re-reads the list, so the status column shows what
+ * the service says, not what the click hoped for.
  *
  * The type filter is a server parameter, not a client filter: switching it re-
  * runs the same loader with `flowType` appended, so the row count and the empty
@@ -38,20 +45,35 @@ import {
   fetchAssistantDetail,
   fetchWorkflows,
   flowIdShort,
+  nextStatusTarget,
   pageNote,
   parseTypeFilter,
   readFailure,
+  setWorkflowStatus,
+  statusTargetLabel,
   statusText,
   typeText,
+  workflowWriteFailure,
+  writeBlockedReason,
   type AssistantDetail,
   type DetailBody,
   type DetailFailure,
   type WorkflowRow,
+  type WorkflowStatusTarget,
   type WorkflowTypeFilter,
   type WorkflowsFailure,
+  type WorkflowWriteFailure,
 } from "./workflows";
 
 type Phase = "loading" | "ready" | "empty" | "error";
+
+/** 最近一次上下线的结果：三种措辞，都是「服务端说的」，没有第四种乐观态。 */
+interface WriteOutcome {
+  kind: "ok" | "unverified" | "error";
+  text: string;
+  /** error 时带上工程细节（码、请求编号、上游读数），ok/unverified 为 null。 */
+  failure: WorkflowWriteFailure | null;
+}
 
 /** Honest empty under a filter: it says what the filtered read returned. */
 const EMPTY_FILTERED_LINE = "上游未返回该类型的条目";
@@ -59,15 +81,33 @@ const EMPTY_FILTERED_LINE = "上游未返回该类型的条目";
 /** The one sentence the binding line always rides with: counts only, no titles. */
 const BINDING_NOTE = "上游只给数量，不返回逐项标题";
 
+/** 行内动作的当前形态：确认中/提交中；两者互斥，页面只持一份。 */
+interface RowActionState {
+  /** 已点一次、等二次确认的目标；null 表示没有待确认动作。 */
+  pendingTarget: WorkflowStatusTarget | null;
+  /** 这一行正在提交：按钮全部让位给「提交中…」，防止连点。 */
+  busy: boolean;
+}
+
 function Row({
   row,
   open,
   onToggle,
+  action,
+  onAsk,
+  onCancel,
+  onConfirm,
 }: {
   row: WorkflowRow;
   open: boolean;
   onToggle: (row: WorkflowRow) => void;
+  action: RowActionState;
+  onAsk: (row: WorkflowRow, target: WorkflowStatusTarget) => void;
+  onCancel: () => void;
+  onConfirm: (row: WorkflowRow, target: WorkflowStatusTarget) => void;
 }) {
+  const blocked = writeBlockedReason(row);
+  const target = nextStatusTarget(row);
   return (
     <tr className="border-b border-border last:border-b-0" data-testid="workflows-row">
       <td className="min-w-0 px-4 py-2 align-top text-sm">
@@ -104,6 +144,52 @@ function Row({
       </td>
       <td className="min-w-0 px-4 py-2 align-top break-words text-xs text-muted-foreground">
         {row.updatedAt ?? "—"}
+      </td>
+      <td className="px-4 py-2 align-top text-xs" data-testid="workflows-action">
+        {action.busy ? (
+          <span className="inline-flex items-center gap-1 text-muted-foreground" data-testid="workflows-write-busy">
+            <Spinner className="h-3.5 w-3.5" />
+            提交中…
+          </span>
+        ) : blocked !== null || target === null ? (
+          <span className="break-words text-muted-foreground" data-testid="workflows-write-blocked" title={blocked ?? ""}>
+            {blocked ?? "—"}
+          </span>
+        ) : action.pendingTarget !== null ? (
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="break-words" data-testid="workflows-write-confirm-ask">
+              {`确认${statusTargetLabel(action.pendingTarget)}「${row.name}」？`}
+            </span>
+            <span className="flex min-w-0 flex-wrap gap-1">
+              <button
+                type="button"
+                onClick={() => onConfirm(row, action.pendingTarget as WorkflowStatusTarget)}
+                className="inline-flex items-center rounded-md border border-border px-2 py-0.5 text-xs hover:text-midground"
+                data-testid="workflows-write-confirm"
+              >
+                确认
+              </button>
+              <button
+                type="button"
+                onClick={onCancel}
+                className="inline-flex items-center rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground hover:text-midground"
+                data-testid="workflows-write-cancel"
+              >
+                取消
+              </button>
+            </span>
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onAsk(row, target)}
+            title={`${statusTargetLabel(target)}：提交后服务端会回读一次，结果如实上屏`}
+            className="inline-flex items-center rounded-md border border-border px-2 py-0.5 text-xs hover:text-midground"
+            data-testid="workflows-write-ask"
+          >
+            {statusTargetLabel(target)}
+          </button>
+        )}
       </td>
     </tr>
   );
@@ -351,6 +437,59 @@ export function WorkflowsModulePage() {
   }, []);
   const closeDetail = useCallback(() => setOpenRow(null), []);
 
+  /**
+   * 写侧三件事：待确认的行、正在提交的行、最近一次结果。三者都是页面状态，
+   * 不藏进行里——列表重读会重建每一行，藏进去就等于让结果随刷新丢掉。
+   */
+  const [pendingWrite, setPendingWrite] = useState<{ id: string; target: WorkflowStatusTarget } | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [writeNote, setWriteNote] = useState<WriteOutcome | null>(null);
+
+  const askWrite = useCallback((row: WorkflowRow, target: WorkflowStatusTarget) => {
+    setWriteNote(null);
+    setPendingWrite({ id: row.flowId, target });
+  }, []);
+  const cancelWrite = useCallback(() => setPendingWrite(null), []);
+
+  const runWrite = useCallback(
+    (row: WorkflowRow, target: WorkflowStatusTarget) => {
+      // 只有 5/10 有写口；行内已经挡过，这里再守一道，免得将来别处调用绕过。
+      if (row.flowType !== 5 && row.flowType !== 10) return;
+      setPendingWrite(null);
+      setBusyId(row.flowId);
+      setWriteNote(null);
+      setWorkflowStatus({ flowId: row.flowId, flowType: row.flowType, status: target })
+        .then((answer) => {
+          const label = statusTargetLabel(target);
+          const readback =
+            answer.statusLabel !== null && answer.statusLabel !== ""
+              ? answer.statusLabel
+              : answer.status === null
+                ? "未返回状态"
+                : String(answer.status);
+          setWriteNote(
+            answer.verified
+              ? { kind: "ok", text: `已${label}并回读一致：「${row.name}」现在是「${readback}」。`, failure: null }
+              : {
+                  kind: "unverified",
+                  text: `已提交${label}，但回读未确认：${answer.verifyNote ?? "服务端未给原因"}。列表已重新读取，请以清单里的状态为准。`,
+                  failure: null,
+                },
+          );
+          setBusyId(null);
+          reload();
+        })
+        .catch((err: unknown) => {
+          const failure = workflowWriteFailure(err);
+          setWriteNote({ kind: "error", text: failure.headline, failure });
+          setBusyId(null);
+          // 失败也要重读：502 那种情况可能写已过半，清单比措辞更可信。
+          reload();
+        });
+    },
+    [reload],
+  );
+
   useEffect(() => {
     let alive = true;
     setPhase("loading");
@@ -469,6 +608,9 @@ export function WorkflowsModulePage() {
               <th scope="col" className="px-4 py-2 font-normal">
                 更新时间
               </th>
+              <th scope="col" className="px-4 py-2 font-normal" title="上下线是唯一写操作；不可写的行在这里说明原因，不给按钮">
+                操作
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -478,6 +620,13 @@ export function WorkflowsModulePage() {
                 row={row}
                 open={openRow !== null && openRow.id === row.flowId}
                 onToggle={toggleRow}
+                action={{
+                  pendingTarget: pendingWrite !== null && pendingWrite.id === row.flowId ? pendingWrite.target : null,
+                  busy: busyId === row.flowId,
+                }}
+                onAsk={askWrite}
+                onCancel={cancelWrite}
+                onConfirm={runWrite}
               />
             ))}
           </tbody>
@@ -494,7 +643,7 @@ export function WorkflowsModulePage() {
     >
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <p className="min-w-0 break-words text-xs text-muted-foreground">
-          只读查看 Bisheng 工作流与助手清单；上游同一张表混装助手与工作流，类型列按上游原样显示（服务端标签，缺标签则是原始码），筛选由服务执行。本页不编辑、不运行，也不显示任何按钮式写操作。点击行名可在表格下方展开该条的只读详情（另走 /api/assistant），再点一次或点「收起」关闭。
+          查看 Bisheng 工作流与助手清单；上游同一张表混装助手与工作流，类型列按上游原样显示（服务端标签，缺标签则是原始码），筛选由服务执行。唯一的写操作是上下线：只在上游标记可写、类型为助手或工作流、且状态码可判的行上出现，需二次确认；提交后服务端会回读一次，页面再重读清单，结果如实上屏。不运行工作流，也不改任何配置。点击行名可在表格下方展开该条的只读详情（另走 /api/assistant），再点一次或点「收起」关闭。
         </p>
         <button
           type="button"
@@ -538,6 +687,31 @@ export function WorkflowsModulePage() {
                 : `读取成功，${EMPTY_FILTERED_LINE}`
               : "这次读取没有成功"}
       </p>
+      {writeNote === null ? null : (
+        <div
+          className="flex min-w-0 flex-col gap-1 rounded-md border border-border px-3 py-2 text-xs"
+          role={writeNote.kind === "error" ? "alert" : "status"}
+          aria-live="polite"
+          data-testid="workflows-write-note"
+          data-kind={writeNote.kind}
+        >
+          <span className="min-w-0 break-words" data-testid="workflows-write-note-text">
+            {writeNote.text}
+          </span>
+          {writeNote.failure === null ? null : (
+            <span className="min-w-0 break-words text-muted-foreground" data-testid="workflows-write-note-detail">
+              {[
+                writeNote.failure.code === null ? null : `code=${writeNote.failure.code}`,
+                writeNote.failure.requestId === null ? null : `请求编号=${writeNote.failure.requestId}`,
+                writeNote.failure.upstream === null ? null : `上游=${writeNote.failure.upstream}`,
+                writeNote.failure.status > 0 ? `HTTP ${writeNote.failure.status}` : null,
+              ]
+                .filter((part): part is string => part !== null)
+                .join(" · ")}
+            </span>
+          )}
+        </div>
+      )}
       <ConsoleCard flush label="Bisheng 工作流与助手" data-testid="workflows-card">
         {body}
       </ConsoleCard>
