@@ -83,3 +83,30 @@ people 那条是**状态词表不统一**（`待分配`/`待处理`），是这�
 
 **仍未上屏/未验证**：工作流行内上下线按钮需上游有可写行才出现（本轮无上游写动作，只验了页面在屏
 与既有单测）；token 焦点的 375 全表扫描仍未跑全（只跑了两个新增 path 行）。
+
+## 第四轮追加（05:2x–05:3x）· 知识面行状态不再把数字码说成「待核实」
+
+**假状态修复（`32012c43c7`，已推）**：`web/src/modules/knowledge/knowledge.ts` 的 `pickString()`
+把上游数字码转成字符串后交给只认英文词表的 `statusLabel()`，于是 Bisheng 的文件状态
+（1 处理中 / 2 解析成功 / 3 解析失败 / 4 重建中 / 5 排队 / 6 超 24h 未解析 / 7 内容违规）
+一律落成「待核实」——明明上游说了「解析失败」。修法：新增 `rowStatusOf()` 统一三处
+（`toReadRow` / `readLibraryRows` / 空间明细），码表复用 `knowledgeUpload.ts` 的
+`PARSE_STATUS_COPY`（不建第二份码表），并把上游声明 `parseStatusSource=not_applicable`
+的情况译成「不适用」+ 原因。新增 `knowledge.status-codes.test.ts` 8 例。
+
+- 读数：knowledge 模块 **86 files / 380 tests 全过**；全量 **5008 passed / 1 failed**（唯一红仍是
+  font-scale 乙条 382>292）；`tsc` exit 0。
+- 9122 已上屏（清洁 worktree `hb-32012` 按 HEAD 构建，entry `assets/index-Dt6X8u24.js` 三方一致）。
+- 1440 实测 `/knowledge`：文档行索引状态由「待核实」变「**不适用**」并带原因；console 零产品错。
+
+### 两个坑（下拍别再踩）
+1. **BFF 的「未接读口」返回 HTTP 404 + JSON body**（`knowledge.read_not_wired`）——页面按 404
+   渲染「缺读口」是对的，但浏览器会记一条 `Failed to load resource: 404` 的 console error。
+   若 375 闸把 console error 计数当真，这类「诚实 404」会被误判成产品红。
+2. **`metrics.window.test.tsx` 在全量并发下会假红**（`keeps window switching identical at
+   1440, 1280 and 375`、`MT-05 ⑥`），单跑 11/11 全过——是动画/时序在负载下的抖动，
+   判定前先单跑该文件。
+
+### 仍卡拍板
+⑧ 8.1 字阶（加 `--font-size-0: 11px`，落地即 382→154 门全绿）；⑨ pages 遗留页；
+⑩ 建单 paused/删除（属 bff 写域）。bff-v4-serve / l7-ops 仍是他道写域。
