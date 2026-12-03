@@ -27,10 +27,14 @@
   「比真身旧」，独有或改动即红——那意味着有人在旧副本上继续开发。当前两行皆红，属已知历史差异，
   删副本须各自仓主动手（l2 无主，l7 属 `lane/L7-t15`）。
 - bff 提交 `34ae1b53`，已推 `lane/console-task-actions`（远端 67ebbfa6..34ae1b53，ls-remote 回读一致）。
-- **尾款（未做，等 `server.py` 空出）**：`server.py:218` `CONSOLE_DOMAIN_BASE` 默认 `:8000` 是错的
-  （`ops/console.sh:666` 才是唯一实际启动点，用 8101；`ops/seakoi.env.example:68` 跟着错）；
-  `_effective_config_live_map` 仍在回包里发明 `liveConfig: null`/`overrides: []`，会让读者以为
-  「实时层存在但为空」，须停止发明并改 docstring。
+- **尾款**（2026-12-04 07:2x 已做，bff `472bea18`）：`CONSOLE_DOMAIN_BASE` 默认 `:8000`→`:8101`、
+  `CONSOLE_RUNTIME_BASE` 默认 `:8001`→`:8103`（两处都是无人监听的空端口，env 缺失时域读口打空转、
+  runs 面静默变「读不到」）；`ops/seakoi.env.example:68-69` 同步（模板原样带错值）；
+  `_effective_config_live_map` 与路由 `response_map` 一并删除，回包原样透传——024 live 层已退役，
+  BFF 再补 `liveConfig:null`/`overrides:[]` 就是编数据（读者会读成「实时层存在但为空」）。
+  新 `apps/console/tests/test_bff_effective_config_passthrough.py` 钉三条：路由无 response_map、
+  helper 不存在、上游无 live 键则回包也没有。bff 门禁 `bash scripts/check-python-tests.sh` →
+  failed=0 passed=3309（基线 0）。**改动需重启 8092 才生效，本轮不重启（另一车道在用）。**
 - **另一条腿待裁**：`ops/runtime-dev-server.py:85` 用 `SEAKOI_DOMAIN_BASE_URL` **直连 8101**，绕过 BFF。
   唯一事实源收敛的只是基址，不是调用拓扑；若产品要求「域读口全经 BFF」，这条必须先拍。
   同族客户端兜底：`ops/budget-ledger-rollover.py:14`、`ops/create-pilot-employee.sh:10` 默认 8101。
