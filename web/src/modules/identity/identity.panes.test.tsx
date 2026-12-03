@@ -489,3 +489,25 @@ describe("人员与访问 · 角色与权限", () => {
     expect(host.querySelectorAll("[data-fixture]")).toHaveLength(0);
   });
 });
+describe("人员目录 · 额度卡缺行点名", () => {
+  it("矩阵里有成员没给金额时，合计卡点名缺几行，金额仍只是可读行之和", async () => {
+    const GAPPED = {
+      items: MATRIX.items.map((row) =>
+        row.employeeId === "emp_217A91BA995044DFBB3E2E940B"
+          ? { ...row, budget: { dailyTokens: 100000, perRunMaxUsd: 1 } }
+          : row,
+      ),
+    };
+    mocked.mockImplementation(((url: unknown) =>
+      String(url).includes("/api/matrix") ? Promise.resolve(GAPPED) : route(url)) as never);
+
+    await mount(<IdentityPeoplePage />);
+
+    const card = text('[data-testid="identity-people-budget-card"]');
+    expect(card).toContain("2 行有金额 · 1 行无金额");
+    expect(card).toContain("$110.00");
+    const gap = must(host.querySelector('[data-testid="identity-people-total-gap"]'), "缺行角标");
+    expect(gap.textContent).toContain("1 行无金额");
+    expect(gap.textContent).toContain("只是可读行之和");
+  });
+});

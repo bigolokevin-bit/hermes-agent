@@ -130,6 +130,9 @@ export function IdentityPeoplePage() {
 
   const matrixReady = data?.matrixReady === true && (data?.matrix.length ?? 0) > 0;
   const anyCost = matrixReady && (data?.matrix ?? []).some((row) => row.monthlyCostUsd !== null);
+  // 矩阵里没有金额读数的行不进合计，所以这一卡的金额只是可读行之和——
+  // 口径要说在脸上，别让「本轮无金额」或一个偏小的数被读成整份（2026-12-04）。
+  const costGap = matrixReady ? Math.max(0, (data?.matrix?.length ?? 0) - totals.costLines) : 0;
   const anyTokens = matrixReady && (data?.matrix ?? []).some((row) => row.dailyTokens !== null);
   const anyUpdated = members.some((row) => row.updatedAt !== null);
   const cols = 3 + (anyCost ? 1 : 0) + (anyTokens ? 1 : 0) + (anyUpdated ? 1 : 0);
@@ -461,16 +464,25 @@ export function IdentityPeoplePage() {
 
             <IdCard
               title="额度与预算"
-              count={matrixReady ? `${totals.costLines} 行有金额` : "本轮未取到"}
+              count={matrixReady ? `${totals.costLines} 行有金额${costGap > 0 ? ` · ${costGap} 行无金额` : ""}` : "本轮未取到"}
               testId="identity-people-budget-card"
-              note="金额与额度取数字员工矩阵的预算字段，按本轮读到的行相加；读不到的行不进合计。"
+              note="金额与额度取数字员工矩阵的预算字段，按本轮读到的行相加；读不到的行不进合计，并在这一卡点名有几行没有金额。"
             >
               {matrixReady ? (
                 <KvList
                   rows={[
                     {
                       k: "月费上限合计",
-                      v: <span className="id-hnum">{money(totals.monthlyCost) ?? "本轮无金额"}</span>,
+                      v: (
+                <span className="id-hnum">
+                  {money(totals.monthlyCost) ?? "本轮无金额"}
+                  {costGap > 0 ? (
+                    <span className="id-gap-note" data-testid="identity-people-total-gap">
+                      （{costGap} 行无金额，这一格只是可读行之和）
+                    </span>
+                  ) : null}
+                </span>
+              ),
                     },
                     { k: "日 token 上限合计", v: thousands(totals.dailyTokens) ?? "本轮无额度" },
                     { k: "单次上限最高", v: money(totals.perRunMax) ?? "本轮无单次值" },
