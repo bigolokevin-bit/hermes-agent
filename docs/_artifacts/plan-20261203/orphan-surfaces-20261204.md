@@ -48,4 +48,9 @@ hermes_cli/web_dist/assets/AccessModulePage-DMaU_FRs.css   6,107 B
 
 ## 五、待决策
 
-五个孤儿目录的处置（删除 / 接线 / 保留待用）是产品与所有权决定，已写「待决策｜」note。闸门只保证**新增死面会被拦下**，不替人做删除。
+八个孤儿目录的处置（删除 / 接线 / 保留待用）是产品与所有权决定，已写「待决策｜」note。闸门只保证**新增死面会被拦下**，不替人做删除。
+
+> **后续更正（`6aeac79225`）**：本文的「5 孤儿」是判据洞产物——「模块内任意文件被外部引用即在屏」让 `models`/`skills`/`tools`
+> 三张死页面被 `.ts` 支撑件（`capabilities/counts.tsx` 的 `SKILLS_GAP`/`TOOLS_GAP`、`fetchJson.ts`）洗白。
+> 判据已收紧为「外部引到组件面（.tsx）才算接线」，真值表 33 表面 / **8 孤儿**（+models/+skills/+tools），
+> 详见 `orphan-modules.json` 与 `pending-decisions-20261204.md` ③。

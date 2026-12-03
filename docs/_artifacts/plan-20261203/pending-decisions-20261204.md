@@ -35,16 +35,24 @@
 
 ---
 
-## ③ 五个孤儿模块的处置（删除 / 接线 / 保留待用）
+## ③ 八个孤儿模块的处置（删除 / 接线 / 保留待用）
 
-**现状（现查）**：`web/scripts/check-orphan-modules.mjs` 真值表 33 表面 / 5 孤儿：
-`access`、`org`、`people`、`tenant`、`channels`（屏幕真身分别是 `Navigate /identity`、`Navigate /identity`、
-`modules/employees`、无路由、`pages/ChannelsPage.tsx`）。闸门已能拦「新增孤儿」与「陈旧豁免」。
+**现状（现查，2026-12-04 修正）**：`web/scripts/check-orphan-modules.mjs` 真值表 **33 表面 / 8 孤儿**：
+`access`、`channels`、`models`、`org`、`people`、`skills`、`tenant`、`tools`（屏幕真身分别是
+`Navigate /identity`、`pages/ChannelsPage.tsx`、`Navigate /capabilities?tab=models`、
+`Navigate /identity`、`modules/employees`、`Navigate /capabilities?tab=skills`、无路由、
+`Navigate /capabilities?tab=tools`）。闸门已能拦「新增孤儿」与「陈旧豁免」。
 详见 `orphan-surfaces-20261204.md`。
 
+> **口径更正（`6aeac79225`）**：原报「5 孤儿」是判据洞——「模块内任意文件被外部引用即在屏」让三张死页面被 `.ts` 支撑件洗白：
+> `skills/SkillsPage.tsx` 与 `tools/ToolsPage.tsx` 被 `capabilities/counts.tsx:11-12` 引的 `SKILLS_GAP`/`TOOLS_GAP` 洗白，
+> `models/ModelsModulePage.tsx` 被 `fetchJson.ts` 洗白。判据已收紧为「引到组件面（.tsx）才算接线」，
+> 探针验证只翻转这三个、其余 30 表面零翻转，self-test 6 → 8 项。上文的「5」与按 5 条下的建议均以此为准重读。
+
 **建议**：`channels` 直接删（三笔文案已确认零屏幕效果，真身在 `pages/ChannelsPage.tsx`）；
-`access`/`org` 保留到 `identity` 页签字后再删；`people`/`tenant` 保留待产品定归属。
-删除动作单独一格，不与其它改动同批。
+`models`/`skills`/`tools` 直接删——`225a538580` 已实测其屏幕由 `capabilities/panes.tsx` 承担，
+删掉即消三张死页面 + 三个永不加载的 chunk；`access`/`org` 保留到 `identity` 页签字后再删；
+`people`/`tenant` 保留待产品定归属。删除动作单独一格，不与其它改动同批。
 
 **影响**：产品与所有权决定，闸门不替人删；删早了会丢掉可参考的交互实现。
 
