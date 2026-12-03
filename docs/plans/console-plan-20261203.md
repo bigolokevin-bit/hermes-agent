@@ -42,6 +42,8 @@
 
 > 注：探针与三态已在 2026-12-02 落地（`1b2cacb9c1` 前后）。本包只剩「凭据本身复位 + 回执」。
 
+- [ ] 2026-12-04 · P0 现状读数（待换 secret）：`~/.hermes/logs/gateway.log` 里 `app_id or app_secret is invalid` 累计 **19762** 次、节拍约 **5.2 秒/轮**（最新 01:02:55）。换完凭据后**判据是这串停止增长**（`grep -c` 前后对比），不是只看 `/test` 回 Connected。
+
 ### P1 · 配置即版本（本轮主菜）
 
 **SHALL** 员工配置的每一次保存，产出一条可追溯版本（`POST /v1/employees/{id}/versions`），而不是 PATCH 单字段。
@@ -52,10 +54,10 @@
 
 | 序 | 节 | 现状 | 动作 |
 |---|---|---|---|
-| 1.1 | identity（部门） | `buildIdentityPatch` 必带 `department` ⇒ 整单 400 | 前端不再送 `department`；或域 `PATCHABLE` 加 `department`（择一，先取前端） |
-| 1.2 | knowledge | `PATCH {knowledgeScopes}` 不在白名单 | 改调 `postEmployeeVersion` + 新增 `buildKnowledgeVersionBody` |
-| 1.3 | permission · accessMode | 域无端点 | 域加字段与落库；前端改随版本 |
-| 1.4 | permission · access-members | BFF 有路由、域无端点（转发必 404） | 域 `http_app.py` 加 `POST/DELETE /v1/employees/{id}/access-members` |
+| 1.1 | identity（部门） | ~~`buildIdentityPatch` 必带 `department` ⇒ 整单 400~~ **已不成立**：域 `PATCHABLE` 已含 `department`（`services/domain/versions.py:18`，迁移 020），`test_patch_department_lands_and_is_audited` 绿 | 域侧已闭；剩前端可选改走版本写口 |
+| 1.2 | knowledge | ~~`PATCH {knowledgeScopes}` 不在白名单~~ **机制已在**：`config_proposals.py:33,69-74` 白名单含 `knowledgeScopes`（数组元素必须全是字符串） | 走提案 → 版本；前端只需接提案面 |
+| 1.3 | permission · accessMode | ~~域无端点~~ **已不成立**：域已收 `accessMode`（`ACCESS_MODES = {owner, allowlist, open}`，迁移 025），`test_patch_access_mode_lands_and_is_audited` 绿 | 域侧已闭；剩前端改随版本 |
+| 1.4 | permission · access-members | ~~域无端点~~ **已不成立**：`http_app.py:300/352/368` 三路由 + `services/domain/access_members.py`（253 行），`test_add_member_limit_50_409_but_50th_succeeds` 等 25 例绿 | 域侧已闭；剩前端接线 |
 
 验收（每节都要）：保存 → 版本号 +1；旧值仍在 `GET /versions`；非法值 400 且链不变；无「已保存 · 立即生效」字样。
 
@@ -71,7 +73,7 @@
 
 验收：回滚到 v2 → 生成 v5 且 `previousVersionId=v4`；审计两条；界面能看见 diff。
 
-状态（2026-12-03）：域侧回滚（`POST /v1/employees/{id}/versions/{vid}/rollback`）、配置提案实体与五路由、服务端字段级 `diff` 均已交付（bff-v4-serve `lane/console-task-actions` → `5a93ec8f`）；控制台提案面（展示服务端 diff before/after）本夜施工。落档见 `docs/_artifacts/plan-20261203/config-proposal-beat.md`。
+状态（2026-12-04 收口）：P2 两项均已交付。① 回滚 = 再发一版：域端点 `POST /v1/employees/{id}/versions/{vid}/rollback`、BFF `/api/employee-version-rollback`、前端 `VERSION_ROLLBACK_URL` 全链在位。② 配置提案：域实体与五路由 + 审批走 `versions._commit_new_version` + 服务端字段级 `diff`（bff-v4-serve `lane/console-task-actions` → `5a93ec8f`，链上 `aa81104d`/`8ac6e337`）；控制台提案面（建/详情/批/驳，两列 before→after 直接渲染服务端 `diff`）由本仓 `lane/hermes-console` → `02518ddd0d` 交付。落档见 `docs/_artifacts/plan-20261203/config-proposal-beat.md`。
 
 ### P3 · 按员工模型 + 写门统一
 
@@ -91,8 +93,12 @@
 - [x] 2026-12-04 · 白名单补 `/api/shared-metrics/`（首跑同意横幅 GET/PUT 此前落 BFF 404，横幅永远存不下）。l7-ops `4ec8cc7de3` 已推并回读；kickstart 后 9122 同一路径 401 → 200，上游 54458 直连 200（payload `{enabled,send,decided,reask,managed}`），PUT 空体 422 证路由到达 handler 且 `decided` 仍 false（未替用户作答）。单测 25 passed。
 - [x] 2026-12-04 · 白名单补 `/api/status`、`/api/logs`、`/api/portal`、`/api/system/stats` 四个裸口。依据：BFF 82 条路由键全量核对无一条覆盖，上游 dashboard 面直连全 200，而 `web/src/lib/api.ts` 有真实消费者（`getStatus`→侧栏/配置页/系统动作网关档案、`getLogs`→LogsPage 整页、`getPortal`、`getSystemStats`），此前全落 BFF 兜底只能走 `.catch(()=>null)`。l7-ops `5ffd7baeb1` 已推并回读；单测 31 passed（+6 例含 `/api/status-page` 邻名反例）；kickstart 后 9122 同 URL 401 → 200（四条实测载荷：version 0.23.1 / agent 日志行 / portal provider / Darwin 系统读数），`/api/tasks` 仍 401 证 BFF 面未被劫持。
 - 坑｜`/api/gateway-connections` 白名单（`7435773a42`）**是死的**：该路由只在 gateway/Desktop 传输面挂载（`hermes_cli/web_server_surface.py` 的 `SurfacePolicy.gateway_connections=False`，注释写明「native Desktop 走主进程而非 HTTP」），`hermes dashboard` 面直接 404。9122 实测 fix 后返 `{"detail":"Not Found"}`（FastAPI 信封，非 BFF 的 `console.unknown_route`）⇒ 直通生效但上游无此口。`web/src/modules/channels/channels.ts:166-176` 的注释与「控制台代理尚未放行」文案因此失实，待改「该读口只在桌面/网关面挂载，dashboard 面没有」。
+- [x] 2026-12-04 · 反代改造后屏幕面复验（375 闸）：`#/approvals?tab=history` 7 条 `a.apr5-lrow__auditlink` 右缘 448px —— 88px ref 轨里 29 字符 `ev_+26hex` 不可断 token 被 nowrap+ellipsis 裁掉一半（contentFit=true，不是文档横溢，是信息被裁）。窄档改任意断行后 `parSW=88=parW`、右缘 342、编号三行完整；重建后同腿 PASS（violCount=0 / elementsChecked=458 / consoleErrors=0 / png 375x812 / mainTextLen=1434）。hermes `eac04c6409` 已推并回读；tsc 0、vitest 11 failed 文件/18 例（与基线同；审批两个测试文件改前改后同 3 红）、lint-fake-success ok。
 
 ### P5 · 台账收口（不写新功能）
+
+- [x] 2026-12-04 · Scenario 证据 11 → 7（`5cef45a7c7` 壳层级两条规格按已交付行为改写 + 两例真断言；`23a19caa69` capabilities 两条：读口不可达给失败态+rid+重试不落空集、台账未接通只有缺读口且计数为「—」）。`openspec validate --all` 17 passed 不变。
+- 余 7 条：`console-employee-config-write` 3（底稿三条）、`console-employee-soul` 1（删除受管标记）、`employee-live-config` 3 —— 后者该 change 已被 P1「配置即版本」推翻，属归档候选，需总控裁定（与待决策⑤同批）。
 
 - 53 条未勾：打勾 14（只补证据）、部分 9（补齐后打勾）、未开工 19（转入 P1–P4 或标 BLOCKED）、转出 11（写进 proposal 的「未纳入本次变更」）。
 - 36 条无证据 Scenario：逐条补真实用例或降级转出。
@@ -117,6 +123,9 @@
 
 ```
 P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.4 access-members
+
+> 2026-12-04 01:3x 现查更正（本机实测，见 `docs/_artifacts/plan-20261203/status-ledger-20261204.md` 第四 / 八节）：**P1.1 / P1.2 / P1.3 / P1.4 的域侧全部早已落地**，BFF 服务层 2587 例全绿（`services/domain` 1222 例含 P1.4 的 25 例）。上表原写的「域无端点」三条与「整单 400」一条均已作废，别再按它们排期。剩下的真工作只有「前端切到版本写口」，写域在 `web/src/modules/employee-detail/**`。
+> 另：计划里 BFF 门禁写「uvx pytest」跑不起来（该仓无 pyproject/.venv，多目录同名测试文件互相冲突）；真跑法是 `bash scripts/check-python-tests.sh`，基线 7 failed / 3136 passed。
 → P2 回滚/提案 → P3 模型 + 写门 → P4 白名单 + 定时任务 → P5 台账收口 → P6 迁移
 ```
 
@@ -140,3 +149,4 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
 - Python 测试：hermes-agent 只能 `./scripts/run_tests.sh <paths> -q`；bff 用 `uvx --with fastapi --with httpx --with 'psycopg[binary]' pytest … -q`。
 - `hermes_cli/**` 改动需 `launchctl kickstart -k gui/$UID/cn.seakoi.hermes-dashboard`。
 - 归档闸：`openspec archive` 前必请示；主 spec 不得含未实现 SHALL/Scenario。
+- [x] 2026-12-04 · 台账收口：`docs/_artifacts/plan-20261203/status-ledger-20261204.md` 共十四节（TL;DR、仓库 tip、真改动、证伪三说法、P0–P6 状态、待拍板、门禁、七红定性、gateway-connections 三面真相、上屏验证、自纠记录、登录态全量读口扫描）。登录态扫描结论：24 条读口 200 真数据，`delegations`/`skills` 两处空集有据（域台账真空，非假 0）。
