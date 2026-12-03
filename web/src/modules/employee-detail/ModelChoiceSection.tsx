@@ -30,6 +30,7 @@ import {
   readModelChoices,
   type CurrentModel,
   type ModelChoiceRead,
+  explainModelRead,
 } from "@/modules/employee-detail/modelChoice";
 
 type Load<T> =
@@ -107,14 +108,15 @@ export function ModelChoiceSection({ empId }: { empId: string }) {
     current.phase === "loading"
       ? "正在读取该员工的模型配置…"
       : current.phase === "failed"
-        ? `当前值未知：该员工的模型配置没读出来（${current.message}）；本节不猜值。`
+        ? `当前值未知：该员工的模型配置没读出来（${explainModelRead(current.message).label}）；本节不猜值。`
         : current.data === null
           ? "当前值未知：该员工的配置档案里还没有模型（model 段为空）。"
           : `当前配置：${current.data.provider || "提供方未回传"} · ${current.data.model}（下一次新会话会用它）`;
 
+  const listFailure = options.phase === "failed" ? explainModelRead(options.message) : null;
   const unreadableReason =
-    options.phase === "failed"
-      ? options.message
+    listFailure !== null
+      ? listFailure.label
       : options.phase === "ready"
         ? "回包里没有任何可选模型"
         : "";
@@ -169,7 +171,11 @@ export function ModelChoiceSection({ empId }: { empId: string }) {
           正在读取模型清单…
         </p>
       ) : !listReadable ? (
-        <p className="edw-write-note" data-testid="edcfg-model-assign-unreadable">
+        <p
+          className="edw-write-note"
+          data-testid="edcfg-model-assign-unreadable"
+          title={listFailure !== null ? listFailure.detail : undefined}
+        >
           {MODEL_LIST_UNREADABLE}（{unreadableReason}）。读不到清单时不给空下拉，也不会写入配置。
         </p>
       ) : (

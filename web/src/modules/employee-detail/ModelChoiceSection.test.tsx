@@ -176,6 +176,31 @@ describe("按员工选模型 — 写 profile 的 config.yaml", () => {
     expect(mustText("edcfg-model-assign")).not.toContain("立即生效");
   });
 
+  it("清单读口报告需要重启：上屏说人话，git 版本号只进 title", async () => {
+    serveReads((url) => {
+      if (url.startsWith("/api/model/options")) {
+        return new ApiError(
+          "Restart required: This process is running code from 4b13702a4e but the checkout on disk is now 2222e40551.",
+          { status: 503, body: '{"code":"restart_required"}', url },
+        );
+      }
+      return { model: "", provider: "" };
+    });
+
+    await renderSection();
+
+    const noteEl = must(
+      container.querySelector("[data-testid='edcfg-model-assign-unreadable']"),
+      "清单读不出的那行",
+    );
+    const note = noteEl.textContent ?? "";
+    expect(note).toContain("模型清单没有读出来");
+    expect(note).toContain("服务端刚更新过代码，清单要等服务重启后才能读");
+    expect(note).not.toContain("Restart required");
+    expect(note).not.toContain("4b13702a4e");
+    expect(noteEl.getAttribute("title")).toContain("4b13702a4e");
+  });
+
   it("保存成功：文案写明下一次新会话生效，本块不出现立即生效", async () => {
     reads({
       options: optionsBody(),
