@@ -179,3 +179,25 @@
 
 建议：**A + 8.2 直做**。A 落地后 丁 台账按实测重写（同时把 inline-style 的豁免面从 24 基线
 向下重钉）；C 否决，B 单列视觉优化格。
+
+## ⑨ `pages/` 遗留页（`/webhooks`、`/pairing`、`/ops`）路由可达但 BFF 无路由
+
+`web/src/pages/{WebhooksPage,PairingPage}.tsx` 在 `App.tsx` 的 ROUTES 表里（lazy import 同处），
+它们的写调用（`api.enableWebhooks` → `POST /api/webhooks/enable`、`api.approvePairing` 等）在
+BFF `DASHBOARD_WRITE_ROUTES` 与注册写口里**都没有对应项**，9122 也没放行这些路径 ⇒ 页面点按钮
+得到的是 BFF 的 405/404，前端 catch 后弹 error toast：**诚实失败，不是假成功**，但功能永不可用。
+待定：接线（扩 BFF 写门 + 账本）还是把这些路由从 `App.tsx` 摘掉（页面随之成孤儿，可并入③删除）。
+建议：先摘 `/pairing`、`/ops`（控制台内有替代面：身份菜单、系统页），`/webhooks` 若产品上要保留则单独立格接线。影响：不决定就一直挂着三张「按钮可以点但永远失败」的页面。
+
+## ⑩ 控制台建单的两个产品取舍：能不能「建成即暂停」、要不要「删除」
+
+P4 的 SHALL 只要求「列表/建/停」，所以下面两条不算违约，但真机 e2e（06:0x）暴露出来：
+- **建单没有 `paused` 字段**：create 的字段白名单只有 `{name,schedule,prompt,deliver,repeat}`，
+  上游 `CronJobCreate.paused` 默认 `False` ⇒ 控制台建的任何任务**建完立即进入调度**。夜班探针
+  只能靠年度表达式（`0 4 1 1 *`）规避即刻触发。要「先建后停」得建完再点一次停用（两次写门）。
+- **没有删除路由**：BFF 表里只有 create/pause/resume，控制台建错的单删不掉，只能手改
+  `~/.hermes/cron/jobs.json` 或用 dashboard 令牌直连 54458 的 `DELETE /api/cron/jobs/{id}`。
+建议：`paused` 放进白名单（一个布尔，风险低，收益是「建单不惊吓」）；删除单独立格（要
+`new_only` 的反向语义：删后回读必须**消失**，与 `absent` 同构，测试成本不小）。影响：不决定则
+控制台建的脏任务只能手工清。
+

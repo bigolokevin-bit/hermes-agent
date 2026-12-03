@@ -5,8 +5,10 @@
  * 三门头一个都不能少：`x-console-write`（声明这是控制台写）、
  * `Idempotency-Key`（重复点击只落一次）、`X-Console-CSRF`（来自 csrfWriteHeaders）。
  * 写门的成功判据是回包里的 `verified`：暂停/启用之后又 GET 了一次任务，只有
- * `id` 对得上且 `enabled` 真翻成期望值才算生效；新建之后又读了清单，只有出现
- * 同名且启用的行才算建成。没有 verified ⇒ 不谎报成功。
+ * `id` 对得上且 `enabled` 真翻成期望值才算生效；新建之后写门在**回源之前**先给
+ * 清单拍一张 id 快照，写后只认「不在快照里」的新增行（name 不是唯一键，同名任务
+ * 可以并存，按名字取行会把旧任务当成本次结果），并且 `verified.id` 必须是非空
+ * 字符串。没有 verified 或 id 为空 ⇒ 不谎报成功。
  * 读口仍在 `cron.ts`；这里不提供「立即执行」，也不接受脚本/模型等运行期字段。
  */
 import { fetchJSON } from "@/lib/api";
