@@ -26,6 +26,7 @@
  * no other module's endpoint is borrowed to fill a number.
  */
 
+import { PARSE_STATUS_COPY } from "./knowledgeUpload";
 import { updatedText } from "./updated";
 import { failureCopy } from "@/components/console/failureCopy";
 export const KNOWLEDGE_GAP = "GAP-03";
@@ -751,6 +752,44 @@ function statusLabel(raw: string | null): string {
   return "待核实";
 }
 
+/** 行状态：词表 → BiSheng 数字解析码（1..7）→ 上游声明不适用 → 待核实（带着缺什么）。 */
+function rowStatusOf(
+  row: Rec,
+  missingReason: string,
+): { status: string; statusRaw: string | null; statusReason: string | null } {
+  const code = pickNumber(row.parseStatus, row.parse_status);
+  if (code !== null) {
+    return { status: parseCodeText(code), statusRaw: String(code), statusReason: null };
+  }
+  const raw = pickString(
+    row.status,
+    row.state,
+    row.indexStatus,
+    row.index_status,
+    row.syncStatus,
+    row.sync_status,
+  );
+  // 上游把码当字符串发（"2"）时同样按解析码认，不落成「待核实」。
+  if (raw !== null && /^\d+$/.test(raw)) {
+    return { status: parseCodeText(Number(raw)), statusRaw: raw, statusReason: null };
+  }
+  if (raw !== null) return { status: statusLabel(raw), statusRaw: raw, statusReason: null };
+  const source = pickString(row.parseStatusSource, row.parse_status_source);
+  if (source === "not_applicable") {
+    return {
+      status: "不适用",
+      statusRaw: null,
+      statusReason: "上游不跟踪解析状态（not_applicable）",
+    };
+  }
+  return { status: "待核实", statusRaw: null, statusReason: missingReason };
+}
+
+/** BiSheng 解析码 → 屏上一句话；码表只有一份（knowledgeUpload.ts），认不出的码原样报码。 */
+function parseCodeText(code: number): string {
+  return PARSE_STATUS_COPY[code] ?? `${code} · 未识别的状态码`;
+}
+
 export function readRowOf(row: Rec, tab: KnowledgeTab): KnowledgeRow {
   const id = pickString(
     row.spaceId,
@@ -812,7 +851,7 @@ export function readRowOf(row: Rec, tab: KnowledgeTab): KnowledgeRow {
     row.last_updated,
   );
   const updatedAt = beijing(updatedRaw);
-  const statusRaw = pickString(row.status, row.state, row.indexStatus, row.index_status);
+  const status = rowStatusOf(row, "上游未提供状态");
   return {
     id,
     name: name ?? "—",
@@ -824,9 +863,7 @@ export function readRowOf(row: Rec, tab: KnowledgeTab): KnowledgeRow {
     scaleReason: count !== null || sizeText !== null ? null : "上游未提供条数或大小",
     updatedAt: updatedAt ?? "—",
     updatedReason: updatedAt ? null : updatedRaw ? "更新时间无法解析" : "上游未提供更新时间",
-    status: statusLabel(statusRaw),
-    statusRaw,
-    statusReason: statusRaw ? null : "上游未提供状态",
+    ...status,
   };
 }
 
@@ -2230,14 +2267,7 @@ export function readLibraryRows(body: unknown): LibraryRow[] | null {
       row.itemCount,
       row.item_count,
     );
-    const statusRaw = pickString(
-      row.status,
-      row.state,
-      row.indexStatus,
-      row.index_status,
-      row.syncStatus,
-      row.sync_status,
-    );
+    const status = rowStatusOf(row, "上游没有给出这条明细的索引状态");
     return {
       id: doc.id,
       spaceId: docSpaceIdOf(row),
@@ -2248,8 +2278,8 @@ export function readLibraryRows(body: unknown): LibraryRow[] | null {
       kindReason: doc.typeHint,
       scale: count === null ? "—" : `${count.toLocaleString("zh-CN")} 条`,
       scaleReason: count === null ? "上游没有给出这条明细的条目数（分块/词数）" : null,
-      status: statusLabel(statusRaw),
-      statusReason: statusRaw ? null : "上游没有给出这条明细的索引状态",
+      status: status.status,
+      statusReason: status.statusReason,
       at: doc.at,
       atReason: doc.atHint,
     };
