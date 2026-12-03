@@ -8,27 +8,6 @@
       "scenario": "管理员删除受管标记",
       "blockedBy": "待决策⑤：受管标记被删后控制台是否还改写人格未定，两条同形数据无法区分",
       "frozenAt": "2026-12-04"
-    },
-    {
-      "change": "employee-live-config",
-      "spec": "openspec/changes/employee-live-config/specs/employee-live-config/spec.md",
-      "scenario": "调整预算上限",
-      "blockedBy": "待决策④：该 change 已被 P1「配置即版本」推翻，整条归档候选",
-      "frozenAt": "2026-12-04"
-    },
-    {
-      "change": "employee-live-config",
-      "spec": "openspec/changes/employee-live-config/specs/employee-live-config/spec.md",
-      "scenario": "主动固化",
-      "blockedBy": "待决策④：该 change 已被 P1「配置即版本」推翻，整条归档候选",
-      "frozenAt": "2026-12-04"
-    },
-    {
-      "change": "employee-live-config",
-      "spec": "openspec/changes/employee-live-config/specs/employee-live-config/spec.md",
-      "scenario": "改预算",
-      "blockedBy": "待决策④：该 change 已被 P1「配置即版本」推翻，整条归档候选",
-      "frozenAt": "2026-12-04"
     }
   ]
 }

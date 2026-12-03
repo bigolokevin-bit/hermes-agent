@@ -1,4 +1,8 @@
 # Tasks: employee-live-config
+
+> **已归档 2026-12-04**：本 change 被 P1「配置即版本」推翻，见 `archive-note.md`。
+> 未勾项 **2.1 / 3.1 / 3.4 / 4.2 全部撤回不实施**（live PATCH 与「固化当前配置」在版本即配置的
+> 模型下不存在）；其余已勾项为 l2-dataplane 既有实现，保留作证据。
 ## 1. 域服务
 - [x] 1.1 迁移：员工表新增实时配置存储（`live_config` JSON，NULL=无覆盖）
   证据：`l2-dataplane/services/domain/effective_config.py:26`（`LIVE_FIELDS = (...)`）、
