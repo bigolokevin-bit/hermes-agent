@@ -177,3 +177,23 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 - 产物 grep：「配置变更提案」1 文件、「工作流清单」1 文件 ⇒ 今晚两个新功能**真上屏**。
 - 「共享指标」中文 0，但 `shared-metrics-consent-banner` 命中 `index-DEuy9hv3.js`（横幅文案是英文 `Help improve Hermes?` / `No thanks`）⇒ 横幅在产物里，配本夜白名单修复后 PUT 不再 404，同意能存下。
 - 「网关连接清单」「只在 Webapp 面挂载」0 命中 ⇒ 独立第三次证明 `modules/channels/**` 是死代码。
+
+## 十一、终检读数与交班（01:2x）
+
+**终检（在共享工作区跑，读数带污染说明）**
+- `cd web && npx tsc --noEmit -p tsconfig.app.json` → **exit 2，4 条错**，全部在 `src/modules/workflows/workflows.test.tsx`：`'selectValue'/'urls'/'routeBy'/'pickType' is declared but its value is never read`（TS6133）。
+  - **不是已提交回归**：`git show HEAD:web/src/modules/workflows/workflows.test.tsx | grep -c "selectValue\|routeBy\|pickType"` = 0，HEAD 版没有这些符号；该文件 mtime 00:50 且 `git status` 为 ` M`，属另一车道**未提交的在飞编辑**。同一个文件还有 `WorkflowsModulePage.tsx`、`workflows.ts` 也是 ` M`。
+  - 因此 **HEAD 级 tsc 未能独立复跑**（共享 worktree 禁 stash 别人的工作）。接手者在该车道提交后必须重跑一次；不要把这 4 条记成任何人的债。
+- `node web/scripts/lint-fake-success.mjs` → **ok: true，violations 0**（扫描 9252 行，规划中 188 / 未接入 22 / 不会保存 1）。
+- 全量 `npx vitest run src` 的读数见第六节（15 failed 文件 / 32 例；基线 11 / 18；差的 4 / 14 未归因）。
+
+**Bisheng 工作流读口（新增功能）端到端真通，非纸面**
+- `~/.local/state/sekoi-ops/v4-auth-state.json`（Dec 3 15:58）含 `access_token_cookie`（252 字符，session cookie `expires:-1`）；7860 是 SSH 隧道（`ssh` PID 33615 监听）。
+- 用 BFF 自己的 `_bisheng_cookie()` + `_bisheng_get_json()` 直打 `http://127.0.0.1:7860/api/v1/workflow/list` → **http 200，status_code 200 SUCCESS**，`data.data` 2 行，`page_size:10`、`has_more:false`；首行 `flow_type:5`、`status:2`、`name:L4V22B3`（截断）、`id:285e7a0d82134b7c9d14b9412b50e1f8`。
+- 对照 `web/src/modules/workflows/workflows.ts`：`status` 原样下发不翻译（文件头注释明写「no semantic mapping in this repo」，并给 title 提示），`flowType` 由 BFF 解码成 `5 助手 / 10 工作流 / 35 托管` 的 `flowTypeLabel`。⇒ 页面上类型可读、状态是原始码且带提示，口径诚实。
+- 结论：`/api/workflows` 不是「有路由没数据」的空壳，上游真有 2 条工作流。
+
+**交班三条**
+1. **别再改 `web/src/modules/channels/**`**：孤儿模块，改文案零上屏。要改文案只能改在屏的 `pages/ChannelsPage.tsx`（上游交互页）或能力槽 `modules/capabilities/ChannelsPane.tsx`。
+2. **别再加 `/api/gateway-connections` 白名单**：dashboard 面永远 404，该口在 gateway 服务（52867）自有凭据后面。要真做只有两条路——BFF 服务端直读 `~/.hermes/gateway-connections.json`（桌面端就是这么读的，跨仓、属 bff 写域），或代理到 52867 并注入网关凭据（需新凭据 ⇒ 用户拍板）。
+3. **门禁命令照抄**：前端 `cd web && npx tsc --noEmit -p tsconfig.app.json` + `npx vitest run src` + `node scripts/lint-fake-success.mjs`；BFF 侧不要用 `uvx pytest`（跑不起来），用 `bash scripts/check-python-tests.sh`（逐目录、棘轮基线 7 failed / 3136 passed）。反代改动后必须 `launchctl kickstart -k gui/$(id -u)/cn.seakoi.v4-serve` 再用 9122 同 URL 前后对比取证。
