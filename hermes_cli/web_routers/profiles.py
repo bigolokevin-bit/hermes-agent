@@ -734,16 +734,24 @@ def _heal_profile_api_keys(profiles) -> None:
     This is the read side of the same rule ``provision_profile`` applies at create: the gateway's
     api_server authenticates ``/p/<name>/v1/*`` with that PROFILE's key, so a profile created before
     this rule (or whose key was stripped) would answer 401 until a human copied the root's key in.
-    Reads heal it once per process; the default profile is never touched (its own key is the root's),
-    an existing usable value is never overwritten, and the value never reaches a log or a response.
+    An existing usable value is never overwritten, the default profile is never touched (its own key
+    is the root's), and the value never reaches a log or a response.
+
+    The once-per-process marker is keyed on the profile's RESOLVED home and is set only after the
+    key is verifiably present. A path spelled the way the roster got it (relative ``.hermes/...``,
+    unexpanded ``~/...``) or a failed write therefore stays retryable on the next read instead of
+    being remembered as done.
     """
-    from hermes_cli.profile_provision import ensure_profile_api_key
+    from hermes_cli.profile_provision import (
+        ensure_profile_api_key, profile_api_key_present, resolve_profile_home,
+    )
     for info in profiles:
         if getattr(info, "is_default", False):
             continue
-        path = getattr(info, "path", None)
-        if path is None:
+        raw_path = getattr(info, "path", None)
+        if raw_path is None:
             continue
+        path = resolve_profile_home(raw_path)
         marker = str(path)
         with _API_KEY_HEAL_LOCK:
             if marker in _API_KEY_HEALED:
@@ -754,8 +762,9 @@ def _heal_profile_api_keys(profiles) -> None:
         except Exception:
             # A roster read must never fail because a key could not be written.
             _log.warning("Could not prepare the API entry key for profile %r", info.name, exc_info=True)
-        with _API_KEY_HEAL_LOCK:
-            _API_KEY_HEALED.add(marker)
+        if profile_api_key_present(path):
+            with _API_KEY_HEAL_LOCK:
+                _API_KEY_HEALED.add(marker)
 
 
 @functools.partial(coalesced_read, thread_runner=lambda func: run_in_threadpool(func))
@@ -788,7 +797,9 @@ async def create_profile_endpoint(body: ProfileCreate):
     else:
         clone_from = "default" if body.clone_from_default else None
         clone_config = body.clone_from_default
-    from hermes_cli.profile_provision import ProfileCreateRequest, provision_profile
+    from hermes_cli.profile_provision import (
+        ProfileCreateRequest, profile_api_key_present, provision_profile,
+    )
     provider = (body.provider or "").strip()
     model = (body.model or "").strip()
     request = ProfileCreateRequest(
@@ -804,6 +815,12 @@ async def create_profile_endpoint(body: ProfileCreate):
         # socket, and on the gateway's own listener (the Webapp) that socket answers on this loop.
         result = await asyncio.to_thread(provision_profile, request)
     path = result.path
+    # From the file, not the flag: a write that failed without raising (a path outside the
+    # profile's real home) must not be reported as "existing" — that is what hid the defect.
+    entry_ready = result.api_key_seeded or profile_api_key_present(path)
+    if not entry_ready:
+        result.warnings.append(
+            "API entry key: .env has no usable API_SERVER_KEY; /p/<name>/v1 will answer 401")
 
     # Hub installs spawn async, scoped via `-p <name>` (a fresh subprocess re-binds
     # skills_hub.SKILLS_DIR at import). PIDs go back for the UI to poll.
@@ -821,8 +838,9 @@ async def create_profile_endpoint(body: ProfileCreate):
             "model_error": result.model_error, "mcp_written": result.mcp_written,
             "skills_disabled": result.skills_disabled, "hub_installs": hub_installs,
             "soul_set": body.soul is not None, "warnings": result.warnings,
-            # Never the value: the receipt says only that the profile has its own API entry.
-            "api_entry": "independent" if result.api_key_seeded else "existing"}
+            # Never the value: the receipt says only which state the profile's API entry is in.
+            "api_entry": "independent" if result.api_key_seeded else (
+                "existing" if entry_ready else "missing")}
 
 
 @router.get("/api/profiles/active")

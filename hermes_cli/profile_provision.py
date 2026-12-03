@@ -43,6 +43,38 @@ def generate_api_server_key() -> str:
     return secrets.token_urlsafe(_API_SERVER_KEY_BYTES)
 
 
+def resolve_profile_home(profile_dir: str | os.PathLike) -> Path:
+    """Absolute, ``~``-expanded home for a profile dir handed in by any surface.
+
+    Roster listings return a profile path spelled exactly like the Hermes root it came from
+    (``.hermes/profiles/<name>`` when ``HERMES_HOME`` is relative, ``~/.hermes/...`` when the root
+    is unexpanded). Touching such a path with plain ``Path.is_dir()`` / ``open()`` resolves it
+    against whatever the CURRENT cwd or literal ``~`` is, so the write silently misses the real
+    home and looks like "already has a key". Resolve once through the shared home resolver
+    (``hermes_constants.hermes_home_key``: expanduser + resolve, cached) before any filesystem call.
+    """
+    from hermes_constants import hermes_home_key
+
+    return Path(hermes_home_key(profile_dir))
+
+
+def profile_api_key_present(profile_dir: str | os.PathLike) -> bool:
+    """True when the profile's ``.env`` already carries a usable ``API_SERVER_KEY``.
+
+    Never returns or logs the value: callers only need the boolean to tell "this profile has its
+    own API entry" from "the write did not take" (so a failed attempt stays retryable).
+    """
+    env_path = resolve_profile_home(profile_dir) / ".env"
+    try:
+        from hermes_cli.auth import has_usable_secret
+        from agent.secret_scope import load_env_file
+
+        existing = load_env_file(env_path).get(API_SERVER_KEY_NAME) or ""
+    except Exception:
+        return False
+    return has_usable_secret(existing, min_length=API_SERVER_KEY_MIN_LENGTH)
+
+
 def ensure_profile_api_key(profile_dir: Path) -> bool:
     """Give ``profile_dir`` its own ``API_SERVER_KEY`` in ``.env``; True only when this call wrote one.
 
@@ -54,8 +86,14 @@ def ensure_profile_api_key(profile_dir: Path) -> bool:
 
     The generated value never leaves this call: no log line, return value or exception carries it.
     """
+    profile_dir = resolve_profile_home(profile_dir)
     env_path = profile_dir / ".env"
-    if env_path.is_symlink() or not profile_dir.is_dir():
+    if not profile_dir.is_dir():
+        # A caller's path did not name this profile's real home. Say so (no secret in it): the
+        # roster heal only marks a profile done once the key is verifiably there, so it retries.
+        logger.warning("Profile directory %s does not exist; cannot seed API_SERVER_KEY", profile_dir)
+        return False
+    if env_path.is_symlink():
         return False
     try:
         text = env_path.read_text(encoding="utf-8") if env_path.is_file() else ""

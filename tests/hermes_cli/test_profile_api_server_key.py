@@ -132,6 +132,16 @@ def client(home):
         yield c
 
 
+@pytest.fixture(autouse=True)
+def _fresh_heal_marker():
+    """``_API_KEY_HEALED`` is process-global; every test starts with no profile remembered."""
+    from hermes_cli.web_routers import profiles as router
+
+    router._API_KEY_HEALED.clear()
+    yield
+    router._API_KEY_HEALED.clear()
+
+
 def _keyless_profile(home: Path, name: str) -> Path:
     d = home / "profiles" / name
     d.mkdir(parents=True)
@@ -182,3 +192,115 @@ def test_create_response_reports_the_entry_but_never_the_key(client, home):
     assert key
     assert key not in json.dumps(body)
     assert key not in response.text
+
+
+def test_roster_read_heals_a_profile_whose_env_holds_only_channel_keys(client, home):
+    """The real defect shape: a console-created profile has FEISHU_* in .env and no API key."""
+    d = _keyless_profile(home, "heal-feishu")
+    (d / ".env").write_text("FEISHU_APP_ID=cli_abc\nFEISHU_APP_SECRET=shhh\n")
+
+    assert client.get("/api/profiles").status_code == 200
+
+    text = (d / ".env").read_text()
+    assert "FEISHU_APP_ID=cli_abc" in text and "FEISHU_APP_SECRET=shhh" in text
+    key = _key(d)
+    assert key and len(key) >= 32
+
+
+# --- the path a roster hands over: resolved, not taken literally -------------------------------
+
+
+@pytest.fixture()
+def relative_home(tmp_path, monkeypatch):
+    """HOME and cwd differ, so ``HERMES_HOME='.hermes'`` stays a RELATIVE root (the live shape)."""
+    os_home = tmp_path / "home"
+    os_home.mkdir()
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.setattr(Path, "home", lambda: os_home)
+    monkeypatch.chdir(work)
+    monkeypatch.setenv("HERMES_HOME", ".hermes")
+    monkeypatch.setattr(hermes_constants, "_default_hermes_root_memo", None)
+    root = work / ".hermes"
+    root.mkdir()
+    (root / "config.yaml").write_text("model:\n  default: m\n  provider: openrouter\n")
+    (root / ".env").write_text("OPENROUTER_API_KEY=sk-or-test\n")
+    monkeypatch.setattr(profiles, "seed_profile_skills", lambda path, quiet=True: {"copied": []})
+    monkeypatch.setattr(profiles, "check_alias_collision", lambda name: None)
+    monkeypatch.setattr(profiles, "create_wrapper_script", lambda name: Path("/wrapper") / name)
+    return root
+
+
+def test_create_under_a_relative_profile_root_still_writes_the_key(relative_home):
+    result = provision_profile(ProfileCreateRequest(name="rel1", no_skills=True))
+
+    assert not result.path.is_absolute(), "the regression premise: the root really is spelled relatively"
+    assert result.api_key_seeded is True
+    assert len(_key(result.path)) >= 32
+
+
+def test_roster_read_heals_under_a_relative_profile_root(relative_home):
+    from hermes_cli.web_routers.profiles import _heal_profile_api_keys
+
+    d = relative_home / "profiles" / "rel2"
+    d.mkdir(parents=True)
+    (d / "config.yaml").write_text("{}\n")
+
+    _heal_profile_api_keys(profiles.list_profiles(lazy_skill_count=True))
+
+    assert len(_key(d)) >= 32
+
+
+def test_resolve_profile_home_absolutizes_what_the_roster_hands_over(home, monkeypatch):
+    """The entry points must never hand a relative/``~`` spelling to ``open()``/``is_dir()``."""
+    from hermes_cli.profile_provision import resolve_profile_home
+
+    monkeypatch.chdir(home.parent)
+    resolved = resolve_profile_home(Path(".hermes") / "profiles" / "emp-rel")
+    assert resolved.is_absolute()
+    assert resolved == home / "profiles" / "emp-rel"
+
+
+# --- a failed write stays retryable -------------------------------------------------------------
+
+
+def test_a_failed_heal_write_is_retried_on_the_next_roster_read(home, monkeypatch):
+    from hermes_cli.web_routers.profiles import _heal_profile_api_keys
+    import hermes_cli.profile_provision as provision
+
+    d = _keyless_profile(home, "heal-retry")
+    real = provision.ensure_profile_api_key
+    seen: list[Path] = []
+
+    def flaky(path):
+        seen.append(Path(path))
+        if len(seen) == 1:
+            return False  # a write that did not take, without raising
+        return real(path)
+
+    monkeypatch.setattr(provision, "ensure_profile_api_key", flaky)
+
+    def roster():
+        return [i for i in profiles.list_profiles(lazy_skill_count=True) if i.name == "heal-retry"]
+
+    _heal_profile_api_keys(roster())
+    assert not _key(d), "first attempt reported no write"
+    _heal_profile_api_keys(roster())
+
+    assert len(seen) == 2, "the one-shot marker must not swallow a failed attempt"
+    assert len(_key(d)) >= 32
+
+
+def test_create_receipt_says_missing_when_no_key_landed(client, home, monkeypatch):
+    import hermes_cli.profile_provision as provision
+
+    monkeypatch.setattr(provision, "ensure_profile_api_key", lambda path: False)
+
+    response = client.post("/api/profiles", json={"name": "emp10"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["api_entry"] == "missing"
+    assert any("API entry key" in warning for warning in body["warnings"])
+    assert KEY + "=" not in json.dumps(body), "no .env assignment may be echoed"
+
