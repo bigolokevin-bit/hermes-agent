@@ -259,13 +259,32 @@ for (const o of redirectObjs ?? []) {
 
 // --- transport leg ----------------------------------------------------------
 
+// 2026-12-04：--auth-state 时 Node 侧也要带上同一张 cookie。此前只有渲染腿注入
+// storageState，transport 腿的 GET /api/employees?limit=1 走匿名 → 必 401 →
+// :employeeId 永远替换不上（实测：渲染 51 路全 200，paramSubstitution 却报
+// "HTTP 401"、5 条参数路由只打占位符；同一张 cookie 用 urllib 打 /api/employees
+// 是 200）。参数替换失败会让"员工详情页"整族从证据面消失，这不是页面红。
+function authCookieHeader() {
+  if (!AUTH_STATE) return null;
+  try {
+    const st = JSON.parse(readFileSync(AUTH_STATE, 'utf8'));
+    const jar = Array.isArray(st.cookies) ? st.cookies : [];
+    if (jar.length === 0) return null;
+    return jar.map((c) => `${c.name}=${c.value}`).join('; ');
+  } catch {
+    return null;
+  }
+}
+const AUTH_COOKIE = authCookieHeader();
+const authHeaders = AUTH_COOKIE ? { cookie: AUTH_COOKIE } : {};
+
 async function probe(url) {
   const startedAt = Date.now();
   try {
     const res = await fetch(url, {
       signal: AbortSignal.timeout(TIMEOUT),
       redirect: 'manual',
-      headers: { Accept: 'text/html,application/json;q=0.9' },
+      headers: { Accept: 'text/html,application/json;q=0.9', ...authHeaders },
     });
     const ct = res.headers.get('content-type') || '';
     let bytes = 0;
@@ -306,7 +325,7 @@ async function resolveEmployeeId() {
     return { id: null, note: `GET /api/employees?limit=1 -> HTTP ${head.status ?? `ERR ${head.error}`}` };
   }
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT) });
+    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT), headers: authHeaders });
     const body = await res.json();
     const first = Array.isArray(body?.items) ? body.items[0] : Array.isArray(body) ? body[0] : null;
     const id = first && (first.id ?? first.employeeId) ? String(first.id ?? first.employeeId) : null;
@@ -317,6 +336,33 @@ async function resolveEmployeeId() {
 }
 
 const params = await resolveEmployeeId();
+
+// 登录态前置断言（2026-12-04）。--auth-state 是"我要一次登录态读数"的声明；
+// 若这张 cookie 已不被接受，渲染腿仍会 200 拿到 SPA 壳、content 判据照旧绿，
+// 只是每页 401 → consoleErrors 被贴成 env=auth-required-401。那种绿是仪器伪绿
+// （cookie 早衰/域不匹配的静默未登录），所以先问一次 /api/auth/me：200 才算
+// login-state，否则 required && !verified 进 notes 并落 ok=false。
+// 只对 BFF 面（9122，/api/auth/me）有意义；直连 9119 dashboard 的 token 形制
+// 不认 storageState cookie，这类调用本就无登录态可言。
+async function readAuthState() {
+  if (!AUTH_STATE) return { required: false, path: null, status: null, user: null, verified: null };
+  const p = '/api/auth/me';
+  try {
+    const res = await fetch(`${BASE}${p}`, {
+      signal: AbortSignal.timeout(TIMEOUT),
+      headers: { accept: 'application/json', ...authHeaders },
+    });
+    let user = null;
+    try {
+      const b = await res.json();
+      user = b?.display_name || b?.email || (b?.user_id != null ? `user:${b.user_id}` : null);
+    } catch { /* non-JSON body: status still decides */ }
+    return { required: true, path: p, status: res.status, user, verified: res.status === 200 };
+  } catch (e) {
+    return { required: true, path: p, status: null, user: null, verified: false, error: String(e).slice(0, 120) };
+  }
+}
+const authState = await readAuthState();
 
 const targets = [...mainRows, ...redirectRows].map((row) => {
   const parametrized = /:[A-Za-z_][A-Za-z0-9_]*/.test(row.path);
@@ -475,16 +521,27 @@ async function contentRender() {
     });
     const page = await ctx.newPage();
     const consoleErrors = [];
+    // 2026-12-04：consoleErrors 的 env 归因此前是"有错就贴 auth-required-401"，
+    // 未测过本页是否真出现 401。改为逐页计数（401/404/其它），归因只认测到的状态：
+    // 有 401 → auth-required-401；只有 404 → not-wired-404（BFF 诚实未接读口）；
+    // 都没有 → unclassified（这才是真该看的 JS 错）。
+    const apiStatus = { 401: 0, 404: 0, other: 0 };
     page.on('console', (m) => {
       if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 160));
     });
     page.on('pageerror', (e) => consoleErrors.push(String(e.message ?? e).slice(0, 160)));
-    // L0 十二轮：401/404 端点收集——consoleErrors 归因 env=auth-required-401 的证据面
+    // L0 十二轮：401/404 端点收集——consoleErrors 归因的证据面
     page.on('response', (r) => {
       try {
-        if (r.status() === 401 || r.status() === 404) {
+        const s = r.status();
+        if (s === 401 || s === 404 || s >= 500) {
           const u = new URL(r.url());
-          if (u.origin === new URL(BASE).origin) deniedEndpoints.add(`${r.status()} ${u.pathname}`);
+          if (u.origin === new URL(BASE).origin) {
+            deniedEndpoints.add(`${s} ${u.pathname}`);
+            if (s === 401) apiStatus[401] += 1;
+            else if (s === 404) apiStatus[404] += 1;
+            else apiStatus.other += 1;
+          }
         }
       } catch {}
     });
@@ -522,7 +579,7 @@ async function contentRender() {
       }
     }
     await ctx.close();
-    return { ...probeResult, url, httpStatus, navError, consoleErrors: consoleErrors.length, consoleErrorSample: consoleErrors[0] ?? null };
+    return { ...probeResult, url, httpStatus, navError, consoleErrors: consoleErrors.length, consoleErrorSample: consoleErrors[0] ?? null, apiStatus };
   };
 
   const root = await measure(`${BASE}/`);
@@ -536,8 +593,20 @@ async function contentRender() {
       if (i >= mainRows.length) return;
       const row = mainRows[i];
       // hash form, as the shell actually routes (App keeps both hash + path)
-      const r = await measure(`${BASE}/${row.hash}`);
-      rows.push({ hash: row.hash, source: row.source, kind: row.kind, ...r });
+      // 2026-12-04：渲染腿此前直接拿 row.hash 导航，`#/employees/:employeeId` 的字面
+      // 占位符原样进浏览器 → 页面请求 /api/employees/%3AemployeeId → 404，量到的是
+      // 错误态（实测 2705 字符「内容-ok」）。参数替换只做了 transport 腿，等于员工
+      // 详情页整族从未被真测过；这里与 pathProbe 用同一条替换规则。
+      const probedHash = row.hash.replace(/:[A-Za-z_][A-Za-z0-9_]*/g, params.id ?? '$&');
+      const r = await measure(`${BASE}/${probedHash}`);
+      rows.push({
+        hash: row.hash,
+        probedHash,
+        paramUnresolved: probedHash === row.hash && /:[A-Za-z_]/.test(row.hash),
+        source: row.source,
+        kind: row.kind,
+        ...r,
+      });
     }
   };
   await Promise.all(Array.from({ length: Math.min(RENDER_CONCURRENCY, mainRows.length) }, worker));
@@ -574,6 +643,9 @@ if (content.method === 'render') {
     if (verdict) {
       contentEmpty.push({
         route: r.hash,
+        // 探的真是哪一条：参数已替换时与 route 不同（2026-12-04）
+        probedHash: r.probedHash ?? r.hash,
+        paramUnresolved: r.paramUnresolved === true,
         source: r.source,
         verdict,
         mainChars: r.len,
@@ -623,6 +695,9 @@ const out = {
     content.method === 'render'
       ? content.rows.map((r) => ({
           route: r.hash,
+          // 探的真是哪一条：参数已替换时与 route 不同（2026-12-04）
+          probedHash: r.probedHash ?? r.hash,
+          paramUnresolved: r.paramUnresolved === true,
           source: r.source,
           kind: r.kind,
           verdict: r.evalError
@@ -638,7 +713,18 @@ const out = {
           hasMainEl: r.hasMainEl,
           httpStatus: r.httpStatus,
           consoleErrors: r.consoleErrors,
-          consoleErrorEnv: r.consoleErrors > 0 ? (STATIC_NO_PROXY ? 'static-no-proxy' : 'auth-required-401') : null,
+          consoleErrorEnv:
+            r.consoleErrors > 0
+              ? STATIC_NO_PROXY
+                ? 'static-no-proxy'
+                : r.apiStatus?.[401]
+                  ? 'auth-required-401'
+                  : r.apiStatus?.[404]
+                    ? 'not-wired-404'
+                    : 'unclassified'
+              : null,
+          consoleErrorSample: r.consoleErrorSample ?? null,
+          apiStatus: r.apiStatus ?? null,
           evalError: r.evalError ?? null,
           headSample: r.head.slice(0, 48),
         }))
@@ -650,10 +736,17 @@ const out = {
       : null,
   contentEmpty,
   contentEmptyCount: contentEmpty.length,
-  mode: STATIC_NO_PROXY ? 'static-no-proxy' : 'auth-attributed',
+  mode: STATIC_NO_PROXY ? 'static-no-proxy' : AUTH_STATE && authState.verified ? 'login-state' : 'anonymous',
+  authState,
   envAttribution: content.method === 'render'
     ? content.rows.filter((r) => r.consoleErrors > 0).reduce((acc, r) => {
-        const k = STATIC_NO_PROXY ? 'static-no-proxy' : 'auth-required-401';
+        const k = STATIC_NO_PROXY
+          ? 'static-no-proxy'
+          : r.apiStatus?.[401]
+            ? 'auth-required-401'
+            : r.apiStatus?.[404]
+              ? 'not-wired-404'
+              : 'unclassified';
         acc[k] = (acc[k] ?? 0) + 1;
         return acc;
       }, {})
@@ -666,14 +759,24 @@ const out = {
     redirectRows: redirectRows.length,
     contentVerified,
   },
-  notes:
-    redirectRows.length !== 23
+  notes: [
+    ...(redirectRows.length !== 23
       ? [`redirects=${redirectRows.length} vs 门定值 23（routes.ts 并发新增形态，归因非判红；门值更新归 L0/A）`]
-      : [],
+      : []),
+    ...(authState.required && !authState.verified
+      ? [
+          `auth-state 未被接受：GET ${authState.path} -> HTTP ${authState.status ?? authState.error}（cookie 早衰/域不匹配；这一跑不是登录态读数，401 归因不可当产品结论）`,
+        ]
+      : []),
+  ],
   routesRenderedWithoutMainEl: content.method === 'render' ? content.rows.filter((r) => !r.hasMainEl).length : null,
   routesWithConsoleErrors: content.method === 'render' ? content.rows.filter((r) => r.consoleErrors > 0).length : null,
   parseErrors,
-  ok: deadLinks.length === 0 && contentEmpty.length === 0 && probeErrRows.length === 0,
+  ok:
+    deadLinks.length === 0 &&
+    contentEmpty.length === 0 &&
+    probeErrRows.length === 0 &&
+    (!authState.required || authState.verified === true),
 };
 let headHash = null;
 try {
