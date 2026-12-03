@@ -15,6 +15,10 @@
 //  ⑤ 编辑抽屉渲染、保存钮 disabled+aria-disabled+title 写明 405 现实，
 //     点击零请求零 toast；
 //  ⑥ 空态两分：筛选无匹配（清除筛选）vs 名册为空（新建入口直开模态）。
+// PE-08②（2026-12-03）在本文件末尾追加「通信桥（可跳过）」步骤契约：
+//  ⑦ 平台清单按 env_vars.required 动态出框；⑧ PUT(正文带 profile)→verify(query)
+//     的顺序与形状；⑨ accepted 才「连接已验证」；⑩ rejected 显上游码且零成功字样；
+//     ⑪ PUT 失败显原因+请求编号且不回滚员工；⑫ 跳过零写请求；⑬ 无校验端点只说已保存。
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -43,7 +47,7 @@ vi.mock("@/lib/api", () => ({
 
 import { ApiError } from "@/lib/api-error";
 import { EmployeesModulePage } from "./EmployeesModulePage";
-import { must } from "@/test/must";
+import { must, mustText } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root | null = null;
@@ -148,6 +152,12 @@ function route(opts: { post?: (init: RequestInit) => Promise<unknown>; reads?: (
 }
 
 async function openModal() {
+  // 上一轮建完单会停在「通信桥（可跳过）」步骤：先按次要入口离开（零写入），
+  // 模态还挂着时新建入口不会重开表单。
+  if (q("emp-bridge-skip")) {
+    click(q("emp-bridge-skip"), "emp-bridge-skip");
+    await flush();
+  }
   click(q("employees-create-open"), "employees-create-open");
   await flush();
   expect(q("emp-create-modal"), "modal opens").toBeTruthy();
@@ -512,5 +522,258 @@ describe("PE-08① create modal (EMP-02 write contract)", () => {
     const btn = q("employees-create-open") as HTMLButtonElement;
     expect(btn.disabled, "错误态下新建入口禁用而非隐身").toBe(true);
     expect(btn.getAttribute("title")).toContain("暂不能新建");
+  });
+});
+
+describe("PE-08② 建档流程内的通信桥步骤（可跳过）", () => {
+  /** GET /api/messaging/platforms 的真实形状（键名以 env_vars[].required 为准）。 */
+  const PLATFORMS_BODY = {
+    platforms: [
+      {
+        id: "feishu",
+        name: "飞书",
+        enabled: true,
+        configured: false,
+        state: "disabled",
+        env_vars: [
+          { key: "FEISHU_APP_ID", required: true, is_set: false },
+          { key: "FEISHU_APP_SECRET", required: true, is_set: false },
+          { key: "FEISHU_ALLOWED_USERS", required: false, is_set: false },
+        ],
+      },
+      {
+        id: "wecom",
+        name: "企业微信智能机器人",
+        enabled: true,
+        configured: false,
+        state: "disabled",
+        env_vars: [
+          { key: "WECOM_BOT_ID", required: true, is_set: false },
+          { key: "WECOM_SECRET", required: true, is_set: false },
+        ],
+      },
+      {
+        // 键表里没有的平台：输入框必须由回包动态出，而不是前端写死三家。
+        id: "slack",
+        name: "Slack",
+        enabled: false,
+        configured: false,
+        state: "disabled",
+        env_vars: [
+          { key: "SLACK_BOT_TOKEN", required: true, is_set: false },
+          { key: "SLACK_ALLOWED_USERS", required: false, is_set: false },
+        ],
+      },
+    ],
+  };
+  const ROW_BRIDGE = {
+    employeeId: "emp_ABCD1234",
+    name: "小录",
+    title: "巡检助理",
+    lifecycleState: "draft",
+    ownerUserId: "u_zhang",
+    updatedAt: "2026-12-03T05:52:48.030Z",
+    department: null,
+  };
+
+  /** 一路走到「通信桥（可跳过）」步骤：员工建成 + 重读确认在列。 */
+  async function toBridge(
+    over: {
+      put?: (url: string, init: RequestInit) => Promise<unknown>;
+      verify?: (url: string, init: RequestInit) => Promise<unknown>;
+    } = {},
+  ) {
+    let firstRead = true;
+    fetchJSON.mockImplementation((url: string, init?: RequestInit) => {
+      const u = String(url);
+      const method = String(init?.method ?? "GET").toUpperCase();
+      // 建档链上的 profile/SOUL 写入：不属于通信桥契约，静默成功。
+      if (u === "/api/profiles") return Promise.resolve({ ok: true });
+      if (u.startsWith("/api/config?profile=")) return Promise.resolve({ ok: true });
+      if (u === "/api/messaging/platforms") return Promise.resolve(PLATFORMS_BODY);
+      const read = (value: unknown) => Promise.resolve(value);
+      if (u.startsWith("/api/messaging/platforms/") && method === "PUT") {
+        return (over.put ?? (() => Promise.resolve({ ok: true, platform: "feishu", hot_served: true })))(u, init as RequestInit);
+      }
+      if (u.includes("/verify")) {
+        return (over.verify ?? (() => Promise.resolve({ ok: true, checked: true, state: "accepted" })))(u, init as RequestInit);
+      }
+      if (method === "POST") return Promise.resolve({ id: "emp_ABCD1234" });
+      if (firstRead) {
+        firstRead = false;
+        return read(FULL);
+      }
+      return read({ items: [ROW_A, ROW_BRIDGE] });
+    });
+    await render("/employees");
+    await openModal();
+    fillForm();
+    click(q("emp-create-submit"), "submit");
+    await flush();
+    expect(q("emp-bridge-dialog"), "重读确认在列后同流程出现通信桥步骤").toBeTruthy();
+    expect(q("emp-create-modal"), "创建表单交棒给通信桥步骤").toBeNull();
+    expect(rowIds(), "员工先建成：桥步骤出现时行已在名册").toContain("emp_ABCD1234");
+  }
+
+  function pickPlatform(id: string) {
+    const select = must(q("emp-bridge-platform"), "平台下拉") as HTMLSelectElement;
+    act(() => {
+      select.value = id;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+
+  function bridgeWrites() {
+    // 通信桥的写请求（PUT 保存 / POST 校验）；员工建档链上的 POST 不算。
+    return fetchJSON.mock.calls
+      .filter((c) => String(c[0]).startsWith("/api/messaging/platforms"))
+      .filter((c) => {
+        const method = String((c[1] as RequestInit | undefined)?.method ?? "GET").toUpperCase();
+        return method === "PUT" || method === "POST";
+      })
+      .map((c) => ({ url: String(c[0]), init: c[1] as RequestInit }));
+  }
+
+  it("① 平台清单按 env_vars.required 动态出输入框（飞书两个，密钥类不显值）", async () => {
+    await toBridge();
+    const select = must(q("emp-bridge-platform"), "平台下拉") as HTMLSelectElement;
+    const options = Array.from(select.options).map((o) => o.textContent);
+    expect(options, "全列但标明未启用").toContain("Slack（未启用）");
+    const before = fetchJSON.mock.calls.length;
+    pickPlatform("feishu");
+    await flush();
+    expect(fetchJSON.mock.calls.length, "选平台不发写请求").toBe(before);
+    const app = must(q("emp-bridge-input-feishu-FEISHU_APP_ID"), "App ID 输入框") as HTMLInputElement;
+    const secret = must(q("emp-bridge-input-feishu-FEISHU_APP_SECRET"), "App Secret 输入框") as HTMLInputElement;
+    expect(app.getAttribute("type")).toBe("text");
+    expect(secret.getAttribute("type"), "密钥类必须 password").toBe("password");
+    expect(app.value, "不预填已存值").toBe("");
+    expect(secret.value, "不预填已存值").toBe("");
+    expect(q("emp-bridge-input-feishu-FEISHU_ALLOWED_USERS"), "非必填键不进主表单").toBeNull();
+    pickPlatform("slack");
+    await flush();
+    expect(
+      must(q("emp-bridge-input-slack-SLACK_BOT_TOKEN"), "未登记平台也按回包出框"),
+      "键名来自 env_vars，不写死",
+    ).toBeTruthy();
+  });
+
+  it("② 保存顺序：PUT（profile 走正文）→ verify（profile 走 query）", async () => {
+    await toBridge();
+    pickPlatform("feishu");
+    await flush();
+    setValue(q("emp-bridge-input-feishu-FEISHU_APP_ID") as HTMLInputElement, "cli_a1b2c3d4");
+    setValue(q("emp-bridge-input-feishu-FEISHU_APP_SECRET") as HTMLInputElement, "s3cr3t-value");
+    const before = fetchJSON.mock.calls.length;
+    click(q("emp-bridge-save"), "保存并校验");
+    await flush();
+    const writes = bridgeWrites();
+    expect(writes.length, "PUT 与 verify 各一次").toBe(2);
+    expect(writes[0].url, "PUT 的 URL 不带 ?profile=（非法 query 会被代理摘掉并落 default）").toBe(
+      "/api/messaging/platforms/feishu",
+    );
+    expect(writes[0].init.method).toBe("PUT");
+    const putBody = JSON.parse(String(writes[0].init.body)) as Record<string, unknown>;
+    expect(putBody.profile, "档案名用 employeeProfileName 的产出，不是大写员工号").toBe("emp-abcd1234");
+    expect(putBody.enabled).toBe(true);
+    expect(putBody.env).toEqual({ FEISHU_APP_ID: "cli_a1b2c3d4", FEISHU_APP_SECRET: "s3cr3t-value" });
+    expect(writes[1].url, "verify 只认 query 上的 profile").toBe(
+      "/api/messaging/platforms/feishu/verify?profile=emp-abcd1234",
+    );
+    expect(writes[1].init.method).toBe("POST");
+    expect(fetchJSON.mock.calls.length - before, "这一步只有这两趟写").toBe(2);
+  });
+
+  it("③ verify accepted 才写「连接已验证」", async () => {
+    await toBridge();
+    pickPlatform("feishu");
+    await flush();
+    setValue(q("emp-bridge-input-feishu-FEISHU_APP_ID") as HTMLInputElement, "cli_a1b2c3d4");
+    setValue(q("emp-bridge-input-feishu-FEISHU_APP_SECRET") as HTMLInputElement, "s3cr3t-value");
+    click(q("emp-bridge-save"), "保存并校验");
+    await flush();
+    expect(mustText("emp-bridge-status")).toBe("连接已验证");
+  });
+
+  it("④ verify rejected 显上游码，桥状态块里零成功字样", async () => {
+    await toBridge({
+      verify: () =>
+        Promise.resolve({ ok: false, checked: true, state: "rejected", code: 10003, message: "app_secret invalid" }),
+    });
+    pickPlatform("feishu");
+    await flush();
+    setValue(q("emp-bridge-input-feishu-FEISHU_APP_ID") as HTMLInputElement, "cli_a1b2c3d4");
+    setValue(q("emp-bridge-input-feishu-FEISHU_APP_SECRET") as HTMLInputElement, "wrong-secret");
+    click(q("emp-bridge-save"), "保存并校验");
+    await flush();
+    const status = mustText("emp-bridge-status");
+    expect(status).toContain("凭据或连接被拒");
+    expect(status, "上游码逐字上屏").toContain("10003");
+    expect(status).not.toContain("已验证");
+    expect(status).not.toContain("已保存");
+    expect(status).not.toContain("成功");
+    expect(status).not.toContain("立即生效");
+    expect(status).not.toContain("已连接");
+    expect(mustText("emp-bridge-reject-detail"), "被拒原因不许藏起来").toContain("app_secret invalid");
+    expect(document.body.textContent, "填进去的密钥值不带上屏").not.toContain("wrong-secret");
+  });
+
+  it("⑤ PUT 失败：显原因与请求编号，无「已保存」，员工仍算建成", async () => {
+    await toBridge({
+      put: () =>
+        Promise.reject(
+          new ApiError("平台写入被拒绝", {
+            status: 400,
+            body: '{"code":"messaging.invalid_env","message":"env key not allowed"}',
+            url: "/api/messaging/platforms/feishu",
+            requestId: "req-bridge-400",
+          }),
+        ),
+    });
+    pickPlatform("feishu");
+    await flush();
+    setValue(q("emp-bridge-input-feishu-FEISHU_APP_ID") as HTMLInputElement, "cli_a1b2c3d4");
+    setValue(q("emp-bridge-input-feishu-FEISHU_APP_SECRET") as HTMLInputElement, "s3cr3t-value");
+    const writesBefore = bridgeWrites().length;
+    click(q("emp-bridge-save"), "保存并校验");
+    await flush();
+    expect(bridgeWrites().length, "PUT 失败后不再发 verify").toBe(writesBefore + 1);
+    const status = mustText("emp-bridge-status");
+    expect(status).toContain("凭据没有保存");
+    expect(status, "带请求编号").toContain("req-bridge-400");
+    expect(status).not.toContain("已保存");
+    expect(status).not.toContain("已验证");
+    expect(rowIds(), "通信桥失败不回滚员工").toContain("emp_ABCD1234");
+    expect(document.querySelector('[role="status"]')?.textContent).toContain("小录");
+  });
+
+  it("⑥ 稍后在员工详情配置：关闭且不写任何东西", async () => {
+    await toBridge();
+    const before = fetchJSON.mock.calls.length;
+    click(q("emp-bridge-skip"), "稍后在员工详情配置");
+    await flush();
+    expect(q("emp-bridge-dialog"), "桥步骤关掉").toBeNull();
+    expect(bridgeWrites().length, "跳过零写请求").toBe(0);
+    expect(fetchJSON.mock.calls.length, "跳过不再发任何请求").toBe(before);
+    expect(rowIds(), "跳过不影响已建成的员工").toContain("emp_ABCD1234");
+  });
+
+  it("⑦ verify 端点不存在：只说已保存，连接不背书", async () => {
+    await toBridge({
+      verify: () =>
+        Promise.reject(
+          new ApiError("not found", { status: 404, body: "", url: "/api/messaging/platforms/feishu/verify" }),
+        ),
+    });
+    pickPlatform("feishu");
+    await flush();
+    setValue(q("emp-bridge-input-feishu-FEISHU_APP_ID") as HTMLInputElement, "cli_a1b2c3d4");
+    setValue(q("emp-bridge-input-feishu-FEISHU_APP_SECRET") as HTMLInputElement, "s3cr3t-value");
+    click(q("emp-bridge-save"), "保存并校验");
+    await flush();
+    const status = mustText("emp-bridge-status");
+    expect(status).toContain("已保存，连接未确认（该版本无校验端点）");
+    expect(status).not.toContain("连接已验证");
+    expect(status).not.toContain("成功");
   });
 });
