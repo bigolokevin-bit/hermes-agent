@@ -6,6 +6,10 @@
 //   missing  —— 404 / 501 / 503 / 502 / 未接线信封：这一项没有读口
 //   error    —— 401、解析失败、请求被拒等，需要重试或重新登录
 //
+// error 里的 `stale` 是 503 + `Restart required`：读口是通的，只是后台进程还在跑
+// 旧代码。重试不可能变好，唯一出路是重启进程——所以它不给重试钮，句子也不说
+// 「稍后重试」（2026-12-04：模型目录就这么被顶成过一次「读不到」）。
+//
 // missing 与 error 都渲染成「—」+ 卡底一行缺读口说明；工程语言（路由、状态码、
 // 上游代号）只进 title，不进句子层。任何情况下都不补 0、不补百分比、不摆示例行。
 import { useCallback, useEffect, useState } from "react";
@@ -13,8 +17,8 @@ import { failureCopy } from "@/components/console/failureCopy";
 
 export const DASH = "—";
 
-/** 读取失败的两类：读口失败（可重试）与回包缺段（同一份回包重试无效）。 */
-export type ReadFailure = "read_failed" | "bad_shape";
+/** 读取失败的三类：读口失败（可重试）、回包缺段（重试无效）、进程旧代码（重启才行）。 */
+export type ReadFailure = "read_failed" | "bad_shape" | "stale";
 
 export type Read<T> =
   | { k: "loading" }
@@ -87,6 +91,13 @@ function isNotWired(env: Envelope): boolean {
   return /not_wired|no_route|unknown_route|route_missing|not_found/i.test(env.code ?? "");
 }
 
+/** 503 + `Restart required`：读口是通的，是进程还在跑旧代码。重试不会变，只有重启。 */
+function isStaleProcess(env: Envelope): boolean {
+  if (env.status !== 503 || env.body === null || typeof env.body !== "object") return false;
+  const detail = (env.body as Record<string, unknown>).detail;
+  return typeof detail === "string" && /restart required/i.test(detail);
+}
+
 function missingTitle(env: Envelope): string | null {
   const parts = [`HTTP ${env.status}`, env.code, env.requestId ? `rid ${env.requestId}` : null].filter(
     (part): part is string => Boolean(part),
@@ -95,8 +106,9 @@ function missingTitle(env: Envelope): string | null {
 }
 
 /**
- * 读一次并解析。三类失败互不顶替：
+ * 读一次并解析。四类失败互不顶替：
  *   404/明确 no-route → missing（缺读口，不重试）
+ *   503 + Restart required → error(stale)（进程旧代码，只写「重启后才有」，不给重试）
  *   5xx / 0 / 其它非 2xx → error(read_failed)（带请求编号，可重试）
  *   parse 返回 null → error(bad_shape)（回包缺段，重试无效）
  */
@@ -115,6 +127,14 @@ export async function readPort<T>(
     };
   }
   if (!env.ok) {
+    if (isStaleProcess(env)) {
+      return {
+        k: "error",
+        note: "后台服务还在跑旧代码，这项数据要重启服务后才读得到。",
+        requestId: env.requestId,
+        failure: "stale",
+      };
+    }
     if (isNotWired(env)) {
       return {
         k: "missing",

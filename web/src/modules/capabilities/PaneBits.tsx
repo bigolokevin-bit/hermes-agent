@@ -81,7 +81,8 @@ export interface GapBodyProps {
  * 表体/卡内「为什么没有行」：把三种失败分开呈现。
  *   缺读口（missing）→ 一句话，无重试；
  *   读取失败（error + read_failed）→ 话术 + 请求编号 + 重试钮；
- *   回包缺段（error + bad_shape）→ 一句话，无重试（同一份回包重试无效）。
+ *   回包缺段（error + bad_shape）→ 一句话，无重试（同一份回包重试无效）；
+ *   进程旧代码（error + stale）→ 一句话，无重试（重启进程才有，重试不会变）。
  */
 export function GapBody({ read, loading, zero, onRetry, retrying = false }: GapBodyProps) {
   if (read.k === "loading") return <>{loading}</>;

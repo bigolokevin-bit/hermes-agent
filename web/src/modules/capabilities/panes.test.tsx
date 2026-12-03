@@ -300,6 +300,10 @@ describe("能力与接入 · 工具与 MCP", () => {
     expect(sub).not.toContain("0 个可用模型");
     // 故障要如实上屏，且不能伪装成「未接线 / 空集」。
     expect(text()).toContain("缺读口");
+    // 503 的真因是进程跑旧代码：点名真因，并且不给一个永远不会变的重试钮。
+    expect(text()).toContain("后台服务还在跑旧代码");
+    expect(text()).not.toContain("这次没能读取这项数据");
+    expect(all('[data-testid="cap-read-retry"]')).toHaveLength(0);
   });
 
   it("工具登记回数时按读口裁列：沙箱与 7 天调用没有源就不画", async () => {
