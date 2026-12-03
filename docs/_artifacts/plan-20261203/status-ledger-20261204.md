@@ -290,3 +290,10 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 - **孤儿模块新增两处台账**：`modules/access/access.ts`（`v1/roles`、`v1/role/list`，无产品入口）、`modules/channels/**`（已记）。`modules/people/**`（ppl5d）同列，见十五节。
 - **gap-config.md 复核纠正**（该文件当时 untracked，本拍一并入库）：§1 表写于 12-03，依据的 `PATCHABLE` 只有 6 字段；live 域实例（`bff-v4-serve/services/domain/`，不是 `l2-dataplane`）现值 `versions.py:18-31` 已含 `department`、`accessMode`（提交 `a0d9c6d6`），access-members 路由在 `http_app.py:300/352`，版本回滚在 `http_app.py:699`（`37a5b0df`）。⇒ identity/permission 的「PATCH 会被拒」与「域侧无 access-members 路由」「无 rollback 端点」**均已不成立**；**knowledgeScopes 仍不在 PATCHABLE**（PATCH 仍整单 400，走 `POST /versions` 或配置提案）。
 - **未做 live 写探针**：PATCH 通过与否只凭部署树源码 + 提交 + P1.4 25 例测试；不对试点员工发 PATCH（会 `revision+1` 改真数据）。首次真实保存时以「写后回读」为准。
+
+## 十七 · /sessions 顶部入口死胡同修掉（02:47）
+- **症状（实测）**：侧栏网关/会话状态条（`SidebarStatusStrip.tsx:24` `<Link to="/sessions">`）与导航表（`App.tsx:514`）都不带 employeeId；`SessionsList.tsx:103-108` 见空串直接 `phase:"error"` 并 return（零请求）⇒ 整屏「读取失败 · 缺少员工编号」。
+- **真值**：读口支持全局——`GET /agent-api/api/console-sessions?limit=5`（不带 employeeId）→ 200 带 items。故为「屏幕比读口窄」的死胡同，不是上游缺口。
+- **改动**：`sessionsApi.ts` 空 employeeId 整项不发；`SessionsList.tsx` 空即读全局 + `globalScope` 只分叉文案（加载语、口径行 `se2-sessions-global-scope`、全局空态「当前没有可查会话」）；`SessionsList.test.tsx` 原「不发请求」例改钉新语义并补全局空集例。
+- **验证**：定向 3 files / 31 tests passed；tsc exit 0；vite build exit 0 → entry `assets/index-D5rr_OGE.js`（磁盘与 9122 同条）；登录态 1440/375 均 worst=0、pageErrors=[]、无 error 块、口径行在屏、真实行 1 条。
+- **边界**：未改入口指向；未加全局按员工筛选控件（新功能）；页面顶部 Hermes 遥测横幅属上游既有面，不在本格。
