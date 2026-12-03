@@ -54,16 +54,18 @@
 
 | 序 | 节 | 现状 | 动作 |
 |---|---|---|---|
-| 1.1 | identity（部门） | ~~`buildIdentityPatch` 必带 `department` ⇒ 整单 400~~ **已不成立**：域 `PATCHABLE` 已含 `department`（`services/domain/versions.py:18`，迁移 020），`test_patch_department_lands_and_is_audited` 绿 | 域侧已闭；剩前端可选改走版本写口 |
-| 1.2 | knowledge | ~~`PATCH {knowledgeScopes}` 不在白名单~~ **机制已在**：`config_proposals.py:33,69-74` 白名单含 `knowledgeScopes`（数组元素必须全是字符串） | 走提案 → 版本；前端只需接提案面 |
-| 1.3 | permission · accessMode | ~~域无端点~~ **已不成立**：域已收 `accessMode`（`ACCESS_MODES = {owner, allowlist, open}`，迁移 025），`test_patch_access_mode_lands_and_is_audited` 绿 | 域侧已闭；剩前端改随版本 |
-| 1.4 | permission · access-members | ~~域无端点~~ **已不成立**：`http_app.py:300/352/368` 三路由 + `services/domain/access_members.py`（253 行），`test_add_member_limit_50_409_but_50th_succeeds` 等 25 例绿 | 域侧已闭；剩前端接线 |
+| 1.1 | identity（部门） | ~~`buildIdentityPatch` 必带 `department` ⇒ 整单 400~~ **已不成立**：域 `PATCHABLE` 已含 `department`（`services/domain/versions.py:18`，迁移 020），`test_patch_department_lands_and_is_audited` 绿 | 域侧已闭；前端已 PATCH（`employeeEdits.ts:177-181` 带 If-Match + 幂等键 + CSRF）。**「改走版本」不可行**：name/title/department 是 PATCHABLE 头字段，不在版本体（见下 03:5x 更正） |
+| 1.2 | knowledge | ~~`PATCH {knowledgeScopes}` 不在白名单~~ **机制已在**：`config_proposals.py:33,69-74` 白名单含 `knowledgeScopes`（数组元素必须全是字符串） | 走提案 → 版本；提案面已交付（`02518ddd0d`），批准沿用 `create_version`（`config_proposals.py:395-440` 实证） |
+| 1.3 | permission · accessMode | ~~域无端点~~ **已不成立**：域已收 `accessMode`（`ACCESS_MODES = {owner, allowlist, open}`，迁移 025），`test_patch_access_mode_lands_and_is_audited` 绿 | 域侧已闭；前端同样走 PATCH（`employeeEdits.ts:506-509`）。accessMode 亦 PATCHABLE 头字段，版本体不含它 |
+| 1.4 | permission · access-members | ~~域无端点~~ **已不成立**：`http_app.py:300/352/368` 三路由 + `services/domain/access_members.py`（253 行），`test_add_member_limit_50_409_but_50th_succeeds` 等 25 例绿 | 域侧已闭；**前端已接线**：`EmployeeDetailModulePage.tsx:1683/1705/1731/1759/1779` 分别调 fetch/saveMode/add/remove |
 
 验收（每节都要）：保存 → 版本号 +1；旧值仍在 `GET /versions`；非法值 400 且链不变；无「已保存 · 立即生效」字样。
 
 - [x] 2026-12-04 · 渠道页「网关连接清单」未接入原因修假状态：路由 `/api/gateway-connections` 只在 **webapp 面**挂载（`web_server_surface.py` POLICIES 里唯一 `gateway_connections=True`），dashboard 面为 False；桌面端读同一个 `gateway-connections.json`、不走 HTTP。原「代理尚未放行」与「只对桌面端开放」两头都不成立。`38d0cb19d3` 已推并回读；channels 两测 102 passed，`tsc --noEmit -p tsconfig.app.json` exit 0；**未重建 web/dist，上屏待下次构建节拍**。
 
 > 2026-12-04 01:2x 更正上一条：`38d0cb19d3`、`77f0ab3ccf`、`212414f27f` 三笔改的 `web/src/modules/channels/**` **没有被任何路由挂载**（全仓 `grep -rn "modules/channels" web/src` 除目录自身与 .test 外 0 命中）。`/channels` 实际挂 `pages/ChannelsPage.tsx`（上游 1617 行交互页），能力槽挂 `capabilities/ChannelsPane.tsx`。我亲手完整重建（exit 0，entry `index-OnfTHSPc.js`）后，该模块全部文案仍不在产物里，而同批 employee-detail 文案在。⇒ 三笔对屏幕零效果，不得据以勾验收。真值表与「改前先证文件在屏」纪律见 `docs/_artifacts/plan-20261203/live-vs-dead-surfaces.md`；`App.tsx:185-193` 的失实注释已改为实况（`77040c152a`，已推并回读）。
+
+- [x] 2026-12-04 03:5x · **P1 四节收口（零代码改动，只纠正过时说法）**：1.1/1.3 的「切版本写口」不可行（identity/accessMode 是 PATCHABLE 头字段，版本体六字段不含），PATCH 才是正确写口且前端早已如此；1.2 提案面已交付、批准复用 `create_version`；1.4 前端已接线。证据见本节表格与「三、开工顺序」03:5x 更正条。
 
 ### P2 · 回滚与提案
 
@@ -133,7 +135,8 @@
 ```
 P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.4 access-members
 
-> 2026-12-04 01:3x 现查更正（本机实测，见 `docs/_artifacts/plan-20261203/status-ledger-20261204.md` 第四 / 八节）：**P1.1 / P1.2 / P1.3 / P1.4 的域侧全部早已落地**，BFF 服务层 2587 例全绿（`services/domain` 1222 例含 P1.4 的 25 例）。上表原写的「域无端点」三条与「整单 400」一条均已作废，别再按它们排期。剩下的真工作只有「前端切到版本写口」，写域在 `web/src/modules/employee-detail/**`。
+> 2026-12-04 01:3x 现查更正（本机实测，见 `docs/_artifacts/plan-20261203/status-ledger-20261204.md` 第四 / 八节）：**P1.1 / P1.2 / P1.3 / P1.4 的域侧全部早已落地**，BFF 服务层 2587 例全绿（`services/domain` 1222 例含 P1.4 的 25 例）。上表原写的「域无端点」三条与「整单 400」一条均已作废，别再按它们排期。~~剩下的真工作只有「前端切到版本写口」~~ ← 此句 03:5x 已证伪，见下一条。
+> 2026-12-04 03:5x 现查更正（P1 收口，磁盘读数）：**「前端切到版本写口」这件事本身不成立**。域 `services/domain/versions.py:12-26` 的 `PATCHABLE = {name, avatarRef, title, ownerUserId, managerEmployeeId, approvalRef, department, accessMode}` 是可变**头字段**（If-Match + PATCH 落 employee 行）；版本体只有六个业务字段 `jobDescription / knowledgeScopes / skillRefs / grantIds / responsePolicy / memoryScope`（域 `versions.py:337/373` 与前端 `VERSION_PRESENT_FIELDS`，`employeeEdits.ts:1213` 同拼写，另加选填 `budget`、`effectiveFrom`）。name/title/department/accessMode **不在任何版本体里**，PATCH 就是正确写口，前端早已如此（`employeeEdits.ts:177-181` identity、`:506-509` accessMode，均带 If-Match + 幂等键 + CSRF）。P1.4 也早已接线（`EmployeeDetailModulePage.tsx:1683/1705/1731/1759/1779`）。⇒ P1 四节全部闭合，剩余动作只是本行记账；**别再给 P1 派「切版本写口」的活**。
 > 另：计划里 BFF 门禁写「uvx pytest」跑不起来（该仓无 pyproject/.venv，多目录同名测试文件互相冲突）；真跑法是 `bash scripts/check-python-tests.sh`，基线 7 failed / 3136 passed。
 → P2 回滚/提案 → P3 模型 + 写门 → P4 白名单 + 定时任务 → P5 台账收口 → P6 迁移
 
