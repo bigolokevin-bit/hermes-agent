@@ -1730,6 +1730,13 @@ export interface DocRow {
    */
   release: "已发布" | "未发布" | null;
   releaseHint: string | null;
+  /**
+   * 上游解析状态码（Bisheng：1 处理中 / 2 解析成功 / 3 解析失败 / 4 重建中 /
+   * 5 排队 / 6 超 24h 未解析 / 7 内容违规）。列表没给就是 null——屏面写
+   * 「列表未返回解析状态」，绝不因为没报错就冒充「已入库」。
+   */
+  parseStatus: number | null;
+  parseStatusHint: string | null;
 }
 
 /** 文档类型的人话；认不出的值原样留着（它就是运营认得的扩展名）。 */
@@ -1790,6 +1797,18 @@ function docOf(row: Rec): DocRow {
         : typeof row.released === "boolean"
           ? row.released
           : null;
+  // 解析状态只认数值码（Bisheng file_list 的 status）；字符串态（如 "synced"）
+  // 不是这套码，读不出数值就落 null，屏面说「列表未返回解析状态」。
+  const rawParse = pickNumber(
+    row.parseStatus,
+    row.parse_status,
+    row.parseStatusCode,
+    row.parse_status_code,
+    row.fileStatus,
+    row.file_status,
+    row.status,
+  );
+  const parseStatus = rawParse === null ? null : Math.trunc(rawParse);
   return {
     id,
     name: name ?? "—",
@@ -1812,6 +1831,8 @@ function docOf(row: Rec): DocRow {
     spaceRaw: pickString(row.spaceId, row.space_id) ?? null,
     release: released === null ? null : released ? "已发布" : "未发布",
     releaseHint: released === null ? "上游没有给出这份文档的发布状态" : null,
+    parseStatus,
+    parseStatusHint: parseStatus === null ? "上游没有给出这份文档的解析状态" : null,
   };
 }
 
