@@ -141,3 +141,39 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 - 验：`9122/api/tools` **404（FastAPI 信封）→ 401 `console.unauthenticated`**（诚实鉴权面）；`/api/tools/toolsets` 仍 200（26 行真数据）、`/api/skills` 仍 200、`/api/mcp/servers` 仍 200、`/api/status` 仍 200。BFF 腿的 200 由直接调用 `server._tools_probe()` 证：`probe_ok=True`、26 行、首行 `web / Web Search & Scraping / tools: [web_extract, web_search]`。
 - 测试：`ops/tests/test_v4_proxy_passthrough.py` 加 4 条（裸 `/api/tools` 期望 False、`/api/tools/toolsets` 与 `…/web/env` 期望 True、`/api/skills` 期望 True），`uv run --no-project --with pytest` → **45 passed**。
 - 附带事实：`web/src/modules/tools/tools.ts:22-26` 的注释与此一致（「仪表盘没有裸 `/api/tools`，只保留 BFF 腿」），前端 `TOOLS_PATHS` 已只留 `/agent-api/api/tools`；本次修复让「同源 9122 裸路径」也不再是假 404。
+
+## 十、`/api/gateway-connections` 的真相 + 本夜新增路径归属核查
+
+**三个面各是什么**
+- dashboard 面（54458）：**没有**这条路由，实测 `404 {"detail":"Not Found"}`。
+- gateway 服务（52867，uvicorn，PID 85022，由 `hermes -p default gateway restart` 起）：其 openapi 有 `/api/gateway-connections` `GET/POST`、`/api/gateway-connections/{id}` `DELETE`、`/launch-mode`、`/last-used`、`/{id}/primary`、`/{id}/test`、`/{id}/oauth*`、`/{id}/ssh`——**读口真存在，但在网关这个监听器上**。
+- `hermes_cli/web_server_surface.py`：`SurfacePolicy` 只有 `webapp` 面 `gateway_connections=True`，dashboard 面 False。
+
+**探针读数（关键）**：52867 匿名 `401`；带 `~/.hermes/dashboard.token`（43 字符）`Authorization: Bearer` → **404**（鉴权通过了才轮到路由解析，说明该面未挂载，或网关认的是自有令牌）；`X-Dashboard-Token:` 与 `?token=` → 401。⇒ **拿仪表盘令牌取不到网关的这条读口**，要走它必须引入网关自有凭据。
+
+**结论**：白名单条目 `/api/gateway-connections`（另一车道 `7435773a42` 加）在 dashboard 面永远 404，而全仓唯一引用者是 `web/src/modules/channels/**`——那个未被任何路由挂载的孤儿模块。**双重无效**：路由死了、消费者也是死的。
+
+**三条出路（按代价）**
+1. 什么都不做，文案说准「该读口只在网关的 Webapp 面挂载」。（真值表已记录，`live-vs-dead-surfaces.md`）
+2. BFF 服务端直接读 `~/.hermes/gateway-connections.json`——桌面端主进程就是这么读的（不经 HTTP）。跨仓改 BFF。
+3. 反过来代理到网关监听器并注入网关凭据——需要新的一类凭据，属需用户拍板项。
+
+**本夜新增前端 `/api/*` 字面归属逐条核查（`git diff 212414f27f..HEAD -- web/src`）**
+
+| 路径 | 实际落点 | 判定 |
+|---|---|---|
+| `/api/channels` | dashboard 404 | 仅孤儿模块引用，无效 |
+| `/api/gateway-connections` | dashboard 404 | 同上 |
+| `/api/mcp/servers` | dashboard 200 | ✓ |
+| `/api/messaging/platforms` | dashboard 200 | ✓ |
+| `/api/tools` | BFF（本拍移出 EXACT 后） | ✓ |
+| `/api/tools/toolsets` | dashboard 200 | ✓ |
+| `/api/workflows` | BFF，匿名 401 预期 | ✓ |
+
+无一条落在「两端都不处理」的桶里。附带复核：`/api/audio/*` 前端消费仍为 0（9122 匿名 401 BFF），`/api/learning/graph` 200 且 `nodes/edges/clusters` 全空、`stats.nodes=0`（真零，不是降级假零）。
+
+**上屏核查（00:50 取图前一步）**
+- 9122 `GET /` 所引 entry `assets/index-DEuy9hv3.js` 与 `hermes_cli/web_dist/index.html` 引用一致；dist 于 **00:44** 由另一车道重建（`hermes-build.json` outputHash `f285ccd9…`）。
+- 产物 grep：「配置变更提案」1 文件、「工作流清单」1 文件 ⇒ 今晚两个新功能**真上屏**。
+- 「共享指标」中文 0，但 `shared-metrics-consent-banner` 命中 `index-DEuy9hv3.js`（横幅文案是英文 `Help improve Hermes?` / `No thanks`）⇒ 横幅在产物里，配本夜白名单修复后 PUT 不再 404，同意能存下。
+- 「网关连接清单」「只在 Webapp 面挂载」0 命中 ⇒ 独立第三次证明 `modules/channels/**` 是死代码。
