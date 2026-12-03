@@ -717,7 +717,7 @@ describe("能力与接入 · 平台接入", () => {
     expect(headers(0)).toEqual(["平台", "凭证", "模式", "限流 / 分钟", "最近调用", "操作"]);
     expect(text()).toContain("凭证、模式、限流与调用时刻都没有读口");
     expect(all("table")[0]!.querySelectorAll("tbody tr")).toHaveLength(1);
-    expect(text()).toContain("5 项无读口");
+    expect(text()).toContain("5 项缺口");
     // 拦截明细同样保留骨架表头。
     expect(headers(1)).toEqual(["时间", "员工", "动作", "对象", "原因", "结果"]);
 

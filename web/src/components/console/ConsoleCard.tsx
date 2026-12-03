@@ -36,7 +36,7 @@ export function ConsoleCard({ label, action, children, flush, note, availability
         <details className="console-card__availability" data-availability-count={missing.length}>
           <summary>
             数据可用性
-            <span className="console-card__availability-badge">{missing.length} 项无读口</span>
+            <span className="console-card__availability-badge">{missing.length} 项缺口</span>
           </summary>
           <ul>
             {missing.map((item) => (
