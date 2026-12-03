@@ -315,9 +315,6 @@ export interface KnowledgeRow {
   status: string;
   statusRaw: string | null;
   statusReason: string | null;
-  /** Bisheng file_list 的解析码（1..7）；读不出数值就是 null，不拿库级状态冒充。 */
-  parseStatus: number | null;
-  parseStatusHint: string | null;
 }
 
 /**
@@ -816,17 +813,6 @@ export function readRowOf(row: Rec, tab: KnowledgeTab): KnowledgeRow {
   );
   const updatedAt = beijing(updatedRaw);
   const statusRaw = pickString(row.status, row.state, row.indexStatus, row.index_status);
-  // 解析状态只认数值码（Bisheng file_list 的 status，BFF 已解好挂在行上）；
-  // 字符串态（如 "synced"）不是这套码，读不出数值就落 null，屏面照实说未返回。
-  const rawParse = pickNumber(
-    row.parseStatus,
-    row.parse_status,
-    row.parseStatusCode,
-    row.parse_status_code,
-    row.fileStatus,
-    row.file_status,
-  );
-  const parseStatus = rawParse === null ? null : Math.trunc(rawParse);
   return {
     id,
     name: name ?? "—",
@@ -841,8 +827,6 @@ export function readRowOf(row: Rec, tab: KnowledgeTab): KnowledgeRow {
     status: statusLabel(statusRaw),
     statusRaw,
     statusReason: statusRaw ? null : "上游未提供状态",
-    parseStatus,
-    parseStatusHint: parseStatus === null ? "上游没有给出这份文档的解析状态" : null,
   };
 }
 
