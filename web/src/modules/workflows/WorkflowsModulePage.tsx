@@ -166,7 +166,9 @@ export function WorkflowsModulePage() {
     }
     return (
       <div className="w-full min-w-0 overflow-x-auto" data-testid="workflows-table-wrap">
-        <table className="w-full min-w-0 border-collapse text-left">
+        {/* min-w-max (not min-w-0): under 375 the columns keep their intrinsic width and
+            the scroll happens inside this wrapper; w-full still fills wide viewports. */}
+        <table className="w-full min-w-max border-collapse text-left">
           <thead>
             <tr className="border-b border-border text-xs text-muted-foreground">
               <th scope="col" className="px-4 py-2 font-normal">

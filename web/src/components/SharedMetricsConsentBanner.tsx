@@ -82,7 +82,10 @@ export function SharedMetricsConsentBanner() {
     >
       <BarChart3 className="h-3.5 w-3.5 shrink-0" />
       <span className="font-semibold">{t.app.sharedMetricsTitle ?? "Help improve Hermes?"}</span>
-      <span className="min-w-0 flex-1 opacity-80">
+      {/* Narrow (<sm): min-w-0 alone lets `flex-1` (basis 0%) collapse this text to
+          a few characters beside the shrink-0 buttons on one wrapped line. Give it a
+          full line below the buttons instead; ≥sm restores the exact inline layout. */}
+      <span className="order-last min-w-0 opacity-80 sm:order-none sm:flex-1">
         {failed
           ? (t.app.sharedMetricsSaveFailed ?? "Couldn't save your choice")
           : consent.reask
