@@ -94,6 +94,11 @@
 
 **影响**：P6 真实 unit 文件与 env 单源都排在这条之后；不影响本机现状。
 
+**补充读数（2026-12-04 08:5x，详见 `p0-feishu-secret-rotation-runbook.md` §6）**：
+- 本机 gateway（飞书入站，8642）pid 85022 **PPID=1**、起于 12-03 08:49，`grep -l gateway ~/Library/LaunchAgents/*.plist` **零命中** ⇒ 它不归任何 launchd 单元，挂了只能靠 keepalive 环。
+- label `cn.seakoi.keepalive` 已加载（runs=2、pid 45200，实际执行 `l7-ops/ops/keepalive.sh`，经 CR-042 shim `exec` 规范化）——但**磁盘上的 plist 写的路径与目录拼写都不存在**（`Projects/sekoi-agent-os-l0-board`，正确为 `seakoi-…`），加载态与磁盘文本不一致。
+- ⇒ 在按「launchd 已接管重启」做 systemd 迁移之前，先 bootout/bootstrap 一次并回读 `launchctl print`；否则同一份「看起来有监督者」的假状态会带上 Linux。此动作属服务重启，需拍板。
+
 ---
 
 ## 已决（不再列入待决策，留证）

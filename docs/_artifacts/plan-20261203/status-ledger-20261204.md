@@ -365,3 +365,12 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 - **新缺口（本轮点名，未修）**：三次采样里 `ov6-asof` 文案恒为「采集时刻 —（北京时间）」。按 `AsofLine`（`OverviewPage.tsx:346-387`）路径，这只可能是「五来源都无时间戳」；抽查 `GET /api/hermes-summary`、`/api/system/stats`、`/api/sessions/stats` 顶层键，确实一个 `STAMP_KEYS`（`overview.ts:22-35`：asOf/as_of/generatedAt/snapshotAt/updatedAt/collectedAt/lastUpdated 及下划线族）都没有。属**诚实空口径**（不编时间），但也不可用。修法：runtime `v1/runtime/hermes/summary` 顶层加 `generated_at`（前端已认该键 ⇒ 零前端改动），代价=重启 8103 ⇒ 记入待决策，不在本格动。
 - **坑（工具侧）**：本环境 shell 里 `sed -n` 读 `.tsx` 会被 tokenade auto-compact 吞行，输出里 JSX 开标签整行消失，看起来像文件坏了（实际 `read` 工具读同一段完好）。**凡判「源码结构」一律用 `read`，不要用 `sed`/`cat` 流水。**
 - **本格门禁**：纯 `.md` + 一个 `.mjs` 探针脚本，无 `web/src` 变更 ⇒ tsc/vitest/build 读数与 §24 同（唯一稳定红仍 font-scale 待决策⑧）。
+
+## §26 P0 操作单落地 + ① 仍在增长 + 监督者两处假状态（2026-12-04 08:5x）
+
+- **新交付**：`p0-feishu-secret-rotation-runbook.md` —— 把 ① 从建议变成单向操作单（备份→平台重置→改一行→重启两个消费者→三条判据）。agent 仍不代办（无凭据）。
+- **① 仍是活故障**：活日志 `gateway.log.1` invalid 累计 **29226**，12s 内 +6（≈30/min）；末条 `2026-12-04 07:57:41,007 ERROR Lark: connect failed, err: 1000040345: app_id or app_secret is invalid`。
+- **坑一（假空白）**：`~/.hermes/logs/gateway.log` 仅 1092B、停在 06:43；活写在 `gateway.log.1`（5.9MB，仍在长）。`lsof gateway.log.1` → pid 85022 持有旧 inode ⇒ 轮转后进程写旧文件，任何人 grep `gateway.log` 都会得到「0 次 invalid」的假绿。验收口径改为「取 size 仍在增长的那个文件」。
+- **坑二（双消费者）**：同一 app secret 被 gateway（`FEISHU_APP_SECRET`，`adapter.py:1397`）与 v4-serve 的飞书 OAuth（`SEAKOI_FEISHU_APP_SECRET`，`v4_proxy.py:270/864/871`，plist 从 `$FEISHU_*` 映射）同时消费 ⇒ 只重启一侧必留半边故障（入站通但 SSO 503，或反之）。
+- **监督者假状态（供 ⑥）**：gateway pid 85022 PPID=1 不归任何 launchd；`cn.seakoi.keepalive` 已加载且在跑，但磁盘 plist 的路径与 WorkingDirectory 是 `Projects/sekoi-agent-os-l0-board`（该目录不存在，正确拼写 `seakoi-…`）。加载态≠磁盘文本，迁移前须 bootout/bootstrap 回读。
+- **本格门禁**：纯文档（新增 1 个 .md + 两处 .md 追加），无 `web/src` 变更 ⇒ tsc/vitest/build 读数与 §24/§25 同（唯一稳定红仍 font-scale 待决策⑧）。
