@@ -7,7 +7,9 @@
  *
  * 三条纪律：
  * 1. 拿不到就是 null，渲染成 `—`，不补 0、不拿浏览器时间顶替。
- * 2. 内存/检查点/更新在本环境没有读口时返回 null，并带上缺口声明键。
+ * 2. 内存拿不到时返回 null，并说清是**读源降级**（运行时摘要的 dashboard 系统源
+ *    自己报了 degraded/unreachable/auth 之类）还是摘要压根没回报；检查点/更新才是
+ *    真的没有读口。三者都不补值。
  * 3. 工程串（ISO、端口、内部键名）只进 title，不上屏。
  */
 
@@ -18,10 +20,12 @@ export interface HealthKpi {
   gatewayDetail: string | null;
   /** 进程内活跃运行数；null = 上游没给。 */
   agents: number | null;
-  /** 内存百分比 / 已用 / 上限（MB）；三者同为 null 表示没有读口。 */
+  /** 内存百分比 / 已用 / 上限（MB）；三者同为 null 表示上游这次没回报。 */
   memoryPercent: number | null;
   memoryUsedMb: number | null;
   memoryTotalMb: number | null;
+  /** 内存为什么是空的：读源降级（含原因）或摘要未回报；有读数时 null。 */
+  memoryGap: string | null;
   /** 上游顶层更新时刻（ISO）；null = 未提供。 */
   asOf: string | null;
 }
@@ -33,6 +37,7 @@ export const EMPTY_KPI: HealthKpi = {
   memoryPercent: null,
   memoryUsedMb: null,
   memoryTotalMb: null,
+  memoryGap: null,
   asOf: null,
 };
 
@@ -73,12 +78,36 @@ function gatewayWord(status: string | null, state: string | null): string | null
   return null;
 }
 
+/** 读源自报的降级原因 → 一句人话；工程键名（timeout/auth/...）只在这里翻一次，不上屏原串。 */
+const SOURCE_REASON_WORD: Record<string, string> = {
+  timeout: "超时",
+  unreachable: "连不上",
+  auth: "鉴权被拒",
+  not_found: "接口不存在",
+  token_unconfigured: "未配令牌",
+  malformed: "回包不可解析",
+};
+
+function sourceGapWord(state: string | null, reason: string | null): string | null {
+  if (state === null && reason === null) return null;
+  if (state === "ok") return null;
+  const head = state === "degraded" ? "读源降级" : `读源${state ?? "未报状态"}`;
+  const tail = reason === null
+    ? null
+    : SOURCE_REASON_WORD[reason] ?? (reason.startsWith("http_") ? `上游 HTTP ${reason.slice(5)}` : null);
+  return tail === null ? head : `${head}（${tail}）`;
+}
+
 export function readHealthKpi(payload: unknown): HealthKpi {
   const root = record(payload);
   if (root === null) return { ...EMPTY_KPI };
   const gateway = record(root.gateway);
   const system = record(root.system);
   const memory = system ? record(system.memory) : null;
+  // 摘要是聚合出来的：`sources.dashboard_system` 记着 dashboard 那一跳的结果。
+  // 内存空着而这一跳 degraded/timeout 时，真因是读源降级，不是「没有读口」。
+  const sources = record(root.sources);
+  const systemSource = sources ? record(sources.dashboard_system) : null;
 
   const status = gateway ? str(gateway.status) : null;
   const state = gateway ? str(gateway.gateway_state) : null;
@@ -91,6 +120,15 @@ export function readHealthKpi(payload: unknown): HealthKpi {
   const usedBytes = memory ? num(memory.used) : null;
   const totalBytes = memory ? num(memory.total) : null;
   const percent = memory ? num(memory.percent) : null;
+  const memoryGap = percent !== null
+    ? null
+    // payload 里没有 summary 的形状（连 system 都没有）时不编原因，交给空形状兜住。
+    : system === null && systemSource === null
+      ? null
+      : sourceGapWord(
+          systemSource ? str(systemSource.state) : null,
+          systemSource ? str(systemSource.reason) : null,
+        ) ?? "摘要未回报内存";
 
   return {
     gateway: word,
@@ -99,6 +137,7 @@ export function readHealthKpi(payload: unknown): HealthKpi {
     memoryPercent: percent,
     memoryUsedMb: bytesToMb(usedBytes),
     memoryTotalMb: bytesToMb(totalBytes),
+    memoryGap,
     asOf: gateway ? str(gateway.updated_at) : null,
   };
 }

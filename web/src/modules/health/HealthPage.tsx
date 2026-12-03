@@ -241,9 +241,22 @@ export function HealthPage() {
     : `${PROBE_DEFINITIONS.length} 个探测项 · 结论读取中 · 手点刷新`;
 
   const memoryValue = kpi.memoryPercent === null ? "—" : `${kpi.memoryPercent}%`;
-  const memoryDetail = kpi.memoryUsedMb !== null && kpi.memoryTotalMb !== null
-    ? `${kpi.memoryUsedMb} / ${kpi.memoryTotalMb} MB`
-    : undefined;
+  // 有读数时副行是「已用 / 上限」；没有读数时副行说真因（读源降级 / 摘要未回报），
+  // 不能笼统写成「没有读口」——内存是有读口的，是这一跳降级了。
+  const memoryDetail = kpi.memoryPercent === null
+    ? kpi.memoryGap ?? undefined
+    : kpi.memoryUsedMb !== null && kpi.memoryTotalMb !== null
+      ? `${kpi.memoryUsedMb} / ${kpi.memoryTotalMb} MB`
+      : undefined;
+  // 口径行只点名这一屏真的缺的格：内存有读数时就不该被列进去。
+  const gapCells = [
+    kpi.memoryPercent === null ? "内存" : null,
+    "检查点",
+    "更新",
+  ].filter((cell): cell is string => cell !== null);
+  const gapTitle = kpi.memoryPercent === null
+    ? `内存格没有值：${kpi.memoryGap ?? "摘要未回报"}；检查点要列表接口、更新要版本比对接口`
+    : "检查点要列表接口、更新要版本比对接口；缺值不补 0、不估算";
   const gatewayDetail = kpi.agents === null
     ? undefined
     : `${kpi.agents} 个活跃运行 · 不含排期`;
@@ -308,8 +321,9 @@ export function HealthPage() {
       </header>
 
       {/* 顶部四格照骨架（.g4 .kpi）：四块本身就是最外层，不再套卡。
-          内存 / 检查点 / 更新 本环境没有读口：正文只留「—」，缺口在下面那条
-          11px 口径行里点名一次，每格的具体原因只进悬停。 */}
+          内存格有读数就照读数上屏；没读数时副行说真因（读源降级 / 摘要未回报）。
+          检查点 / 更新 才是本环境没有读口：正文只留「—」，缺口在下面那条
+          11px 口径行里按状态点名，每格的具体原因只进悬停。 */}
       <div className="hlt5-kpis" data-testid="hlt5-kpis">
         <Kpi
           label="网关"
@@ -331,8 +345,8 @@ export function HealthPage() {
         范围 本次读取 · 更新 {updatedAt ?? "未读到"}
         {slowestMs === null ? "" : ` · 最慢一条 ${slowestMs} ms`}
         {" · 对象 "}{total} 个探测项
-        <span className="hlt5-caliber-gap" title="这三格没有读口：内存要运行时采样器，检查点要列表接口，更新要版本比对接口">
-          {" · 无读口：内存 / 检查点 / 更新"}
+        <span className="hlt5-caliber-gap" title={gapTitle}>
+          {` · 缺值：${gapCells.join(" / ")}`}
         </span>
       </p>
 

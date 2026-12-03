@@ -36,6 +36,18 @@ describe("readHealthKpi", () => {
     expect(kpi.memoryTotalMb).toBeNull();
   });
 
+  it("names the read-source degradation instead of claiming there is no reader", () => {
+    const degraded = {
+      sources: { dashboard_system: { state: "degraded", reason: "timeout" } },
+      system: { memory: { used: null, total: null, percent: null } },
+    };
+    expect(readHealthKpi(degraded).memoryGap).toBe("读源降级（超时）");
+    // 摘要给了数就不该再挂缺口，哪怕读源自报降级。
+    expect(readHealthKpi({ ...degraded, system: SUMMARY.system }).memoryGap).toBeNull();
+    // 没有 sources 条目时退化成「摘要未回报」，仍然不说「没有读口」。
+    expect(readHealthKpi({ system: { memory: null } }).memoryGap).toBe("摘要未回报内存");
+  });
+
   it("drops the upstream 'unknown' version instead of printing it", () => {
     expect(readHealthKpi(SUMMARY).gatewayDetail).toBe("running");
   });
