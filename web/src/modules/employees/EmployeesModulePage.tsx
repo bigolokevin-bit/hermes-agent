@@ -47,10 +47,11 @@ const EDIT_WRITE_NOTE =
   "写接口未接入（等 T-PE-D，PATCH 现 405 console.read_only）";
 
 /** PE-09：批量流转的写口现实。域 `POST /v1/employees/{id}/transitions` 已活
- *  （services/domain/http_app.py:166-184），BFF 侧 `/api/employee-transition`
- *  未注册（curl 实测 405 console.read_only，原文见 DONE-PE-09.md）⇒ 按钮
- *  disabled + aria-disabled + title 原因，点击零请求零 toast；解除等 T-PE-E。 */
-const BATCH_TRANSITION_ENABLED = false;
+ *  （services/domain/http_app.py:166-184），BFF 已注册**复数** `/api/employee-transitions`
+ *  （apps/console/server.py:98 / :269）。2026-12-03 之前本仓把端点写成单数，
+ *  自撞 405 后把按钮常禁并写「未接入」——现已改回复数并放开按钮；
+ *  只在服务端只读部署（405 console.read_only）时按实际拒绝如实报。 */
+const BATCH_TRANSITION_ENABLED = true;
 
 /** PE-09①：选择口径句。游标分页下服务端不回传「这一页之外还选了谁」，
  *  跨页记忆只能靠前端缓存——那会让「已选 n 人」与屏上所见脱节，故当场清空并写明。 */
@@ -1363,10 +1364,11 @@ export function EmployeesModulePage() {
     URL.revokeObjectURL(url);
   };
 
-  /* PE-09③④：批量流转。写路由未注册期直接返回——零请求、零 toast、零改写；
-   * 按钮另以 disabled + aria-disabled + title 把原因钉在触点上。
-   * 接入后：逐 id 串行提交、前端限并发 BATCH_CONCURRENCY、一单失败不断整批、
-   * 聚合报「成功 n / 失败 m」并逐字附各失败原因；成功后重读列表（禁乐观改写）。 */
+  /* PE-09③④：批量流转。BFF 已把写路由注册为复数 /api/employee-transitions
+   * （2026-12-03 之前批量侧误写单数，自撞 405 后整块被禁并自称「未接入」）。
+   * 逐 id 串行提交、前端限并发 BATCH_CONCURRENCY、一单失败不断整批、
+   * 聚合报「成功 n / 失败 m」并逐字附各失败原因；成功后重读列表（禁乐观改写）。
+   * 只有服务端只读部署（405 console.read_only）才会整批回失败，且按上游原话如实报。 */
   const submitBatchTransition = async () => {
     if (!BATCH_TRANSITION_ENABLED) return;
     if (selectedCount === 0 || !batchTarget) return;
@@ -1561,13 +1563,15 @@ export function EmployeesModulePage() {
               <Button
                 size="sm"
                 data-testid="emp-batch-transition"
-                disabled
-                aria-disabled="true"
+                disabled={!BATCH_TRANSITION_ENABLED || selectedCount === 0 || !batchTarget || batchRunning}
+                aria-disabled={!BATCH_TRANSITION_ENABLED || selectedCount === 0 || !batchTarget || batchRunning}
                 title={
-                  `${TRANSITION_WRITE_NOTE}；` +
-                  (selectedCount === 0
-                    ? "并且没有勾选任何行。"
-                    : `已勾 ${selectedCount} 行，接入后按目标态${batchTargetLabel ? `「${batchTargetLabel}」` : "（未选）"}逐单提交。`)
+                  BATCH_TRANSITION_ENABLED
+                    ? `按目标态${batchTargetLabel ? `「${batchTargetLabel}」` : "（未选）"}逐单提交，逐条透传失败原因、不自动重试。`
+                    : `${TRANSITION_WRITE_NOTE}；` +
+                      (selectedCount === 0
+                        ? "并且没有勾选任何行。"
+                        : `已勾 ${selectedCount} 行，接入后按目标态${batchTargetLabel ? `「${batchTargetLabel}」` : "（未选）"}逐单提交。`)
                 }
                 onClick={() => {
                   void submitBatchTransition();
@@ -1602,7 +1606,7 @@ export function EmployeesModulePage() {
             ) : null}
             <p className="emp-batch__prose" data-testid="emp-batch-write-note">
               {BATCH_TRANSITION_ENABLED
-                ? `接入后逐单提交：并发上限 ${BATCH_CONCURRENCY}，一单失败不断整批，回执逐字附原因。`
+                ? `${TRANSITION_WRITE_NOTE}。逐单提交：并发上限 ${BATCH_CONCURRENCY}，一单失败不断整批，回执逐字附原因。`
                 : `${TRANSITION_WRITE_NOTE}。按钮已禁用，点击不发请求也不报成功。`}
             </p>
             <p className="emp-batch__prose" data-testid="emp-batch-denominator">

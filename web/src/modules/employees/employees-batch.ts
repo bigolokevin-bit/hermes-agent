@@ -3,11 +3,12 @@
  *
  * 现网取证（2026-11-24 本机，curl 原文见 DONE-PE-09.md）：
  *  - 域 `POST /v1/employees/{id}/transitions` 已活（services/domain/http_app.py:166-184）；
- *  - BFF 侧写路由 **未注册**：`RESOURCE_WRITE_ROUTES`（apps/console/server.py:212-244）
- *    不含 `/api/employee-transition`，落到 `_reject_write` ⇒ 带会话 cookie 的 POST 恒回
- *    `405 {"code":"console.read_only","message":"first console is read-only; only GET/HEAD allowed"}`。
- *    所以本文件的 submit 在现网只会拿到 405；UI 侧按钮按「未接入」disabled+原因，
- *    点击零请求零 toast（PRD §8.1-5 假成功禁令）。解除等 T-PE-E（D 车道代理单）。
+ *  - BFF 侧写路由已注册为**复数** `/api/employee-transitions`
+ *    （apps/console/server.py:98 路由表，`EMPLOYEE_EDIT_ROUTES` :269），
+ *    本文件 2026-12-03 之前把端点写成单数 `/api/employee-transition`，落到 `_reject_write`
+ *    恒回 405 `{"code":"console.read_only"}`，界面据此把自己写成「未接入」——
+ *    等于一次拼写错误把整块批量流转禁掉。现已改回复数并打开按钮；
+ *    只有在**只读部署**（console.read_only）下才会再出现 405，那时按钮按「服务端只读」如实说明。
  *  - 目标态枚举冻结在 services/domain/schemas/employee_models.py:102-108 的六态
  *    （draft/onboarding/active/paused/offboarding/archived）。批量文案必须**报目标态**，
  *    禁用「启用/停用」这类读口里根本不存在的臆造动作词。
@@ -21,8 +22,15 @@
 /** 与 PE-14 同档的并发上限：批量写口在前端限流，不靠服务端 429 兜。 */
 export const BATCH_CONCURRENCY = 2;
 
-/** BFF 代理端点（path_from_body 形制：employeeId 从体里拼路径，同 identity-links 先例）。 */
-export const EMPLOYEE_TRANSITION_ENDPOINT = "/agent-api/api/employee-transition";
+/**
+ * BFF 代理端点（path_from_body 形制：employeeId 从体里拼路径，同 identity-links 先例）。
+ *
+ * 2026-12-03 更正：此前写的是单数 `/api/employee-transition`，而 BFF 注册的是**复数**
+ * `/api/employee-transitions`（apps/console/server.py:98，`EMPLOYEE_EDIT_ROUTES` :269），
+ * 单数会落到 `_reject_write` 恒回 405 ⇒ 批量流转被自己的拼写禁掉，界面上却写成「未接入」。
+ * 员工详情页的单人流转（employee-detail/employeeEdits.ts:27）一直是复数，所以那边是通的。
+ */
+export const EMPLOYEE_TRANSITION_ENDPOINT = "/agent-api/api/employee-transitions";
 
 /** 域冻结六态（employee_models.py:102-108）；顺序 = 动作条里目标态的呈现顺序。 */
 export const LIFECYCLE_TARGET_STATES = [
@@ -58,7 +66,7 @@ export type TransitionBody = {
 
 /** 动作条的原因句（禁用腿逐字钉在触点上，与 title 同一来源）。 */
 export const TRANSITION_WRITE_NOTE =
-  "流转写接口未接入（POST /api/employee-transition 现 405 console.read_only，等 T-PE-E）";
+  "流转写接口：POST /api/employee-transitions（BFF 已注册；只读部署会回 405 console.read_only）";
 
 /** 405 逐字来自现网应答体；只作「未接入」判据，不当成业务失败去重试。 */
 export function isReadOnlyRejection(status: number): boolean {

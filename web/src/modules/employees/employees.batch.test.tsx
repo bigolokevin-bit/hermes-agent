@@ -2,29 +2,29 @@
 /**
  * PE-09 · 员工批量操作（选择模型 + 批量导出/复制 + 批量流转预接）。
  *
- * 现网取证（2026-11-24 本机，原文见 DONE-PE-09.md）：
+ * 现网取证（2026-11-24 本机，原文见 DONE-PE-09.md；2026-12-03 更正）：
  *  - 域写口已活：services/domain/http_app.py:166-184 `POST /v1/employees/{id}/transitions`；
- *  - BFF 未注册：带会话 cookie 的 `POST /api/employee-transition` 实测回
- *    `405 {"code":"console.read_only","message":"first console is read-only; only GET/HEAD allowed"}`
- *    ⇒ 本套件钉的是**未接入期**的 DOM 契约（零请求零 toast），不是接入后的写成功。
+ *  - BFF 已注册**复数** `/api/employee-transitions`（apps/console/server.py:98 / :269）。
+ *    此前批量侧把端点写成单数 `/api/employee-transition`，落到 `_reject_write` 恒回
+ *    `405 {"code":"console.read_only",…}`，界面据此把整块批量流转禁掉并自称「未接入」——
+ *    一次拼写错误冒充了「后端没做」。现已改回复数并打开按钮；只有**只读部署**才会再回 405。
  *
  * 钉住的条款：
  *  ① 选择模型：行级勾选 + 全选本页，计数只认屏上可见行；勾选本身零请求；
  *  ② 翻页即清空 + 口径句在场（不假装跨页记忆）；
- *  ③ 未接入期：批量流转钮 disabled + aria-disabled + title 原因逐字，
- *     两条点击路径（.click()/dispatchEvent）都零 fetchJSON、零 toast、零回执区；
+ *  ③ 可提交：端点钉死复数、选行+选态后按钮可点、点一次真发一单（逐 id 幂等键），
+ *     405 只读部署时按上游原话如实报失败且不重试；
  *  ④ 六态目标态文案取自 employee_models.py:102-108 冻结集，禁「启用/停用」臆造词；
  *  ⑤ 流转影响可上岗率分母的披露句在场（draft/onboarding/archived 不入分母）；
  *  ⑥ 批量复制/导出只作用勾选行且零新请求；
  *  ⑦ 逐 id 聚合形态（前端限并发 2、成功 n/失败 m + 逐字原因、一单失败不断批、
- *     400/409 不重试）—— 这条锁的是 employees-batch.ts 的执行器形状，
- *     现网在 UI 上不可达（按钮禁用），接入后无需再改聚合代码。
+ *     400/409 不重试）—— 这条锁的是 employees-batch.ts 的执行器形状。
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { must } from "@/test/must";
+import { must, mustText } from "@/test/must";
 
 vi.mock("@nous-research/ui", () => ({
   Badge: (props: Record<string, unknown>) => <span {...drop(props, ["className", "tone"])} />,
@@ -222,38 +222,94 @@ describe("PE-09 ② cursor paging clears the selection", () => {
   });
 });
 
-describe("PE-09 ③ batch transition is locked while the write route is unregistered", () => {
-  it("button is disabled + aria-disabled and pins the 405 reason on the control", async () => {
-    await render();
-    click(q("emp-batch-select-all"), "select all");
-    const btn = q("emp-batch-transition") as HTMLButtonElement;
-    expect(btn.disabled, "写路由未注册 ⇒ 按钮 disabled").toBe(true);
-    expect(btn.getAttribute("aria-disabled"), "aria-disabled 同步坐实").toBe("true");
-    expect(btn.getAttribute("title"), "原因逐字钉在触点上").toContain(TRANSITION_WRITE_NOTE);
-    expect(btn.getAttribute("title")).toContain("405 console.read_only");
-    expect(btn.getAttribute("title")).toContain("T-PE-E");
-    expect(btn.getAttribute("title")).toContain("已勾 2 行");
+describe("PE-09 ③ batch transition submits to the plural write route (single-employee typo fixed)", () => {
+  it("pins the endpoint literal to the plural BFF route", () => {
+    // 这里逐字写死，不从任何 helper 解构：这条就是防「单数拼写回潮」的钉子。
+    // 一旦有人把常量改回 /api/employee-transition，本用例必须红。
+    expect(EMPLOYEE_TRANSITION_ENDPOINT).toBe("/agent-api/api/employee-transitions");
   });
 
-  it("clicking it (both paths) sends zero POST and raises zero toast and zero receipt", async () => {
+  it("becomes clickable once rows are ticked and a target state is picked", async () => {
     await render();
     click(q("emp-batch-select-all"), "select all");
-    const before = fetchJSON.mock.calls.length;
-    const btn = q("emp-batch-transition") as HTMLButtonElement;
-    btn.click();
-    click(btn, "transition");
+    await pickOption("emp-batch-target", "在岗（active）");
+    const btn = must(q("emp-batch-transition"), "emp-batch-transition") as HTMLButtonElement;
+    expect(btn.disabled, "有勾选 + 有目标态 ⇒ 可点").toBe(false);
+    expect(btn.getAttribute("aria-disabled"), "aria-disabled 与 disabled 同步").not.toBe("true");
+    const title = must(btn.getAttribute("title"), "emp-batch-transition 的 title");
+    expect(title, "启用态不再复述旧 405 口径").not.toContain("405 console.read_only");
+    expect(title, "启用态不再挂 T-PE-E 未接入标记").not.toContain("T-PE-E");
+  });
+
+  it("stays disabled when rows are ticked but no target state is picked", async () => {
+    await render();
+    click(q("emp-batch-select-all"), "select all");
+    const btn = must(q("emp-batch-transition"), "emp-batch-transition") as HTMLButtonElement;
+    expect(btn.disabled, "缺目标态 ⇒ 不能提交").toBe(true);
+  });
+
+  it("a click submits one POST per selected id to the plural endpoint, each with an idempotency key", async () => {
+    await render();
+    click(q("emp-batch-select-all"), "select all");
+    await pickOption("emp-batch-target", "在岗（active）");
+    click(must(q("emp-batch-transition"), "emp-batch-transition"), "transition");
     await flush();
-    expect(postCalls(), "未接入期零写请求").toHaveLength(0);
-    expect(fetchJSON.mock.calls.length, "连读请求都不多发").toBe(before);
-    expect(toastNode(), "零 toast（PRD §8.1-5 假成功禁令）").toBeNull();
-    expect(q("emp-batch-result"), "不渲染回执区").toBeNull();
+
+    const posts = postCalls();
+    expect(posts.length, "勾选两行 ⇒ 两单").toBe(2);
+    for (const [url, init] of posts) {
+      expect(url, "每单都打复数端点").toBe(EMPLOYEE_TRANSITION_ENDPOINT);
+      const req = init as RequestInit;
+      const body = JSON.parse(String(req.body)) as Record<string, unknown>;
+      expect(Object.keys(body).sort(), "体里只有 path_from_body 需要的三键").toEqual([
+        "employeeId",
+        "reason",
+        "to",
+      ]);
+      expect(body.to, "目标态原样上报").toBe("active");
+      expect(String(body.employeeId), "逐单各自带 id").toMatch(/^emp_[ABC]00\d$/);
+      const headers = req.headers as Record<string, string>;
+      expect(headers["Idempotency-Key"], "每单带幂等键").toBeTruthy();
+      expect(headers["X-Console-CSRF"], "写请求带会话 CSRF").toBeTruthy();
+    }
   });
 
-  it("the reason sits on screen too, not only in the hover title (触屏无 hover)", async () => {
+  it("a 405 console.read_only is reported verbatim as a failure, with no retry and no success", async () => {
     await render();
-    const note = must(q("emp-batch-write-note"), "文本节点").textContent;
-    expect(note).toContain(TRANSITION_WRITE_NOTE);
-    expect(note).toContain("不发请求也不报成功");
+    fetchJSON.mockImplementation((url: string, init?: RequestInit) => {
+      if (String(url) === EMPLOYEE_TRANSITION_ENDPOINT && init?.method === "POST") {
+        return Promise.reject(
+          new ApiError("first console is read-only", {
+            status: 405,
+            body: JSON.stringify({ code: "console.read_only", message: "first console is read-only" }),
+            url: EMPLOYEE_TRANSITION_ENDPOINT,
+          }),
+        );
+      }
+      return String(url).includes("cursor=") ? Promise.resolve(PAGE2) : Promise.resolve(PAGE1);
+    });
+    check(q("emp-row-select-emp_A001"), "row A", true);
+    await pickOption("emp-batch-target", "在岗（active）");
+    click(must(q("emp-batch-transition"), "emp-batch-transition"), "transition");
+    await flush();
+
+    expect(postCalls().length, "405 是语义结论，不重试：恰好一单").toBe(1);
+    expect(postCalls()[0]?.[0]).toBe(EMPLOYEE_TRANSITION_ENDPOINT);
+    expect(toastNode(), "失败不弹成功 toast").toBeNull();
+    // 只读部署的拒绝按上游原话逐字进失败回执（console.read_only / read-only），
+    // 且不冒充成功：主句是「成功 0 / 失败 1」，绝不是「共 1 单」这种全成句。
+    const headline = mustText("emp-batch-result-headline");
+    expect(headline, "失败回执如实报 0 成功").toBe("成功 0 / 失败 1");
+    expect(headline, "不是成功回执").not.toContain("共 1 单");
+    const receipt = mustText("emp-batch-result-lines");
+    expect(receipt, "上游只读原话逐字在屏").toContain("console.read_only");
+    expect(receipt).toContain("read-only");
+    expect(q("emp-batch-error"), "不是登录/CSRF 拦下，而是服务端只读拒绝").toBeNull();
+  });
+
+  it("the on-screen note carries the new write-route sentence", async () => {
+    await render();
+    expect(mustText("emp-batch-write-note"), "屏上说明跟新文案").toContain(TRANSITION_WRITE_NOTE);
   });
 
   it("the copy/export legs stay usable with nothing selected only after a tick", async () => {
