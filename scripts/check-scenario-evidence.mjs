@@ -55,7 +55,9 @@ if (only.length > 0 && changeDirs.length !== only.length) {
 }
 
 const evidenceFiles = [
-  ...walk(join(REPO, "web/src")).filter((f) => f.endsWith(".test.tsx")),
+  // 纯逻辑用例常写成 .test.ts（无 JSX）；只扫 .tsx 会让这类证据对闸门隐形，
+  // 于是「有测试但闸打无证据」。两种都算。
+  ...walk(join(REPO, "web/src")).filter((f) => f.endsWith(".test.tsx") || f.endsWith(".test.ts")),
   ...walk(join(REPO, "docs/_artifacts")),
 ];
 const evidenceText = new Map(evidenceFiles.map((f) => [f, readFileSync(f, "utf8")]));

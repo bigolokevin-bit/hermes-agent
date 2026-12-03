@@ -27,5 +27,5 @@
 
 ## 5. 收尾
 
-- [ ] 5.1 新会话实跑一次：确认模型不再自称「AgentOS 产品助理」（待用户在有网关缓存的会话里验）
+- [x] 5.1 新会话实跑一次：确认模型不再自称「AgentOS 产品助理」 —— 2026-12-03 09:14 CST 经 `POST /p/emp-217a91ba/v1/chat/completions` 实跑，HTTP 200，自称「QA2 契约验证 1794894768」并明确否认「AgentOS 产品助理」；证据 `evidence-5.1.md`
 - [ ] 5.2 归档本 change（`openspec archive console-employee-soul`），把 `employee-persona` 能力并入主 specs

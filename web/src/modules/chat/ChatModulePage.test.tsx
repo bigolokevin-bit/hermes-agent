@@ -1,4 +1,12 @@
 // @vitest-environment jsdom
+// 覆盖规格 Scenario（console-employee-soul / employee-persona）：
+// - 首次打开某员工的对话：CHAT-01 建档 / 独立档已存在不重复创建 / 重渲染不重建
+// - 员工档案发生变化：控制台建的老档在打开时按当前档案改写 SOUL
+// - 克隆默认档留下的他人身份：建档失败与素材不全都不拿上一位员工的文本顶上
+// - 补充说明写回失败：叠加层写失败仍可对话，界面说清影响与「重开本页会重试」
+// - 管理员手改过身份正文：无受管标记、非控制台建档 —— 一个字都不改
+// - 管理员删除受管标记：删掉标记等价于「非受管」，视为已被接管，不再自动改写
+// - 员工没有含岗位职责的版本：不建档、退回默认档、点名「配置 → 版本与变更」
 // Chat module gate tests (PRD v4.1 §9.2-B: CHAT-01..04, CHAT-10/11).
 // The chat host (upstream ChatPage) is the ONLY thing that requests /api/pty,
 // so "host not rendered" is the exact assertion for "zero /api/pty calls" —
@@ -123,9 +131,16 @@ describe("ChatModulePage", () => {
   const route = (opts?: {
     profiles?: string[];
     createFails?: boolean;
+    overlayFails?: boolean;
     employees?: (url: string) => Promise<unknown>;
   }) =>
     fetchJSON.mockImplementation((url: string, init?: { method?: string }) => {
+      // 叠加层写回（PUT /api/config?profile=…）可单独失败：用来钉「写回失败
+      // 时对话仍能用，但界面必须说清影响与重试时机」。
+      if (url.startsWith("/api/config?profile=") && init?.method === "PUT")
+        return opts?.overlayFails
+          ? Promise.reject(new Error("overlay write denied"))
+          : Promise.resolve({ ok: true });
       if (url === "/api/profiles") {
         if (init?.method === "POST")
           return opts?.createFails
@@ -282,6 +297,27 @@ describe("ChatModulePage", () => {
     const text = container.textContent ?? "";
     expect(text).toContain("独立对话档创建失败");
     expect(text).toContain("岗位职责");
+    // 补救路径必须点名，否则用户只知道坏了、不知道去哪修。
+    expect(text).toContain("配置 → 版本与变更");
+  });
+
+  // Scenario「补充说明写回失败」：叠加层写失败不拖垮对话，但必须说清
+  // 影响（人格可能受残留说明影响）与重试时机（重开本页），且不得把失败
+  // 说成建档失败（那是另一条 Scenario）。
+  it("叠加层写回失败：仍落到该员工档案、宿主照常挂载，界面说明影响与重开重试", async () => {
+    route({ profiles: ["default"], overlayFails: true });
+    await mount("/chat", { employeeId: "emp_aaaaaaaaaaaa" });
+
+    const warn = document.querySelector('[data-testid="chat-profile-overlay-warning"]');
+    expect(warn).not.toBeNull();
+    const warnText = warn?.textContent ?? "";
+    expect(warnText).toContain("组织上下文叠加层没能写回");
+    expect(warnText).toContain("可能仍残留上一位员工的补充说明");
+    expect(warnText).toContain("人格可能受它影响");
+    expect(warnText).toContain("重开本页会重试");
+    // 不是建档失败：换员工后仍在该员工自己的档案里跑。
+    expect(document.querySelector('[data-testid="chat-profile-fallback"]')).toBeNull();
+    expect(hostEvents.some((e) => e.startsWith("mount:emp-"))).toBe(true);
   });
 
   it("CHAT-03 出错：人话 + 请求编号 + 重试；宿主不挂载", async () => {
