@@ -24,6 +24,7 @@ import { Link } from "react-router";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { Pill, type PillTone } from "@/components/console/Pill";
 import { fetchJSON } from "@/lib/api";
+import { MODEL_ROUTE_LOADING, modelRouteLabel, useModelRoute, type ModelRoute } from "./modelRoute";
 import "./employee-detail.css";
 
 /* ------------------------------------------------------------------ *
@@ -71,6 +72,11 @@ function strs(v: unknown): string[] {
 }
 
 const DASH = "—";
+/** 上下文窗口：该档回传了才写，没回传就是「—」（不拿默认值填）。 */
+function contextLabel(route: ModelRoute): string {
+  if (route.phase !== "ready" || route.contextTokens === null) return DASH;
+  return `${route.contextTokens.toLocaleString("zh-CN")} token`;
+}
 
 function fmtInt(v: number | null): string {
   return v === null ? DASH : v.toLocaleString("en-US");
@@ -482,6 +488,7 @@ export interface EmployeeDetailRailProps {
 
 export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailProps) {
   const d = useDossier(employeeId);
+  const route = useModelRoute(employeeId);
   const [open, setOpen] = useState<Record<string, boolean>>(() => {
     // 契约：375 信息轨默认收起（整条 + 每张卡）；桌面把摘要轨全展开。
     const wide =
@@ -718,12 +725,13 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
       {card(
         "route",
         "模型路由",
-        DASH,
+        route.phase === "ready" ? route.model : DASH,
         link("/capabilities?tab=models", "模型 →"),
         <>
           <RailKv
             rows={[
-              ["主模型", DASH],
+              ["主模型", route.phase === "ready" ? modelRouteLabel(route) : DASH],
+              ["上下文窗口", contextLabel(route)],
               ["备用模型", DASH],
               ["温度", DASH],
               ["最大输出 token", DASH],
@@ -733,12 +741,20 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
           />
         </>,
         {
-          note: "分区页暂无承载：配置页「模型与提示词」只到 模型/提供方，温度/超时/重试无读写口",
+          note:
+            route.phase === "ready" || route.phase === "loading"
+              ? "主模型与上下文窗口读自该档 config.yaml（与配置页「模型与提示词」同一读口）；备用模型、温度、最大输出 token、单次超时、失败重试没有读写口。"
+              : "主模型没取到，就不再往下猜；其余五项本来就没有读写口。",
           availability: [
-            {
-              label: "模型路由字段",
-              reason: "员工读口与 effective-config 均未回传模型/温度/超时字段，不猜当前路由",
-            },
+            route.phase === "ready"
+              ? {
+                  label: "其余模型字段",
+                  reason: "config.yaml 只回传主模型与上下文窗口，温度/超时/重试没有读口",
+                }
+              : {
+                  label: "模型路由字段",
+                  reason: route.phase === "loading" ? MODEL_ROUTE_LOADING : route.reason,
+                },
             { label: "价目表", reason: "/api/models/pricing 404 models.pricing_not_wired（Bisheng 价目 404 + 未配价目文件）" },
           ],
         },
