@@ -49,6 +49,7 @@ import { RequestIdCopy } from "@/components/RequestIdCopy";
 import { Pill, type PillTone } from "@/components/console/Pill";
 import SessionDrawer from "@/modules/employee-detail/SessionDrawer";
 import { CommBridgeSection } from "@/modules/employee-detail/CommBridgeSection";
+import { ModelChoiceSection } from "@/modules/employee-detail/ModelChoiceSection";
 import { employeeProfileName } from "@/modules/chat/employeeProfile";
 import { priorityLabel, short8, statusLabel } from "@/modules/tasks/tasksBoard";
 import { riskView, statusView } from "@/modules/approvals/model";
@@ -3532,7 +3533,7 @@ function KnowledgeSection({ empId }: { empId: string }) {
 }
 
 /**
- * 模型与提示词 —— 真读数 + 可写的身份正文。
+ * 模型与提示词 —— 真读数 + 两个写口（身份正文 / 主模型）。
  *
  * 数据都在 Hermes 自己的档案接口上（同一员工 = 同一档案 `emp-<8位>`）：
  *   GET /api/profiles              模型 / provider / 显示名 / 描述
@@ -3541,8 +3542,13 @@ function KnowledgeSection({ empId }: { empId: string }) {
  * 此前这一节写「没有任何按员工的只读读口」，是因为只查了员工域与版本域；
  * 实际上运行时档案里就有，接上即可，不需要新增后端写口。
  *
+ * 两件事、两条状态，各写各的：
+ * - 身份正文 → PUT /api/profiles/<n>/soul（本文件里的 save）；
+ * - 用哪个模型 → POST /api/model/set?profile=<n>（ModelChoiceSection，写该档 config.yaml，
+ *   下一次新会话生效）。改模型不再是只读，但也不在这里顺手改 soul。
+ *
  * 纪律：档案不存在时如实说明「打开对话即自动创建」，不在这里抢先建；
- * 保存只走 PUT soul，不改 model/provider（那是运行时分的活，本页只读）。
+ * 模型写入只针对已存在的档（读写口都会 404，ModelChoiceSection 如实报出来）。
  */
 function ModelSection({ empId }: { empId: string }) {
   const profileName = employeeProfileName(empId);
@@ -3679,6 +3685,7 @@ function ModelSection({ empId }: { empId: string }) {
             </div>
           </>
         )}
+        <ModelChoiceSection empId={empId} />
         <SourceLine source="运行时档案" at={modelAt} testid="edcfg-source-model" />
       </CardContent>
     </Card>
