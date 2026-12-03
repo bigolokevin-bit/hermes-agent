@@ -156,8 +156,9 @@ function parseServers(body: unknown): ServerRow[] | null {
 }
 
 export function CapToolsPane() {
-  // `/api/tools` 在 Hermes 上是 404（真读口是 toolsets）；直连工具组清单，
-  // 不再经 BFF 的探测腿 —— 那条腿的上游地址一失效就会把「有数据」显示成「空集」。
+  // `/api/tools`（BFF 的 `/agent-api/api/tools` 也一样）没有读口，真读口是
+  // toolsets；直连工具组清单，不再经 BFF 的探测腿 —— 那条腿的上游地址一失效
+  // 就会把「有数据」显示成「空集」。
   const tools = usePort("/api/tools/toolsets", parseTools, (rows) => rows.length === 0, "工具登记");
   const servers = usePort("/api/mcp/servers", parseServers, (rows) => rows.length === 0, "MCP 服务器清单");
   // 5.2：服务器增删走真写口。表单不取数，只在提交时写；写后按服务端重读清单。

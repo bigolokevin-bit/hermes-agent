@@ -29,7 +29,7 @@
  *
  * 本文件补的真实缺口：
  *  (a) 外来 `kind` 与 `q` 同到：kind 不参与取值（若被读，`kind=mcp&q=网页` 应为空集），
- *      q 照常筛，且出去的六条请求 URL 一个字节都不带 kind=/查询串，地址里 kind 原样存活。
+ *      q 照常筛，且出去的五条请求 URL 一个字节都不带 kind=/查询串，地址里 kind 原样存活。
  *  (b) 真壳条带着 q 走一个来回：两个 tab 各自 honour 同一个 q，切回后搜索框仍是那个词，
  *      且这一整趟零新请求（R88 是手工镜像，R199 ② 是无 q 版）。
  *  (c) 非法 kind 单独到达：不改写地址、不制造空态、页级锚在；与无匹配 q 同到时可读空态
@@ -90,17 +90,16 @@ const NEEDLE = "网页";
 const NO_MATCH = "不存在的词";
 
 const SKILLS_URL = "/agent-api/api/skills";
-/** tools 一趟走六条路径；段内顺序固定，两条腿并发，所以合并顺序不固定 —— 按集合断言。 */
+/** tools 一趟走五条路径；段内顺序固定，两条腿并发，所以合并顺序不固定 —— 按集合断言。 */
 const TOOL_URLS = [
   "/agent-api/api/tools",
-  "/api/tools",
   "/agent-api/api/tools/toolsets",
   "/api/tools/toolsets",
   "/agent-api/api/mcp/servers",
   "/api/mcp/servers",
 ];
-const INVENTORY_URLS = TOOL_URLS.slice(0, 4);
-const SERVER_URLS = TOOL_URLS.slice(4);
+const INVENTORY_URLS = TOOL_URLS.slice(0, 3);
+const SERVER_URLS = TOOL_URLS.slice(3);
 const PAGE_LIKE = ["page", "pageNum", "pageNumber", "page_size", "cursor", "nextCursor", "offset", "limit"];
 const FOREIGN_KEYS = ["toolset", "kind"];
 
@@ -275,7 +274,7 @@ describe("R216 ① — 外来 kind 不参与取值，q 照常筛，请求一个�
     expect(scopeN(), "scope N 也是同一个 2").toBe(2);
 
     const urls = reads();
-    expect([...urls].sort(), "首载就是六条读口路径").toEqual([...TOOL_URLS].sort());
+    expect([...urls].sort(), "首载就是五条读口路径").toEqual([...TOOL_URLS].sort());
     assertUrlsPure(urls);
 
     expect(paramsOf(), "kind 原样存活，没有被读掉也没有被抹掉").toEqual(fields);
@@ -306,7 +305,7 @@ describe("R216 ② — 真壳条带着同一个 q 走一个来回", () => {
     expect(reads(), "skills 首载只有一条读口").toEqual([SKILLS_URL]);
     expect(tabButton("tools"), "壳条必须有 tools 这一档").toBeTruthy();
 
-    // 换 tools 的 stub 而不清调用史：六条路径要叠在已记账的那一条之上。
+    // 换 tools 的 stub 而不清调用史：五条路径要叠在已记账的那一条之上。
     setToolsHandler();
     await click(tabButton("tools"), "the tools tab button");
     await waitFor(() => toolRows().length > 0, "tools live slot settled");
@@ -318,7 +317,7 @@ describe("R216 ② — 真壳条带着同一个 q 走一个来回", () => {
     expect(skillRows(), "切走后 skills 的行整体卸载").toHaveLength(0);
 
     const settled = reads().length;
-    expect([...reads()].sort(), "tools 这一趟付它自己的六条").toEqual([...TOOL_URLS, SKILLS_URL].sort());
+    expect([...reads()].sort(), "tools 这一趟付它自己的五条").toEqual([...TOOL_URLS, SKILLS_URL].sort());
 
     await click(tabButton("skills"), "the skills tab button");
     await waitFor(() => skillRows().length > 0, "skills came back");

@@ -5,7 +5,7 @@
  * 先查既有覆盖面（派工单纪律，逐条引用，不写重复）：
  * - ① 首载次数：`capabilities.tab.persist.test.tsx` 例 B1 钉了 skills 首载 `reads()`
  *   恰为 ["/agent-api/api/skills"]；`capabilities.export.test.tsx`（R188）钉了 tools
- *   排序后的六条 URL 全集（在导出点击之后）；`capabilities.filterparity.test.tsx`
+ *   排序后的五条 URL 全集（在导出点击之后）；`capabilities.filterparity.test.tsx`
  *   钉了 q 筛选下 skills 只有一条 URL 且复制/导出零请求。
  * - ② 切 tab：`filterparity` :281 用字符串替换 tab 手工重挂（断言 0 额外请求），
  *   从未挂真壳条；`tab.persist` A2 点了真壳条但挂的是无 live 槽的 ConsoleModulePage
@@ -29,10 +29,10 @@
  * (d) tools 重试的精确请求数（今天只有 `> 0`）。
  *
  * 口径更正（派工单前提与本代产品不符处，一律按产品断言并在此留痕）：
- * - 「首屏恰 1 次读口请求」只对 skills 成立。tools 数据层一次挂载发六条路径：
+ * - 「首屏恰 1 次读口请求」只对 skills 成立。tools 数据层一次挂载发五条路径：
  *   `fetchInventory()` 顺序探 `/agent-api/api/tools` → `/api/tools` →
  *   `/agent-api/api/tools/toolsets` → `/api/tools/toolsets`，`fetchServers()` 探
- *   `/agent-api/api/mcp/servers` → `/api/mcp/servers`；两条腿并发跑，六条 URL 的交错
+ *   `/agent-api/api/mcp/servers` → `/api/mcp/servers`；两条腿并发跑，五条 URL 的交错
  *   顺序不确定 ⇒ 按集合断言（`tools.ts` :19-24, :482-536）。本代只有后两条回答，
  *   前三条 404 ⇒ `fetchFirst` 继续走下一条。
  * - 「切 tab 恰 +1 次」与产品相反：两侧都有模块级缓存（`cachedSkillsState` /
@@ -94,14 +94,13 @@ const SKILLS_URL = "/agent-api/api/skills";
  * fixed; the two legs run concurrently, so the merged order is not — assert as a set. */
 const TOOL_URLS = [
   "/agent-api/api/tools",
-  "/api/tools",
   "/agent-api/api/tools/toolsets",
   "/api/tools/toolsets",
   "/agent-api/api/mcp/servers",
   "/api/mcp/servers",
 ];
-const INVENTORY_URLS = TOOL_URLS.slice(0, 4);
-const SERVER_URLS = TOOL_URLS.slice(4);
+const INVENTORY_URLS = TOOL_URLS.slice(0, 3);
+const SERVER_URLS = TOOL_URLS.slice(3);
 const PAGE_LIKE = ["page", "pageNum", "pageNumber", "page_size", "cursor", "nextCursor", "offset", "limit"];
 const EXTRA_KEYS = ["toolset", "kind"];
 const RID = "req-cap-500";
@@ -289,7 +288,7 @@ describe("R199 ① — 出去的请求就是读口路径本身", () => {
 
     await settleTools(entryWith({ tab: "tools", q: "网页" }));
     const toolsUrls = reads();
-    expect([...toolsUrls].sort(), "tools 首载必须恰好走完六条路径").toEqual([...TOOL_URLS].sort());
+    expect([...toolsUrls].sort(), "tools 首载必须恰好走完五条路径").toEqual([...TOOL_URLS].sort());
     for (const url of toolsUrls) {
       expect(url, `request URL must be query-free: ${url}`).not.toContain("?");
       for (const key of [...PAGE_LIKE, ...EXTRA_KEYS]) {
@@ -333,7 +332,7 @@ describe("R199 ② — 真壳条切 tab：行不共存，切回零新请求", ()
     expect(skillRows(), "切走后 skills 的行必须整体卸载，不是藏在 DOM 里").toHaveLength(0);
     expect(q("skl4-table")).toBeNull();
     expect(toolRows()).toHaveLength(4);
-    expect([...reads()].sort(), "切到 tools 只付它自己的六条路径").toEqual([...TOOL_URLS.slice(), SKILLS_URL].sort());
+    expect([...reads()].sort(), "切到 tools 只付它自己的五条路径").toEqual([...TOOL_URLS.slice(), SKILLS_URL].sort());
     expect(paramsOf(), "壳条把 sort/dir 原样带过去，只换 tab").toEqual({ tab: "tools", sort: "name", dir: "desc" });
 
     // Coming back is a cache read: zero new requests, same rows, same order.
@@ -431,7 +430,7 @@ describe("R199 ④ — 先成功后失败：行撤下是可读错误态，重试
     await settleTools(entryWith({ tab: "tools" }));
     expect(toolRows()).toHaveLength(4);
     expect(countValue("tools")).toBe("4");
-    expect(reads()).toHaveLength(6);
+    expect(reads()).toHaveLength(5);
 
     // Only the MCP leg fails: the toolset rows stay, and the count says 「—」 rather
     // than publishing a partial total as if it were the whole list.
@@ -445,7 +444,7 @@ describe("R199 ④ — 先成功后失败：行撤下是可读错误态，重试
     expect(issues[0]!.textContent).toContain(RID);
     expect(countValue("tools"), "部分失败不折算局部数为总数：计数位是「—」").toBe("—");
     expect(textOf("cap-page-scope")).toContain("无法判断总数");
-    expect(reads(), "部分失败仍然只付六条路径").toHaveLength(12);
+    expect(reads(), "部分失败仍然只付五条路径").toHaveLength(10);
 
     // Both legs fail: the whole list is withdrawn and the page panel speaks with the rid.
     setToolsHandler({ inventoryError: serverError(RID), serversError: serverError(RID) });
@@ -457,14 +456,14 @@ describe("R199 ④ — 先成功后失败：行撤下是可读错误态，重试
     expect(countValue("tools")).toBe("—");
     expect(q<HTMLButtonElement>("cap6-export")!.disabled).toBe(true);
     const beforeRetry = reads().length;
-    expect(beforeRetry).toBe(18);
+    expect(beforeRetry).toBe(15);
 
     // Retry: exactly the six paths again — the count `ToolsPage.test.tsx` leaves as `> 0`.
     setToolsHandler();
     await click(q("tol5-retry"), "the tools 重试 button");
     await waitFor(() => toolRows().length === 4, "the retry restored both legs");
     const retried = reads().slice(beforeRetry);
-    expect([...retried].sort(), "重试就是那六条路径，一条不多一条不少").toEqual([...TOOL_URLS].sort());
+    expect([...retried].sort(), "重试就是那五条路径，一条不多一条不少").toEqual([...TOOL_URLS].sort());
     expect(q("tol5-error")).toBeNull();
     expect(q("capF-state-error")).toBeNull();
     expect(all("[data-testid^='tol5-issue-']")).toHaveLength(0);

@@ -19,7 +19,9 @@ import { readTopAsOf } from "../health/systemHealth";
 export const TOOLS_PATH = "/agent-api/api/tools";
 export const TOOLSETS_PATH = "/agent-api/api/tools/toolsets";
 export const SERVERS_PATH = "/agent-api/api/mcp/servers";
-export const TOOLS_PATHS = [TOOLS_PATH, "/api/tools"] as const;
+// Only the toolsets route exists on either host (`/api/tools` alone has no
+// handler anywhere), so no dead leg is kept here.
+export const TOOLS_PATHS = [TOOLS_PATH] as const;
 export const TOOLSETS_PATHS = [TOOLSETS_PATH, "/api/tools/toolsets"] as const;
 export const SERVERS_PATHS = [SERVERS_PATH, "/api/mcp/servers"] as const;
 export const GAP = "GAP-04";

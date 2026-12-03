@@ -5,7 +5,7 @@
  * 派工单前提的现查更正（`git grep` 于基线 `07cd6d00`，上游 tip `65882219` = wave-60）：
  *  - ① 的「请求逐字带三参」与产品相反：出去的请求就是读口路径本身，无查询串
  *    （R199 `capabilities.requests.test.tsx:275` 已钉 URL 纯净；R216
- *    `capabilities.filter.persist.test.tsx:263` 已钉 kind=mcp&q=网页 叠加时六条裸路径 +
+ *    `capabilities.filter.persist.test.tsx:263` 已钉 kind=mcp&q=网页 叠加时五条裸路径 +
  *    kind 惰性 + 四个计数面同数）。参数只活在页面地址上，本文件不复写，只补技能侧缺口。
  *  - ③ 的 `?toolset=` 本代仍无人读（第 15 条道确认）：全仓没有 `params.get("toolset")`；
  *    tools 段也没有「工具集卡片 / 子表」——只有 `tol5-list` 与 `tol5-mcp-section` 两段
@@ -15,7 +15,7 @@
  *    落在真实计数面 `cap4-count-<tab>` / `cap-page-scope` 上（R140/R216 同口径）。
  *
  * 已覆盖只回证据，不写重复用例：
- *  - R216 ① :263 —— tools 侧 kind+q 叠加的全局四值与六条裸路径（本文件不重写 tools 全局半）。
+ *  - R216 ① :263 —— tools 侧 kind+q 叠加的全局四值与五条裸路径（本文件不重写 tools 全局半）。
  *  - R216 ② :288 —— 真壳条 + live slot 带同一个 q 往返、切回零新读（但只带 q，不带 kind）。
  *  - R216 ③ :340 —— 非法 kind 单独到达不改地址；kind 叠无匹配 q 时空态锚逐字、计数真 0
  *    （但没有钉叠加地址下的导出/复制闸与「点击什么都不发」）。
@@ -87,14 +87,13 @@ const NO_MATCH = "不存在的词";
 const SKILLS_URL = "/agent-api/api/skills";
 const TOOL_URLS = [
   "/agent-api/api/tools",
-  "/api/tools",
   "/agent-api/api/tools/toolsets",
   "/api/tools/toolsets",
   "/agent-api/api/mcp/servers",
   "/api/mcp/servers",
 ];
-const INVENTORY_URLS = TOOL_URLS.slice(0, 4);
-const SERVER_URLS = TOOL_URLS.slice(4);
+const INVENTORY_URLS = TOOL_URLS.slice(0, 3);
+const SERVER_URLS = TOOL_URLS.slice(3);
 const PAGE_LIKE = ["page", "pageNum", "pageNumber", "page_size", "cursor", "nextCursor", "offset", "limit"];
 const FOREIGN_KEYS = ["toolset", "kind"];
 const EMPTY_GATE_TITLE = "当前没有可导出的条目。";
@@ -307,10 +306,10 @@ describe("R223 (a) — 真壳条 + live slot：kind 与 q 一起走一个来回�
     expect(inputValue(), "搜索框按 ?q= 回填").toBe(NEEDLE);
     expect(paramsOf(), "kind 与 q 都在地址上").toEqual(fields);
     const firstLeg = [...reads()].sort();
-    expect(firstLeg, "tools 这一趟就是六条裸路径").toEqual([...TOOL_URLS].sort());
+    expect(firstLeg, "tools 这一趟就是五条裸路径").toEqual([...TOOL_URLS].sort());
     assertUrlsPure(reads());
 
-    // 换 skills 的 stub 而不清调用史：那条读口要叠在已记账的六条之上。
+    // 换 skills 的 stub 而不清调用史：那条读口要叠在已记账的五条之上。
     setSkillsHandler({ asOf: AS_OF, items: SKILL_ITEMS });
     await click(tabButton("skills"), "the skills tab button");
     await waitFor(() => skillRows().length > 0, "skills live slot settled");
@@ -378,7 +377,7 @@ describe("R223 (b) — 非法 kind 叠无匹配 q：空态可读、地址不改�
     expect(q("cap-gates-copy")?.getAttribute("title"), "复制闸与导出闸同句").toBe(EMPTY_GATE_TITLE);
 
     const before = reads().length;
-    expect(before, "首载就是六条裸路径").toBe(TOOL_URLS.length);
+    expect(before, "首载就是五条裸路径").toBe(TOOL_URLS.length);
     await click(exportButton, "被禁用的导出钮（强点）");
     await click(copyButton, "被禁用的复制钮（强点）");
     expect(clipboard.copyTextToClipboard, "强点不写剪贴板").not.toHaveBeenCalled();

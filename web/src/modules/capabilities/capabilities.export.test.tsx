@@ -259,7 +259,7 @@ describe("R188 — 导出行数与计数、表体在同一夹具里对撞", () =
     expect(q("cap6-export-count")?.textContent).toBe(`${n} 条`);
     expect(lines[1]!.split(",")[0]).toBe(body[0]);
     // The tools layer probes the gateway-prefixed variants first and falls back
-    // to the same-origin paths, so six URLs are asked while only two answer; the
+    // to the same-origin paths, so five URLs are asked while only two answer; the
     // rows still come from those two. Pin the set, then pin that the export adds
     // nothing to it — the export is a pure front-end projection.
     expect(calledUrls().sort()).toEqual(
@@ -267,7 +267,6 @@ describe("R188 — 导出行数与计数、表体在同一夹具里对撞", () =
         "/agent-api/api/tools",
         "/agent-api/api/mcp/servers",
         "/agent-api/api/tools/toolsets",
-        "/api/tools",
         "/api/tools/toolsets",
         "/api/mcp/servers",
       ].sort(),

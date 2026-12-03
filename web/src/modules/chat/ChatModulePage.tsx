@@ -124,9 +124,10 @@ function failed(err: unknown): GuardState {
 }
 
 /**
- * Does this employee exist and may this user see it? Same endpoint ladder
- * and envelope unwrap as the employee-detail probes did — the BFF may serve
- * the record from either route, and neither answer is fabricated.
+ * Does this employee exist and may this user see it? One read: the BFF
+ * employee record (the BFF serves the roster as a list only — there is no
+ * per-id roster route — so a second leg would always 404 and be read as
+ * "no such employee"). Same envelope unwrap as the employee-detail probes did.
  *
  * Also owns host arming (CHAT-04): a resolved fetch rotates this tab's
  * attach token and only then arms the host FOR THE ID THIS RUN FETCHED
@@ -151,7 +152,6 @@ function useEmployeeGuard(employeeId: string): {
     setArmedFor(null);
     const id = encodeURIComponent(employeeId);
     const primary = `/agent-api/api/employees/${id}`;
-    const fallback = `/agent-api/api/matrix/${id}`;
     const unwrap = (raw: unknown): Rec => {
       if (isRecord(raw) && isRecord(raw.employee)) return raw.employee as Rec;
       if (isRecord(raw) && isRecord(raw.data)) return raw.data as Rec;
@@ -171,18 +171,9 @@ function useEmployeeGuard(employeeId: string): {
         setState({ k: "ready", data: unwrap(raw) });
         return arm();
       })
-      .catch((err1: unknown) =>
-        fetchJSON<unknown>(fallback)
-          .then((raw) => {
-            if (!alive) return;
-            setState({ k: "ready", data: unwrap(raw) });
-            return arm();
-          })
-          .catch((err2: unknown) => {
-            if (alive)
-              setState(failed(err1 instanceof Error && errStatus(err1) ? err1 : err2));
-          }),
-      );
+      .catch((err: unknown) => {
+        if (alive) setState(failed(err));
+      });
     return () => {
       alive = false;
     };

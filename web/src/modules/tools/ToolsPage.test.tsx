@@ -160,7 +160,6 @@ describe("real reads", () => {
       "/agent-api/api/tools",
       "/agent-api/api/tools/toolsets",
       "/api/mcp/servers",
-      "/api/tools",
       "/api/tools/toolsets",
     ]);
 
@@ -529,7 +528,7 @@ describe("row detail", () => {
   it("shows only a top-level ISO asOf from the inventory payload", async () => {
     const handler = (url?: string) => {
       if (!url) return Promise.resolve({});
-      if (url === "/api/tools") {
+      if (url === "/agent-api/api/tools/toolsets") {
         return Promise.resolve({
           items: [{ name: "alpha", enabled: true }],
           asOf: "2026-11-19T06:00:00Z",
@@ -567,7 +566,7 @@ describe("sortable columns", () => {
   it("previews the contract filename and downloads exactly that string", async () => {
     const handler = (url?: string) => {
       if (!url) return Promise.resolve({});
-      if (url === "/api/tools") {
+      if (url === "/agent-api/api/tools/toolsets") {
         return Promise.resolve({
           items: [
             { name: "网页搜索", enabled: true, updated_at: "2026-11-19T06:00:00Z" },
@@ -596,7 +595,7 @@ describe("sortable columns", () => {
   it("sorts by URL, cycles aria-sort and never refetches on sort clicks", async () => {
     const handler = (url?: string) => {
       if (!url) return Promise.resolve({});
-      if (url === "/api/tools") {
+      if (url === "/agent-api/api/tools/toolsets") {
         return Promise.resolve({
           items: [
             { name: "B2", enabled: true, updated_at: "2026-11-18T06:00:00Z" },
@@ -679,7 +678,7 @@ describe("local name search", () => {
     expect(lines.filter((line) => !line.startsWith("#"))).toHaveLength(3);
     expect(lines[lines.length - 1]).toBe("#本次导出为表内全量，共 2 项");
     expect(lines.slice(1, -1).every((line) => line.includes("网页"))).toBe(true);
-    expect(urls()).toHaveLength(6);
+    expect(urls()).toHaveLength(5);
 
     // ④ the same N in three places: CSV data rows, the on-screen note, the table body.
     const note = document.querySelector("[data-testid='cap-export-scope-note']");
@@ -700,7 +699,7 @@ describe("local name search", () => {
     expect(clear).toBeTruthy();
     await act(async () => clear?.click());
     await waitFor(() => rows().length === 6, "rows restored");
-    expect(urls()).toHaveLength(6);
+    expect(urls()).toHaveLength(5);
   });
 });
 
@@ -719,7 +718,7 @@ describe("tab state memory", () => {
 
   it("restores the settled rows and the open detail after a remount without another read", async () => {
     await mount();
-    expect(urls()).toHaveLength(6);
+    expect(urls()).toHaveLength(5);
     const toggle = document.querySelector<HTMLButtonElement>("[data-testid='cap7-detail-toggle']");
     expect(toggle).toBeTruthy();
     await act(async () => toggle?.click());
@@ -730,7 +729,7 @@ describe("tab state memory", () => {
 
     expect(rows()).toHaveLength(6);
     expect(document.querySelectorAll("[data-testid='cap7-detail-tools']")).toHaveLength(1);
-    expect(urls()).toHaveLength(6);
+    expect(urls()).toHaveLength(5);
   });
 
   it("moves row focus with arrows, Home and End, and toggles detail with Enter without another read", async () => {
@@ -815,7 +814,7 @@ describe("row deep link", () => {
     const row = rows().find((node) => node.textContent?.includes("网页搜索"));
     expect(row?.getAttribute("aria-current")).toBe("true");
     expect(scroll).toHaveBeenCalled();
-    expect(urls()).toHaveLength(6);
+    expect(urls()).toHaveLength(5);
     delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
 
@@ -826,6 +825,6 @@ describe("row deep link", () => {
     expect(missing?.getAttribute("title")).toBe("GAP-CAPROW-01");
     expect(document.querySelectorAll("[data-testid='cap7-detail-tools']")).toHaveLength(0);
     expect(rows()).toHaveLength(6);
-    expect(urls()).toHaveLength(6);
+    expect(urls()).toHaveLength(5);
   });
 });
