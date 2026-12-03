@@ -744,7 +744,10 @@ describe("EmployeeDetailModulePage — tasks zone (R43)", () => {
     expect(link?.getAttribute("href")).toBe("/tasks/tk_0762C4D5");
     expect(link?.textContent).toBe("周报合并");
     expect(link?.getAttribute("title")).toBe("tk_0762C4D5");
-    expect(container.textContent).toContain("待分配"); // 任务看板同一状态词表（open=待分配）
+    // 这份清单本身就是按 assignee=employee:<工号> 过滤出来的：夹具行没带 assignee，
+    // 也只能是「已指派」，不能因为缺字段把已指派的任务说成「待分配」（用户投诉的根因）。
+    expect(container.textContent).toContain("已指派");
+    expect(container.textContent).not.toContain("待分配");
     expect(container.textContent).toContain("待核实");
     expect(container.textContent).toContain("高优先级");
     expect(container.textContent).toContain("2026-11-18 10:00");

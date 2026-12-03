@@ -52,7 +52,7 @@ import { CommBridgeSection } from "@/modules/employee-detail/CommBridgeSection";
 import { ModelChoiceSection } from "@/modules/employee-detail/ModelChoiceSection";
 import { ConfigProposalSection } from "@/modules/employee-detail/ConfigProposalSection";
 import { employeeProfileName } from "@/modules/chat/employeeProfile";
-import { priorityLabel, short8, statusLabel } from "@/modules/tasks/tasksBoard";
+import { priorityLabel, short8, statusLabel, statusLabelTitle, type Actor } from "@/modules/tasks/tasksBoard";
 import { riskView, statusView } from "@/modules/approvals/model";
 import { RelativeTime } from "@/modules/approvals/RelativeTime";
 import { announcement } from "@/modules/approvals/gates";
@@ -517,7 +517,22 @@ type TaskZoneRow = {
   priority: string | null;
   createdAt: string | null;
   updatedAt: string | null;
+  /** 上游给了指派对象就照读；没给时由本区按查询条件补——见 zone 内的 fallback。 */
+  assignee: Actor | null;
 };
+
+/** 容错读指派对象：`assignee.{type,id}`、裸 id、`assigneeId/assignee_id` 都认，无 id 即 null。 */
+function taskActorOf(item: Record<string, unknown>): Actor | null {
+  const raw = (item.assignee ?? item.assigneeId ?? item.assignee_id) as unknown;
+  if (typeof raw === "string") return raw ? { id: raw } : null;
+  if (raw && typeof raw === "object") {
+    const obj = raw as Record<string, unknown>;
+    const id = pickString(obj.id, obj.employeeId, obj.employee_id);
+    if (!id) return null;
+    return { type: pickString(obj.type) ?? undefined, id, name: pickString(obj.name) ?? undefined };
+  }
+  return null;
+}
 
 /** Multi-key tolerant reader for /api/tasks rows (E-series envelope). */
 function readTasks(body: unknown): TaskZoneRow[] {
@@ -532,6 +547,7 @@ function readTasks(body: unknown): TaskZoneRow[] {
       priority: pickString(item.priority),
       createdAt: pickString(item.createdAt, item.created_at),
       updatedAt: pickString(item.updatedAt, item.updated_at),
+      assignee: taskActorOf(item),
     });
   }
   return rows;
@@ -3762,6 +3778,10 @@ function TasksZone({ empId }: { empId: string }) {
       </Card>
     );
   }
+  // 这份清单是服务端按 assignee=employee:<empId> 过滤出来的（口径行写明），
+  // 上游行里没带指派对象时，该行的指派对象就是本员工——
+  // 不能因为缺字段就把已指派的任务说成「待分配」。
+  const taskRowAssignee: Actor = { type: "employee", id: empId };
   return (
     <Card data-testid="ed5-zone-tasks">
       <CardContent className="p-0">
@@ -3787,8 +3807,8 @@ function TasksZone({ empId }: { empId: string }) {
               >
                 {row.title ?? `任务 · ${short8(row.taskId)}`}
               </Link>
-              <span title={row.status ?? undefined}>
-                <Badge>{statusLabel(row.status ?? "")}</Badge>
+              <span title={statusLabelTitle(row.status ?? "", row.assignee ?? taskRowAssignee) ?? row.status ?? undefined}>
+                <Badge>{statusLabel(row.status ?? "", row.assignee ?? taskRowAssignee)}</Badge>
               </span>
               <span className="text-xs text-white/55">{priorityLabel(row.priority ?? undefined).text}</span>
               <span className="font-mono text-xs text-white/55">{beijing(row.createdAt)}</span>
