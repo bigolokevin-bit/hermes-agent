@@ -724,12 +724,47 @@ def post_profiles_sessions_pull_requests(body: SessionPrScanBody, profile: Optio
     return {"pull_requests": found, "scanned": wanted}
 
 
+_API_KEY_HEALED: set = set()
+_API_KEY_HEAL_LOCK = threading.Lock()
+
+
+def _heal_profile_api_keys(profiles) -> None:
+    """Seed a missing ``API_SERVER_KEY`` into each named profile's ``.env`` as the roster is read.
+
+    This is the read side of the same rule ``provision_profile`` applies at create: the gateway's
+    api_server authenticates ``/p/<name>/v1/*`` with that PROFILE's key, so a profile created before
+    this rule (or whose key was stripped) would answer 401 until a human copied the root's key in.
+    Reads heal it once per process; the default profile is never touched (its own key is the root's),
+    an existing usable value is never overwritten, and the value never reaches a log or a response.
+    """
+    from hermes_cli.profile_provision import ensure_profile_api_key
+    for info in profiles:
+        if getattr(info, "is_default", False):
+            continue
+        path = getattr(info, "path", None)
+        if path is None:
+            continue
+        marker = str(path)
+        with _API_KEY_HEAL_LOCK:
+            if marker in _API_KEY_HEALED:
+                continue
+        try:
+            if ensure_profile_api_key(path):
+                _log.info("Seeded an independent API_SERVER_KEY entry for profile %r", info.name)
+        except Exception:
+            # A roster read must never fail because a key could not be written.
+            _log.warning("Could not prepare the API entry key for profile %r", info.name, exc_info=True)
+        with _API_KEY_HEAL_LOCK:
+            _API_KEY_HEALED.add(marker)
+
+
 @functools.partial(coalesced_read, thread_runner=lambda func: run_in_threadpool(func))
 def _read_profiles():
     from hermes_cli import profiles as profiles_mod
     try:
         # Polled by the Desktop on every focus/roster tick: never walk skill trees in-request.
         profiles = profiles_mod.list_profiles(lazy_skill_count=True)
+        _heal_profile_api_keys(profiles)
         return {"profiles": [_profile_to_dict(p) for p in profiles]}
     except Exception:
         _log.exception("GET /api/profiles failed; falling back to profile directory scan")
@@ -785,7 +820,9 @@ async def create_profile_endpoint(body: ProfileCreate):
     return {"ok": True, "name": body.name, "path": str(path), "model_set": result.model_set,
             "model_error": result.model_error, "mcp_written": result.mcp_written,
             "skills_disabled": result.skills_disabled, "hub_installs": hub_installs,
-            "soul_set": body.soul is not None, "warnings": result.warnings}
+            "soul_set": body.soul is not None, "warnings": result.warnings,
+            # Never the value: the receipt says only that the profile has its own API entry.
+            "api_entry": "independent" if result.api_key_seeded else "existing"}
 
 
 @router.get("/api/profiles/active")

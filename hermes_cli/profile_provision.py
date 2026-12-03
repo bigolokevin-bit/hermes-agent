@@ -18,12 +18,80 @@ from __future__ import annotations
 import contextlib
 import logging
 import os
+import re
+import secrets
 import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Optional
 
 logger = logging.getLogger(__name__)
+
+# The per-profile API credential the gateway's api_server adapter authenticates with
+# (``gateway/platforms/api_server.py::_expected_api_key`` reads it from the REQUEST profile's scope).
+# A profile whose ``.env`` lacks it answers 401 on ``/p/<name>/v1/*``; the root's key is never
+# inherited, by design (a shared key would make one key name several principals).
+API_SERVER_KEY_NAME = "API_SERVER_KEY"
+API_SERVER_KEY_MIN_LENGTH = 16
+# The same strength/size the root profile's key uses (36-char URL-safe token).
+_API_SERVER_KEY_BYTES = 27
+_API_SERVER_KEY_LINE_RE = re.compile(r"^\s*(?:export\s+)?API_SERVER_KEY\s*=")
+
+
+def generate_api_server_key() -> str:
+    """A fresh 36-char URL-safe token — the shape the root profile's ``API_SERVER_KEY`` has."""
+    return secrets.token_urlsafe(_API_SERVER_KEY_BYTES)
+
+
+def ensure_profile_api_key(profile_dir: Path) -> bool:
+    """Give ``profile_dir`` its own ``API_SERVER_KEY`` in ``.env``; True only when this call wrote one.
+
+    New profiles need an independent key so ``/p/<name>/v1/*`` authenticates without a human copying
+    the root's key into the profile. An EXISTING usable value is never overwritten (the user may have
+    configured one deliberately); an empty or too-short assignment is repaired in place, without
+    touching any other key. Fail-closed on a symlinked ``.env``: writing through it would rewrite the
+    file it points at — i.e. the source profile's secrets.
+
+    The generated value never leaves this call: no log line, return value or exception carries it.
+    """
+    env_path = profile_dir / ".env"
+    if env_path.is_symlink() or not profile_dir.is_dir():
+        return False
+    try:
+        text = env_path.read_text(encoding="utf-8") if env_path.is_file() else ""
+    except (OSError, UnicodeDecodeError):
+        return False
+    from hermes_cli.auth import has_usable_secret
+    from agent.secret_scope import load_env_file
+    existing = (load_env_file(env_path).get(API_SERVER_KEY_NAME) or "") if text else ""
+    if has_usable_secret(existing, min_length=API_SERVER_KEY_MIN_LENGTH):
+        return False
+    key = generate_api_server_key()
+    lines = text.splitlines()
+    kept, written = [], False
+    for line in lines:
+        if _API_SERVER_KEY_LINE_RE.match(line):
+            if not written:  # keep one assignment, drop stale duplicates (last-wins otherwise)
+                kept.append(f"{API_SERVER_KEY_NAME}={key}")
+                written = True
+            continue
+        kept.append(line)
+    if not written:
+        if kept and kept[-1].strip():
+            kept.append("")
+        kept.append(f"{API_SERVER_KEY_NAME}={key}")
+    body = "\n".join(kept) + "\n"
+    try:
+        tmp_path = env_path.with_name(f".{env_path.name}.{os.getpid()}.tmp")
+        tmp_path.write_text(body, encoding="utf-8")
+        os.chmod(str(tmp_path), 0o600)
+        os.replace(str(tmp_path), str(env_path))
+    except OSError:
+        logger.warning("Could not write an independent API_SERVER_KEY for profile %r", profile_dir.name)
+        with contextlib.suppress(OSError):
+            tmp_path.unlink()
+        return False
+    return True
 
 
 @dataclass(frozen=True)
@@ -76,6 +144,8 @@ class ProvisionResult:
     model_error: str = ""
     mcp_written: int = 0
     skills_disabled: int = 0
+    # True when this create wrote the profile's own API_SERVER_KEY (its /p/<name>/v1 entry).
+    api_key_seeded: bool = False
     warnings: list[str] = field(default_factory=list)
 
 
@@ -121,6 +191,10 @@ def provision_profile(request: ProfileCreateRequest) -> ProvisionResult:
         result.model_set = step("model", lambda: _pin_model(path, request, result), default=False)
     elif request.mirror_credentials:
         result.mirrored["model_inherited"] = step("model inherit", lambda: inherit_launch_model(path), default=False)
+    # After credential mirroring (a clone must not lose the provider keys to an early non-empty
+    # .env), and regardless of it: a profile with no API_SERVER_KEY of its own answers 401 on
+    # /p/<name>/v1/*. An existing usable key (a --clone-channels copy, a user's own) is left alone.
+    result.api_key_seeded = step("API entry key", lambda: ensure_profile_api_key(path), default=False)
     if request.mcp_servers:
         result.mcp_written = step("MCP servers", lambda: write_profile_mcp_servers(path, list(request.mcp_servers)),
                                   default=0)
