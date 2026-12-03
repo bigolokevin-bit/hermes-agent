@@ -50,6 +50,7 @@ import { Pill, type PillTone } from "@/components/console/Pill";
 import SessionDrawer from "@/modules/employee-detail/SessionDrawer";
 import { CommBridgeSection } from "@/modules/employee-detail/CommBridgeSection";
 import { ModelChoiceSection } from "@/modules/employee-detail/ModelChoiceSection";
+import { ConfigProposalSection } from "@/modules/employee-detail/ConfigProposalSection";
 import { employeeProfileName } from "@/modules/chat/employeeProfile";
 import { priorityLabel, short8, statusLabel } from "@/modules/tasks/tasksBoard";
 import { riskView, statusView } from "@/modules/approvals/model";
@@ -596,7 +597,7 @@ function sessionStatusLabel(raw: string | null): { text: string; title?: string 
  * ------------------------------------------------------------------ */
 
 type ZoneKey = "workbench" | "config" | "tasks" | "runs" | "evidence";
-type ConfigSub = "identity" | "lifecycle" | "permission" | "capability" | "tools" | "budget" | "versions" | "knowledge" | "model" | "channels";
+type ConfigSub = "identity" | "lifecycle" | "permission" | "capability" | "tools" | "budget" | "versions" | "proposals" | "knowledge" | "model" | "channels";
 type EvidenceSub = "approvals" | "audit" | "sessions";
 
 /** 配置左竖栏九节（飞书设置式：一列文字分类 + 右侧对应内容）。 */
@@ -614,6 +615,8 @@ const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boole
   { id: "tools", label: "工具与 MCP", writable: true },
   { id: "budget", label: "预算与成本", writable: true },
   { id: "versions", label: "历史版本与对比", writable: false },
+ // 提案只是意图：批准由服务端走版本写口新建版本，本节有写口（提交/批/驳）。
+ { id: "proposals", label: "配置变更提案", writable: true },
   { id: "knowledge", label: "知识与范围", writable: true },
   { id: "model", label: "模型与提示词", writable: true },
   // 第 10 节：每员工一份 profile，通信桥（飞书 / 企微…）按 profile 写入，已接写口。
@@ -2973,6 +2976,7 @@ function VersionsSection({ empId }: { empId: string }) {
       "历史版本没有被改写。"
     : null;
 
+
   if (versions.phase === "loading") return <ZoneLoading testid="edcfg-vers-loading" />;
   if (versions.phase === "denied") return <ZoneDenied title="历史版本与对比" message={versions.message} requestId={versions.requestId} onRetry={retry} testid="edcfg-vers-denied" />;
   if (versions.phase === "error") return <ZoneError title="历史版本与对比" message={versions.message} requestId={versions.requestId} onRetry={retry} testid="edcfg-vers-error" />;
@@ -3096,7 +3100,7 @@ function VersionsSection({ empId }: { empId: string }) {
         ) : null}
         <SourceLine source="版本链" at={versions.at} testid="edcfg-source-versions" />
       </CardContent>
-    </Card>
+      </Card>
   );
 }
 
@@ -3715,6 +3719,7 @@ function ConfigZone({ empId, initial }: { empId: string; initial: ConfigSub }) {
       {sub === "tools" ? <ToolsSection empId={empId} /> : null}
       {sub === "budget" ? <BudgetSection empId={empId} /> : null}
       {sub === "versions" ? <VersionsSection empId={empId} /> : null}
+      {sub === "proposals" ? <ConfigProposalSection empId={empId} /> : null}
       {sub === "knowledge" ? <KnowledgeSection empId={empId} /> : null}
       {sub === "model" ? <ModelSection empId={empId} /> : null}
       {sub === "channels" ? (
