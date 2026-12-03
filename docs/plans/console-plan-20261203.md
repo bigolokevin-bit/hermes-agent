@@ -127,6 +127,13 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
 > 2026-12-04 01:3x 现查更正（本机实测，见 `docs/_artifacts/plan-20261203/status-ledger-20261204.md` 第四 / 八节）：**P1.1 / P1.2 / P1.3 / P1.4 的域侧全部早已落地**，BFF 服务层 2587 例全绿（`services/domain` 1222 例含 P1.4 的 25 例）。上表原写的「域无端点」三条与「整单 400」一条均已作废，别再按它们排期。剩下的真工作只有「前端切到版本写口」，写域在 `web/src/modules/employee-detail/**`。
 > 另：计划里 BFF 门禁写「uvx pytest」跑不起来（该仓无 pyproject/.venv，多目录同名测试文件互相冲突）；真跑法是 `bash scripts/check-python-tests.sh`，基线 7 failed / 3136 passed。
 → P2 回滚/提案 → P3 模型 + 写门 → P4 白名单 + 定时任务 → P5 台账收口 → P6 迁移
+
+> 2026-12-04 02:0x 夜班补记（Bisheng 助手读口）：已接的 `/api/assistant` 把「助手不存在」误报成 502 上游不可达
+> （Bisheng 对未知 id 回 HTTP 200 + 业务码 10400，其 `api_errors.json:56` 明写「助手不存在」）。
+> 已修：10400 → 404 `assistant.not_found`，message 带实测读数；bff `9e30061e` 已推 `lane/console-task-actions`
+> 并 ls-remote 回读一致。线上 9122 同 URL：未知 id 502→**404**，真 id 仍 200；apps/console 门禁 7 failed / 624 passed
+> （基线 7 不变）。证据 `docs/_artifacts/plan-20261203/assistant-404-beat.md`。仍**未**接工作流写口（上下线/run_once），
+> 别把这次读口修复当「工作流已接」。
 ```
 
 可并行（写域不重叠，但需我统一验收）：
