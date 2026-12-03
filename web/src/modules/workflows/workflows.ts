@@ -259,6 +259,8 @@ export class AssistantShapeError extends Error {
   }
 }
 
+export type ModelLabelSource = "llm_list" | "not_found" | "no_model" | "unavailable";
+
 /**
  * Only the fields the panel shows. `guideWord`, `guideQuestionCount`,
  * `knowledgeAuth`, `isShared`, `canShare` ride in the contract but have no
@@ -275,6 +277,9 @@ export interface AssistantDetail {
   createdAt: string | null;
   updatedAt: string | null;
   modelName: string | null;
+  /** 上游 `model_name` 是编号（如 "2"）；BFF 把它解析成模型名，解析不到就是 null。 */
+  modelLabel: string | null;
+  modelLabelSource: ModelLabelSource;
   temperature: number | null;
   maxToken: number | null;
   prompt: string | null;
@@ -282,6 +287,15 @@ export interface AssistantDetail {
   flowCount: number | null;
   toolCount: number | null;
   knowledgeCount: number | null;
+}
+
+const MODEL_LABEL_SOURCES: readonly ModelLabelSource[] = ["llm_list", "not_found", "no_model", "unavailable"];
+
+/** 只认这四个值；缺失或坏形 ⇒ `unavailable`（不把未知当「已解析」）。 */
+function modelLabelSourceOf(value: unknown): ModelLabelSource {
+  return typeof value === "string" && (MODEL_LABEL_SOURCES as readonly string[]).includes(value)
+    ? (value as ModelLabelSource)
+    : "unavailable";
 }
 
 /** Kept for the DOM: C0 controls except tab/CR/LF go, newlines survive `<pre>`. */
@@ -304,6 +318,8 @@ export function readAssistantDetail(payload: unknown): AssistantDetail {
     updatedAt: cleanText(body.updatedAt),
     // `modelName` is an upstream id ("2"), not a human label: it prints verbatim.
     modelName: cleanText(body.modelName),
+    modelLabel: cleanText(body.modelLabel),
+    modelLabelSource: modelLabelSourceOf(body.modelLabelSource),
     temperature: numberOrNull(body.temperature),
     maxToken: numberOrNull(body.maxToken),
     prompt: bodyText(body.prompt),
@@ -351,6 +367,21 @@ export function detailTimeText(value: string | null): string {
   const hit = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}):\d{2}(?:\.\d+)?\+08:00$/.exec(trimmed);
   if (hit !== null) return `${hit[1]} ${hit[2]}（北京时间）`;
   return `${trimmed}（上游原文，未带 +08:00 偏移）`;
+}
+
+/**
+ * 模型这一格：优先服务端解析出的名字；解析不到时把上游编号照实留在屏上，
+ * 并说明为什么没有名字——不拿编号冒充模型名，也不留空。
+ */
+export function detailModelText(row: Pick<AssistantDetail, "modelName" | "modelLabel" | "modelLabelSource">): string {
+  if (row.modelLabel !== null && row.modelLabel.trim() !== "") return row.modelLabel;
+  const raw = row.modelName;
+  if (raw === null || raw.trim() === "") {
+    return row.modelLabelSource === "no_model" ? "未设置模型" : DETAIL_MISSING;
+  }
+  if (row.modelLabelSource === "unavailable") return `${raw}（模型清单未取到，无法解析名称）`;
+  if (row.modelLabelSource === "not_found") return `${raw}（模型清单里没有这个编号）`;
+  return raw;
 }
 
 /** Numbers are printed as-is; a missing one is never 0. */

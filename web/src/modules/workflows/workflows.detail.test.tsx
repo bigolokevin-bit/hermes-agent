@@ -87,6 +87,8 @@ const DETAIL = {
   createdAt: "2026-11-13T21:52:26+08:00",
   updatedAt: "2026-11-14T09:29:03+08:00",
   modelName: "2",
+  modelLabel: "seakoi-dashscope-llm",
+  modelLabelSource: "llm_list",
   temperature: 1.0,
   maxToken: 32000,
   prompt: "Reply briefly in Chinese.",
@@ -209,7 +211,7 @@ describe("workflows row detail", () => {
     expect(valueOf("workflows-detail-status")).not.toContain("2");
     expect(valueOf("workflows-detail-created")).toBe("2026-11-13 21:52（北京时间）");
     expect(valueOf("workflows-detail-updated")).toBe("2026-11-14 09:29（北京时间）");
-    expect(valueOf("workflows-detail-model")).toBe("2");
+    expect(valueOf("workflows-detail-model")).toBe("seakoi-dashscope-llm");
     expect(valueOf("workflows-detail-temperature")).toBe("1");
     expect(valueOf("workflows-detail-maxtoken")).toBe("32000");
     expect(valueOf("workflows-detail-prompt")).toBe("Reply briefly in Chinese.");
@@ -339,7 +341,7 @@ describe("workflows row detail", () => {
   });
 
   it("⑧ null model / temperature / maxToken each read 「上游未返回」, never 0 and never a guess", async () => {
-    await openDetail({ ...DETAIL, modelName: null, temperature: null, maxToken: null });
+    await openDetail({ ...DETAIL, modelName: null, modelLabel: null, modelLabelSource: "unavailable", temperature: null, maxToken: null });
     expect(valueOf("workflows-detail-model")).toBe("上游未返回");
     expect(valueOf("workflows-detail-temperature")).toBe("上游未返回");
     expect(valueOf("workflows-detail-maxtoken")).toBe("上游未返回");
@@ -378,6 +380,22 @@ describe("workflows row detail", () => {
     expect(detailCalls()).toHaveLength(1);
     expect(found("workflows-detail")).not.toBeNull();
     expect(valueOf("workflows-detail-desc")).toBe("运营助手");
+  });
+
+  it("⑭ 模型编号解析不到名字时照实留编号并说明，不冒充模型名", async () => {
+    await openDetail({ ...DETAIL, modelLabel: null, modelLabelSource: "not_found" });
+    expect(valueOf("workflows-detail-model")).toBe("2（模型清单里没有这个编号）");
+  });
+
+  it("⑮ 模型清单取不到时整体仍成功，只把这一格说成无法解析", async () => {
+    await openDetail({ ...DETAIL, modelLabel: null, modelLabelSource: "unavailable" });
+    expect(valueOf("workflows-detail-model")).toBe("2（模型清单未取到，无法解析名称）");
+    expect(found("workflows-detail-error")).toBeNull();
+  });
+
+  it("⑯ 来源字段缺失或坏形按「无法解析」处理，不当作已解析", async () => {
+    await openDetail({ ...DETAIL, modelLabel: null, modelLabelSource: "weird" });
+    expect(valueOf("workflows-detail-model")).toBe("2（模型清单未取到，无法解析名称）");
   });
 
   it("⑪ a non-object 200 answer is a shape failure, not an empty record", async () => {

@@ -37,6 +37,7 @@ import {
   detailBindings,
   detailFailure,
   detailNumber,
+  detailModelText,
   detailPrompt,
   detailRoute,
   detailStatusText,
@@ -349,7 +350,7 @@ function AssistantDetailCard({
               {detailTimeText(detail.updatedAt)}
             </DetailLine>
             <DetailLine testid="workflows-detail-model" label="模型">
-              {detailText(detail.modelName, "上游给了空值")}
+              {detailModelText(detail)}
             </DetailLine>
             <DetailLine testid="workflows-detail-temperature" label="温度">
               {detailNumber(detail.temperature)}
