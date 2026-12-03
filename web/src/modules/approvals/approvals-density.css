@@ -809,6 +809,15 @@
   .apr5-lrow__tools {
     display: none;
   }
+  /* 5.4 实测（375 闸）：审计编号是 27 字符不可断 token（ev_ + 24 hex），88px 轨里
+     原先 nowrap+ellipsis 把它裁掉一半，链接盒还顶到 448px（逐元素越界 7 条）。
+     窄档改为允许任意断行，编号两行完整可核；不缩字号、不截断、不新增横向滚动。 */
+  .apr5-lrow__ref {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+    line-height: 1.25;
+  }
   .apr5-pagehead__acts {
     width: 100%;
     justify-content: flex-start;
