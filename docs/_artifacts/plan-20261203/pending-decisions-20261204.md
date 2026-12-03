@@ -211,3 +211,18 @@ P4 的 SHALL 只要求「列表/建/停」，所以下面两条不算违约，�
 `new_only` 的反向语义：删后回读必须**消失**，与 `absent` 同构，测试成本不小）。影响：不决定则
 控制台建的脏任务只能手工清。
 
+## ⑪ runtime 聚合器的 dashboard 源仍指退役的 9119（内存恒空 + 首屏多等 3 秒）
+
+`/api/hermes-summary` 由 BFF 转给 runtime（`CONSOLE_RUNTIME_BASE=http://127.0.0.1:8103`），
+runtime 再用 `HERMES_METRICS_BASE`（默认 `http://127.0.0.1:9119`）去取 dashboard 的系统指标。
+9119 早已退役（真 dashboard = 54458），live 进程 `ps -Eww -p <runtime pid>` 里没有该环境变量，
+于是每次 summary 都要等一次 3s 超时才返回，且 `sources.dashboard_system = degraded/timeout`、
+`system.memory` 全 null。同一刻 `54458 /api/system/stats` 与 `9122 /api/system/stats` 都是 200
+真值（total 38654705664 / used 12309282816 / 66.1%）。
+影响两条：①健康页内存格永远没有值（前端已改为如实说「读源降级（超时）」，不再谎称「无读口」）；
+②健康页首屏四格要等 3.0 秒（探针表 295ms 就到，四格必须等 summary）。
+修法：给 spawn runtime 的那份 env 加 `HERMES_METRICS_BASE=http://127.0.0.1:54458`（以及 dashboard
+令牌会否因换端口而变——54458 用的就是 `~/.hermes/dashboard.token`，现在 `_dashboard_token` 已配）
+并重启 8103。**要重启控制台生产依赖 + P6 归他道 ⇒ 需拍板谁来做**。
+
+
