@@ -1,6 +1,6 @@
-import { ApiError } from "@/lib/api-error";
 import { failureCopy } from "@/components/console/failureCopy";
 import { bytesToMb } from "./kpiRead";
+import { kpiFailureGap, loadKpiJson } from "./probeFetch";
 
 /**
  * 健康页「检查点」KPI 的读口。
@@ -21,8 +21,6 @@ import { bytesToMb } from "./kpiRead";
  * 形状不符按 bad_shape 的公共话术说；工程串（路由、状态码、请求编号）只进 title。
  */
 export const CHECKPOINTS_PATH = "/api/ops/checkpoints";
-
-const SESSION_HEADER = "X-Hermes-Session-Token";
 
 export interface CheckpointKpi {
   /** 影子库里的会话数；null = 这次没读到。 */
@@ -59,65 +57,10 @@ export function readCheckpointKpi(payload: unknown): CheckpointKpi {
 
 /** 失败只说「这次没读到」：不把 500/超时/假 200 冒充成「未接入」。 */
 export function checkpointFailure(error: unknown): CheckpointKpi {
-  const detail = error instanceof ApiError
-    ? [error.status ? `HTTP ${error.status}` : null, error.requestId ? `请求编号 ${error.requestId}` : null]
-        .filter(Boolean)
-        .join(" · ")
-    : null;
-  return {
-    sessions: null,
-    sizeMb: null,
-    gap: error instanceof ApiError && error.status === 0
-      ? `${failureCopy("timeout").headline}${detail ? `（${detail}）` : ""}`
-      : `${failureCopy("read_failed").headline}${detail ? `（${detail}）` : ""}`,
-  };
+  return { sessions: null, sizeMb: null, gap: kpiFailureGap(error) };
 }
 
 /** Reads the checkpoint store; rejects with `ApiError` carrying the raw body (same shape as pump). */
 export async function loadCheckpointKpi(signal?: AbortSignal): Promise<unknown> {
-  const headers = new Headers();
-  const token = typeof window === "undefined" ? undefined : window.__HERMES_SESSION_TOKEN__;
-  if (token) headers.set(SESSION_HEADER, token);
-
-  let response: Response;
-  try {
-    response = await fetch(CHECKPOINTS_PATH, {
-      headers,
-      credentials: "include",
-      mode: "same-origin",
-      signal,
-    });
-  } catch (cause) {
-    if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
-    throw new ApiError("检查点这一腿没有连上数据服务。", { status: 0, body: "", url: CHECKPOINTS_PATH });
-  }
-
-  const requestId = response.headers.get("x-console-request-id") ?? response.headers.get("x-request-id") ?? undefined;
-  const text = await response.text();
-
-  if (!response.ok) {
-    throw new ApiError("这次没读到检查点。", { status: response.status, body: text, url: CHECKPOINTS_PATH, requestId });
-  }
-
-  const trimmed = text.trim();
-  if (trimmed.startsWith("<")) {
-    // 假 200：代理回了一页 HTML。这是「没读到」，不是「没有检查点」。
-    throw new ApiError("检查点接口返回的是页面，不是数据。", {
-      status: response.status,
-      body: trimmed,
-      url: CHECKPOINTS_PATH,
-      requestId,
-    });
-  }
-
-  try {
-    return JSON.parse(trimmed) as unknown;
-  } catch {
-    throw new ApiError("检查点的内容无法解析。", {
-      status: response.status,
-      body: trimmed,
-      url: CHECKPOINTS_PATH,
-      requestId,
-    });
-  }
+  return loadKpiJson(CHECKPOINTS_PATH, "检查点", signal);
 }

@@ -7,6 +7,10 @@
  * 1. 读到就上屏真实会话数与占用；
  * 2. **真零**（sessions: []，total_bytes: 0）是读数，不是缺值——不许再落回「缺值」名册；
  * 3. 读失败才是缺值：值回「—」，原因进悬停（走 failureCopy，不自写中文句）。
+ *
+ * 2026-12-04 第二拍补记：同一张页面顶部四格里的「更新」格也接了读口
+ * （`versionCheck.ts` → `/api/hermes/update/check`），用的是同一套 mount 装置，
+ * 所以它那几条页面级断言也留在这里；纯函数部分在 `versionCheck.test.ts`。
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -29,6 +33,7 @@ vi.mock("@nous-research/ui", () => ({
 import { HealthPage } from "./HealthPage";
 import { resetSourceMatrix } from "./sourceReads";
 import { CHECKPOINTS_PATH, checkpointFailure, readCheckpointKpi } from "./checkpoints";
+import { UPDATE_CHECK_PATH } from "./versionCheck";
 import { ApiError } from "@/lib/api-error";
 import { must } from "@/test/must";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -38,6 +43,17 @@ const LEGS = {
   console: { status: "healthy", asOf: "2026-11-19T06:00:00Z" },
   runtime: { status: "healthy", asOf: "2026-11-19T06:00:00Z" },
   domain: { items: [], asOf: "2026-11-19T06:00:00Z" },
+};
+
+/** `/api/hermes/update/check` 的现网回包形状（2026-12-04 实测，dirty 构建号带 `+`）。 */
+const UP_TO_DATE = {
+  install_method: "git",
+  current_version: "0.23.1+3472.g8592dac.dirty",
+  behind: 0,
+  update_available: false,
+  can_apply: true,
+  update_command: "hermes update",
+  message: "You're on the latest version.",
 };
 
 function json(payload: unknown, status = 200): Response {
@@ -100,7 +116,12 @@ describe("checkpoints 页面集成 — 格子读的是真读口", () => {
       return {};
     });
     cpFetch.mockReset();
-    cpFetch.mockImplementation(async () => json({ code: "console.unknown_route" }, 404));
+    cpFetch.mockImplementation(async (url: unknown) => {
+      const at = String(url);
+      if (at === CHECKPOINTS_PATH) return json({ sessions: [], total_bytes: 0 });
+      if (at === UPDATE_CHECK_PATH) return json(UP_TO_DATE);
+      return json({ code: "console.unknown_route" }, 404);
+    });
     vi.stubGlobal("fetch", cpFetch);
   });
 
@@ -127,8 +148,10 @@ describe("checkpoints 页面集成 — 格子读的是真读口", () => {
   }
 
   it("有会话：格子上屏「N 个会话」＋占用，口径行不再点名检查点", async () => {
-    cpFetch.mockImplementation(async () =>
-      json({ sessions: [{ session: "a", files: 2, bytes: 1 }, { session: "b", files: 1, bytes: 2 }], total_bytes: 12_582_912 }),
+    cpFetch.mockImplementation(async (url: unknown) =>
+      String(url) === CHECKPOINTS_PATH
+        ? json({ sessions: [{ session: "a", files: 2, bytes: 1 }, { session: "b", files: 1, bytes: 2 }], total_bytes: 12_582_912 })
+        : json(UP_TO_DATE),
     );
     await mount();
     expect(cpFetch.mock.calls.map((call) => String(call[0]))).toContain(CHECKPOINTS_PATH);
@@ -138,10 +161,40 @@ describe("checkpoints 页面集成 — 格子读的是真读口", () => {
   });
 
   it("真零：写「0 个会话」而不是缺值", async () => {
-    cpFetch.mockImplementation(async () => json({ sessions: [], total_bytes: 0 }));
     await mount();
     expect(must(q("hlt5-kpi-checkpoint"), "检查点格").textContent).toBe("0 个会话");
     expect(must(q("hlt5-caliber"), "口径行").textContent).not.toContain("检查点");
+  });
+
+  it("更新格读 /api/hermes/update/check：已是最新就写「已是最新」＋本机版本，口径行不点名更新", async () => {
+    await mount();
+    expect(cpFetch.mock.calls.map((call) => String(call[0]))).toContain(UPDATE_CHECK_PATH);
+    expect(must(q("hlt5-kpi-update"), "更新格").textContent).toBe("已是最新");
+    expect(must(q("hlt5-kpi-update"), "更新格").parentElement?.textContent).toContain("本机 0.23.1");
+    const gap = must(container.querySelector(".hlt5-caliber-gap"), "缺值悬停");
+    expect(gap.textContent ?? "", "缺值名册里不该有更新").not.toContain("更新");
+  });
+
+  it("更新格在落后时就写「有新版本」＋落后几个提交", async () => {
+    cpFetch.mockImplementation(async (url: unknown) =>
+      String(url) === CHECKPOINTS_PATH
+        ? json({ sessions: [], total_bytes: 0 })
+        : json({ ...UP_TO_DATE, behind: 3, update_available: true }),
+    );
+    await mount();
+    expect(must(q("hlt5-kpi-update"), "更新格").textContent).toBe("有新版本");
+    expect(must(q("hlt5-kpi-update"), "更新格").parentElement?.textContent).toContain("落后 3 个提交");
+  });
+
+  it("更新读失败：值回「—」，口径行点名更新", async () => {
+    cpFetch.mockImplementation(async (url: unknown) =>
+      String(url) === CHECKPOINTS_PATH
+        ? json({ sessions: [], total_bytes: 0 })
+        : json({ detail: "boom" }, 503),
+    );
+    await mount();
+    expect(must(q("hlt5-kpi-update"), "更新格").textContent).toBe("—");
+    expect(must(q("hlt5-caliber"), "口径行").textContent).toContain("更新");
   });
 
   it("读失败：值回「—」，口径行点名检查点，真因进悬停（不提「未接入」）", async () => {

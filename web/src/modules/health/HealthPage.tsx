@@ -15,6 +15,7 @@ import {
   type CheckpointKpi,
 } from "./checkpoints";
 import { Kpi } from "./KpiCell";
+import { EMPTY_UPDATE, loadUpdateCheck, readUpdateKpi, updateFailure, type UpdateKpi } from "./versionCheck";
 import { SystemHealthSurface } from "./SystemHealthSurface";
 import { PumpHeartbeat } from "./PumpHeartbeat";
 import { SourceMatrix } from "./SourceMatrix";
@@ -134,6 +135,7 @@ export function HealthPage() {
   const [state, setState] = useState<State>({ k: "loading" });
   const [kpi, setKpi] = useState<HealthKpi>(EMPTY_KPI);
   const [checkpoint, setCheckpoint] = useState<CheckpointKpi>(EMPTY_CHECKPOINT);
+  const [update, setUpdate] = useState<UpdateKpi>(EMPTY_UPDATE);
   const [slowestMs, setSlowestMs] = useState<number | null>(null);
   const refresh = useRefreshCoordinator(2);
   const forced = currentFixtureState();
@@ -159,6 +161,10 @@ export function HealthPage() {
       const checkpointRead = loadCheckpointKpi().then(
         (value) => readCheckpointKpi(value),
         (error: unknown) => checkpointFailure(error),
+      );
+      const updateRead = loadUpdateCheck().then(
+        (value) => readUpdateKpi(value),
+        (error: unknown) => updateFailure(error),
       );
       const durations: Array<number | null> = [];
       const timed = PROBE_DEFINITIONS.map(async (probe, index) => {
@@ -212,8 +218,11 @@ export function HealthPage() {
         setState({ k: "ready", rows: [...rows, PILOT_ROW] });
         if (refresh.tick > 0) refresh.finish(null);
       }
-      const reading = await checkpointRead;
-      if (alive) setCheckpoint(reading);
+      const [reading, updateReading] = await Promise.all([checkpointRead, updateRead]);
+      if (alive) {
+        setCheckpoint(reading);
+        setUpdate(updateReading);
+      }
     };
     void run();
     return () => { alive = false; };
@@ -242,18 +251,31 @@ export function HealthPage() {
       ? `${kpi.memoryUsedMb} / ${kpi.memoryTotalMb} MB`
       : undefined;
   // 口径行只点名这一屏真的缺的格：内存有读数时就不该被列进去；
-  // 检查点这一格自己有读口，读到真零也照样上屏（「0 个会话」不是缺值）。
+  // 检查点与更新两格各自有读口，读到真零也照样上屏（「0 个会话」「已是最新」不是缺值）。
   const gapCells = [
     kpi.memoryPercent === null ? "内存" : null,
     checkpoint.sessions === null ? "检查点" : null,
-    "更新",
+    update.available === null ? "更新" : null,
   ].filter((cell): cell is string => cell !== null);
   const gapTitle = [
     kpi.memoryPercent === null ? `内存格没有值：${kpi.memoryGap ?? "摘要未回报"}` : null,
     checkpoint.sessions === null ? `检查点格没有值：${checkpoint.gap ?? "这次没有读到"}` : null,
-    "更新要版本比对接口",
+    update.available === null ? `更新格没有值：${update.gap ?? "这次没有读到"}` : null,
     "缺值不补 0、不估算",
   ].filter((part): part is string => part !== null).join("；");
+  // 更新格副行只说人和版本号：`behind` 是提交数（人话），构建后缀 (`+3472.g8592dac.dirty`)
+  // 只留在模块注释里，不上屏。
+  const updateDetail = update.available === null
+    ? undefined
+    : update.available
+      ? update.behind !== null && update.behind > 0
+        ? `落后 ${update.behind} 个提交`
+        : update.canApply === false
+          ? "本机不直接执行，需手动更新"
+          : undefined
+      : update.current === null
+        ? undefined
+        : `本机 ${update.current}`;
   const gatewayDetail = kpi.agents === null
     ? undefined
     : `${kpi.agents} 个活跃运行 · 不含排期`;
@@ -320,7 +342,8 @@ export function HealthPage() {
       {/* 顶部四格照骨架（.g4 .kpi）：四块本身就是最外层，不再套卡。
           内存格有读数就照读数上屏；没读数时副行说真因（读源降级 / 摘要未回报）。
           检查点格读的是 dashboard 的 /api/ops/checkpoints（会话数 + 影子库占用），
-          读到真零就写「0 个会话」，读不到才是「—」；只有「更新」本环境真没有读口，
+          更新格读的是 /api/hermes/update/check（是否落后、落后几个提交）；
+          两格读到真零就照实上屏（「0 个会话」「已是最新」），读不到才是「—」，
           缺口在下面那条 11px 口径行里按状态点名，每格的具体原因只进悬停。 */}
       <div className="hlt5-kpis" data-testid="hlt5-kpis">
         <Kpi
@@ -337,7 +360,13 @@ export function HealthPage() {
           value={checkpoint.sessions === null ? "—" : `${checkpoint.sessions} 个会话`}
           detail={checkpoint.sizeMb === null ? undefined : `占用 ${checkpoint.sizeMb} MB`}
         />
-        <Kpi label="更新" testid="hlt5-kpi-update" value="—" />
+        <Kpi
+          label="更新"
+          testid="hlt5-kpi-update"
+          value={update.available === null ? "—" : update.available ? "有新版本" : "已是最新"}
+          tone={update.available === null ? undefined : update.available ? "warn" : "ok"}
+          detail={updateDetail}
+        />
       </div>
 
       <p
@@ -348,9 +377,11 @@ export function HealthPage() {
         范围 本次读取 · 更新 {updatedAt ?? "未读到"}
         {slowestMs === null ? "" : ` · 最慢一条 ${slowestMs} ms`}
         {" · 对象 "}{total} 个探测项
-        <span className="hlt5-caliber-gap" title={gapTitle}>
-          {` · 缺值：${gapCells.join(" / ")}`}
-        </span>
+        {gapCells.length === 0 ? null : (
+          <span className="hlt5-caliber-gap" title={gapTitle}>
+            {` · 缺值：${gapCells.join(" / ")}`}
+          </span>
+        )}
       </p>
 
       <ConsoleCard

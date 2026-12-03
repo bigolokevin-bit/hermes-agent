@@ -13,10 +13,11 @@
  * 就会改掉它们的断言。pump 用自己的 same-origin 读口，于是这里 stub 全局 fetch，
  * 顺带把「重试只重发 pump 这一腿」做成可直接数 URL 的断言。
  *
- * 2026-12-04 补记：健康页的「检查点」格也接了读口（`checkpoints.ts` →
- * `/api/ops/checkpoints`），同样绕开 fetchJSON，于是全局 fetch 上从此有两条腿。
- * 本文件的笔数断言改为「pump 腿恰好一条」＋「另一条必须是检查点」，四条既有读口的
- * `fetchJSON` 笔数断言一笔未动（`legReads()`）。
+ * 2026-12-04 补记：健康页的「检查点」与「更新」两格也接了读口（`checkpoints.ts` →
+ * `/api/ops/checkpoints`、`versionCheck.ts` → `/api/hermes/update/check`），同样绕开
+ * fetchJSON，于是全局 fetch 上从此有三条腿。本文件的笔数断言改为「pump 腿恰好一条」＋
+ * 「另两条必须是这两格 KPI 读口」，四条既有读口的 `fetchJSON` 笔数断言一笔未动
+ * （`legReads()`）。
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -43,6 +44,7 @@ import { resetSourceMatrix } from "./sourceReads";
 import { beijingMinute } from "./systemHealth";
 import { PUMP_PATH, PUMP_STALE_MS, pumpVerdict, readPumpStatus } from "./pumpStatus";
 import { CHECKPOINTS_PATH } from "./checkpoints";
+import { UPDATE_CHECK_PATH } from "./versionCheck";
 import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -73,15 +75,24 @@ function arm(response: () => Response | Promise<Response>): void {
 }
 
 function pumpCalls(): string[] {
-  // 2026-12-04 起全局 fetch 上挂了两条腿：pump 与健康页的检查点读数（后者走
-  // `checkpoints.ts` 的 same-origin 读口，也不走 fetchJSON，理由同上）。这里只挑
-  // pump 那一条，另一条形制由 `otherCalls()` 单独验，防的是「悄悄多出第三条」。
+  // 2026-12-04 起全局 fetch 上挂了三处：pump 与健康页两格 KPI 读数（检查点、更新，
+  // 后两者走 `checkpoints.ts` / `versionCheck.ts` 的 same-origin 读口，也不走 fetchJSON）。
+  // 这里只挑 pump 那一条，另两条由 `otherCalls()` / `unknownCalls()` 单独验，
+  // 防的是「悄悄多出第四条」。
   return pumpFetch.mock.calls.map((call) => String(call[0])).filter((url) => url === PUMP_PATH);
 }
 
 /** 全局 fetch 上除 pump 之外的所有 URL：必须逐条认得出来，不许有无名腿。 */
 function otherCalls(): string[] {
   return pumpFetch.mock.calls.map((call) => String(call[0])).filter((url) => url !== PUMP_PATH);
+}
+
+/** 健康页两格 KPI 的读口（检查点 + 更新检查）。 */
+const KPI_PATHS = [CHECKPOINTS_PATH, UPDATE_CHECK_PATH];
+
+/** 既不是 pump 也不是那两格 KPI 的腿：一条都不许有。 */
+function unknownCalls(): string[] {
+  return otherCalls().filter((url) => !KPI_PATHS.includes(url));
 }
 
 /** 四条既有读口的调用笔数（排除 vitest 收尾的无参调用）。 */
@@ -218,7 +229,8 @@ describe("sysP — 出站 pump 心跳面", () => {
     expect(retry, "读失败要给可点的重试").not.toBeNull();
 
     expect(pumpCalls()).toEqual([PUMP_PATH]);
-    expect(otherCalls(), "全局 fetch 上另一条形制只有健康页的检查点读数").toEqual([CHECKPOINTS_PATH]);
+    expect(unknownCalls(), "全局 fetch 上除 pump 与两格 KPI 读口外不许有别的腿").toEqual([]);
+    expect([...otherCalls()].sort(), "两格 KPI 读口各打一次").toEqual([...KPI_PATHS].sort());
     const readsBefore = legReads();
 
     // 重试只重发这一腿：把端点翻成有数据，看绿色是怎么来的。
@@ -277,7 +289,7 @@ describe("sysP — 出站 pump 心跳面", () => {
     arm(() => json({ lastTickAt: new Date().toISOString() }));
     await render();
     expect(pumpCalls(), "预览态不发起 pump 读取").toHaveLength(0);
-    expect(otherCalls(), "预览态也不发起检查点读取").toHaveLength(0);
+    expect(otherCalls(), "预览态也不发起两格 KPI 读取").toHaveLength(0);
     expect(q("sysP-pump"), "预览态不渲染 pump 结论").toBeNull();
   });
 });
