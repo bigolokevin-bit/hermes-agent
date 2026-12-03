@@ -70,6 +70,7 @@ const RESIDUAL_ZH: Record<string, string> = {
   "/calendar": "日历",
   "/integrations": "集成",
   "/forms": "表单",
+  "/workflows": "工作流",
 };
 
 /**
@@ -112,6 +113,7 @@ const CONSOLE_PAGE_PATHS: readonly string[] = [
   // 已用表内 meta 出标题，于是页头又补一枚「Cron」——文档级 h1 变 3。
   // 记进这张「表外外壳页」账：标题权归顶栏，页头不出第二枚。
   "/cron", // CronConsolePage（App.tsx 直挂）
+  "/workflows", // WorkflowsModulePage（App.tsx 直挂，标题由顶栏出）
 ];
 
 /** True when the shell top bar owns this page's title outside the route table. */

@@ -57,6 +57,7 @@ import {
   Terminal,
   Users,
   Webhook,
+  Workflow,
   Wrench,
   X,
   Zap,
@@ -227,6 +228,7 @@ const SessionsModulePage = lazy(() =>
 const LogsPage = lazy(() => import("@/pages/LogsPage"));
 const AnalyticsPage = lazy(() => import("@/pages/AnalyticsPage"));
 const CronPage = lazy(() => import("@/pages/CronPage"));
+const WorkflowsModulePage = lazy(() => import("@/modules/workflows/WorkflowsModulePage"));
 const ProfilesPage = lazy(() => import("@/pages/ProfilesPage"));
 const ProfileBuilderPage = lazy(() => import("@/pages/ProfileBuilderPage"));
 const PluginsPage = lazy(() => import("@/pages/PluginsPage"));
@@ -348,6 +350,7 @@ const BUILTIN_ROUTES_CORE: Record<string, ComponentType> = {
   "/analytics": AnalyticsPage,
   "/logs": LogsPage,
   "/cron": CronPage,
+  "/workflows": WorkflowsModulePage,
   "/plugins": PluginsPage,
   "/mcp": McpPage,
   "/pairing": PairingPage,
@@ -435,6 +438,14 @@ const BUILTIN_NAV_REST: NavItem[] = [
     path: "/knowledge",
     label: "知识",
     icon: BookOpen,
+    group: "governance",
+  },
+  {
+    // Bisheng workflow list is a knowledge/data-side capability, so it sits
+    // beside 知识 rather than in the Hermes-native runtime group.
+    path: "/workflows",
+    label: "工作流",
+    icon: Workflow,
     group: "governance",
   },
   {
