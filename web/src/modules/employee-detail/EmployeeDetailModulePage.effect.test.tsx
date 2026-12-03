@@ -452,12 +452,15 @@ describe("EmployeeDetailModulePage — 配置竖栏写口形制", () => {
   });
 
   it("启用一条技能：刷新后该技能显示已启用，并写明下一次新会话生效", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
     let enabled = false;
+    const writes: Array<{ url: string; init?: RequestInit }> = [];
     serveAll((url, init) => {
-      if (String(url).startsWith("/api/skills")) {
+      if (String(url).includes("/api/skills")) {
         if (init?.method === "PUT") {
+          writes.push({ url: String(url), init });
           enabled = JSON.parse(String(init.body)).enabled === true;
-          return Promise.resolve({ ok: true });
+          return Promise.resolve({ ok: true, verified: { name: "kb", enabled } });
         }
         return Promise.resolve([{ name: "kb", enabled, locked: false }]);
       }
@@ -470,6 +473,50 @@ describe("EmployeeDetailModulePage — 配置竖栏写口形制", () => {
 
     expect(textOf("edcfg-skills-row-0")).toContain("是");
     expect(textOf("edcfg-skills-list")).toContain("下一次新会话生效");
+    expect(qid("edcfg-skills-toggle-error")).toBeNull();
+    // 写口必须经 BFF 写门：URL 换门、三门头齐备、体里带同一 profile。
+    expect(writes).toHaveLength(1);
+    expect(writes[0].url).toBe("/agent-api/api/skills/toggle");
+    const headers = writes[0].init?.headers as Record<string, string>;
+    expect(headers["x-console-write"]).toBe("1");
+    expect(headers["X-Console-CSRF"]).toBe("csrf-test");
+    expect(String(headers["Idempotency-Key"])).toMatch(/^skill-toggle-/);
+    expect(JSON.parse(String(writes[0].init?.body)).profile).toBe(PROFILE);
+  });
+
+  it("回包 2xx 但回读没确认开关值：上屏「未确认生效」，不谎报已生效", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    serveAll((url, init) => {
+      if (String(url).includes("/api/skills")) {
+        if (init?.method === "PUT") {
+          return Promise.resolve({ ok: true, verified: { name: "kb", enabled: false } });
+        }
+        return Promise.resolve([{ name: "kb", enabled: false, locked: false }]);
+      }
+      return null;
+    });
+    await openSub("capability");
+    await press("edcfg-skills-toggle-0");
+    expect(textOf("edcfg-skills-toggle-error")).toContain("未确认生效");
+  });
+
+  it("没有 CSRF cookie：不发写入请求，说明要登录", async () => {
+    document.cookie = "console_csrf=; path=/; max-age=0";
+    let writes = 0;
+    serveAll((url, init) => {
+      if (String(url).includes("/api/skills")) {
+        if (init?.method === "PUT") {
+          writes += 1;
+          return Promise.resolve({ ok: true });
+        }
+        return Promise.resolve([{ name: "kb", enabled: false, locked: false }]);
+      }
+      return null;
+    });
+    await openSub("capability");
+    await press("edcfg-skills-toggle-0");
+    expect(writes).toBe(0);
+    expect(textOf("edcfg-skills-toggle-error")).toContain("登录");
   });
 
   it("读口失败或无法解析：按失败呈现（原因 + 重试），不显示空清单、不显示 0", async () => {

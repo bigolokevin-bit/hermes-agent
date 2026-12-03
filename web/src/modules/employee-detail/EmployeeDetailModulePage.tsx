@@ -68,6 +68,7 @@ import {
 // missing-field wording source and ONE lifecycle vocabulary.
 import { departmentView, employeeCode, FIELD_MISSING, FIELD_MISSING_TITLE, fieldMissing, lifecycleLabel as rosterLifecycleLabel } from "@/modules/employees/EmployeesModulePage";
 import { fetchApprovalsEvidence, fetchWorkstations } from "@/modules/duty/api";
+import { csrfWriteHeaders } from "@/lib/csrf";
 import {
   GATE_READ_PORTS,
   v1Verdict,
@@ -80,7 +81,6 @@ import {
 } from "@/modules/duty/readiness";
 import { fetchJSON } from "@/lib/api";
 import { API_UNREACHABLE_MESSAGE, ApiError, humanizeStatus } from "@/lib/api-error";
-import { csrfWriteHeaders } from "@/lib/csrf";
 import { runCostSummary } from "@/modules/employee-detail/runCost";
 import {
   DEPARTMENT_MAX,
@@ -2271,7 +2271,9 @@ function CapabilitySection({ empId }: { empId: string }) {
     itemsOf(b).find((row) => pickString(row.employeeId, row.employee_id, row.id) === empId) ?? null,
   );
   // 技能按「这位员工」的档案读：`/api/skills?profile=` 回裸数组，每行带
-  // name/enabled/locked；开关写 `PUT /api/skills/toggle`，同样带 profile。
+  // name/enabled/locked；开关写走 BFF 写门 `PUT /agent-api/api/skills/toggle`，
+  // 同一 profile 进体（BFF 校验 slug、按同一 profile 回读）。裸写 dashboard 会
+  // 绕掉写门、CSRF、审计，也不随员工版本走。
   const profileName = employeeProfileName(empId) ?? "";
   const profileQuery = profileName ? `?profile=${encodeURIComponent(profileName)}` : "";
   const [skills, skillsRetry, skillsRefresh] = useList(`/api/skills${profileQuery}`, (b) =>
@@ -2285,14 +2287,34 @@ function CapabilitySection({ empId }: { empId: string }) {
       setSkillError("这位员工没有可用的档案名，不能按员工保存技能开关。");
       return;
     }
+    const csrf = csrfWriteHeaders();
+    if (!csrf) {
+      setSkillError("需要登录后才能提交：当前没有可用的写入会话。");
+      return;
+    }
     setSkillBusy(name);
     setSkillError(null);
     try {
-      await fetchJSON<unknown>(`/api/skills/toggle`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, enabled, profile: profileName }),
-      });
+      const out = await fetchJSON<{ verified?: Record<string, unknown> }>(
+        "/agent-api/api/skills/toggle",
+        {
+          method: "PUT",
+          credentials: "include",
+          headers: {
+            "content-type": "application/json",
+            "x-console-write": "1",
+            "Idempotency-Key": `skill-toggle-${Date.now().toString(36)}`,
+            ...csrf,
+          },
+          body: JSON.stringify({ name, enabled, profile: profileName }),
+        },
+      );
+      // BFF 只在写后回读命中时才 200；这里再核一次回读里的开关值，
+      // 读不到或值不对一律说「未确认生效」，不把 2xx 当成功。
+      const readBack = out?.verified;
+      if (!readBack || typeof readBack !== "object" || readBack.enabled !== enabled) {
+        setSkillError(`${name}：写请求已被接受，但回读没有确认开关状态（未确认生效），请重读本节核对。`);
+      }
       skillsRefresh();
     } catch (err: unknown) {
       const e = writeErrorText(err, "技能开关没有保存成功：");
