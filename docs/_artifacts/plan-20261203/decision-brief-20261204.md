@@ -15,7 +15,7 @@
 | ⑧8.1 | 字阶棘轮乙条 `382 > 292`，11px 类占 228 处（59.7%），六档最小 12px | **A：加一档 `--font-size-0: 11px`（ls 族同加 0 档）**，228 处换令牌 → 非令牌 154（≤292✓）、离阶 154（≤160✓），门可一次全绿；代价＝阶梯六档变七档，`tokens.css` 与 `UI-RUBRIC.md` 契约文字同步改 | 你拍板 → 我做（约半格） | CI 会一直红在乙条；这是当前唯一稳定红 |
 | ⑨ | `/webhooks`、`/pairing`、`/ops` 路由可达但 BFF 无写路由（诚实失败，功能永不可用） | 先摘 `/pairing`、`/ops`（控制台内有替代面）；`/webhooks` 要保留则单独立格接线 | 我（摘路由半格） | 三张「按钮能点但永远失败」的页面继续挂着 |
 | ⑩ | 建单不能「建成即暂停」，也没有删除路由 | `paused` 进 create 白名单（低风险）；删除单独立格（回读必须「消失」） | bff 写域（他道） | 控制台建的脏任务只能手改 `~/.hermes/cron/jobs.json` |
-| ⑪ | runtime 聚合器的 `HERMES_METRICS_BASE` 仍指退役的 9119（内存恒空 + 首屏多等 3s） | 给 spawn runtime 的 env 加 `HERMES_METRICS_BASE=http://127.0.0.1:54458` 并重启 8103 | 你拍板重启 → 我做 | 健康页内存格永远无值；首屏四格永远等 3 秒 |
+| ⑪ | ~~runtime 聚合器的 `HERMES_METRICS_BASE` 仍指退役的 9119~~ **已闭环（12-04 现查）**：8103 pid 40148 启于 06:28:55 已带 `HERMES_METRICS_BASE=http://127.0.0.1:54458`，9119 无监听；带 cookie 打 `/api/hermes-summary` 0.28–0.43s、三段 source 全 ok；已落 systemd 模板 `cn.seakoi.runtime-8103.service:32`（`verify-units.py` h) 逐键对账） | 冷启三跑实测 DOM 35–64ms / KPI 落定 302–482ms（原 5.7s 读数作废） | 已闭环 | 遗留新缺口：`ov6-asof`「采集时刻」在本部署恒「—」（summary 及四来源无任何时间戳键），修法=runtime 顶层加 `generated_at` + 重启 8103，需你拍板 |
 
 ## 只在夜里能确认的两条口径（免你重查）
 

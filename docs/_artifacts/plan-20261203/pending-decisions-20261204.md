@@ -227,18 +227,36 @@ P4 的 SHALL 只要求「列表/建/停」，所以下面两条不算违约，�
 `new_only` 的反向语义：删后回读必须**消失**，与 `absent` 同构，测试成本不小）。影响：不决定则
 控制台建的脏任务只能手工清。
 
-## ⑪ runtime 聚合器的 dashboard 源仍指退役的 9119（内存恒空 + 首屏多等 3 秒）
+## ⑪ ~~runtime 聚合器的 dashboard 源仍指退役的 9119~~ → **已闭环（2026-12-04 现查，本车道复核）**
 
-`/api/hermes-summary` 由 BFF 转给 runtime（`CONSOLE_RUNTIME_BASE=http://127.0.0.1:8103`），
-runtime 再用 `HERMES_METRICS_BASE`（默认 `http://127.0.0.1:9119`）去取 dashboard 的系统指标。
-9119 早已退役（真 dashboard = 54458），live 进程 `ps -Eww -p <runtime pid>` 里没有该环境变量，
-于是每次 summary 都要等一次 3s 超时才返回，且 `sources.dashboard_system = degraded/timeout`、
-`system.memory` 全 null。同一刻 `54458 /api/system/stats` 与 `9122 /api/system/stats` 都是 200
-真值（total 38654705664 / used 12309282816 / 66.1%）。
-影响两条：①健康页内存格永远没有值（前端已改为如实说「读源降级（超时）」，不再谎称「无读口」）；
-②健康页首屏四格要等 3.0 秒（探针表 295ms 就到，四格必须等 summary）。
-修法：给 spawn runtime 的那份 env 加 `HERMES_METRICS_BASE=http://127.0.0.1:54458`（以及 dashboard
-令牌会否因换端口而变——54458 用的就是 `~/.hermes/dashboard.token`，现在 `_dashboard_token` 已配）
-并重启 8103。**要重启控制台生产依赖 + P6 归他道 ⇒ 需拍板谁来做**。
+**原判（保留供追溯）**：`/api/hermes-summary` 由 BFF 转给 runtime（`CONSOLE_RUNTIME_BASE=http://127.0.0.1:8103`），
+runtime 用 `HERMES_METRICS_BASE`（默认 `http://127.0.0.1:9119`）取 dashboard 指标；9119 已退役、
+live 进程无该变量 ⇒ 每次 summary 等 3s 超时、`sources.dashboard_system=degraded`、`system.memory` 全 null。
+
+**现值查（六条读数，全部本机实跑，2026-12-04）**：
+1. **8103 环境已有该变量**：pid `40148`，启动于 `Fri Dec 4 06:28:55 2026`，`ps eww` 明见
+   `HERMES_METRICS_BASE=http://127.0.0.1:54458`（同批还有 `HERMES_DASHBOARD_SESSION_TOKEN`，值不入档）。
+2. **9119 真死**：`lsof -nP -iTCP:9119` 无监听，curl 返回 `000`；54458 有监听（pid 27679）。
+3. **summary 已不再等 3s**：带会话 cookie 打 `GET http://127.0.0.1:9122/api/hermes-summary` 两次，
+   **t=0.429s / 0.279s，code=200**，`sources` 三段全 `"state":"ok"`（gateway_health / dashboard_system /
+   dashboard_sessions_stats）⇒ 超时与「内存恒空」同时消失。
+4. **已持久化，不只是进程内存**：`systemd/cn.seakoi.runtime-8103.service:32` 有
+   `Environment=HERMES_METRICS_BASE=http://127.0.0.1:54458`；`systemd/verify-units.py` 的 h) 条款把
+   「plist EnvironmentVariables ↔ 模板」逐键对账（注释 L157 明写这是 3s 首屏修复踩过的坑），
+   `systemd/README.md:125` 同记。
+5. **冷启动实测（本轮新增，脚本 `docs/_artifacts/plan-20261203/probe-overview-cold.mjs`）**：三次全新
+   browser context（无 cache、无 SW）打 `http://127.0.0.1:9122/overview`：
+   DOM `64/37/35ms`，KPI 条落定（`ov6-kpi-strip` 无 `data-busy`）`482/302/375ms`，
+   `ov6-asof` 出现 `485/305/378ms` ⇒ **原「24h 冷启 ~5.7s」是过时读数，现况 <0.5s**。
+6. **顺带发现（新缺口，未修）**：同三次里 `ov6-asof` 文案恒为「采集时刻 —（北京时间）」，
+   `gap-map.md` 第 5 行据此新增一行点名——`/api/hermes-summary` 与它聚合的四个来源
+   （`/api/system/stats`、`/api/sessions/stats`、审批统计、成本日账）**顶层都不带任何时间戳键**
+   （前两者已直接抽查顶层键；四来源全无是「上屏恒为 —」按 `AsofLine` 代码路径反推的结论），
+   前端 `overview.ts:22` 的 12 个 `STAMP_KEYS` 一个都命不中，于是「采集时刻」这一栏在本部署里
+   结构性地永远为「—」。这是**诚实空口径**（不是编造时间），但也不是可用读数；修它要给
+   runtime `v1/runtime/hermes/summary` 顶层加 `generated_at`（前端 STAMP_KEYS 已含该键，零前端改动），
+   代价是重启 8103 ⇒ 归 `待决策`。
+
+**结论**：⑪ 的「需拍板重启 8103」不再成立（已重启且已落模板），本车道只做读数纠偏，不改旧节。
 
 

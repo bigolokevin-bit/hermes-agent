@@ -10,7 +10,7 @@
 | 2 | 员工配置（七节） | 半 | 预算/知识走版本；accessMode/白名单已通；**写口已过 BFF 写门**（技能提案 `SkillsPane.tsx:171`、MCP 工具 `ToolsPane.tsx:44`、通信桥 `commBridgeWrite.ts:240` 三处均带 `x-console-write`+`Idempotency-Key`+`X-Console-CSRF`，2026-12-04 复核）；模型节已接 `/api/model/set?profile=`；**仍不随版本**（写 `config.yaml`，下一次新会话才生效，见五条阻塞④） |
 | 3 | 通信桥（按员工绑飞书/企微） | 已闭 | 建档即填 AppID/secret → `verify` 真拨号 → `reconnect` 单 profile 重建；白名单须 **open_id + 平台 user_id 双写**；`gateway.unauthorized_dm_behavior: pair` |
 | 4 | 任务派发与执行 | 已闭 | 真实 run（带 `taskId`、`attemptNo`、`policySnapshotRef`）；task `open→in_progress→done`；审计 `task.transitioned`；派发器 `cn.seakoi.task-dispatch` 30s 常驻 |
-| 5 | 运行观测（runs/统计/成本） | 半 | runs 列表与详情真；P95 样本标注、token 三态、合计只加真值已做；**今日 24h 冷启仍 ~5.7s** |
+| 5 | 运行观测（runs/统计/成本） | 半 | runs 列表与详情真；P95 样本标注、token 三态、合计只加真值已做；**冷启已不是问题**（2026-12-04 三跑全新 context：DOM 35–64ms、KPI 落定 302–482ms，原「~5.7s」是退役 9119 时代的读数，已随 `HERMES_METRICS_BASE` 修复消失，见 `pending-decisions` ⑪）；**新开一条**：`ov6-asof`「采集时刻」在本部署恒为「—」，因为 summary 与其四来源顶层都不带时间戳键（诚实空口径，非编造），补齐需 runtime 加 `generated_at` + 重启 8103 |
 | 6 | 审批与审计链 | 已闭 | 审批号反查审计事件链；审批统计失败不拿页长顶 |
 | 7 | 知识库（Bisheng） | 半 | 空间/文件读、上传/解析/删除写、登录态状态条+一键重连均已上线；**`ingest-status` 上游无此对象（诚实 404）**；openfga 曾周期崩溃（已关 `OPENFGA_LIST_OBJECTS_PIPELINE_ENABLED`，盯 24h） |
 | 8 | 能力/工具面（工具集、技能、MCP） | 半 | 开关能写（profile 级）；**非 2xx 已分缺读口/读取失败并补真重试**；但工具组不随版本、不进审计 |
