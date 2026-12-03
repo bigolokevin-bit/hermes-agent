@@ -117,7 +117,7 @@
   padding: 8px 10px;
 }
 .tsk4-plan-gap__title {
-  font-size: 12px;
+  font-size: var(--font-size-1);
   line-height: 1.6;
   color: var(--color-text-ls, inherit);
 }

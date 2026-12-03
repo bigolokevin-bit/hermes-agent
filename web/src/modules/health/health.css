@@ -41,14 +41,14 @@
 .hlt5-title p {
   margin: 0;
   color: var(--color-foreground);
-  font-size: 14px;
+  font-size: var(--font-size-3);
   overflow-wrap: anywhere;
 }
 
 .hlt5-reason {
   margin: 6px 0 0;
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
   overflow-wrap: anywhere;
 }
 
@@ -96,7 +96,7 @@
 .hlt5-metric dd {
   margin: 2px 0 0;
   color: var(--color-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -232,7 +232,7 @@ button.sys5-count:hover {
   width: 100%;
   min-width: 760px;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--font-size-2);
 }
 
 .sys3-table th {
@@ -295,7 +295,7 @@ button.sys5-count:hover {
 .sys3-gap-title {
   margin: 0;
   color: var(--color-foreground);
-  font-size: 14px;
+  font-size: var(--font-size-3);
 }
 
 .sys3-gap-body,
@@ -306,7 +306,7 @@ button.sys5-count:hover {
   gap: 4px;
   margin: 0;
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
   overflow-wrap: anywhere;
 }
 
@@ -318,7 +318,7 @@ button.sys5-count:hover {
 .sys3-req button,
 .sys3-apply {
   color: var(--color-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -328,7 +328,7 @@ button.sys5-count:hover {
   border-radius: 6px;
   padding: 4px 8px;
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
 }
 
 .sys3-loading {
@@ -336,7 +336,7 @@ button.sys5-count:hover {
   flex-direction: column;
   gap: 8px;
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
 }
 
 .sys3-skeleton {
@@ -397,7 +397,7 @@ button.sys5-count:hover {
 .sys4-field dd {
   margin: 2px 0 0;
   color: var(--color-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
   overflow-wrap: anywhere;
 }
 
@@ -434,13 +434,13 @@ button.sys5-count:hover {
 .sys6-toggle {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer;
-  font-size: 13px; font-weight: 500; color: var(--color-foreground); text-align: left;
+  font-size: var(--font-size-2); font-weight: 500; color: var(--color-foreground); text-align: left;
 }
 .sys6-count { color: var(--color-muted-foreground); font-size: 11px; font-weight: 400; }
 .sys6-action { margin-left: auto; color: var(--color-muted-foreground); font-size: 11px; text-decoration: underline; }
 .sys6-note, .sys6-foot { margin: 0; color: var(--color-muted-foreground); font-size: 11px; line-height: 1.5; }
 .sys6-scroll { max-width: 100%; overflow-x: auto; }
-.sys6-table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 12px; }
+.sys6-table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: var(--font-size-1); }
 .sys6-table th, .sys6-table td {
   /* 行高与纵向 padding 由 styles/table-density.css（data-tab 域）统一给档 */
   padding-inline: var(--space-3); border-bottom: 1px solid var(--color-border);
@@ -470,7 +470,7 @@ button.sys5-count:hover {
   border: 1px solid var(--color-border);
   border-radius: 6px;
   padding: 4px 10px;
-  font-size: 0.75rem;
+  font-size: var(--font-size-1);
   color: var(--color-foreground);
   background: var(--color-background);
 }
@@ -674,8 +674,8 @@ button.sys5-count:hover {
   padding: 16px;
 }
 .sys-state-loading { border-style: dashed; }
-.sys-state-title { font-size: 0.875rem; font-weight: 600; overflow-wrap: anywhere; }
-.sys-state-reason { font-size: 0.75rem; line-height: 1.55; color: var(--color-muted-foreground); overflow-wrap: anywhere; }
+.sys-state-title { font-size: var(--font-size-3); font-weight: 600; overflow-wrap: anywhere; }
+.sys-state-reason { font-size: var(--font-size-1); line-height: 1.55; color: var(--color-muted-foreground); overflow-wrap: anywhere; }
 .sys-state-icon { width: 18px; height: 18px; color: var(--color-muted-foreground); }
 .sys-state-empty,
 .sys-state-error,
@@ -689,7 +689,7 @@ button.sys5-count:hover {
 .sys-refresh-bar { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
 .sys-refresh-actions { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .sys-refresh-note { min-width: 0; font-size: 0.6875rem; color: var(--color-muted-foreground); overflow-wrap: anywhere; }
-.sys-refresh-error { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 10px; font-size: 0.75rem; }
+.sys-refresh-error { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 10px; font-size: var(--font-size-1); }
 .sys-refresh-error p { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .sys-refresh-retry { border: 0; background: transparent; padding: 0; color: var(--color-primary); font-size: 0.6875rem; text-decoration: underline; text-underline-offset: 2px; }
 .sys-refresh-retry:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
@@ -745,7 +745,7 @@ button.sys5-count:hover {
   border-radius: 8px;
   padding: 10px 12px;
   color: var(--color-muted-foreground);
-  font-size: 0.75rem;
+  font-size: var(--font-size-1);
 }
 @media (max-width: 720px) {
   .sys-search-input { flex-basis: 100%; }
@@ -777,7 +777,7 @@ button.sys5-count:hover {
   border-radius: 6px;
   background: transparent;
   color: var(--color-foreground);
-  font-size: 0.75rem;
+  font-size: var(--font-size-1);
   font-family: inherit;
   overflow-wrap: anywhere;
   resize: vertical;

@@ -2088,7 +2088,7 @@
 }
 
 .knw5-block-title {
-  font-size: 13px;
+  font-size: var(--font-size-2);
   font-weight: 600;
 }
 
@@ -2111,7 +2111,7 @@
 }
 
 .knw5-block-body {
-  font-size: 12px;
+  font-size: var(--font-size-1);
   line-height: 1.5;
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
@@ -2151,7 +2151,7 @@
 }
 
 .knw5-tile-name {
-  font-size: 12px;
+  font-size: var(--font-size-1);
   font-weight: 600;
   color: var(--color-text);
 }
@@ -2234,7 +2234,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2);
-  font-size: 12px;
+  font-size: var(--font-size-1);
   font-weight: 600;
 }
 
@@ -2313,7 +2313,7 @@
   background: transparent;
   color: var(--color-text-faint-ls);
   padding: 2px 10px;
-  font-size: 12px;
+  font-size: var(--font-size-1);
   cursor: not-allowed;
 }
 

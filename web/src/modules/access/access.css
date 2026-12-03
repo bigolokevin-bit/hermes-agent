@@ -180,7 +180,7 @@
   width: 100%;
   min-width: 680px;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--font-size-2);
 }
 
 .role5-table th,
@@ -336,7 +336,7 @@
   width: 100%;
   min-width: 760px;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--font-size-2);
 }
 .adm5-table th,
 .adm5-table td {
@@ -379,7 +379,7 @@
 }
 .adm5-risk-head h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-size-3);
   font-weight: 600;
 }
 .adm5-risk-head .acc4-meta {

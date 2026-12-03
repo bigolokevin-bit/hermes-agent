@@ -129,10 +129,10 @@
 /* console-capabilities-gates 2.1：Provider 密钥表（读 /api/config 的 providers） */
 .set5-provkeys { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--color-border); }
 .set5-provkeys-head { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 8px; }
-.set5-provkeys-title { font-size: 13px; font-weight: 600; }
-.set5-provkeys-note { font-size: 12px; line-height: 1.6; color: var(--color-text-muted); }
+.set5-provkeys-title { font-size: var(--font-size-2); font-weight: 600; }
+.set5-provkeys-note { font-size: var(--font-size-1); line-height: 1.6; color: var(--color-text-muted); }
 .set5-provkeys-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
-.set5-provkeys-table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 12px; }
+.set5-provkeys-table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: var(--font-size-1); }
 .set5-provkeys-table th,
 .set5-provkeys-table td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
 .set5-provkeys-table th { font-weight: 500; color: var(--color-text-muted); white-space: nowrap; }
@@ -144,10 +144,10 @@
 /* console-capabilities-gates 2.2：检查点策略表（/api/config 的 checkpoints）+ 最近轮换声明 */
 .set5-ctable { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--color-border); }
 .set5-ctable-head { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 8px; }
-.set5-ctable-title { font-size: 13px; font-weight: 600; }
-.set5-ctable-note { font-size: 12px; line-height: 1.6; color: var(--color-text-muted); }
+.set5-ctable-title { font-size: var(--font-size-2); font-weight: 600; }
+.set5-ctable-note { font-size: var(--font-size-1); line-height: 1.6; color: var(--color-text-muted); }
 .set5-ctable-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
-.set5-ftable { width: 100%; min-width: 480px; border-collapse: collapse; font-size: 12px; }
+.set5-ftable { width: 100%; min-width: 480px; border-collapse: collapse; font-size: var(--font-size-1); }
 .set5-ftable th,
 .set5-ftable td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
 .set5-ftable th { font-weight: 500; color: var(--color-text-muted); white-space: nowrap; }
@@ -184,7 +184,7 @@
 }
 
 .set5-gap-title {
-  font-size: 12px;
+  font-size: var(--font-size-1);
   font-weight: 600;
   margin: 0;
 }
@@ -215,7 +215,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--font-size-1);
 }
 
 .set5-gap-row-label {

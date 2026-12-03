@@ -17,7 +17,7 @@
 
 .ten4-head h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: var(--font-size-6);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -25,7 +25,7 @@
 .ten4-head p {
   margin: 4px 0 0;
   color: var(--color-muted-foreground);
-  font-size: 13px;
+  font-size: var(--font-size-2);
 }
 
 .ten4-head-actions {
@@ -55,7 +55,7 @@
   background: color-mix(in srgb, var(--midground-base) 12%, transparent);
   padding: 10px 12px;
   color: var(--color-foreground);
-  font-size: 13px;
+  font-size: var(--font-size-2);
   line-height: 1.6;
 }
 
@@ -82,7 +82,7 @@
 
 .ten4-card-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--font-size-4);
   font-weight: 600;
 }
 
@@ -102,7 +102,7 @@
 
 .ten4-kv dt {
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
 }
 
 .ten4-kv dd {
@@ -141,13 +141,13 @@
 }
 
 .ten4-quota-name {
-  font-size: 14px;
+  font-size: var(--font-size-3);
   font-weight: 600;
 }
 
 .ten4-limit {
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
   white-space: nowrap;
 }
 
@@ -157,7 +157,7 @@
 .ten4-quota-error {
   margin: 0;
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -180,7 +180,7 @@
 
 .ten4-quota-label {
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
 }
 
 .ten4-exhausted {
@@ -188,7 +188,7 @@
   border-left: 2px solid color-mix(in srgb, var(--midground-base) 70%, var(--color-border));
   padding-left: 10px;
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
   line-height: 1.6;
 }
 
@@ -198,12 +198,12 @@
 
 .ten4-error h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--font-size-4);
 }
 
 .ten4-error p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-2);
   overflow-wrap: anywhere;
 }
 
@@ -235,13 +235,13 @@
   background: color-mix(in srgb, var(--midground-base) 18%, transparent);
   padding: 8px 10px;
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
 }
 
 .ten4-foot {
   margin: 0;
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
   line-height: 1.6;
 }
 

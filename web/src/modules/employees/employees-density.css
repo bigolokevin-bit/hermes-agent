@@ -413,7 +413,7 @@
 .emp-band__note {
   flex: 1 1 320px;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--font-size-1);
   line-height: 1.5;
   color: var(--color-text-muted-ls);
 }

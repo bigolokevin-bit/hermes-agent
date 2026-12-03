@@ -140,3 +140,42 @@
 - 选项 C：等 BFF 出一条 `GET /api/employees/models`（一次回全员 model/provider），列表才接。
 
 建议：先 A（零风险、立刻把「没有读口」这句话改准），C 作为后续独立格，B 不采用。
+
+## ⑧ 两件 CSS 棘轮红（计划正文两处引用「待决策⑧」，此前无定义）
+
+现查 2026-12-04 05:03–05:07，`web@lane/hermes-console`（`e03276f62a` + 本拍 151 站令牌化）实跑。
+
+### 8.1 字阶棘轮（`components/ui/font-scale.test.ts`）
+- 乙条：非令牌字号站点 **533 → 382**（本拍把 22 个文件里 151 处「值恰好等于六档之一」的字面量
+  换成 `var(--font-size-N)`，值等价、零视觉变化；全量套件前后同为 2 failed files / 4 failed）。
+  基线 `BASELINE_LITERAL = 292` ⇒ 仍差 90。
+- 剩余 382 处**全部离阶**（六档 = 12/13/14/16/20/24）：`11px×203`、`10px×54`、`9px×26`、
+  `0.6875rem(=11px)×25`、`9.5px×14`、`10.5px×12`、`11.5px×10`、`26px×5`、`8.5px×5`、`12.5px×4`、
+  `15px×2 0.9375rem×2 22px×2 18px×2 0.76rem×2 0.78rem×2`，再加 9 个单点（0.6em/0.7em/0.7rem/
+  0.66rem/0.68rem/0.72rem/1.05rem/1.0625rem/`var(--theme-base-size)`/17px/19px/21px）。
+  基线 `BASELINE_OFF_LADDER = 160` ⇒ 382 远超。**11px 一类（11px + 0.6875rem）就占 228 处 = 59.7%**，
+  但 11px 不在六档里 ⇒ 不加档就只能把这 228 处真的放大到 12px（可见的密度变化）。
+- 丁条：台账冻结的 top-4 是 access/counts/health/metrics，现算 top-4 已变成
+  `overview 75`、`approvals-density 58`、`health 36`、`employee-detail 24`（其后 identity 23、
+  metrics 22、employees-density 20、primitives 17）。overview 与 approvals-density 是后续波次新面、
+  从未走令牌。台账照旧写四个已不在榜的文件＝不可信读数，必须按实测刷新。
+
+### 8.2 内联 style 棘轮（`components/ui/inline-style-ratchet.test.ts`）
+- 全形制现算 **54**（冻结基线 24）；字面量口径 48（参考 18）。
+- **单文件占 27 处：`src/modules/duty/UsagePage.tsx`**（其后 App.tsx 4、ThemeSwitcher 3、
+  overview/AnalyticsPage/ChatPage/StatePlaceholder 各 2，其余各 1）。即：增长几乎全部来自
+  duty 面新页的内联样式，不是既有面回潮 ⇒ **这一件不需要任何裁定就能真修**（内联改类，
+  与 151 站字号同性质：形制迁移、值恒等），清完 UsagePage 即 54→27，再收拾零散几处可到 ≤24。
+
+### 选项（8.1 才需要拍板；8.2 无争议，照 8.2 直接做）
+- A（推荐）：加**一档微字号** `--font-size-0: 11px`（ls 族同名加 `--font-size-ls-0`），`TOKEN_OK`
+  放行 0 档，把 228 处 11px 类站点换令牌。视觉恒等，读数真降：非令牌 382→154（≤292 ✓）、
+  离阶 154（≤160 ✓）⇒ 门可绿。代价＝类型阶梯由「6 fixed steps」变七档，等于正式承认
+  11px 微字是设计系统一档（`styles/tokens.css` 与 `docs/design/UI-RUBRIC.md` 的契约文字要同步改）。
+- B：不加档，把 11px 类整体提到 12px（最小档）。清债彻底，但 228 处肉眼可见变大，
+  属设计决定 ⇒ 需逐面截图比对与签字，不便宜。
+- C：拆棘轮（冻结面「逐文件只减不增」+ 新文件零字面量，总闸降级为告警）。CI 能绿，
+  但全局读数不再单调、新面漏检更宽 ⇒ 与「禁假 0/禁部分和」冲突，不建议。
+
+建议：**A + 8.2 直做**。A 落地后 丁 台账按实测重写（同时把 inline-style 的豁免面从 24 基线
+向下重钉）；C 否决，B 单列视觉优化格。

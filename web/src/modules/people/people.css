@@ -81,7 +81,7 @@
   margin: 0;
   max-width: 68ch;
   color: color-mix(in srgb, var(--color-text) 45%, transparent);
-  font-size: 12px;
+  font-size: var(--font-size-1);
   line-height: 1.6;
 }
 .ppl5-req {

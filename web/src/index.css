@@ -144,7 +144,7 @@ code, kbd, pre, samp, .font-mono, .font-mono-ui {
 /* Nousnet's hermes-agent layout bumps `small` and `code` to readable
    dashboard sizes. Keep in sync. */
 small { font-size: 1.0625rem; }
-code { font-size: 0.875rem; }
+code { font-size: var(--font-size-3); }
 
 /* Shadcn-compat tokens.
    The dashboard's page code predates the Nous DS and uses shadcn-style

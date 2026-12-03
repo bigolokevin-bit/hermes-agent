@@ -28,7 +28,7 @@
 [data-testid="apr5-page-pending"] [data-testid^="apr5-row-"] .density-row-title {
   /* Mondwest 只注册 400（实测 400..700 墨迹同宽，合成 bold 不生效），字重抬不起来；
    * 行内字号唯一是 13.125px——抬到值档 14px 让标题拿到行内字号王座。 */
-  font-size: 14px;
+  font-size: var(--font-size-3);
 }
 
 
@@ -864,7 +864,7 @@
 
 /* 行内两行制：标题 13 + 副行 10，压到 40px 档。 */
 .apr5-lrow__title {
-  font-size: 13px;
+  font-size: var(--font-size-2);
   line-height: 1.2;
 }
 
@@ -1626,7 +1626,7 @@
 .apr5-mine__reason,
 .apr5-mine__hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-size-1);
   line-height: 1.6;
   color: var(--color-text-muted, var(--color-text-faint));
 }
@@ -1647,7 +1647,7 @@
 }
 .apr5-trailmap__title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-size-3);
   font-weight: 600;
 }
 .apr5-trailmap__scope,
@@ -1675,7 +1675,7 @@
   padding: 6px 10px;
   border: 1px dashed var(--color-border);
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--font-size-1);
   overflow-wrap: anywhere;
 }
 .apr5-trailmap__kind {
@@ -1700,7 +1700,7 @@
 .apr5-trailmap__list {
   margin: 0;
   padding-left: 16px;
-  font-size: 12px;
+  font-size: var(--font-size-1);
 }
 .apr5-trailmap__decision {
   display: flex;

@@ -24,19 +24,19 @@
 .org5-h1 {
   margin: 0;
   font-family: var(--font-display, inherit);
-  font-size: 20px;
+  font-size: var(--font-size-5);
   color: var(--color-foreground);
 }
 
 .org5-sub {
   margin: var(--space-1) 0 0;
-  font-size: 12px;
+  font-size: var(--font-size-1);
   color: var(--color-muted-foreground);
 }
 
 .org5-preview {
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: var(--font-size-1);
   color: var(--color-warning);
 }
 
@@ -127,14 +127,14 @@
 
 .org5-name {
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--font-size-2);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
 .org5-cell {
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--font-size-2);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -162,21 +162,21 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: 13px;
+  font-size: var(--font-size-2);
   color: var(--color-foreground);
 }
 
 .org5-state-body {
   margin: 0;
   max-width: 72ch;
-  font-size: 12px;
+  font-size: var(--font-size-1);
   line-height: 1.6;
   color: var(--color-muted-foreground);
 }
 
 .org5-apply {
   color: var(--color-primary);
-  font-size: 12px;
+  font-size: var(--font-size-1);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -278,7 +278,7 @@
   height: 32px;
   padding: 0 10px;
   color: var(--color-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
   background: color-mix(in srgb, var(--color-muted) 55%, transparent);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
@@ -296,7 +296,7 @@
 .org5-search-note {
   margin: 0;
   color: var(--color-muted-foreground);
-  font-size: 12px;
+  font-size: var(--font-size-1);
 }
 
 mark.org5-hit {

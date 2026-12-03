@@ -26,7 +26,7 @@
 .cap4-count-label,
 .cap4-count-state {
   color: var(--color-muted-foreground);
-  font-size: 0.75rem;
+  font-size: var(--font-size-1);
 }
 
 .cap4-count-value {
@@ -79,7 +79,7 @@
   background: transparent;
   color: var(--color-foreground);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--font-size-2);
 }
 .cap5-search-icon {
   width: 14px;
@@ -96,7 +96,7 @@
   background: transparent;
   padding: 6px 9px;
   color: var(--color-muted-foreground);
-  font-size: 0.75rem;
+  font-size: var(--font-size-1);
   cursor: pointer;
 }
 .cap5-clear-icon {
@@ -115,7 +115,7 @@
   flex-wrap: wrap;
   gap: 8px;
   color: var(--color-muted-foreground);
-  font-size: 0.8125rem;
+  font-size: var(--font-size-2);
 }
 @media (max-width: 560px) {
   .cap5-search-field {
@@ -152,9 +152,9 @@
 
 .cap7-field { min-width: 0; }
 .cap7-field dt { color: var(--color-muted-foreground); font-size: 0.6875rem; }
-.cap7-field dd { margin: 2px 0 0; overflow-wrap: anywhere; font-size: 0.8125rem; }
+.cap7-field dd { margin: 2px 0 0; overflow-wrap: anywhere; font-size: var(--font-size-2); }
 .cap7-missing { color: var(--color-muted-foreground); }
-.cap7-toggle { margin-top: 4px; border: 0; background: transparent; color: var(--color-primary); font-size: 0.75rem; cursor: pointer; padding: 0; }
+.cap7-toggle { margin-top: 4px; border: 0; background: transparent; color: var(--color-primary); font-size: var(--font-size-1); cursor: pointer; padding: 0; }
 
 @media (max-width: 720px) {
   .cap7-detail-grid { grid-template-columns: 1fr; }
@@ -170,7 +170,7 @@
 .cap8-indicator { font-size: 10px; color: var(--color-muted-foreground); }
 .cap8-sortbar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
-  font-size: 12px; color: var(--color-foreground);
+  font-size: var(--font-size-1); color: var(--color-foreground);
 }
 .cap8-sortlabel { color: var(--color-muted-foreground); }
 @media (max-width: 560px) {
@@ -245,7 +245,7 @@
   border: 0;
   background: transparent;
   color: var(--color-primary);
-  font-size: 0.75rem;
+  font-size: var(--font-size-1);
   cursor: pointer;
   padding: 0;
   text-decoration: underline;
@@ -264,7 +264,7 @@
   background: var(--color-muted);
   padding: 8px 10px;
   color: var(--color-foreground);
-  font-size: 0.75rem;
+  font-size: var(--font-size-1);
   overflow-wrap: anywhere;
 }
 .cap-row-missing a {
@@ -345,7 +345,7 @@
   min-width: 0;
   max-width: 100%;
   color: var(--color-muted-foreground);
-  font-size: 0.75rem;
+  font-size: var(--font-size-1);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -356,4 +356,4 @@
 .cap-row-copy-btn:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 .cap-row-copy-result { display: inline-flex; min-width: 0; max-width: 100%; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cap-row-copy-status { min-width: 0; color: var(--color-muted-foreground); font-size: 0.6875rem; overflow-wrap: anywhere; }
-.cap-row-copy-fallback { box-sizing: border-box; flex: 1 1 240px; min-width: 0; max-width: 100%; border: 1px solid var(--color-border); border-radius: 6px; padding: 4px 6px; color: var(--color-muted-foreground); font-size: 0.75rem; overflow-wrap: anywhere; }
+.cap-row-copy-fallback { box-sizing: border-box; flex: 1 1 240px; min-width: 0; max-width: 100%; border: 1px solid var(--color-border); border-radius: 6px; padding: 4px 6px; color: var(--color-muted-foreground); font-size: var(--font-size-1); overflow-wrap: anywhere; }

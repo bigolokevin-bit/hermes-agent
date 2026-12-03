@@ -15,7 +15,7 @@
   justify-content: center;
   block-size: 100%;
   color: var(--color-muted-foreground, rgb(255 255 255 / 45%));
-  font-size: 12px;
+  font-size: var(--font-size-1);
   letter-spacing: 0.02em;
 }
 

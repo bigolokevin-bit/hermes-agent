@@ -30,7 +30,7 @@
   border: 1px solid rgb(255 255 255 / 0.15);
   background: rgb(255 255 255 / 0.04);
   padding: 0.375rem 0.625rem;
-  font-size: 0.8125rem;
+  font-size: var(--font-size-2);
   color: inherit;
   min-height: 2.25rem;
 }
@@ -42,7 +42,7 @@
 .se6-sessions__note {
   flex: 1 1 100%;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--font-size-1);
   line-height: 1.4;
   color: rgb(255 255 255 / 0.45);
   overflow-wrap: anywhere;
@@ -66,7 +66,7 @@
 .se6-sessions__button {
   min-height: 2.25rem;
   padding: 0.375rem 0.75rem;
-  font-size: 0.75rem;
+  font-size: var(--font-size-1);
   border-radius: 0.375rem;
   border: 1px solid rgb(255 255 255 / 0.15);
   color: rgb(255 255 255 / 0.8);

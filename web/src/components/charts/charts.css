@@ -37,7 +37,7 @@
 .tc-tick {
   fill: var(--color-text-faint-ls);
   font-family: var(--font-family-mono-ls);
-  font-size: 13px;
+  font-size: var(--font-size-2);
   font-variant-numeric: var(--tabular-ls);
 }
 
