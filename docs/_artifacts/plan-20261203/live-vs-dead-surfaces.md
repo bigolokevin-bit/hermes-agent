@@ -35,6 +35,44 @@
 结论：这三笔对用户不可见。**不要因为「文案已修」而勾掉任何用户在屏幕上的验收项。**
 真正的渠道面文案（`pages/ChannelsPage.tsx`，英文上游壳）尚未汉化，是独立的一格，成本远大于文案替换。
 
+## 能力面四页：在屏的是 `capabilities/panes.tsx`，不是 `modules/<x>/XxxPage`（2026-12-04 04:2x 实测）
+
+`/models` 会 `<Navigate to="/capabilities?tab=models" replace />`（`App.tsx:1360-1366`），
+而 `/capabilities?tab=` 四页渲染的是 `@/modules/capabilities/panes.tsx` 转出的四个 pane
+（`App.tsx:175-195` 的 `CapSkillsConsolePage` / `CapToolsConsolePage` / `CapModelsConsolePage` /
+`CapChannelsConsolePage`）。`modules/capabilities/manifest.ts` 里那三条 `reuse: () => import('../skills/SkillsPage')`
+之类**是元数据，从不执行**（`App.tsx:95` 原文：「manifests' reuse loaders stay metadata-only」）。
+
+| 能力页签 | 在屏实现 | 死代码（改它零屏幕效果） |
+|---|---|---|
+| 技能 | `capabilities/SkillsPane.tsx` | `modules/skills/SkillsPage.tsx` |
+| 工具与 MCP | `capabilities/ToolsPane.tsx` | `modules/tools/ToolsPage.tsx` |
+| 模型与单价 | `capabilities/ModelsPane.tsx` | `modules/models/ModelsModulePage.tsx` + `modules/models/models.ts` |
+| 平台接入 | `capabilities/ChannelsPane.tsx` | `modules/channels/**`（见上节） |
+
+判据（可复跑）：把模块路径塞进 `grep -rn "<路径>" src --include=*.ts --include=*.tsx | grep -v '^src/<模块目录>/'`，
+除 `capabilities.stateanchor.test.tsx:250-251`（只 `readFileSync` 读文本当契约锚）与
+`manifest.ts` 那条不执行的 `reuse()` 外 **0 命中** ⇒ 无路由可达。
+
+> 2026-12-04 04:2x 本人踩过一次：把 `ModelsModulePage` 的目录读口从 404 的
+> `/agent-api/api/models` 换成 `/api/model/options`，单文件测试 + tsc + 全量 vitest + build 全绿、
+> 375 腿 PASS，**屏幕零变化**——在屏的 `ModelsPane.tsx` 早在 2026-11-26 就读
+> `/api/model/options` 了。改动已回退。⇒ 动手前先跑上表判据，再跑门禁。
+
+## 读数红 ≠ 产品红：dashboard「Restart required」守卫
+
+`/api/model/*` 与 `/api/model/options` 在上游进程落后于磁盘代码时返回 **503 `Restart required: ...`**
+（`hermes_cli/web_routers/models.py:154,395`）。此时能力面「可用模型 / 当前单价」两张卡显示
+「这次没能读取这项数据，请稍后重试。请求编号 上游未提供」——**重试永远无效**，因为要重启进程：
+
+```bash
+launchctl kickstart -k gui/$UID/cn.seakoi.hermes-dashboard
+```
+
+本仓每有新提交，守卫就会再次触发（开发期常态）。2026-12-04 04:1x 实测：重启前
+`/models` 页 211→4 行、两张卡读失败；重启后 211 行、价目真值（`openai/gpt-6-sol $1.60 / $8.00 USD 上游价目表`）、
+0 条 4xx/5xx 请求。⇒ 看到这两张卡红，先查进程 commit 与 `git rev-parse HEAD` 是否一致，别当产品缺陷。
+
 ## 其它已核实的孤儿/死配置（本夜顺带排除）
 
 - `web/src` 对 `/api/audio/*`（13 个上游端点，含 transcribe/speak/voice-config）**0 消费** ⇒ 反代白名单不缺，是死配置，不补。
