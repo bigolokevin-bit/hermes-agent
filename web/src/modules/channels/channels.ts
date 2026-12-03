@@ -165,13 +165,16 @@ export const SOURCES: readonly SourceSpec[] = [
     role: "channels",
     // The dashboard does serve `GET /api/gateway-connections`
     // (`hermes_cli/web_routers/gateway_connections.py:41`), but the console's v4
-    // proxy whitelist does not pass that path through (`/api/gateway/` only
-    // covers the slashed family), so from this origin it answers 404. The read
-    // port is named in the reason instead of pretending the route does not
-    // exist — and the moment the whitelist grows, this path starts working.
+    // `GET /api/gateway-connections` exists (`hermes_cli/web_routers/gateway_connections.py:41`)
+    // but its router is gated by `SurfacePolicy.gateway_connections`, which only the
+    // Webapp surface turns on — the dashboard face this console talks to answers 404
+    // for every caller. Measured 2026-12-04: 54458 → 401 (dashboard auth), 9122 after
+    // the v4 whitelist grew → FastAPI `{"detail":"Not Found"}`, not the BFF's
+    // `console.unknown_route`. So this is not a proxy gap and not a console bug; the
+    // reason names the real port instead of promising a whitelist fix.
     paths: ["/api/gateway-connections"],
     missingReason: failureCopy("not_wired", {
-      port: "网关连接清单（上游有读口，控制台代理尚未放行）",
+      port: "网关连接清单（该读口只对桌面端开放，控制台所在的面拿不到）",
     }).headline,
     gap: GAP,
   },
