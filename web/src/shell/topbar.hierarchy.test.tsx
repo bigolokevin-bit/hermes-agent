@@ -2,6 +2,8 @@
 // 覆盖规格 Scenario: 进入某员工的配置分区
 // 覆盖规格 Scenario: 从分区点「数字员工」
 // 覆盖规格 Scenario: 窄屏下的返回
+// 覆盖规格 Scenario: 停留在模块列表页
+// 覆盖规格 Scenario: 模块页只有一个返回钮
 /**
  * 壳层层级专项（2026-12-01，总控逐条裁定）——面包屑两段可点 + 标题取页面本名 +
  * 返回钮放宽到模块页 + 表外页不再冒充标题。
@@ -162,6 +164,27 @@ describe("层级 · 模块页/别名页面包屑（/metrics 实测缺陷的回�
     expect(mustText("url-probe")).toBe(must(segs[0].href, "第一段 href"));
   });
 
+  it("模块列表页 /employees：两段（运营 › 数字员工），首段回分组首页、末段不链自己", () => {
+    // 覆盖规格 Scenario: 停留在模块列表页
+    renderTopBar("/employees");
+    const segs = crumbs();
+    expect(segs.map((s) => s.text)).toEqual(["运营", "数字员工"]);
+    expect(segs[0].href).toBe("/overview");
+    expect(segs[1].href).toBe(null);
+    expect(topbarTitle()).toBe("数字员工");
+  });
+  it("模块列表页只有一个返回钮，去向为面包屑首段（模块页只有一个返回钮）", () => {
+    // 覆盖规格 Scenario: 模块页只有一个返回钮
+    renderTopBar("/employees");
+    const backs = document.querySelectorAll('[data-testid="shell-topbar-back"]');
+    expect(backs.length).toBe(1);
+    const btn = must(backs[0] as HTMLElement | undefined, "返回控件");
+    expect(btn.getAttribute("aria-label")).toContain("返回");
+    act(() => {
+      backButton().click();
+    });
+    expect(mustText("url-probe")).toBe("/overview");
+  });
   it("旧行为反例：全表非详情路由都不存在「只有一段且无 href」的面包屑", () => {
     // 判据来自 ROUTE_TABLE 自身（46 条非详情行）+ 演示行，不列路径白名单。
     const rows = [...ROUTE_TABLE.filter((e) => e.kind !== "detail-zone"), DEMO_ROUTE];
