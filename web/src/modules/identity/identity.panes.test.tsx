@@ -205,7 +205,10 @@ describe("人员与访问 · 人员目录", () => {
       "最近管理员操作",
       "真人成员名录",
     ]);
-    // 管理员名单 / 最近管理员操作整块不渲染，也不留一行 `—`。
+    // 管理员名单确实没有读口；最近管理员操作的读口（/api/audit）是有的，缺口理由必须
+    // 说「本页还没接」，不能再说「审计日志没有读口」——那是过期声明。
+    expect(host.textContent ?? "").toContain("审计读口在 /api/audit");
+    expect(host.textContent ?? "").not.toContain("审计日志没有读口");
     expect(host.querySelector('[data-testid="identity-admins-card"]')).toBeNull();
     expect(host.querySelector('[data-testid="identity-audit-card"]')).toBeNull();
     expect(host.textContent).not.toContain("只读");
