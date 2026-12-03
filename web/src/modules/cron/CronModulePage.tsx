@@ -78,9 +78,22 @@ function JobRow({ row }: { row: CronRow }): ReactNode {
           {row.scheduleReason ? <span className="ml-1">{row.scheduleReason}</span> : null}
         </p>
         <p className="min-w-0 break-words" data-testid="cron5-result">
-          最近结果：{row.resultLabel}
+          最近结果：{row.result === "ok" && row.delivery === "failed" ? "成功，但结果投递失败" : row.resultLabel}
           {row.resultReason ? <span className="ml-1">{row.resultReason}</span> : null}
         </p>
+        <p className="min-w-0 break-words" data-testid="cron5-runs">
+          已运行：{row.runs === null ? "—" : `${row.runs} 次`}
+          {row.runsReason ? <span className="ml-1">{row.runsReason}</span> : null}
+        </p>
+        {row.delivery ? (
+          <p
+            className={`min-w-0 break-words ${row.delivery === "failed" ? "text-destructive" : ""}`}
+            data-testid="cron5-delivery"
+          >
+            投递：{row.delivery === "failed" ? "失败" : "未确认"}
+            {row.deliveryReason ? <span className="ml-1">{row.deliveryReason}</span> : null}
+          </p>
+        ) : null}
         <p className="min-w-0 break-words" data-testid="cron5-last">
           上次运行：{row.lastRun ?? "—"}
           {row.lastRunReason ? <span className="ml-1">{row.lastRunReason}</span> : null}
@@ -235,7 +248,7 @@ export function CronModulePage(): ReactNode {
         <div className="min-w-0">
           <h1 className={`min-w-0 break-words text-xl ${themedBody}`}>定时任务</h1>
           <p className="mt-1 min-w-0 break-words text-xs text-muted-foreground">
-            只读查看任务调度、运行时刻与最近结果；本页不启停、不立即执行，也不显示任何凭据值。
+            只读查看任务调度、运行时刻、累计次数与最近结果（含投递是否送达）；本页不启停、不立即执行，也不显示任何凭据值。
           </p>
         </div>
         <Button

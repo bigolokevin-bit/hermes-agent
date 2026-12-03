@@ -26,6 +26,12 @@ export interface CronRow {
   status: JobStatus;
   statusRaw: string | null;
   statusReason: string | null;
+  /** 累计运行次数（`repeat.completed`）；接口没给就是 null + 原因，不补零。 */
+  runs: number | null;
+  runsReason: string | null;
+  /** 结果投递面：运行成功但投递失败时，页面不能只写「成功」。 */
+  delivery: "failed" | "unverified" | null;
+  deliveryReason: string | null;
   result: JobResult;
   resultLabel: string;
   resultReason: string | null;
@@ -167,6 +173,17 @@ export function readCronJobs(payload: unknown): CronRow[] | null {
     const last = beijingMinute(lastRaw);
     const next = beijingMinute(nextRaw);
     const result = resultOf(rec);
+    // 累计运行次数与投递面：上游载荷里 `repeat.completed` 与
+    // `last_delivery_error` / `last_delivery_unverified` 已有真值（2026-12-04 现查
+    // 首条 job：completed=19、deliver=local），此前一律没进屏幕 ⇒ 运行 19 次的任务
+    // 与投递失败的任务，读者都看不出差别。缺值仍是 null + 原因，不补零。
+    const repeatRec = record(rec.repeat);
+    const runsRaw = repeatRec ? pick(repeatRec, ["completed"]) : null;
+    const runs = runsRaw !== null && /^\d+$/.test(runsRaw) ? Number(runsRaw) : null;
+    const deliveryError = pick(rec, ["last_delivery_error", "lastDeliveryError"]);
+    const deliveryUnverified = bool(rec.last_delivery_unverified ?? rec.lastDeliveryUnverified);
+    const delivery: CronRow["delivery"] =
+      deliveryError !== null ? "failed" : deliveryUnverified === true ? "unverified" : null;
     rows.push({
       key: pick(rec, ["id"]) ?? `${name}-${index}`,
       name,
@@ -181,6 +198,15 @@ export function readCronJobs(payload: unknown): CronRow[] | null {
       status: enabled === true ? "enabled" : enabled === false ? "disabled" : "unknown",
       statusRaw: enabled === null ? null : String(enabled),
       statusReason: enabled === null ? "接口没有说明这个任务是否启用。" : null,
+      runs,
+      runsReason: runs !== null ? null : "接口没有提供累计运行次数。",
+      delivery,
+      deliveryReason:
+        delivery === "failed"
+          ? (humanReason(deliveryError) ?? "上次运行的结果投递失败，接口没有给出原因。")
+          : delivery === "unverified"
+            ? "上次运行的结果没有收到投递回执。"
+            : null,
       result: result.result,
       resultLabel: result.label,
       resultReason: result.reason,

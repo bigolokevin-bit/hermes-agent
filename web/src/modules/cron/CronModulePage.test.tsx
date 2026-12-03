@@ -111,7 +111,32 @@ describe("real cron read", () => {
     expect(rows()[0]?.className).toContain("opacity-60");
   });
 
-  it("renders only disabled read-only controls and never calls a write route", async () => {
+  it("shows the run count from repeat.completed and flags delivery failures next to a successful run", async () => {
+  await mount([
+    {
+      ...JOB,
+      repeat: { times: null, completed: 19 },
+      last_status: "ok",
+      last_delivery_error: "飞书返回 99991663：机器人不在群内",
+    },
+  ]);
+  expect(document.querySelector("[data-testid='cron5-runs']")?.textContent).toContain("已运行：19 次");
+  const result = document.querySelector("[data-testid='cron5-result']")?.textContent;
+  expect(result).toContain("成功，但结果投递失败");
+  const delivery = document.querySelector("[data-testid='cron5-delivery']");
+  expect(delivery?.textContent).toContain("投递：失败");
+  expect(delivery?.textContent).toContain("机器人不在群内");
+});
+
+it("never invents a run count or a delivery verdict the payload did not carry", async () => {
+  await mount([{ ...JOB, last_delivery_unverified: true }]);
+  expect(document.querySelector("[data-testid='cron5-runs']")?.textContent).toContain("已运行：—");
+  expect(text()).toContain("接口没有提供累计运行次数");
+  expect(document.querySelector("[data-testid='cron5-delivery']")?.textContent).toContain("投递：未确认");
+  expect(text()).not.toContain("已运行：0 次");
+});
+
+it("renders only disabled read-only controls and never calls a write route", async () => {
     await mount();
     const toggle = document.querySelector<HTMLButtonElement>("[data-testid='cron5-toggle']")!;
     const run = document.querySelector<HTMLButtonElement>("[data-testid='cron5-run-now']")!;
