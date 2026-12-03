@@ -197,3 +197,20 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 1. **别再改 `web/src/modules/channels/**`**：孤儿模块，改文案零上屏。要改文案只能改在屏的 `pages/ChannelsPage.tsx`（上游交互页）或能力槽 `modules/capabilities/ChannelsPane.tsx`。
 2. **别再加 `/api/gateway-connections` 白名单**：dashboard 面永远 404，该口在 gateway 服务（52867）自有凭据后面。要真做只有两条路——BFF 服务端直读 `~/.hermes/gateway-connections.json`（桌面端就是这么读的，跨仓、属 bff 写域），或代理到 52867 并注入网关凭据（需新凭据 ⇒ 用户拍板）。
 3. **门禁命令照抄**：前端 `cd web && npx tsc --noEmit -p tsconfig.app.json` + `npx vitest run src` + `node scripts/lint-fake-success.mjs`；BFF 侧不要用 `uvx pytest`（跑不起来），用 `bash scripts/check-python-tests.sh`（逐目录、棘轮基线 7 failed / 3136 passed）。反代改动后必须 `launchctl kickstart -k gui/$(id -u)/cn.seakoi.v4-serve` 再用 9122 同 URL 前后对比取证。
+
+## 十二、安全页 config 腿的假 gap（本拍修复 `b522840778`）
+
+**病原**：`web/src/modules/security/SecurityModulePage.tsx` 读安全配置用的是 `fetchJSON("/agent-api/api/config")`。`/agent-api/*` 一律归 BFF，而 `apps/console/server.py` **没有任何裸 `/api/config` 路由键**（`grep '"/api/config'` 只命中 config-proposal 四族）⇒ 恒 `404 console.unknown_route`；组件把 403/404 映射成 `phase:"gap"`，于是安全页永远显示「接口未接入」，而真数据在直通口 `/api/config`（54458，匿名 200，含 model/providers/toolsets/database）上。
+
+**先例**：`web/src/modules/settings/ConfigGaps.tsx:38-41` 已用注释记录过同一处缺陷（2026-12-02 实机取证时改的就是设置页），安全页是漏网的孪生站点。
+
+**测试为什么没抓到**：旧桩 `if (url.includes("/api/config"))` —— `"/agent-api/api/config"` 也含该子串，桩恒命中，测试恒绿。
+
+**改法**（2 files，+17/−2）：
+1. 路径改 `"/api/config"`，注释写明 `/agent-api/*` 归 BFF、BFF 无该键、真读口是直通口；
+2. 桩改精确匹配 `url.split("?")[0] === "/api/config"`；
+3. 新增一条钉桩测试：`urls` 必须含 `/api/config`，且 `urls.filter(u => u.startsWith("/agent-api/api/config"))` 必须为空 —— 旧代码下这条必红（有牙齿）。
+
+**读数**：`npx vitest run src/modules/security` → **1 file / 5 tests passed**；`npx tsc --noEmit -p tsconfig.app.json` 仅剩 1 条 `src/modules/workflows/workflows.test.tsx(293,56) TS7017`（另一车道在飞文件，不在我的改动面）。已推 `b522840778`，`ls-remote` 回读 `b522840778165d854ade396ba9eef1035a9c149d`。
+
+**上屏状态：未上屏**。当前 `hermes_cli/web_dist` 是 00:44 由另一车道构建的，其 `assets/SecurityModulePage-DGRh3i6i.js` **仍含** `agent-api/api/config` 字符串 ⇒ 屏幕上还是假 gap。下一次 `node ../scripts/build/web.mjs` 后应复核该字符串从 Security 分块消失（EmployeeDetail 分块里命中 `agent-api/api/config-proposals` 属正常前缀重叠）。
