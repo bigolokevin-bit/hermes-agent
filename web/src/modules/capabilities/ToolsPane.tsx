@@ -156,9 +156,10 @@ function parseServers(body: unknown): ServerRow[] | null {
 }
 
 export function CapToolsPane() {
-  // `/api/tools`（BFF 的 `/agent-api/api/tools` 也一样）没有读口，真读口是
-  // toolsets；直连工具组清单，不再经 BFF 的探测腿 —— 那条腿的上游地址一失效
-  // 就会把「有数据」显示成「空集」。
+  // 仪表盘侧（54458）没有裸 `/api/tools` 读口（实测 404 No such API endpoint），
+  // 真读口是 toolsets；直连工具组清单，不再挂仪表盘那条死腿。BFF 的
+  // `/api/tools` 是有的（它把 toolsets 探测包成 {tools:[…]}），但本 pane 走
+  // toolsets 直读不经过那层包装。
   const tools = usePort("/api/tools/toolsets", parseTools, (rows) => rows.length === 0, "工具登记");
   const servers = usePort("/api/mcp/servers", parseServers, (rows) => rows.length === 0, "MCP 服务器清单");
   // 5.2：服务器增删走真写口。表单不取数，只在提交时写；写后按服务端重读清单。

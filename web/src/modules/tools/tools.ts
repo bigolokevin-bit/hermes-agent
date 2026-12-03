@@ -19,8 +19,10 @@ import { readTopAsOf } from "../health/systemHealth";
 export const TOOLS_PATH = "/agent-api/api/tools";
 export const TOOLSETS_PATH = "/agent-api/api/tools/toolsets";
 export const SERVERS_PATH = "/agent-api/api/mcp/servers";
-// Only the toolsets route exists on either host (`/api/tools` alone has no
-// handler anywhere), so no dead leg is kept here.
+// The dashboard (54458) has no bare `/api/tools` handler — live-probed 404
+// `No such API endpoint` — so only the BFF leg is kept. The BFF does serve
+// `/api/tools` (it wraps the toolsets probe as `{tools:[…]}`), which is what
+// TOOLS_PATH reaches.
 export const TOOLS_PATHS = [TOOLS_PATH] as const;
 export const TOOLSETS_PATHS = [TOOLSETS_PATH, "/api/tools/toolsets"] as const;
 export const SERVERS_PATHS = [SERVERS_PATH, "/api/mcp/servers"] as const;
