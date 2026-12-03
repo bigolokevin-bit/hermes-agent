@@ -54,24 +54,46 @@ if (only.length > 0 && changeDirs.length !== only.length) {
   process.exit(2);
 }
 
-const evidenceFiles = [
-  // 纯逻辑用例常写成 .test.ts（无 JSX）；只扫 .tsx 会让这类证据对闸门隐形，
-  // 于是「有测试但闸打无证据」。两种都算。
-  ...walk(join(REPO, "web/src")).filter((f) => f.endsWith(".test.tsx") || f.endsWith(".test.ts")),
-  ...walk(join(REPO, "docs/_artifacts")),
-];
-const evidenceText = new Map(evidenceFiles.map((f) => [f, readFileSync(f, "utf8")]));
+// 纯逻辑用例常写成 .test.ts（无 JSX）；只扫 .tsx 会让这类证据对闸门隐形，
+// 于是「有测试但闸打无证据」。两种都算。
+const testEvidence = new Map(
+  walk(join(REPO, "web/src"))
+    .filter((f) => f.endsWith(".test.tsx") || f.endsWith(".test.ts"))
+    .map((f) => [f, readFileSync(f, "utf8")]),
+);
+const artifactFiles = walk(join(REPO, "docs/_artifacts"));
+
+/**
+ * 每个 change 的证据语料 = 全部测试档 + 该 change 自己的产出（docs/_artifacts 下
+ * 路径含 change 名的目录、或 change 目录内的 evidence-*.md）。
+ *
+ * 2026-12-03 修正（P5 台账假绿）：原实现扫整个 docs/_artifacts 且只要正文出现
+ * Scenario 名就算命中 —— 一份把全部 Scenario 名逐条抄下来的盘点报告（plan 目录下的 gap 文件）
+ * 于是让每条都「有证据」，闸打出 0 无证据。证据必须按 change 归属，且必须带
+ * `Scenario: <名字>` 标记，不能靠报告里的裸名字蹭过。
+ */
+function evidenceFor(changeName, dir) {
+  const artifactHits = artifactFiles
+    .filter((f) => f.includes(`/${changeName}`) || basename(f).startsWith("evidence-") && f.startsWith(dir))
+    .map((f) => [f, readFileSync(f, "utf8")]);
+  return new Map([...testEvidence, ...artifactHits]);
+}
+function basename(p) {
+  return p.split("/").pop() ?? "";
+}
 
 let checked = 0;
 const missing = [];
 for (const dir of changeDirs) {
+  const changeName = basename(dir);
+  const corpus = evidenceFor(changeName, dir);
   const specs = walk(join(dir, "specs")).filter((f) => f.endsWith("spec.md"));
   for (const spec of specs) {
     for (const name of scenariosOf(spec)) {
       checked += 1;
       const needle = `Scenario: ${name}`;
-      const hit = [...evidenceText.entries()].some(([, text]) => text.includes(needle) || text.includes(name));
-      if (!hit) missing.push({ change: dir.split("/").pop(), spec: relative(REPO, spec), name });
+      const hit = [...corpus.values()].some((text) => text.includes(needle));
+      if (!hit) missing.push({ change: changeName, spec: relative(REPO, spec), name });
     }
   }
 }
