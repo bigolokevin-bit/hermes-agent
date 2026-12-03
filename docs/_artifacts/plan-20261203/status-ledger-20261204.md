@@ -325,3 +325,15 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 
 **本车道今夜交付清单（8 笔，全部已推，远端 tip 与本地 HEAD 逐笔回读一致）**：
 `f5bbcf5846` 工具页计数条跟可见行 / `98083e681f` 员工详情任务状态词带 assignee / `1852e12b9c` 十五节+拍记 / `4abd974b6a` gap-config 纠正+十六节 / `f92bc6ca5c` `/sessions` 顶部入口读全局 / `61f8c6ac11` 十七节 / `1d070b9661` 十八节+域双源文档 / `3cdc3a02a2` 十九节+375 全量扫掠。
+
+## 21. 06:5x · metrics「按供应商」禁用理由改说真阻塞（P0 假声明，本车道）
+- **假声明**：`web/src/modules/metrics/MetricsModulePage.tsx:3255` 按钮 title 原称「按供应商拆分未接入：缺模型→供应商映射读口（GAP-MET6-01）」。
+- **实测证伪**（带 `docs/_artifacts/parity-own/storageState.json` 的 cookie 打 9122）：`GET /api/analytics/models?days=7` 每行自带 `provider`（qwen3.8-flash→alibaba-token-plan-cn；30d qwen-plus→alibaba-cn）；`/api/model/options` 亦有 `providers[].models[]`。映射读口**存在**。
+- **真阻塞**：本页分摊表单源 `/agent-api/api/hermes-usage?days=7` 的 `by_model[]` 无 provider（`cost.source=cost_ledger`，`cost_usd=0.199636`）；analytics 同窗 `actual_cost=0.0`、`total_actual_cost=0`，且 `totals.total_input=35207` 与行内 `input_tokens=52385` 自相矛盾 ⇒ 混算=双源且成本不可信。故按钮**仍应禁用**，只改理由。
+- **改动**：title 改为「按供应商拆分未接入：本页分摊表单源 /agent-api/api/hermes-usage 的 by_model 不带 provider；/api/analytics/models 带 provider 但成本口径与账本冲突，不做双源混算（GAP-MET6-01）」；`metrics.provider.gap.test.tsx` 头注记实测数字、it 改名、断言钉新全文并 negate 旧句、要求含 `/agent-api/api/hermes-usage`/`双源`/`GAP-MET6-01`。
+- **顺带解 build 闸**：`node scripts/check-test-helpers.mjs` 抓到本车道 `e8b3cdc24e`/`6340eb0c3f` 遗留 4 处假真空 `?.textContent ?? ""`（identity 2 处 → `text()` 助手；version 2 处 → `must()`），`npm run build` 第一步原本 exit 1、无 dist 产物。
+- **门禁**：check-test-helpers OK（463 文件）；目标 3 例 PASS；两测试文件 28 例 PASS；`npx tsc --noEmit -p tsconfig.app.json` exit 0；全量 vitest 两轮无本 diff 新红（唯一余红 `font-scale.test.ts` 382 vs 基线 292 = 待决策⑧；`ConfigProposalSection` 并行 2 例红、单跑 17/17 PASS ⇒ flaky）；`npm run build` exit 0 → `hermes_cli/web_dist/index.html`，entry `assets/index-CGN9Oaj8.js` 与 9122 所引**同名**，新文案落 `assets/MetricsModulePage-Ci6urv__.js`，9122 取该 chunk 命中 1。
+- **上屏**：playwright(`channel:'chrome'`) 打 `http://127.0.0.1:9122/metrics` → h1「运行分析」、按钮 count=1、`disabled=true`、title 即新全文（含「双源混算（GAP-MET6-01）」）。
+- **坑**：9122 是 history 路由，`#/metrics` 会被清空 hash 落回首页，深链必须 `/metrics`；本树 playwright 无 headless_shell，用 `chromium.launch({channel:'chrome'})`。
+- **提交**：`601d540f96`（4 files，+22/−11），已非 force 推送；`git ls-remote origin refs/heads/lane/hermes-console` = `601d540f96b8ab39cdca0e4344f5affe593fafb1` = 本地 HEAD。
+- **同批已核但不动**：`modules/settings/ConfigTables.tsx` 的「/api/config 无 checkpoints 段 / 快照列表无读口」与实测一致（`/api/config/snapshots`、`/api/snapshots`、`/api/checkpoints`、`/api/config/checkpoints` 全 404）；`/api/learning/graph` 200 有真数据但无页面消费（gap ③ 的实证，留待新页面格）。
