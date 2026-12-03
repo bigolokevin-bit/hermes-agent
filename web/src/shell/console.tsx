@@ -471,7 +471,7 @@ function ConsoleTabStrip({
     <div
       role="tablist"
       aria-label={`${module} 控制台 Tab`}
-      className="console-tablist flex min-w-0 border-b"
+      className="console-tablist scrollbar-none flex min-w-0 border-b"
     >
       {tabs.map((tab) => {
         const active = tab.tabId === activeTabId;
@@ -680,7 +680,7 @@ export function ConsoleEmployeeDetailPage({
       <div
         role="tablist"
         aria-label="员工详情分区"
-        className="console-tablist flex min-w-0 border-b"
+        className="console-tablist scrollbar-none flex min-w-0 border-b"
       >
         {ZONE_ORDER.map((z) => {
           // 显式分区路由（zone prop）优先；否则按 ?zone= 词归位，

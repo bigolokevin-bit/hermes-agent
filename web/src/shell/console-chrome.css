@@ -67,12 +67,8 @@
   gap: var(--space-ls-4);
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.console-tablist::-webkit-scrollbar {
-  display: none;
+  /* 滚动条隐藏不在此声明：定义点唯一在 index.css 的 `.scrollbar-none`，
+     消费方按类名取用（见 scrollbar-utility.test.ts ①）。 */
 }
 
 /* 单个 Tab：无底色、无圆角、无盒感（骨架 .mtabs button）。未选=三级灰，
