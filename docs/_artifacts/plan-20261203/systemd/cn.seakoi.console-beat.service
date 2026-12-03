@@ -15,7 +15,7 @@
 #   不 enable（清单 §2 口径），[Install] 仅按闸要求保留
 
 [Unit]
-Description=Seakoi 控制台心跳（一次性；源 plist StartInterval=1200，迁移触发方式待定稿）
+Description=Seakoi 控制台心跳（一次性；源 plist StartInterval=1200，由同目录 cn.seakoi.console-beat.timer 每 20 分钟触发）
 
 [Service]
 Type=oneshot
@@ -25,5 +25,7 @@ ExecStart=/bin/sh __HOME__/.seakoi/console-beat.sh
 StandardOutput=journal
 StandardError=journal
 
+# 不启用本 service，启用的是 .timer（systemctl enable --now cn.seakoi.console-beat.timer）；
+# WantedBy 仅为通过 verify-units 条款 c，timer 起效后此段无实际作用。
 [Install]
 WantedBy=multi-user.target

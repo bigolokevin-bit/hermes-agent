@@ -1,0 +1,15 @@
+# cn.seakoi.console-beat.timer — 来源: ~/Library/LaunchAgents/cn.seakoi.console-beat.plist 的 StartInterval=1200
+# 等价换算: launchd 的 StartInterval=1200（每 20 分钟一次，从加载时刻起算）
+#           → OnCalendar=*:0/20（每小时的 0/20/40 分，对齐整点网格）
+# 语义差异（有意）: launchd 从加载时刻起每 20 分钟；systemd 对齐时钟网格，首跑最多晚 20 分钟。
+# Persistent=false: 停机期间错过的拍不补跑——补跑会在开机瞬间连发多拍、并各自拉起一次会话，弊大于利。
+[Unit]
+Description=每 20 分钟触发 Seakoi 控制台心跳（对应 launchd StartInterval=1200）
+
+[Timer]
+OnCalendar=*:0/20
+Persistent=false
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

@@ -8,7 +8,7 @@
 
 期望 12 单元 = 在册 14 个 plist − 2 个 disabled（`cn.seakoi.beats.plist.disabled`、`com.seakoi.monitor.plist.disabled`）；
 `*.bak*` 5 份不在 glob 命中面（`*.plist` 匹配不到，已核对）。
-产出 13 个文件 = 12 个 `.service` + 1 个 `.timer`（仅 `com.seakoi.audit-checkpoint` 有 `StartCalendarInterval`）。
+产出 14 个文件 = 12 个 `.service` + 2 个 `.timer`（`com.seakoi.audit-checkpoint` 来自 `StartCalendarInterval`；`cn.seakoi.console-beat` 来自 `StartInterval=1200`，2026-12-04 补建）。
 
 label 全名单：`cn.seakoi.v4-serve`、`cn.seakoi.console-bff`、`cn.seakoi.domain-8101`、
 `cn.seakoi.runtime-8103`、`cn.seakoi.skill-proposals`、`cn.seakoi.dispatch-worker`、
@@ -72,8 +72,9 @@ systemd `Restart` 等价于第三种看护）。**结论：迁移时 keepalive �
    单元 source 它**——unknown，保留在 manifest 里待上机核对。
 4. 清单 §1#11 说 console-beat「由 keepalive 拉起（待复核）」；已复核否定：keepalive.sh L53
    `SERVICES="c1 domain runtime gateway"`，不含 console-beat；其 plist 自带 `StartInterval=1200`，触发源就是 launchd。
-   按本任务口径（只有 `StartCalendarInterval` 建 timer）未给 console-beat 建 timer，上机定稿时二选一：
-   补 `OnUnitActiveSec=20min` 型 timer 或维持手工触发。
+   **已定稿（2026-12-04）**：补 `cn.seakoi.console-beat.timer`（`OnCalendar=*:0/20`、`Persistent=false`）——
+   若只搬 `.service` 不建 timer，systemd 侧就只在安装时跑一次，夜班节拍会**静默停摆**；`Persistent=false`
+   是因为错过一拍无害，而开机补跑会连发多拍、各拉一个会话。
 
 ## 5. 每单元一行用途
 
@@ -89,7 +90,7 @@ systemd `Restart` 等价于第三种看护）。**结论：迁移时 keepalive �
 | `cn.seakoi.hermes-dashboard.service` | Hermes dashboard 54458（`__HOME__/.sekoi/dashboard-run.sh`） | （无仓脚本，WorkingDirectory=`__HOME__`） |
 | `cn.seakoi.channel-pump.service` | 渠道 pump（`ops/pump-run.sh`，flock 单实例；**脚本未修不可 enable**，见 §6） | seakoi-agent-os-l0-board 仓根 |
 | `cn.seakoi.keepalive.service` | 自愈看护循环（**与 systemd Restart 二选一，默认不 enable**，见 §3） | seakoi-agent-os-l0-board 仓根 |
-| `cn.seakoi.console-beat.service` | 控制台心跳一次性（不 enable，触发方式待定稿） | （WorkingDirectory=`__HOME__`） |
+| `cn.seakoi.console-beat.service` + `.timer` | 控制台心跳一次性，由 timer 每 20 分钟触发（只 enable timer） | （WorkingDirectory=`__HOME__`） |
 | `com.seakoi.audit-checkpoint.service`+`.timer` | 每小时整点审计快照（seakoi-agent-os `ops/audit-checkpoint.sh run`） | seakoi-agent-os 仓根 |
 
 ### uv 缓存临时目录高危点（清单 §6/§7 实测，翻译时逐 unit 点名）
