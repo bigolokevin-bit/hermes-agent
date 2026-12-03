@@ -136,7 +136,11 @@ export function SecurityModulePage(): ReactNode {
     let alive = true;
     setConfig({ phase: "loading" });
     setRisk({ phase: "loading" });
-    void fetchJSON<unknown>("/agent-api/api/config")
+    // 2026-12-04 实机取证：这里原写 `/agent-api/api/config`。`/agent-api/*` 一律归 BFF，而 BFF 没有任何
+    // 裸 `/api/config` 路由键（只有 config-proposals 族）⇒ 恒 404 console.unknown_route，本页 config 腿
+    // 因此永久落到下面的 403/404 分支、显示成「接口未接入」的假 gap。真实读口是反代直通仪表盘的
+    // `/api/config`（54458，匿名 200 真数据），与 settings/ConfigGaps.tsx:38-41 记录的是同一处缺陷。
+    void fetchJSON<unknown>("/api/config")
       .then((payload) => {
         if (!alive) return;
         const items = readSecurity(payload);

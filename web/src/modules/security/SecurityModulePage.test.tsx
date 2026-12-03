@@ -54,7 +54,10 @@ const audit = {
 
 function answer() {
   api.fetchJSON.mockImplementation((url: string) => {
-    if (url.includes("/api/config")) return Promise.resolve(config);
+    // 精确匹配：旧写法用 includes("/api/config")，而 "/agent-api/api/config" 也包含该子串，
+    // 把「请求打到 BFF 不存在的 /agent-api 前缀」这一真缺陷遮住了（2026-12-04 实机取证）。
+    const path = url.split("?")[0];
+    if (path === "/api/config") return Promise.resolve(config);
     if (url.includes("action=grant.created")) return Promise.resolve(audit);
     return Promise.resolve({ events: [] });
   });
@@ -108,6 +111,14 @@ describe("SecurityModulePage", () => {
     expect(q("sec5-error")?.querySelector('[data-testid="sec5-request-id"]')).toBeTruthy();
     expect(q("sec5-error")?.textContent).toContain("重试");
     expect(document.body.textContent).not.toContain("HTTP");
+  });
+
+  it("config 腿打直通读口 /api/config，不打 BFF 不存在的 /agent-api 前缀", async () => {
+    answer();
+    await render();
+    const urls = api.fetchJSON.mock.calls.map((c) => String(c[0]));
+    expect(urls).toContain("/api/config");
+    expect(urls.filter((u) => u.startsWith("/agent-api/api/config"))).toEqual([]);
   });
 
   it("renders forced loading without fetching", async () => {
