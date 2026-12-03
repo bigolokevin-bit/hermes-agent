@@ -161,11 +161,21 @@
   从未走令牌。台账照旧写四个已不在榜的文件＝不可信读数，必须按实测刷新。
 
 ### 8.2 内联 style 棘轮（`components/ui/inline-style-ratchet.test.ts`）
-- 全形制现算 **54**（冻结基线 24）；字面量口径 48（参考 18）。
+- 初查全形制 **54**（冻结基线 24）；字面量口径 48（参考 18）。→ 已收口，见下。
 - **单文件占 27 处：`src/modules/duty/UsagePage.tsx`**（其后 App.tsx 4、ThemeSwitcher 3、
   overview/AnalyticsPage/ChatPage/StatePlaceholder 各 2，其余各 1）。即：增长几乎全部来自
   duty 面新页的内联样式，不是既有面回潮 ⇒ **这一件不需要任何裁定就能真修**（内联改类，
   与 151 站字号同性质：形制迁移、值恒等），清完 UsagePage 即 54→27，再收拾零散几处可到 ≤24。
+
+**8.2 已完成（2026-12-04 05:2x，`b508341197` 已推回读）**：UsagePage 27 处 → `duty.css` 的
+`usg4-*` 具名类；余 3 处静态站点一并清掉（knowledge 源问题面板 `knv-pane--tight`、
+`ConsoleSelect` 的 display/align → Tailwind `inline-flex`、侧栏 nav 的 `clipPath` →
+`styles/nav-tab.css` 的 `.app-nav-tab`）。现算**全形制 24 / 字面量 18，两条基线首次真达标**，
+基线未上调。余 24 处全是运行时值（pct/ratio/indent/主题色/悬浮框坐标）或 StatePlaceholder
+刻意内联的两处常量（`color-mix` 带 % 与 pulse 动画，见该文件头注释），不可令牌化。
+丁条台账同时刷新（`64512c69a3`）：top-4 = overview 75 / approvals-density 58 / health 36 /
+employee-detail 24，注释写明换血原因（令牌化后只剩离阶站点参与排名）。
+**字阶 乙条仍红 382 > 292，只等 8.1 裁定。**
 
 ### 选项（8.1 才需要拍板；8.2 无争议，照 8.2 直接做）
 - A（推荐）：加**一档微字号** `--font-size-0: 11px`（ls 族同名加 `--font-size-ls-0`），`TOKEN_OK`
