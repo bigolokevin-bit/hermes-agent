@@ -110,7 +110,11 @@ const page = (hasMore: boolean, items: unknown = ITEMS) => ({
   source: "bisheng",
 });
 
-beforeEach(() => api.fetchJSON.mockReset());
+// 块体而非箭头：`mockReset()` 返回 mock 本身，箭头会把 mock 当成钩子的清理函数
+// 注册，vitest 随后在收尾时零参调用它 —— 于是每次都会多出一条 `fetchJSON()` 假读数。
+beforeEach(() => {
+  api.fetchJSON.mockReset();
+});
 afterEach(() => {
   act(() => root?.unmount());
   root = null;
