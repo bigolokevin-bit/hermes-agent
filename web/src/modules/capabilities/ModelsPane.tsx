@@ -208,6 +208,21 @@ export function CapModelsPane() {
     return hit ? hit.calls : null;
   };
 
+  // 「未接入」= 供应商目录（GET /api/env）里配了密钥、但模型目录里还没登记模型的供应商。
+  // 两边都是真读口，差集是真读数；任一没读全就只写依赖，不列清单、也不写「没有」。
+  const envReady = env.read.k === "ready";
+  const modelsReady = models.read.k === "ready";
+  const envRows = env.read.k === "ready" ? env.read.data : [];
+  const keyedRows = envRows.filter((row) => row.isSet);
+  const adopted = new Set(modelRows.map((row) => row.provider).filter((p): p is string => p !== null));
+  const idleRows = keyedRows.filter((row) => !adopted.has(row.provider));
+  const idleCompare = envReady && modelsReady;
+  const idleReason = idleCompare
+    ? null
+    : !envReady
+      ? "供应商目录没读到，判断不了哪些供应商配了密钥"
+      : "模型目录没读到，比不了哪些供应商还没登记模型";
+
   const hasRows = modelRows.length > 0;
   const showProvider = !hasRows || modelRows.some((r) => r.provider !== null);
   const showContext = !hasRows || modelRows.some((r) => r.context !== null);
@@ -358,13 +373,35 @@ export function CapModelsPane() {
           <p className="cap-dash">—</p>
         </ConsoleCard>
 
-        {/* 4 未接入 */}
+        {/* 4 未接入：配了密钥但模型目录里还没登记模型 —— 两个真读口比对得出，不猜 */}
         <ConsoleCard
           label={<CardTitle title="未接入" />}
           action={<span className="cap-action">有密钥未启用</span>}
-          availability={[{ label: "密钥与启用状态清单", reason: "模型目录没有读口" }]}
+          availability={
+            idleReason === null ? [] : [{ label: "密钥与启用状态清单", reason: idleReason }]
+          }
         >
-          <p className="cap-para">启用新模型前需确认数据合规与出站范围；清单等模型目录接回来再列。</p>
+          {idleCompare ? (
+            idleRows.length > 0 ? (
+              <ul className="cap-para">
+                {idleRows.map((row) => (
+                  <li key={row.provider} data-testid="cap-idle-provider">
+                    <span className="cap-mono">{row.provider}</span>
+                    {row.label === row.provider ? null : <span className="cap-mut">{` · ${row.label}`}</span>}
+                    <span className="cap-mut">{` · 密钥位 ${row.envKey}`}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="cap-para">
+                {`两个读口都对上了：供应商目录里配了密钥的是 ${keyedRows.length} 个供应商，模型目录里都有模型登记，差集为空。`}
+              </p>
+            )
+          ) : (
+            <p className="cap-para">
+              这一步要两个读口比对才能列：供应商目录（哪些供应商配了密钥）× 模型目录（哪些供应商登记了模型）。现在没读全，所以不列。
+            </p>
+          )}
         </ConsoleCard>
       </div>
 
