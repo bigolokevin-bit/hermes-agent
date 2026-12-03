@@ -32,3 +32,23 @@
 
 - [ ] 5.1 归档本 change（`openspec archive console-shell-navigation`），
   把 `console-navigation` 能力并入主 specs
+  - **未打勾**：P5 明确不执行 archive；4.1 三脸截图仍缺，由总控补齐并请示后归档。
+
+## 6. Scenario 证据台账（P5 收口）
+
+- 缺证据：Scenario「进入某员工的配置分区」——实现是两段（`员工详情` 为末段），
+  `web/src/shell/topbar.surface.test.ts:26` 断言 `["运营","数字员工"]` + 标题「员工详情」；
+  Scenario 写「三段」与交付不符，归档前须改写。
+- 缺证据：Scenario「停留在模块列表页」——列表页读数为两段（分组 + 模块），
+  `topbar.surface.test.ts:10` 即断言两段；Scenario 写「只有分组一段」与交付不符。
+- 证据：Scenario「从分区点「数字员工」」→ `topbar.surface.test.ts:26`
+  （`trail[1].to === "/employees"`，模块段是真链接）。
+- 证据：Scenario「从分区点「员工详情」」→ `topbar.surface.test.ts:36`
+  （`byPath.trail.at(-1)!.to === detail`，末段前的员工详情段指回该员工）。
+- 缺证据：Scenario「窄屏下的返回」——无用例在 375 视口下断言返回控件可见可点。
+- 缺证据：Scenario「模块页没有多余的返回钮」——现实现给列表页 `backTo: "/overview"`
+  （`topbar.surface.test.ts:10`），只有分组落地页为 `null`（`:19`）；Scenario 与交付不符。
+- 证据：Scenario「查询串形制的配置分区」→ `topbar.surface.test.ts:36`
+  （路径段与 `?zone=config` 两种形制标题/面包屑逐字相同）。
+- 证据：Scenario「无法识别的分区取值」→ `topbar.surface.test.ts:48`
+  「非法分区值不冒充分区，落回工作台层级」。

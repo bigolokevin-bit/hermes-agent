@@ -42,3 +42,34 @@
   条款属过期台账，需改为「可改」（含 `capability`、`tools`、`model` 三类现状核对）
 - [ ] 5.2 归档本 change（`openspec archive console-employee-config-write`），
   把 `employee-config` 能力并入主 specs
+  - **未打勾**：P5 明确不执行 archive；3.2/4.1/4.2 仍缺运行态证据，
+    归档由总控在补齐并请示后执行。
+
+## 6. Scenario 证据台账（P5 收口）
+
+- 证据：Scenario「有写口的分类」→ `web/src/modules/employee-detail/EmployeeDetailModulePage.effect.test.tsx:233`
+  「P1-9: 通信桥元数据是可写节，左栏不再标只读，并真有保存口」（`:229` 另断言身份节标签为「可改」）。
+- 缺证据：Scenario「无写口的分类」——P1 收口后配置左栏除「历史版本与对比」（`writable: false`）外
+  全为可改，已不存在「只有读口的分类」；无用例可指认，归档前需按现状改写该 Scenario。
+- 证据：Scenario「档案已存在」→ `web/src/modules/employee-detail/ModelChoiceSection.test.tsx:226`
+  「profile 形制：两条读口按员工档取，写口第二参数是该员工的 emp-<8位>」。
+- 证据：Scenario「保存后的生效范围」→ `ModelChoiceSection.test.tsx:178`
+  「保存成功：文案写明下一次新会话生效，本块不出现立即生效」。
+- 缺证据：Scenario「档案尚不存在」——无用例断言本章节写「打开一次对话会自动创建」并拒绝抢先建档；
+  `ModelChoiceSection.test.tsx:151` 只覆盖「清单读不到」。
+- 缺证据：Scenario「员工编号无法映射到档案」——全仓无该降级分支的用例。
+- 缺证据：Scenario「以历史版为底稿」——现行实现已无底稿入口：
+  `EmployeeDetailModulePage.test.tsx:2335`「只读版本链：没有发布/底稿入口，逐字段对比仍在」。
+- 缺证据：Scenario「撤销底稿」——同上，底稿起草态已不存在。
+- 缺证据：Scenario「底稿发布完成」——同上，无「以旧版发布生成新版本」的执行入口。
+- 证据：Scenario「停用某工具组」→ `EmployeeDetailModulePage.effect.test.tsx:253`
+  「P1-10: 工具组开关成功给「已保存」与真实生效条件，不写「立即生效」」。
+- 缺证据：Scenario「开关失败」——无用例发工具组开关的失败回包并断言「点名到组、其余组不变」。
+- 缺证据：Scenario「回包缺标识的行」——无用例给「缺组名」的行并断言开关禁用。
+- 证据：Scenario「启用一条技能」→ `EmployeeDetailModulePage.effect.test.tsx:170`
+  「技能开关：本节写「下一次新会话生效」」（仅覆盖生效文案，未断言清单刷新）。
+- 缺证据：Scenario「锁定项」——无用例给带锁定标记的技能并断言「已锁定、开关不可用」。
+- 证据：Scenario「上游返回空集合」→ `EmployeeDetailModulePage.test.tsx:246`
+  「a missing skillCount reads — while a real empty refs set says 真 0」（能力节的真 0，非工具/技能清单）。
+- 证据：Scenario「读口失败或无法解析」→ `ModelChoiceSection.test.tsx:151`
+  「清单读不到：不渲染空下拉，明说没有读出来并禁保存」。

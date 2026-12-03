@@ -65,8 +65,32 @@
 - [x] 4.1 9122 构建上工具/模型两页真读数截图与回包对账
   （`docs/_artifacts/capabilities-parity/`，models-final-* 系列）
 - [ ] 4.2 提案链路接通后补：台账行数与页面计数一致的一次往返证据
+  - **未打勾（P5 现查结论）**：接通后的 9122 往返尚未重拍。
+    `docs/_artifacts/capabilities-parity/skills2-1440.txt:1` 仍是接通前读数
+    「0 个已发布 · — 个提案 · — 个可发现」；`web/src/modules/capabilities/panes.test.tsx:170`
+    是 fixture 级用例（断言计数同源），不能替代实机往返。gap 报告判「打勾」与其
+    自述「缺的是接通后重拍」矛盾，按后者保持未勾。
 
 ## 5. 收尾
 
 - [ ] 5.1 归档本 change（`openspec archive console-capabilities-data`），
   把 `capabilities-data` 能力并入主 specs（可在提案链路接通后）
+  - **未打勾**：P5 明确不执行 archive；由总控在 4.2 补齐并请示后归档。
+
+## 6. Scenario 证据台账（P5 收口）
+
+- 证据：Scenario「上游有工具组数据」→ `web/src/modules/capabilities/panes.test.tsx:276`
+  「工具登记回数时按读口裁列…」（回包有数即按数画，计数取回包）。
+- 证据：Scenario「目录含多供应商」→ `panes.test.tsx:351`（模型行
+  `qwen3-max / dashscope / 128k / 可用`，每行带供应商列）。
+- 证据：Scenario「目录随包价目」→ `panes.test.tsx:351`（断言上屏 `$1.27`，价目与目录同源）。
+- 证据：Scenario「目录无随包价目」→ `panes.test.tsx:351`（同一用例断言无源时单价整列不画、
+  缺列在卡底点名，不编价目行）。
+- 证据：Scenario「目录口返回拒绝服务」→ `panes.test.tsx:258`「模型口 503 restart-required 时
+  呈现故障，不把「读不到」写成 0 个模型」。
+- 缺证据：Scenario「回包不是预期的目录形制」——无用例断言「回包缺供应商数组、形制无法解析」；
+  `panes.test.tsx:406` 只覆盖「没有读口」，不是形制错误。
+- 缺证据：Scenario「MCP 当前没有任何服务器」——`panes.test.tsx:243` 覆盖「上游不可达」、
+  `:298` 覆盖非零计数，没有「成功返回空集→写真零」的 MCP 用例。
+- 缺证据：Scenario「台账未接通（当前状态）」——3.3 已把提案页接上 8104，该过渡态在现行代码里
+  无法复现，没有可指认的用例；归档前应按「已消失的过渡态」删除或改写。

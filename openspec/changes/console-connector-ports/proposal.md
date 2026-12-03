@@ -61,6 +61,24 @@ Bisheng cookie 直打 7860，并把 `openapi.json` 全量扫了一遍（728 条�
 
 在第 1 条被批准前，任何实现都只能靠合成数据，按本项目纪律不构成交付。
 
+## 未纳入本次变更（转出）
+
+以下 8 条从本 change 转出：不是「没来得及做」，而是上游不具备该能力族；在本 change 的
+`tasks.md` 中保持未勾（`[ ]`），不得在解阻前新增路由或用 fixture 造读数。
+
+| 任务（tasks.md 行） | 转出项 | 为什么做不了 | 等什么解阻 |
+|---|---|---|---|
+| 1.1（L18） | `GET /api/connectors` 清单读口 | 上游 `paths` 728 条里含 `connector` 为 0（`tasks.md` 0.1 实打读数） | 产品拍板「自建连接器服务」或「改由员工域承接」 |
+| 1.2（L19） | 清单状态码语义 | 无清单路由可映射 | 同上 |
+| 2.1（L23） | `GET /api/connectors/{id}/ingest` | 上游 `sync`∧knowledge/source/channel = 0 | 同上 |
+| 2.2（L24） | file_list `status` 派生口径 | 唯一沾边面是「空间内文件状态」，不是「连接器摄入任务」，须产品改叙事 | 同上 |
+| 3.1（L28） | `POST …/probe` | 上游含 `probe` 路径 0 | 同上 |
+| 3.2（L29） | `POST …/sync` | 上游只有 file_list 读与 channel add，无同步动作 | 同上 |
+| 3.3（L30） | 停用 / 重新授权 | 上游无此概念；`reauthor/relink` 2 条属部门同步 | 同上 |
+| 4.1（L35） | 两档截图与真值往返 | 无真值可拍，`docs/_artifacts/connector-ports/readout-upstream.json` 只有 404 读数 | 同上 |
+
+保留未转出的 3.4（写口通用纪律）与 4.2（validate + 归档）同样保持未勾：它们依赖上表解阻。
+
 ## 影响
 
 - `console-knowledge-connectors` 的 0.2 阻塞原因由本条勘查坐实（原文只写「无探测读口」）。

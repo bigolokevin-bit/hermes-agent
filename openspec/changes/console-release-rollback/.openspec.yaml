@@ -1,0 +1,5 @@
+schema: spec-driven
+skip_specs: true
+# P5 收口（2026-12-03）：A3「上线动作可回滚」的 SHALL 与两个 Scenario 全部撤回。
+# 上游没有对外上线的回滚写口、也没有「上一生效版本」指针（0.1 BLOCKED），
+# 按「不许把打算做写成 SHALL」不得留在 delta 里；解阻后再以新 delta 重新提交。
