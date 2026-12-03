@@ -97,6 +97,7 @@ import {
   buildGrantBody,
   buildBudgetPatch,
   buildBudgetVersionBody,
+buildKnowledgeVersionBody,
   createGrant,
   currentBudget,
   defaultExpiryLocal,
@@ -113,7 +114,6 @@ import {
   readEffectiveLive,
   readEffectiveVersionRow,
   postEmployeeVersion,
-  saveEmployeeKnowledgeScopes,
   removeAccessMember,
   saveEmployeeAccessMode,
   readHandoverCandidates,
@@ -892,10 +892,11 @@ type SaveState =
  * - `restart` 重启网关后生效 —— 网关启动时读的键；
  * - `unknown` —— 找不到运行时读径就不许猜，如实写「生效条件未知」。
  */
-type ConfigEffect = "live" | "next-session" | "restart" | "unknown" | "readonly";
+type ConfigEffect = "live" | "archive-write" | "next-session" | "restart" | "unknown" | "readonly";
 
 const CONFIG_EFFECT_TEXT: Record<ConfigEffect, string> = {
   live: "立即生效",
+  "archive-write": "立即写入员工档案，不产生新版本",
   "next-session": "下一次新会话生效",
   restart: "重启网关后生效",
   unknown: "生效条件未知",
@@ -1083,7 +1084,7 @@ function IdentityEditor({
             {rev === null ? "revision 未回传" : `revision ${rev}`}
           </span>
         </div>
-        <EffectNote id="identity" effect="live" />
+        <EffectNote id="identity" effect="archive-write" />
         <div className="edw-form">
           <div className="edw-form-grid">
             <label className="edw-form-field">
@@ -3085,13 +3086,14 @@ function sameScopeSet(a: string[], b: string[]): boolean {
 }
 
 /**
- * 本员工可访问的知识范围：分区多选 + 实时保存（PATCH 体里只带 knowledgeScopes）。
+ * 本员工可访问的知识范围：分区多选 + 写新版本（POST /api/employee-versions）。
  *
  * 当前值优先实时层（effective-config.liveConfig），其次员工档案，最后生效版本；
  * 三者都没有 = 未设范围，不把缺值画成「空集已生效」以外的东西。
  * 分区选项来自 /knowledge/spaces；当前值里存在但分区列表没有的条目仍要能看见、
  * 能取消，不因为列表不同步就把已生效的范围悄悄丢掉。
- * 保存即生效；版本只作历史快照，改动记录在审计。
+ * 保存不再 PATCH：先读生效版本行，六字段原样沿用、只换 knowledgeScopes，
+ * 成功后重读生效配置与档案；生效按新版本 effectiveFrom，界面不承诺「立即生效」。
  */
 function KnowledgeScopesCard({
   empId,
@@ -3103,14 +3105,14 @@ function KnowledgeScopesCard({
   spacesRetry: () => void;
 }) {
   const enc = encodeURIComponent(empId);
-  const [emp, empRetry, replaceEmp, reloadEmp] = useOne(`/agent-api/api/employee?id=${enc}`, (b) => (isRecord(b) ? b : {}));
-  const [cfg, cfgRetry, , reloadCfg] = useOne(`/agent-api/api/effective-config?id=${enc}`, (b) => (isRecord(b) ? b : {}));
+  const liveUrl = `/agent-api/api/effective-config?id=${enc}`;
+  const [emp, empRetry, , reloadEmp] = useOne(`/agent-api/api/employee?id=${enc}`, (b) => (isRecord(b) ? b : {}));
+  const [cfg, cfgRetry, , reloadCfg] = useOne(liveUrl, (b) => (isRecord(b) ? b : {}));
   const [draft, setDraft] = useState<string[] | null>(null);
   const [state, setState] = useState<SaveState>({ k: "idle" });
   const [readOnly, setReadOnly] = useState(false);
-  // 刚保存成功的那份范围：本地基线，保证「原地显示新值」，同时不让实时层
-  // 重读慢一拍时把勾选退回旧集合（重读仍会进行，刷新页面以服务端为准）。
-  const [savedScopes, setSavedScopes] = useState<string[] | null>(null);
+  // 成功依据 = 版本写回包（version_public）：版本号与生效时间逐字取自回包。
+  const [published, setPublished] = useState<PublishedVersion | null>(null);
 
   const empReady = emp.phase === "ready";
   const cfgBody = cfg.phase === "ready" ? cfg.data : null;
@@ -3118,8 +3120,7 @@ function KnowledgeScopesCard({
   const liveScopes = live?.liveConfig ? knowledgeScopesOf(live.liveConfig.knowledgeScopes) : null;
   const empScopes = empReady ? knowledgeScopesOf(emp.data.knowledgeScopes) : null;
   const versionScopes = cfgBody && isRecord(cfgBody.version) ? knowledgeScopesOf(cfgBody.version.knowledgeScopes) : null;
-  const currentScopes = savedScopes ?? liveScopes ?? empScopes ?? versionScopes ?? [];
-  const rev = empReady ? readRevision(emp.data) : null;
+  const currentScopes = liveScopes ?? empScopes ?? versionScopes ?? [];
   const saving = state.k === "saving";
   const selected = draft ?? currentScopes;
   const dirty = draft !== null && !sameScopeSet(currentScopes, selected);
@@ -3159,34 +3160,54 @@ function KnowledgeScopesCard({
   async function submit() {
     if (saving || readOnly) return;
     if (!dirty) return;
-    if (!empReady || rev === null) {
+    // 前置条件不齐：一行原因，零请求。
+    if (!empId.trim()) {
       setState({
         k: "failed",
-        text: "员工档案没有回传 revision，无法安全保存（缺 If-Match 会被服务端 428 拒）。请重读后再试。",
+        text: "缺少员工编号，无法为该员工写版本；本条没有提交。",
         requestId: null,
       });
       return;
     }
+    if (!csrfWriteHeaders()) {
+      setState({ k: "failed", text: new NoWriteSessionError().message, requestId: null });
+      return;
+    }
     setState({ k: "saving" });
+    // 提交前重读生效版本行：六字段沿用当前生效值，不缓存屏上的旧读数。
+    let versionRow: Rec | null;
     try {
-      const body = await saveEmployeeKnowledgeScopes(empId, rev, selected);
-      replaceEmp(body);
-      setSavedScopes(selected);
-      setDraft(null);
-      setState({
-        k: "localOnly",
-        text: selected.length === 0
-          ? "知识范围已保存：当前不引用任何分区。"
-          : `知识范围已保存：${selected.length} 个分区。`,
-      });
-      reloadCfg();
+      versionRow = readEffectiveVersionRow(await fetchJSON<unknown>(liveUrl));
     } catch (err: unknown) {
-      const e = writeErrorText(err, "知识范围没有保存成功：");
+      const e = writeErrorText(err, "读取当前生效配置失败，知识范围版本没有提交：");
+      setState({ k: "failed", text: e.text, requestId: e.requestId });
+      return;
+    }
+    const pre = buildKnowledgeVersionBody(empId, versionRow, selected);
+    if (!pre.ok) {
+      setState({ k: "failed", text: pre.reason, requestId: null });
+      return;
+    }
+    try {
+      const pub = await postEmployeeVersion(pre.body);
+      setPublished(pub);
+      setDraft(null);
+      setState({ k: "idle" });
+      // 不做乐观更新：屏上「当前」以重读为准（生效配置与员工档案各拉一次）。
+      reloadCfg();
+      reloadEmp();
+    } catch (err: unknown) {
+      const e = writeErrorText(err, "知识范围版本没有创建成功：");
       if (e.readOnly) setReadOnly(true);
-      setState({ k: "failed", text: e.text, requestId: e.requestId, readOnly: e.readOnly });
-      if (e.stale) reloadEmp();
+      setState({ k: "failed", text: e.text, requestId: e.requestId });
     }
   }
+
+  const versionLine = published
+    ? `已创建版本 ${published.versionNo === null ? "（版本编号未回传）" : `v${published.versionNo}`}，` +
+      `生效时间 ${published.effectiveFrom ? beijing(published.effectiveFrom) : "未回传"}。` +
+      "进行中的会话是否改用新知识范围，后台没有回传依据：生效时机未知。"
+    : null;
 
   const readFailure = emp.phase === "denied" || emp.phase === "error"
     ? emp
@@ -3204,7 +3225,7 @@ function KnowledgeScopesCard({
             {loading ? "读取中…" : `已选 ${selected.length} 个分区`}
           </span>
         </div>
-        <EffectNote id="knowledge" effect="live" />
+        <EffectNote id="knowledge" effect="unknown" />
         {readFailure ? (
           <div className="edw-write-note" data-testid="edcfg-knowledge-scopes-error">
             <span>读取员工配置失败，无法确认可访问范围。原因：{readFailure.message}</span>
@@ -3283,6 +3304,11 @@ function KnowledgeScopesCard({
               statusTestid="edcfg-knowledge-scopes-status"
               errorTestid="edcfg-knowledge-scopes-save-error"
             />
+            {versionLine ? (
+              <p className="edw-write-note" data-testid="edcfg-knowledge-scopes-version">
+                {versionLine}
+              </p>
+            ) : null}
             {state.k === "failed" ? (
               <div className="edw-form-actions">
                 <button type="button" className="edw-inline-btn" onClick={() => void submit()} data-testid="edcfg-knowledge-scopes-save-retry">
@@ -3291,7 +3317,7 @@ function KnowledgeScopesCard({
               </div>
             ) : null}
             <p className="edw-write-note">
-              生效条件见本节顶部的声明；历史版本只作快照对比，改动记录见「证据 → 审计」。
+              保存会创建新版本；生效按版本的生效时间，进行中的会话是否切换后台没有回传依据。改动记录见「证据 → 审计」。
             </p>
           </div>
         )}

@@ -5,6 +5,7 @@ import {
   buildBudgetPatch,
   buildGrantBody,
   buildIdentityPatch,
+  buildKnowledgeVersionBody,
   budgetLimitOf,
   currentBudget,
   diffVersionFields,
@@ -51,6 +52,7 @@ describe("employeeEdits — 身份草稿校验与补丁", () => {
     expect(buildIdentityPatch(original, original)).toEqual({});
     expect(buildIdentityPatch(original, { ...original, title: " 新岗 " })).toEqual({ title: "新岗" });
     expect(buildIdentityPatch(original, { ...original, department: "" })).toEqual({ department: null });
+    expect(buildIdentityPatch(original, { ...original, department: "增长部" })).toEqual({ department: "增长部" });
     expect(buildIdentityPatch(original, { ...original, name: "新名", department: "" })).toEqual({
       name: "新名",
       department: null,
@@ -291,5 +293,47 @@ describe("employeeEdits — 实时配置（budget / knowledgeScopes）", () => {
     expect(buildBudgetPatch(null, 5)).toEqual({ monthlyCostUsd: 5 });
     expect(budgetLimitOf({ monthlyCostUsd: 0 })).toBe(0);
     expect(budgetLimitOf({})).toBeNull();
+  });
+});
+
+describe("employeeEdits — 知识范围版本体", () => {
+  const ROW = {
+    id: "empv_3",
+    versionNo: 3,
+    jobDescription: "负责售前咨询",
+    knowledgeScopes: ["kb_sales"],
+    skillRefs: ["kb"],
+    grantIds: ["gr_A1"],
+    responsePolicy: { triggers: ["mention"] },
+    memoryScope: { profile: "read" },
+    budget: { monthlyCostUsd: 10 },
+  };
+
+  it("六字段原样沿用，只替换 knowledgeScopes，changeNote 固定", () => {
+    const pre = buildKnowledgeVersionBody("emp_1", ROW, ["kb_sales", "kb_fin"]);
+    expect(pre.ok).toBe(true);
+    if (!pre.ok) return;
+    expect(pre.body.employeeId).toBe("emp_1");
+    expect(pre.body.knowledgeScopes).toEqual(["kb_sales", "kb_fin"]);
+    expect(pre.body.jobDescription).toBe(ROW.jobDescription);
+    expect(pre.body.skillRefs).toEqual(ROW.skillRefs);
+    expect(pre.body.grantIds).toEqual(ROW.grantIds);
+    expect(pre.body.responsePolicy).toEqual(ROW.responsePolicy);
+    expect(pre.body.memoryScope).toEqual(ROW.memoryScope);
+    expect(pre.body.changeNote).toBe("调整知识范围（管理台）");
+    // 不擅自带 effectiveFrom：生效时间由后端取 now。
+    expect("effectiveFrom" in pre.body).toBe(false);
+  });
+
+  it("缺员工编号 / 缺版本行 / 六字段缺一：ok:false 且一行原因，零发写", () => {
+    expect(buildKnowledgeVersionBody("", ROW, []).ok).toBe(false);
+    expect(buildKnowledgeVersionBody("emp_1", null, []).ok).toBe(false);
+    const partial: Record<string, unknown> = { ...ROW };
+    delete partial.memoryScope;
+    const pre = buildKnowledgeVersionBody("emp_1", partial, []);
+    expect(pre.ok).toBe(false);
+    if (pre.ok) return;
+    expect(pre.reason).toContain("memoryScope");
+    expect(pre.reason).toContain("本条没有提交");
   });
 });

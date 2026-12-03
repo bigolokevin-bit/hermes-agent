@@ -1428,7 +1428,30 @@ describe("EmployeeDetailModulePage — 配置写口（身份 / 生命周期 / �
     expect((qid("edcfg-id-input-title") as HTMLInputElement).value).toBe("资深产品助理");
   });
 
-  it("409 revision 过期：原样显示上游码并静默重读新 revision，用户输入不清空", async () => {
+  it("身份：改部门走同一条 PATCH，体里带 department；声明同时说明不产生新版本", async () => {
+  document.cookie = "console_csrf=csrf-test; path=/";
+  const calls: Call[] = [];
+  serveCalls((url, init) => {
+    calls.push({ url, init });
+    if (init?.method === "PATCH") {
+      return Promise.resolve({ ...EMPLOYEE, department: "增长部", revision: 6 });
+    }
+    return Promise.resolve(EMPLOYEE);
+  });
+  await renderAt(page, at("config"));
+  await typeInto("edcfg-id-input-department", "增长部");
+  await press("edcfg-id-save");
+
+  const patch = calls.find((c) => c.init?.method === "PATCH");
+  expect(JSON.parse(String(patch!.init!.body))).toEqual({ department: "增长部" });
+  // 写档案 ≠ 发版本：本节声明两个事实都要说清。
+  const effect = qid("edcfg-effect-identity")?.textContent ?? "";
+  expect(effect).toContain("立即写入员工档案");
+  expect(effect).toContain("不产生新版本");
+  expect(qid("edcfg-id-status")?.textContent).toContain("已写入档案（revision 6）");
+});
+
+it("409 revision 过期：原样显示上游码并静默重读新 revision，用户输入不清空", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     let getCount = 0;
     const patches: Call[] = [];
@@ -1900,6 +1923,139 @@ describe("EmployeeDetailModulePage — 访问范围（accessMode 三态 + 白名
     expect(qid("edcfg-access-empty")).toBeNull();
   });
 
+  it("400 employee.invalid_field：原样上屏 code 与 message，且不改写当前访问范围", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    const patches: Call[] = [];
+    serveScene((url, init) => {
+      if (init?.method === "PATCH") {
+        patches.push({ url, init });
+        return Promise.reject(
+          new ApiError("accessMode is not one of owner|allowlist|open", {
+            status: 400,
+            body: JSON.stringify({
+              code: "employee.invalid_field",
+              message: "accessMode is not one of owner|allowlist|open",
+            }),
+            url,
+            requestId: "rid-mode-400",
+          }),
+        );
+      }
+      return Promise.resolve({ ...EMPLOYEE, accessMode: "owner" });
+    });
+    await renderPermission();
+
+    await act(async () => {
+      (qid("edcfg-access-mode-open") as HTMLInputElement).click();
+    });
+    await press("edcfg-access-save");
+
+    expect(patches).toHaveLength(1);
+    const err = qid("edcfg-access-error")?.textContent ?? "";
+    expect(err).toContain("employee.invalid_field");
+    expect(err).toContain("accessMode is not one of owner|allowlist|open");
+    expect(err).toContain("rid-mode-400");
+    // 失败不改界面基线：当前范围仍是服务端的 owner，没有「已保存」字样。
+    expect(qid("edcfg-access-current")?.textContent).toBe("当前：仅负责人");
+    expect(qid("edcfg-access-status")).toBeNull();
+  });
+
+  it("重复添加幂等 200（added=false）：如实说「本来就在」，仍按读口重读", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    let reads = 0;
+    serveScene(
+      (_url, init) => {
+        if (init?.method === "POST") {
+          return Promise.resolve({ employeeId: EMP, subjectId: "human:7", added: false, memberCount: 1 });
+        }
+        return Promise.resolve({ ...EMPLOYEE, accessMode: "allowlist" });
+      },
+      () => {
+        reads += 1;
+        return Promise.resolve({
+          items: [{ subjectId: "human:7", addedAt: "2026-11-30T11:02:00.000Z", addedBy: null }],
+          memberCount: 1,
+          limit: 50,
+        });
+      },
+    );
+    await renderPermission();
+
+    await typeInto("edcfg-access-add", "human:7");
+    await press("edcfg-access-submit");
+
+    expect(reads).toBe(2);
+    const ok = qid("edcfg-access-member-status")?.textContent ?? "";
+    expect(ok).toContain("本来就在白名单里");
+    expect(ok).not.toContain("已加入白名单");
+    expect(qid("edcfg-access-member-error")).toBeNull();
+    expect(qid("edcfg-access-count")?.textContent).toBe("白名单人数：1 / 50");
+  });
+
+  it("添加撞跨租户 404：显示上游码与请求编号，绝不显示「已加入白名单」", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    serveScene(
+      (url, init) => {
+        if (init?.method === "POST") {
+          return Promise.reject(
+            new ApiError("employee not found", {
+              status: 404,
+              body: JSON.stringify({ code: "employee.not_found", message: "employee not found" }),
+              url,
+              requestId: "rid-cross-tenant",
+            }),
+          );
+        }
+        return Promise.resolve({ ...EMPLOYEE, accessMode: "allowlist" });
+      },
+    );
+    await renderPermission();
+
+    await typeInto("edcfg-access-add", "human:8");
+    await press("edcfg-access-submit");
+
+    const err = qid("edcfg-access-member-error")?.textContent ?? "";
+    expect(err).toContain("employee.not_found");
+    expect(err).toContain("employee not found");
+    expect(err).toContain("rid-cross-tenant");
+    expect(qid("edcfg-access-member-status")).toBeNull();
+    const block = qid("edcfg-access-members")?.textContent ?? "";
+    expect(block).not.toContain("已加入白名单");
+  });
+
+  it("移除不存在的成员（404）：原样上屏，不显示「已移除」", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    serveScene(
+      (url, init) => {
+        if (init?.method === "DELETE") {
+          return Promise.reject(
+            new ApiError("access member not found", {
+              status: 404,
+              body: JSON.stringify({ code: "employee.access_member_not_found", message: "access member not found" }),
+              url,
+              requestId: "rid-remove-404",
+            }),
+          );
+        }
+        return Promise.resolve({ ...EMPLOYEE, accessMode: "allowlist" });
+      },
+      () => Promise.resolve({ items: [{ subjectId: "human:7", addedAt: null, addedBy: null }], memberCount: 1, limit: 50 }),
+    );
+    await renderPermission();
+
+    await press("edcfg-access-remove-0");
+
+    const err = qid("edcfg-access-member-error")?.textContent ?? "";
+    expect(err).toContain("employee.access_member_not_found");
+    expect(err).toContain("access member not found");
+    expect(err).toContain("rid-remove-404");
+    expect(qid("edcfg-access-member-status")).toBeNull();
+    const block = qid("edcfg-access-members")?.textContent ?? "";
+    expect(block).not.toContain("已移除");
+    // 读口仍是同一个人：失败没有把行从列表里抹掉。
+    expect(qid("edcfg-access-member-0")?.textContent).toContain("human:7");
+  });
+
   it("读口失败时把上游 code 上屏并可重试", async () => {
     let reads = 0;
     serveScene(
@@ -2072,7 +2228,7 @@ describe("EmployeeDetailModulePage — 保存反馈四态", () => {
     expect(line).toContain("已写入档案（revision 6）");
     // 2026-12-02 P0-2：生效说法只在逐节声明里，保存反馈自己不再追加。
     expect(line).not.toContain("生效");
-    expect(qid("edcfg-effect-identity")?.textContent).toBe("生效条件：立即生效");
+    expect(qid("edcfg-effect-identity")?.textContent).toBe("生效条件：立即写入员工档案，不产生新版本");
     // 不再把发版当成改配置的必经路径。
     expect(line).not.toContain("需发布新版本");
     expect(line).not.toContain("尚未生效");
@@ -2433,7 +2589,7 @@ describe("EmployeeDetailModulePage — 配置块的数据来源与读取时刻",
 });
 
 /* ------------------------------------------------------------------ *
- * 实时配置写口：预算上限 / 知识范围（2026-11-30 单字段保存即生效）
+ * 实时配置写口：预算上限 / 知识范围（2026-12-03 起知识范围改走版本写入）
  * ------------------------------------------------------------------ */
 
 describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范围）", () => {
@@ -2575,18 +2731,31 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     expect(posts).toBe(2);
   });
 
-  it("知识范围：分区多选保存写 knowledgeScopes，提示立即生效，并标实时覆盖版本", async () => {
+  it("知识范围：保存写新版本（六字段齐全 + 新 knowledgeScopes），不 PATCH、不承诺立即生效", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     const calls: Call[] = [];
+    const VERSION_ROW = {
+      id: "empv_3",
+      versionNo: 3,
+      jobDescription: "负责售前咨询",
+      knowledgeScopes: ["sp_a"],
+      skillRefs: ["kb"],
+      grantIds: ["gr_A1B2C3D4E5"],
+      responsePolicy: { triggers: ["mention"] },
+      memoryScope: { profile: "read" },
+    };
     serve((url, init) => {
       calls.push({ url, init });
+      if (init?.method === "POST" && url.includes("/api/employee-versions")) {
+        return Promise.resolve({ id: "empv_4", versionNo: 4, effectiveFrom: "2026-12-03T06:20:00Z" });
+      }
       if (init?.method === "PATCH") {
-        return Promise.resolve({ ...EMPLOYEE, revision: 6, knowledgeScopes: ["sp_a", "sp_b"] });
+        return Promise.reject(new Error("知识范围不应再走 PATCH"));
       }
       if (url.includes("/api/employee?id=")) return Promise.resolve({ ...EMPLOYEE });
       if (url.includes("/api/effective-config")) {
         return Promise.resolve({
-          version: { versionNo: 3, knowledgeScopes: ["sp_a"] },
+          version: { ...VERSION_ROW },
           liveConfig: { knowledgeScopes: ["sp_a"] },
           overrides: ["knowledgeScopes"],
         });
@@ -2612,30 +2781,97 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     expect(qid("edcfg-knowledge-scopes-count")?.textContent).toBe("已选 2 个分区");
     await press("edcfg-knowledge-scopes-save");
 
-    const patch = calls.find((c) => c.init?.method === "PATCH");
-    expect(patch?.url).toBe(`/agent-api/api/employee?id=${encodeURIComponent(EMP)}`);
-    const headers = patch!.init!.headers as Record<string, string>;
-    expect(headers["If-Match"]).toBe("5");
-    expect(headers["X-Console-CSRF"]).toBe("csrf-test");
-    expect(JSON.parse(String(patch!.init!.body))).toEqual({ knowledgeScopes: ["sp_a", "sp_b"] });
+    expect(calls.find((c) => c.init?.method === "PATCH")).toBeUndefined();
+    const post = calls.find((c) => c.init?.method === "POST" && c.url.includes("/api/employee-versions"));
+    const body = JSON.parse(String(post!.init!.body));
+    expect(body.employeeId).toBe(EMP);
+    expect(body.knowledgeScopes).toEqual(["sp_a", "sp_b"]);
+    // 其余五个必填字段原样沿用生效值，缺一个 BFF 就 400。
+    expect(body.jobDescription).toBe(VERSION_ROW.jobDescription);
+    expect(body.skillRefs).toEqual(VERSION_ROW.skillRefs);
+    expect(body.grantIds).toEqual(VERSION_ROW.grantIds);
+    expect(body.responsePolicy).toEqual(VERSION_ROW.responsePolicy);
+    expect(body.memoryScope).toEqual(VERSION_ROW.memoryScope);
+    expect(body.changeNote).toBe("调整知识范围（管理台）");
 
-    const status = must(qid("edcfg-knowledge-scopes-status"), "文本节点").textContent;
-    expect(status).toContain("知识范围已保存");
-    // 生效条件由本节声明节点承载，反馈句不再自带「已立即生效」。
-    expect(status).not.toContain("生效");
-    expect(qid("edcfg-effect-knowledge")?.textContent).toBe("生效条件：立即生效");
+    const version = must(qid("edcfg-knowledge-scopes-version"), "版本行").textContent;
+    expect(version).toContain("已创建版本 v4");
+    expect(version).toContain("生效时机未知");
+    // 不做乐观更新：重读的生效范围仍是旧值，不把刚提交的集合画成已生效。
+    expect(qid("edcfg-knowledge-scopes-count")?.textContent).toBe("已选 1 个分区");
+    // 本节声明不再承诺「立即生效」。
+    expect(qid("edcfg-effect-knowledge")?.textContent).toBe("生效条件未知");
   });
 
-  it("当前范围里有分区列表未收录的条目：仍显示且可取消", async () => {
+  it("知识范围版本写失败：400 employee.invalid_field 原文上屏，不画成功", async () => {
+    document.cookie = "console_csrf=csrf-test; path=/";
+    serve((url, init) => {
+      if (init?.method === "POST" && url.includes("/api/employee-versions")) {
+        return Promise.reject(
+          new ApiError("knowledgeScopes invalid", {
+            status: 400,
+            body: JSON.stringify({ code: "employee.invalid_field", message: "knowledgeScopes invalid" }),
+            url,
+            requestId: "rid-know-400",
+          }),
+        );
+      }
+      if (url.includes("/api/employee?id=")) return Promise.resolve({ ...EMPLOYEE });
+      if (url.includes("/api/effective-config")) {
+        return Promise.resolve({
+          version: {
+            id: "empv_3",
+            versionNo: 3,
+            jobDescription: "负责售前咨询",
+            knowledgeScopes: ["sp_a"],
+            skillRefs: ["kb"],
+            grantIds: ["gr_A1B2C3D4E5"],
+            responsePolicy: { triggers: ["mention"] },
+            memoryScope: { profile: "read" },
+          },
+          liveConfig: null,
+          overrides: [],
+        });
+      }
+      if (url.includes("/api/knowledge/spaces")) {
+        return Promise.resolve({ spaces: [{ space_id: "sp_a", name: "产品知识库" }, { space_id: "sp_b", name: "财务知识库" }] });
+      }
+      return Promise.resolve({});
+    });
+    await openSub("knowledge");
+    await press("edcfg-knowledge-scope-toggle-1");
+    await press("edcfg-knowledge-scopes-save");
+
+    const err = must(qid("edcfg-knowledge-scopes-save-error"), "错误行").textContent;
+    expect(err).toContain("employee.invalid_field");
+    expect(err).toContain("knowledgeScopes invalid");
+    expect(err).toContain("rid-know-400");
+    expect(qid("edcfg-knowledge-scopes-version")).toBeNull();
+    // 失败不改写生效基线：已生效的 sp_a 仍在，草稿里的新勾选也没有被冒充成已保存。
+    expect((qid("edcfg-knowledge-scope-toggle-0") as HTMLInputElement).checked).toBe(true);
+    expect(qid("edcfg-knowledge-scopes-status")).toBeNull();
+  });
+
+  it("当前范围里有分区列表未收录的条目：仍显示且可取消，新版本体里去掉它", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     const calls: Call[] = [];
     serve((url, init) => {
       calls.push({ url, init });
-      if (init?.method === "PATCH") return Promise.resolve({ ...EMPLOYEE, revision: 6 });
+      if (init?.method === "POST" && url.includes("/api/employee-versions")) {
+        return Promise.resolve({ id: "empv_4", versionNo: 4, effectiveFrom: "2026-12-03T06:20:00Z" });
+      }
       if (url.includes("/api/employee?id=")) return Promise.resolve({ ...EMPLOYEE });
       if (url.includes("/api/effective-config")) {
         return Promise.resolve({
-          version: { versionNo: 3, knowledgeScopes: ["sp_a", "legacy_sp"] },
+          version: {
+            versionNo: 3,
+            jobDescription: "负责售前咨询",
+            knowledgeScopes: ["sp_a", "legacy_sp"],
+            skillRefs: ["kb"],
+            grantIds: ["gr_A1B2C3D4E5"],
+            responsePolicy: { triggers: ["mention"] },
+            memoryScope: { profile: "read" },
+          },
           liveConfig: { knowledgeScopes: ["sp_a", "legacy_sp"] },
           overrides: ["knowledgeScopes"],
         });
@@ -2653,8 +2889,8 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     await press("edcfg-knowledge-scope-toggle-1");
     await press("edcfg-knowledge-scopes-save");
 
-    const patch = calls.find((c) => c.init?.method === "PATCH");
-    expect(JSON.parse(String(patch!.init!.body))).toEqual({ knowledgeScopes: ["sp_a"] });
+    const post = calls.find((c) => c.init?.method === "POST" && c.url.includes("/api/employee-versions"));
+    expect(JSON.parse(String(post!.init!.body)).knowledgeScopes).toEqual(["sp_a"]);
   });
 
   it("知识范围读失败：原样显示原因并可重试，不画假范围", async () => {

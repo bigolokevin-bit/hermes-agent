@@ -140,14 +140,14 @@ function effectText(section: string): string {
 
 /** 逐节口径表：节 → 期望生效条件（`readonly` 是只读节，不是写口）。 */
 const EFFECTS: ReadonlyArray<{ sub: string; effect: string; text: string }> = [
-  { sub: "identity", effect: "live", text: "生效条件：立即生效" },
+  { sub: "identity", effect: "archive-write", text: "生效条件：立即写入员工档案，不产生新版本" },
   { sub: "lifecycle", effect: "live", text: "生效条件：立即生效" },
   { sub: "permission", effect: "unknown", text: "生效条件未知" },
   { sub: "capability", effect: "next-session", text: "生效条件：下一次新会话生效" },
   { sub: "tools", effect: "next-session", text: "生效条件：下一次新会话生效" },
   { sub: "budget", effect: "unknown", text: "生效条件未知" },
   { sub: "versions", effect: "readonly", text: "本节只读：没有写口，无生效时机" },
-  { sub: "knowledge", effect: "live", text: "生效条件：立即生效" },
+  { sub: "knowledge", effect: "unknown", text: "生效条件未知" },
   { sub: "model", effect: "next-session", text: "生效条件：下一次新会话生效" },
 ];
 
@@ -186,7 +186,7 @@ describe("EmployeeDetailModulePage — 逐节生效声明（P0-2）", () => {
     expect(effectText("model")).toBe("生效条件：下一次新会话生效");
 
     await press("edcfg-rail-item-identity");
-    expect(effectText("identity")).toBe("生效条件：立即生效");
+    expect(effectText("identity")).toBe("生效条件：立即写入员工档案，不产生新版本");
     expect(must(qid("edcfg-id"), "身份卡片").textContent).not.toContain("下一次新会话生效");
   });
 
@@ -215,7 +215,7 @@ describe("EmployeeDetailModulePage — 逐节生效声明（P0-2）", () => {
     expect(status).toContain("已写入档案（revision 4）");
     expect(status).not.toContain("生效");
     // 生效说法只出现在本节的声明节点里（一次，且带「生效条件：」）。
-    expect(effectText("identity")).toBe("生效条件：立即生效");
+    expect(effectText("identity")).toBe("生效条件：立即写入员工档案，不产生新版本");
   });
 
   it("页级说明不再声称每节都立即生效，改为指向逐节声明", async () => {

@@ -1062,14 +1062,13 @@ export function versionFailure(err: unknown, latestLabel: string | null): Versio
 }
 
 /* ------------------------------------------------------------------ *
- * 实时配置写口：budget / knowledgeScopes（PATCH /api/employee?id=）
+ * 实时配置读口 / 预算 PATCH 写口
  *
  * 契约（BFF 2026-11-30，与身份写口同一封装）：
- *  - 体里可含 knowledgeScopes: string[] 与 budget: object；If-Match 仍是
- *    裸 revision，另带幂等键与 CSRF 双提交。
- *  - 读口 GET /api/effective-config?id= 新增 liveConfig: object|null 与
+ *  - 读口 GET /api/effective-config?id= 带 liveConfig: object|null 与
  *    overrides: string[]（被实时层覆盖的字段名）。
- *  - 保存即生效，不再需要发版；版本记录只作历史快照，改动记录归审计。
+ *  - 预算仍可走 PATCH /api/employee?id=（If-Match 裸 revision + 幂等键 +
+ *    CSRF 双提交）；知识范围已改走版本写入，见下方 buildKnowledgeVersionBody。
  * 纪律：缺 revision 不发写；失败原样交给界面，不造「成功」。
  * ------------------------------------------------------------------ */
 
@@ -1192,14 +1191,6 @@ export async function saveEmployeeLiveField(
   return patchEmployeeProfile(empId, revision, { [field]: value });
 }
 
-export async function saveEmployeeKnowledgeScopes(
-  empId: string,
-  revision: number,
-  scopes: string[],
-): Promise<Rec> {
-  return patchEmployeeProfile(empId, revision, { knowledgeScopes: scopes });
-}
-
 /* ------------------------------------------------------------------ *
  * 表单取值（与既有读口同一拼写宽容度）
  * ------------------------------------------------------------------ */
@@ -1246,21 +1237,19 @@ export const VERSION_PRESENT_FIELDS = [
 /** 预算版本写入固定的变更说明（版本行与审计同一句）。 */
 export const BUDGET_VERSION_CHANGE_NOTE = "调整预算（管理台）";
 
+/** 知识范围版本写入固定的变更说明（版本行与审计同一句）。 */
+export const KNOWLEDGE_VERSION_CHANGE_NOTE = "调整知识范围（管理台）";
+
 export type BudgetVersionPrecondition =
   | { ok: true; body: Rec }
   | { ok: false; reason: string };
 
 /**
- * 生效版本行 → 完整版本体：六个必填字段原样沿用生效值，只替换 budget，
- * changeNote 固定「调整预算（管理台）」，不带 effectiveFrom（后端取 now）。
+ * 生效版本行 + 六字段 → 完整版本体骨架：六个必填字段原样沿用生效值，
  * 任何一环缺位都回 ok:false + 一行原因——缺字段就拼一个「大概齐」的版本体
  * 发给后端，等于让管理台猜生产配置，不许。
  */
-export function buildBudgetVersionBody(
-  empId: string,
-  versionRow: Rec | null,
-  budget: Rec,
-): BudgetVersionPrecondition {
+function completeVersionBody(empId: string, versionRow: Rec | null): BudgetVersionPrecondition {
   if (!empId.trim()) {
     return { ok: false, reason: "缺少员工编号，无法为该员工写版本；本条没有提交。" };
   }
@@ -1279,9 +1268,41 @@ export function buildBudgetVersionBody(
   }
   const body: Rec = { employeeId: empId.trim() };
   for (const field of VERSION_PRESENT_FIELDS) body[field] = versionRow[field];
-  body.budget = budget;
-  body.changeNote = BUDGET_VERSION_CHANGE_NOTE;
   return { ok: true, body };
+}
+
+/**
+ * 生效版本行 → 完整版本体：六个必填字段原样沿用生效值，只替换 budget，
+ * changeNote 固定「调整预算（管理台）」，不带 effectiveFrom（后端取 now）。
+ */
+export function buildBudgetVersionBody(
+  empId: string,
+  versionRow: Rec | null,
+  budget: Rec,
+): BudgetVersionPrecondition {
+  const pre = completeVersionBody(empId, versionRow);
+  if (!pre.ok) return pre;
+  return {
+    ok: true,
+    body: { ...pre.body, budget, changeNote: BUDGET_VERSION_CHANGE_NOTE },
+  };
+}
+
+/**
+ * 生效版本行 → 完整版本体：六个必填字段原样沿用生效值，只替换
+ * knowledgeScopes，changeNote 固定「调整知识范围（管理台）」。
+ */
+export function buildKnowledgeVersionBody(
+  empId: string,
+  versionRow: Rec | null,
+  knowledgeScopes: string[],
+): BudgetVersionPrecondition {
+  const pre = completeVersionBody(empId, versionRow);
+  if (!pre.ok) return pre;
+  return {
+    ok: true,
+    body: { ...pre.body, knowledgeScopes, changeNote: KNOWLEDGE_VERSION_CHANGE_NOTE },
+  };
 }
 
 /** 生效配置回包 → 生效版本行（域侧已把实时覆盖并入）；非对象一律 null。 */
