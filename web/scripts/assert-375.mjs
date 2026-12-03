@@ -42,7 +42,8 @@
 //   与 --only-routes 合用只收窄 hash 行，path 行照跑。
 // 产物（--out 目录下）：assert375/<slug>-375.png · assert-375-summary.json ·
 //   assert-375-index.md（均先写 .tmp.<pid> 再 renameSync 原子替换，账本纪律）。
-// 退出码：0 = 全腿 PASS 且 matrix 有图；1 = 任一 FAIL / NOT_MEASURED / matrix 缺图。
+// 退出码：0 = 全腿 PASS 且 matrix 有图；1 = 任一 FAIL / NOT_MEASURED / matrix 缺图；
+// 3 = 登录态前置断言不通过（没给 --auth-state 又没 --anon，或给的票已失效）——拒跑不产读数。
 
 import { createRequire } from 'node:module';
 import { readFileSync, mkdirSync, writeFileSync, statSync, renameSync } from 'node:fs';
@@ -295,6 +296,70 @@ const pngDims = (file) => {
   if (buf.length < 24 || buf.readUInt32BE(0) !== 0x89504e47) return null;
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 };
+
+// --- 登录态前置断言 -----------------------------------------------------------
+// 为什么要有这一腿：--auth-state 指的 storageState 会失效，而失效时页面退化成
+// 登录/门控壳，375 判据照样能给一串「无越界」PASS —— 那是在量一张没登录的空壳。
+// 2026-12-04 实测：v4-auth-state.json 里的 JWT 距 exp 还有 13.8h，但
+// GET /agent-api/api/employees 返 401（服务端按 token_version 换代拒了旧票），
+// 而 /api/status、/api/cron/jobs 这类白名单裸读口匿名也 200 ⇒ 只有「需鉴权的
+// 业务读口」能当登录态判据，白名单口不行（用它判会把过期票当有效）。
+// 判据：带 state 时必须能 200 拉到需鉴权的读口；不带 state 时必须显式 --anon。
+// 反证/自检钩子 --auth-probe=<path> 可换探针口（只为自检这条腿本身能否放行，
+// 不是产品默认；默认永远是需鉴权的 /agent-api/api/employees）。
+const AUTH_PROBE = argVal('auth-probe') || '/agent-api/api/employees';
+const ALLOW_ANON = process.argv.includes('--anon');
+
+async function assertAuthUsable() {
+  if (!AUTH_STATE) {
+    if (ALLOW_ANON) {
+      console.log('登录态：未提供（--anon 显式声明），本轮 375 读数只对匿名壳有效');
+      return;
+    }
+    console.error('登录态缺失：本腿默认要求真实登录态。请传 --auth-state=<storageState>；');
+    console.error('只想量匿名壳时显式加 --anon（读数会标 anon，不能当登录后的产品绿）。');
+    process.exit(3);
+  }
+  let state;
+  try {
+    state = JSON.parse(readFileSync(AUTH_STATE, 'utf8'));
+  } catch (e) {
+    console.error(`登录态文件读不出：${AUTH_STATE}（${e.message}）`);
+    process.exit(3);
+  }
+  const cookies = Array.isArray(state.cookies) ? state.cookies : [];
+  if (!cookies.length) {
+    console.error(`登录态文件里没有 cookie：${AUTH_STATE}`);
+    process.exit(3);
+  }
+  const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+  let res;
+  try {
+    res = await fetch(BASE + AUTH_PROBE, {
+      headers: { cookie: cookieHeader },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (e) {
+    console.error(`登录态探测不可达：${BASE}${AUTH_PROBE}（${e.message}）`);
+    process.exit(3);
+  }
+  if (res.status !== 200) {
+    let detail = '';
+    try {
+      detail = (await res.text()).slice(0, 200);
+    } catch {
+      /* 报文读不出不影响判定 */
+    }
+    console.error(`登录态无效：GET ${AUTH_PROBE} → ${res.status} ${detail}`);
+    console.error('375 拒跑：继续量下去只会把登录壳的「无越界」当成产品绿。');
+    console.error('请重登并把 StorageState 覆写到同一份文件；只想量匿名壳时显式 --anon。');
+    process.exit(3);
+  }
+  console.log(`登录态：${AUTH_STATE} 有效（GET ${AUTH_PROBE} → 200）`);
+}
+
+await assertAuthUsable();
 
 // --- run ----------------------------------------------------------------------
 
@@ -714,7 +779,7 @@ const matrixOk = fullScope
 const summary = {
   schema: 'assert-375/1',
   base: BASE,
-  authState: AUTH_STATE ? 'provided' : 'gated-flag-anon',
+  authState: AUTH_STATE ? `provided+verified(${AUTH_PROBE})` : 'gated-flag-anon(--anon)',
   criteria: {
     perElement: 'right<=376 && left>=-1 for every visible element; inside a genuinely scrollable overflow-x shell recorded as violInsideScrollableShell, only violOutsideShell FAILs (wave-150); violOutsideShell 非数字判 NOT_MEASURED 禁静默 PASS（151）',
     scrollContainers: 'scrollWidth<=clientWidth for overflow-x:auto|scroll, reported separately — compliant shell-scroll evidence, does not FAIL; 退出判红依据＝UI-RUBRIC「表格除外且须有容器内滚动」（wave-150/151）',
