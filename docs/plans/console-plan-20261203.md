@@ -83,6 +83,7 @@
 验收：换模型 → 新会话生效、旧会话不变；`grep` 确认三类写口不再直连。
 
 - [x] 2026-12-04 · 侧栏「模型路由」卡从整卡未知改为真读数（`d74916611e`）：原卡六行全 `—` 且理由写「员工读口与 effective-config 均未回传模型字段」，但同一读口 `GET /api/model/info?profile=emp-<尾8位>` 真回传 model/provider/effective_context_length（emp-86a81ce8 → `qwen3.8-flash` · `alibaba-token-plan-cn` · 1000000）；新增 `modelRoute.ts`（五态 unmapped/loading/failed/empty/ready，上下文窗口按 effective→auto→config 取首个正数，取不到就 null 不补 0），侧栏主模型 + 新增「上下文窗口」显真值，其余五项仍 `—` 并写明没有读写口。真机 9122 读数（1440）：卡内 `alibaba-token-plan-cn/qwen3.8-flash`、`1,000,000 token`、docOverflow=0；375 全量 52 路（含 `--paths=/cron`）pass 52 / fail 0 / notMeasured 0；`modelRoute.test.tsx` 8 例绿，tsc 0，lint-fake-success ok。**未做**：模型选择器本身（`ModelChoiceSection` 已有写口，但本机 dashboard 进程跑旧码，`/api/model/options` 返 503 `Restart required`，需重启后复验）。
+- [x] 2026-12-04 · P3 模型清单读失败不再甩工程报文（74bbaa5cf3）：上游 503 的 `detail`（`Restart required … running code from <sha> … checkout on disk is now <sha>`）原样透传到 `edcfg-model-assign-unreadable` 就是英文+git 版本号上屏。改为 `explainModelRead()` 分类说人话（需要重启 / 登录不被接受 / 无此接口 / 暂时不可用 / 被拒绝），原报文只进 `title` 供排查；「当前值未知」那句同样改写。7 例（含重启报文一例，断言可见文本不含 `Restart required` 与 sha）。上屏取证：1440 配置区点「模型与提示词」后读到「模型清单没有读出来（服务端刚更新过代码，清单要等服务重启后才能读）」；entry `index-DOIAS-S7.js`，9122 与 54458 一致；375 全量 52 路 fail=0（`#/overview` 一次 NM、单跑 PASS=1369 字，跑腿偶发）。注：该 503 本身是 checkout 领先 dashboard 进程所致，重启 `cn.seakoi.hermes-dashboard` 即转 200（本拍已实跑：pid 65494，`/api/model/options` 200）。
 ### P4 · 反代白名单扩容 + 定时任务面
 
 **SHALL** 9122 白名单开放 `/api/cron`、`/api/pairing`、`/api/webhooks`、`/api/ops`（按最小必要）。
