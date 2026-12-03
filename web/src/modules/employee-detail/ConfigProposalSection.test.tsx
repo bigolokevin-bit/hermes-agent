@@ -273,7 +273,32 @@ describe("ConfigProposalSection", () => {
     expect(whole).not.toContain("已创建新版本");
   });
 
-  it("④ 提权错误 employee.version_requires_approval：点名 approvalRef", async () => {
+  it("③b 批准遇 409 proposal_conflict_base_version：点名冲突字段，零成功字样", async () => {
+  serve({
+    list: { items: [pending()] },
+    approve: () =>
+      Promise.reject(
+        new ApiError("config proposal base version is stale for: jobDescription", {
+          status: 409,
+          body: '{"code":"employee.proposal_conflict_base_version","message":"config proposal base version is stale for: jobDescription","details":{"conflicts":["jobDescription"],"baseVersionId":"empv_1","currentVersionId":"empv_2"}}',
+          url: APPROVE_URL,
+          requestId: "req-409-b",
+        }),
+      ),
+  });
+  await render();
+
+  await click("edcfg-proposal-approve-0");
+  await click("edcfg-proposal-decision-go-0");
+
+  const notice = text("edcfg-proposal-notice-0");
+  expect(notice).toContain("岗位说明");
+  expect(notice).toContain("employee.proposal_conflict_base_version");
+  expect(notice).not.toContain("已创建新版本");
+  expect(text("edcfg-proposal-panel")).not.toContain("已创建新版本");
+});
+
+it("④ 提权错误 employee.version_requires_approval：点名 approvalRef", async () => {
     serve({
       list: { items: [pending()] },
       approve: () =>

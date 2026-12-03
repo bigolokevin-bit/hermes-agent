@@ -2,8 +2,9 @@
  * 配置变更提案面板（员工详情 → 配置 → 配置变更提案）。
  *
  * 语义（后端已定，前端不另造）：提案只是意图；批准 = 服务端把 payload
- * 叠加到基准版本后走现有版本写口新建版本，生效时间以回包 effectiveFrom
- * 为准；驳回只改提案状态，不动生效配置。字段级 diff 只展示服务端在提案
+ * 叠到基准版本后走现有版本写口新建版本（基准被推进、且同字段无冲突时叠到
+ * 当前生效版本；同字段冲突回 409 `employee.proposal_conflict_base_version`），
+ * 生效时间以回包 effectiveFrom 为准；驳回只改提案状态，不动生效配置。字段级 diff 只展示服务端在提案
  * 投影里给的 `diff.before/after`，拿不到就如实写「服务端未返回 diff」。
  *
  * 失败口径：列表/详情失败走 `failureCopy` 七键，工程字段（code、
@@ -28,8 +29,10 @@ import {
   fetchProposalDetail,
   fetchProposalPage,
   proposalIdOf,
+  proposalFieldLabel,
   proposalReadFailure,
   proposalStatusLabel,
+  readConflictFields,
   readServerDiff,
   rejectConfigProposal,
   type ProposalStatusFilter,
@@ -257,7 +260,19 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
         title,
       };
     }
-    if (f.code === "employee.version_requires_approval") {
+    if (f.code === "employee.proposal_conflict_base_version") {
+    const fields = readConflictFields(err).map(proposalFieldLabel);
+    return {
+      kind: "error",
+      text:
+        (fields.length
+          ? `基准版本之后已有人改过这些字段：${fields.join("、")}。`
+          : "这条提案的基准版本之后已有人改过同一批字段。") +
+        `${action}没有发生；请基于当前生效版本重新提交提案（employee.proposal_conflict_base_version）。`,
+      title,
+    };
+  }
+  if (f.code === "employee.version_requires_approval") {
       return {
         kind: "error",
         text: "这次批准包含提权，但缺少审批引用：请填写 approvalRef 后再提交（employee.version_requires_approval）。",
@@ -526,7 +541,7 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
                           {panel.mode === "approve" ? (
                             <>
                               <p className="text-xs text-white/70">
-                                批准会由服务端把这条提案叠加到基准版本并新建版本；生效时间以回包 effectiveFrom 为准。
+                                批准会由服务端把这条提案叠到基准版本并新建版本（基准之后若有人改过同一字段，会回 409 冲突、本次不落地）；生效时间以回包 effectiveFrom 为准。
                               </p>
                               <label className="mt-2 flex min-w-0 flex-col gap-1">
                                 <span className="text-[11px] text-white/50">

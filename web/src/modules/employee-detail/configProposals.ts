@@ -283,6 +283,23 @@ export async function rejectConfigProposal(
   return ensureRecord(res, "后台说驳回已受理，但回包不是对象；请刷新列表核对。");
 }
 
+/**
+ * 409 `employee.proposal_conflict_base_version` 的冲突字段（服务端
+ * details.conflicts）。拿不到就空数组 —— 不猜、不前端自算冲突。
+ */
+export function readConflictFields(err: unknown): string[] {
+  if (!(err instanceof ApiError) || !err.body) return [];
+  try {
+    const parsed: unknown = JSON.parse(err.body);
+    if (!isRecord(parsed) || !isRecord(parsed.details)) return [];
+    const conflicts = parsed.details.conflicts;
+    if (!Array.isArray(conflicts)) return [];
+    return conflicts.filter((v): v is string => typeof v === "string" && v.trim() !== "");
+  } catch {
+    return [];
+  }
+}
+
 /** ApiError → 列表/详情失败投影；工程字段只给 title 用，不上正文。 */
 export function proposalReadFailure(err: unknown): {
   kind: "denied" | "error";
