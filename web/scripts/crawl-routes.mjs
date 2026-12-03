@@ -81,6 +81,42 @@ const NO_RENDER = argv.includes('--no-render');
 // 被豁免的其余硬门（行数/重定向数/contentVerified/parseErrors）写入 notes 归因。
 // 非 flag 模式维持严格公式不变。
 const STATIC_NO_PROXY = argv.includes('--static-no-proxy');
+// 2026-12-04：把 console error 的归因提成纯函数，好让 --self-check 用固定夹具证明
+// 它不会把"真 JS 错"洗成 expected-probe。判据顺序：401 > 404 > 探针答案 > 其余。
+// expected-probe 只在"本页错误数不超过探针答案数"时成立——多出来的错误仍是真错。
+function consoleErrorEnvOf(apiStatus, consoleErrors) {
+  if (!(consoleErrors > 0)) return null;
+  if (STATIC_NO_PROXY) return 'static-no-proxy';
+  if (apiStatus?.[401]) return 'auth-required-401';
+  if (apiStatus?.[404]) return 'not-wired-404';
+  if (apiStatus?.probe405 && consoleErrors <= apiStatus.probe405) return 'expected-probe';
+  return 'unclassified';
+}
+
+// 归因判据的固定夹具自检（不联网、不渲染）。--self-check 时只跑这些并退出。
+if (argv.includes('--self-check')) {
+  const fixtures = [
+    // [apiStatus, consoleErrors, 期望]
+    [{ probe405: 1 }, 1, 'expected-probe'],
+    [{ probe405: 1 }, 2, 'unclassified'], // 探针答案之外的错误不许被洗白
+    [{ probe405: 2 }, 1, 'expected-probe'],
+    [{ other: 2 }, 1, 'unclassified'],
+    [{ 404: 1, probe405: 1 }, 2, 'not-wired-404'],
+    [{ 401: 1 }, 1, 'auth-required-401'],
+    [{}, 1, 'unclassified'],
+    [{ probe405: 1 }, 0, null],
+  ];
+  let bad = 0;
+  for (const [api, n, want] of fixtures) {
+    const got = consoleErrorEnvOf(api, n);
+    const okRow = got === want;
+    if (!okRow) bad += 1;
+    console.log(`${okRow ? 'ok  ' : 'FAIL'} api=${JSON.stringify(api)} errors=${n} -> ${got} (want ${want})`);
+  }
+  console.log(bad === 0 ? 'SELF_CHECK_PASS' : `SELF_CHECK_FAIL ${bad}`);
+  process.exit(bad === 0 ? 0 : 1);
+}
+
 // L0 二十九轮：--out=<path> 时账本以 tmp+rename 原子写出（禁 append/中间态可读）；
 // 缺省仍走 stdout 供 shell 重定向（截断写，非拼接风险）。
 const OUT_FILE = flagOf('out', null);
@@ -525,7 +561,7 @@ async function contentRender() {
     // 未测过本页是否真出现 401。改为逐页计数（401/404/其它），归因只认测到的状态：
     // 有 401 → auth-required-401；只有 404 → not-wired-404（BFF 诚实未接读口）；
     // 都没有 → unclassified（这才是真该看的 JS 错）。
-    const apiStatus = { 401: 0, 404: 0, other: 0 };
+    const apiStatus = { 401: 0, 404: 0, other: 0, probe405: 0 };
     page.on('console', (m) => {
       if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 160));
     });
@@ -534,6 +570,15 @@ async function contentRender() {
     page.on('response', (r) => {
       try {
         const s = r.status();
+        // 2026-12-04：审批页用 OPTIONS /approval/decision 探写能力（PROBE_METHOD），
+        // 405+console.read_only 是"服务端写路由未开"的正确答案。浏览器仍会为任何
+        // 非 2xx 记一条 "Failed to load resource"，归因前必须先认出这是探测的答案。
+        if (s === 405) {
+          const pu = new URL(r.url());
+          if (pu.origin === new URL(BASE).origin && pu.pathname.endsWith('/approval/decision')) {
+            apiStatus.probe405 += 1;
+          }
+        }
         if (s === 401 || s === 404 || s >= 500) {
           const u = new URL(r.url());
           if (u.origin === new URL(BASE).origin) {
@@ -714,15 +759,7 @@ const out = {
           httpStatus: r.httpStatus,
           consoleErrors: r.consoleErrors,
           consoleErrorEnv:
-            r.consoleErrors > 0
-              ? STATIC_NO_PROXY
-                ? 'static-no-proxy'
-                : r.apiStatus?.[401]
-                  ? 'auth-required-401'
-                  : r.apiStatus?.[404]
-                    ? 'not-wired-404'
-                    : 'unclassified'
-              : null,
+            consoleErrorEnvOf(r.apiStatus, r.consoleErrors),
           consoleErrorSample: r.consoleErrorSample ?? null,
           apiStatus: r.apiStatus ?? null,
           evalError: r.evalError ?? null,
@@ -740,13 +777,7 @@ const out = {
   authState,
   envAttribution: content.method === 'render'
     ? content.rows.filter((r) => r.consoleErrors > 0).reduce((acc, r) => {
-        const k = STATIC_NO_PROXY
-          ? 'static-no-proxy'
-          : r.apiStatus?.[401]
-            ? 'auth-required-401'
-            : r.apiStatus?.[404]
-              ? 'not-wired-404'
-              : 'unclassified';
+        const k = consoleErrorEnvOf(r.apiStatus, r.consoleErrors);
         acc[k] = (acc[k] ?? 0) + 1;
         return acc;
       }, {})
