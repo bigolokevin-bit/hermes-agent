@@ -61,7 +61,7 @@ export function readTitle(status: number, code: string | null, requestId: string
 /** 人话缺读口：说清「这一项现在没有读口」，并区分上游不可达与未接线。 */
 export function missingNote(status: number, code: string | null): string {
   const tag = code ?? "";
-  if (/upstream_unavailable/i.test(tag)) return "工具登记上游此刻不可达，本次未取到数";
+  if (/upstream_unavailable/i.test(tag)) return "上游此刻不可达，本次未取到数";
   if (status === 0) return failureCopy("timeout").headline;
   if (status === 502 || status === 504) return "上游此刻不可达，本次未取到数";
   if (status === 503 || status === 501) return "上游还没有提供这一项";
@@ -144,7 +144,10 @@ function num(value: unknown): number | null {
 function listOf(body: unknown): unknown[] | null {
   if (Array.isArray(body)) return body;
   if (!isRecord(body)) return null;
-  for (const key of ["items", "rows", "employees", "spaces", "servers"]) {
+  // `tools`/`toolsets`：BFF `GET /api/tools`、`/api/tools/toolsets` 回包是
+  // `{tools:[…]}` / `{toolsets:[…]}`（2026-12-04 现网实测 200 带真行），先前不在
+  // 这份键白名单里 ⇒ 200 的真数据被判成「形状读不出来」，卡底再硬说「上游不可达」。
+  for (const key of ["items", "rows", "employees", "spaces", "servers", "tools", "toolsets"]) {
     if (Array.isArray(body[key])) return body[key] as unknown[];
   }
   return null;
@@ -922,7 +925,7 @@ function toolsCell(person: MatrixPerson, ports: Ports): MatrixCell {
   if (person.caps.tools !== null) return countOrDash(person.caps.tools, "工具与接口", ports.tools, new Map());
   return {
     k: "dash",
-    title: "工具与接口：员工级授权没有读口，工具登记上游此刻不可达；这一格按「—」显示，不代表 0。",
+    title: "工具与接口：员工级授权（按员工挂的工具）没有读口；这一格按「—」显示，不代表 0。",
   };
 }
 
@@ -966,13 +969,17 @@ export function availabilityNote(ports: Ports): PortNote | null {
   const toolsBad = ports.tools.k === "missing" || ports.tools.k === "error";
   const mcpBad = ports.mcp.k === "missing" || ports.mcp.k === "error";
   if (!toolsBad && !mcpBad) return null;
+  // 说「为什么没数」用每条腿自己的归档话术：形状读不出来与上游不可达不是一回事，
+  // 早先这里一律写「工具登记上游此刻不可达」，把 200 但形状不认识也报成不可达。
   const reasons: string[] = [];
-  if (toolsBad) reasons.push("工具登记上游此刻不可达");
-  if (mcpBad) reasons.push("MCP 服务器读口尚未接线");
-  const who = toolsBad && mcpBad ? "工具与 MCP 读口不可达" : toolsBad ? "工具读口不可达" : "MCP 读口不可达";
+  if (ports.tools.k === "missing" || ports.tools.k === "error") reasons.push(ports.tools.note);
+  if (ports.mcp.k === "missing" || ports.mcp.k === "error") reasons.push(ports.mcp.note);
+  const distinct = Array.from(new Set(reasons));
+  const who =
+    toolsBad && mcpBad ? "工具与 MCP 两条读口没有回数" : toolsBad ? "工具读口没有回数" : "MCP 读口没有回数";
   return {
     label: "可用性",
-    note: `${who}：${reasons.join("、")}；这两列不出值，也不代表 0。`,
+    note: `${who}：${distinct.join("；")}；这两列不出值，也不代表 0。`,
     title: null,
   };
 }

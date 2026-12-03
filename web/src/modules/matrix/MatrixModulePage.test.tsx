@@ -336,11 +336,26 @@ describe("卡一 · 按员工覆盖", () => {
     expect(q('[data-testid="mtx-people-meta"]')?.textContent).toContain("部门本地过滤");
   });
 
-  it("卡底可用性声明一次：工具与 MCP 读口不可达", async () => {
+  it("卡底可用性声明一次：两条读口都没回数时逐条说原因", async () => {
     await renderPage();
     const note = q('[data-testid="mtx-availability"]');
-    expect(note?.textContent).toContain("工具与 MCP 读口不可达");
-    expect(text().match(/工具与 MCP 读口不可达/g)).toHaveLength(1);
+    expect(note?.textContent).toContain("工具与 MCP 两条读口没有回数");
+    expect(note?.textContent).toContain("上游此刻不可达");
+    expect(note?.textContent).toContain("这一项的读口尚未接线");
+    expect(text().match(/两条读口没有回数/g)).toHaveLength(1);
+  });
+  it("工具读口 200 带 {tools:[…]} 时不许说「形状读不出来」，也不出「不可达」声明", async () => {
+    respond({
+      [URLS.matrix]: matrixWith(),
+      [URLS.spaces]: SPACES,
+      [URLS.tools]: { tools: [{ name: "web", label: "Web Search & Scraping" }] },
+      [URLS.mcp]: { servers: [] },
+    });
+    await renderPage();
+    expect(q('[data-testid="mtx-availability"]')).toBeNull();
+    expect(text()).not.toContain("形状读不出来");
+    expect(text()).not.toContain("工具读口不可达");
+    expect(text()).not.toContain("工具登记上游此刻不可达");
   });
 
   it("技能引用是真零时写「0 项」，不是「—」", async () => {
