@@ -14,6 +14,7 @@
 import { useSyncExternalStore } from "react";
 import { ApiError } from "@/lib/api-error";
 import { failureCopy } from "@/components/console/failureCopy";
+import { noteUpstreamUnreachable, resetUpstreamUnreachable } from "./authState";
 import {
   DOCUMENTS_URL,
   SPACES_URL,
@@ -143,10 +144,13 @@ function patch(id: KnmId, next: Partial<KnmRow>): void {
 export function resetKnwSources(): void {
   rows = { spaces: idleRow("spaces"), "space-docs": idleRow("space-docs"), "doc-search": idleRow("doc-search") };
   expanded = false;
+  resetUpstreamUnreachable();
   emit();
 }
 
 export function markKnwLoading(id: KnmId, path: string): void {
+  // 重新发起这条读：它上一轮的 upstream_unreachable 兜底先撤下，恢复与否由本轮落账决定。
+  noteUpstreamUnreachable(id, false);
   patch(id, {
     path,
     status: "loading",
@@ -168,6 +172,7 @@ export function markKnwLoading(id: KnmId, path: string): void {
 /** 读取成功（HTTP 有对象回答）：顶层 ISO 在就是正常，不在就是降级——降级不等于读不到。 */
 export function settleKnwOk(id: KnmId, path: string, body: unknown): void {
   const facts = knAsOfFacts(body);
+  noteUpstreamUnreachable(id, false);
   patch(id, {
     path,
     status: facts.asOf !== null ? "ok" : "degraded",
@@ -190,6 +195,8 @@ export function settleKnwFail(id: KnmId, path: string, cause: unknown): void {
   const unwired = api?.status === 403 || api?.status === 404;
   // status 0 = 请求根本没到服务端（断网/网关不通），ApiError 之外抛出的错误也按这一类算。
   const notReached = api === null || api.status === 0;
+  // 状态条兜底信号：这条读口是否正以 upstream_unreachable 失败（凭据过期时全页读口都如此）。
+  noteUpstreamUnreachable(id, upstreamDown);
   patch(id, {
     path,
     status: authLost ? "needs-auth" : unwired ? "unwired" : "failed",

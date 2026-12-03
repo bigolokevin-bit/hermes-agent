@@ -125,6 +125,7 @@ import {
   type SurfaceValue,
 } from "./knowledge";
 import { KnowledgeSpaceBlocks } from "./KnowledgeSpaceBlocks";
+import { KnowledgeAuthBanner } from "./KnowledgeAuthBanner";
 import "./knowledge.css";
 
 const SESSION_SCAN_LIMIT = 10;
@@ -4595,6 +4596,9 @@ function containerQuery(key: string): HTMLElement | null {
           刷新
         </Button>
       </div>
+
+      {/* 登录态状态条：预览夹具态不读实时数据，也就不挂这条（不发 auth-state 读、不占位）。 */}
+      {forced === null ? <KnowledgeAuthBanner onReconnected={refresh} /> : null}
 
       {/* 骨架三个 pane 都没有「全库搜索」块；这一份文档检索收进可展开的次要位，
       默认收起，展开才占首屏。文档登记这条读全页只发一次（DocsReadProvider），
