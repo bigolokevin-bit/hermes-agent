@@ -468,6 +468,9 @@ export interface DeptStat {
   /** 该组月费上限合计；组内一行金额都没有即 null。 */
   monthlyCost: number | null;
   dailyTokens: number | null;
+  /** 组内没有任何金额读数的成员数（矩阵行缺字段或整行缺失）。上面那个合计
+   *  因此只是可读成员之和，表格要逐组说清，别让它被读成整组花费。 */
+  costMissing: number;
 }
 
 /** 按部门归组并按 id 关联矩阵额度；分组顺序沿用 departmentBuckets。 */
@@ -483,11 +486,13 @@ export function deptStats(members: MemberRow[], matrixIndex: Map<string, MatrixR
     const list = byName.get(bucket.name) ?? [];
     let monthlyCost: number | null = null;
     let dailyTokens: number | null = null;
+    let costMissing = 0;
     for (const member of list) {
       const row = matrixIndex.get(member.id);
       if (row?.monthlyCostUsd !== null && row?.monthlyCostUsd !== undefined) {
         monthlyCost = (monthlyCost ?? 0) + (row?.monthlyCostUsd ?? 0);
       }
+      if (!(row?.monthlyCostUsd !== null && row?.monthlyCostUsd !== undefined)) costMissing += 1;
       if (row?.dailyTokens !== null && row?.dailyTokens !== undefined) {
         dailyTokens = (dailyTokens ?? 0) + (row?.dailyTokens ?? 0);
       }
@@ -500,6 +505,7 @@ export function deptStats(members: MemberRow[], matrixIndex: Map<string, MatrixR
       pending: list.filter((member) => member.lifecycle === "draft").length,
       monthlyCost,
       dailyTokens,
+      costMissing,
     };
   });
 }

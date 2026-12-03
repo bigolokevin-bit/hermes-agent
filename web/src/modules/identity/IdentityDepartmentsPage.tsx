@@ -57,6 +57,8 @@ export function IdentityDepartmentsPage() {
   const hasCost = groups.some((group) => group.monthlyCost !== null);
   const hasTokens = groups.some((group) => group.dailyTokens !== null);
   const feeTotal = hasCost ? totals.monthlyCost : null;
+  // 矩阵里有行没给金额时，上面的合计只是可读行之和——总卡片要跟着点名。
+  const costGap = hasCost ? Math.max(0, (data?.matrix?.length ?? 0) - totals.costLines) : 0;
 
   const cols = 3 + 2 + (hasCost ? 2 : 0);
 
@@ -202,7 +204,22 @@ export function IdentityDepartmentsPage() {
                     { k: "在职", v: <span className="id-hnum">{active}</span> },
                     { k: "待激活", v: <span className="id-hnum">{pending}</span> },
                     ...(hasCost
-                      ? [{ k: "员工月费合计", v: <span className="id-hnum">{money(feeTotal) ?? DASH}</span> }]
+                      ? [
+                          {
+                            k: "员工月费合计",
+                            v: (
+                              <span className="id-hnum">
+                                {money(feeTotal) ?? DASH}
+                                {costGap > 0 ? (
+                                  <span className="id-sub" data-testid="identity-dept-total-gap">
+                                    {" "}
+                                    · {costGap} 行无金额（只是可读行之和）
+                                  </span>
+                                ) : null}
+                              </span>
+                            ),
+                          },
+                        ]
                       : []),
                     ...(hasTokens
                       ? [
@@ -268,7 +285,22 @@ export function IdentityDepartmentsPage() {
                           <td className="id-right id-mono id-hidesm">{group.active}</td>
                           <td className="id-right id-mono id-hidesm">{group.pending}</td>
                           {hasCost ? (
-                            <td className="id-right id-mono id-hidesm">{money(group.monthlyCost) ?? DASH}</td>
+                            <td
+                              className="id-right id-mono id-hidesm"
+                              title={
+                                group.costMissing > 0
+                                  ? `本组有 ${group.costMissing} 名成员没有金额读数，这一格只是可读成员之和`
+                                  : undefined
+                              }
+                            >
+                              {money(group.monthlyCost) ?? DASH}
+                              {group.costMissing > 0 ? (
+                                <span className="id-sub" data-testid="identity-dept-cost-missing">
+                                  {" "}
+                                  · {group.costMissing} 名无金额
+                                </span>
+                              ) : null}
+                            </td>
                           ) : null}
                           {hasCost ? (
                             <td className="id-right id-mono id-hidesm">

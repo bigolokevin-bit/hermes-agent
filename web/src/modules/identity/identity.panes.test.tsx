@@ -318,6 +318,54 @@ describe("人员与访问 · 组织与部门", () => {
     expect(host.querySelectorAll("h1")).toHaveLength(0);
     expect(host.querySelectorAll('[role="tablist"]')).toHaveLength(0);
   });
+
+  it("有成员没给金额时逐组点名，总合计也不许读成整份", async () => {
+    mocked.mockImplementation(((url: unknown) => {
+      const path = String(url);
+      if (path.includes("/api/matrix")) {
+        return Promise.resolve({
+          items: [
+            {
+              employeeId: "emp_86A81CE8FF6F42E187BCF2B540",
+              name: "产品助理",
+              lifecycleState: "active",
+              skillCount: 0,
+              budget: { dailyTokens: 2000000, monthlyCostUsd: 100, perRunMaxUsd: 1 },
+            },
+            {
+              employeeId: "emp_217A91BA995044DFBB3E2E940B",
+              name: "质检助理",
+              lifecycleState: "active",
+              skillCount: 0,
+              // 这一行没给金额：成本列只能算可读行
+              budget: { dailyTokens: 100000, perRunMaxUsd: 1 },
+            },
+            {
+              employeeId: "emp_0166858D562149938FBDA22649",
+              name: "数据助理",
+              lifecycleState: "draft",
+              skillCount: 0,
+              budget: { dailyTokens: 100000, monthlyCostUsd: 10, perRunMaxUsd: 0.5 },
+            },
+          ],
+        });
+      }
+      return route(url);
+    }) as unknown as typeof fetchJSON);
+
+    await mount(<IdentityDepartmentsPage />);
+
+    const missing = must(host.querySelector('[data-testid="identity-dept-cost-missing"]'), "缺行角标");
+    expect(missing.textContent).toContain("1 名无金额");
+    expect(must(missing.closest("td"), "金额格").getAttribute("title")).toContain("只是可读成员之和");
+
+    const gap = must(host.querySelector('[data-testid="identity-dept-total-gap"]'), "总合计缺口角标");
+    expect(gap.textContent).toContain("1 行无金额");
+    expect(gap.textContent).toContain("只是可读行之和");
+
+    // 求和口径不变：可读行照旧相加（100 + 10），没有把缺行当 0 以外的数
+    expect(flat('[data-testid="identity-departments-sub"]')).toContain("$110.00");
+  });
 });
 
 describe("人员与访问 · 角色与权限", () => {
