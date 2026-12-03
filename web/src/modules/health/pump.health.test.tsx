@@ -12,6 +12,11 @@
  * toHaveBeenCalledTimes(4)、system.window.isolation 的 4），第五笔若从那条缝里出去
  * 就会改掉它们的断言。pump 用自己的 same-origin 读口，于是这里 stub 全局 fetch，
  * 顺带把「重试只重发 pump 这一腿」做成可直接数 URL 的断言。
+ *
+ * 2026-12-04 补记：健康页的「检查点」格也接了读口（`checkpoints.ts` →
+ * `/api/ops/checkpoints`），同样绕开 fetchJSON，于是全局 fetch 上从此有两条腿。
+ * 本文件的笔数断言改为「pump 腿恰好一条」＋「另一条必须是检查点」，四条既有读口的
+ * `fetchJSON` 笔数断言一笔未动（`legReads()`）。
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -37,6 +42,7 @@ import { HealthPage } from "./HealthPage";
 import { resetSourceMatrix } from "./sourceReads";
 import { beijingMinute } from "./systemHealth";
 import { PUMP_PATH, PUMP_STALE_MS, pumpVerdict, readPumpStatus } from "./pumpStatus";
+import { CHECKPOINTS_PATH } from "./checkpoints";
 import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -67,7 +73,15 @@ function arm(response: () => Response | Promise<Response>): void {
 }
 
 function pumpCalls(): string[] {
-  return pumpFetch.mock.calls.map((call) => String(call[0]));
+  // 2026-12-04 起全局 fetch 上挂了两条腿：pump 与健康页的检查点读数（后者走
+  // `checkpoints.ts` 的 same-origin 读口，也不走 fetchJSON，理由同上）。这里只挑
+  // pump 那一条，另一条形制由 `otherCalls()` 单独验，防的是「悄悄多出第三条」。
+  return pumpFetch.mock.calls.map((call) => String(call[0])).filter((url) => url === PUMP_PATH);
+}
+
+/** 全局 fetch 上除 pump 之外的所有 URL：必须逐条认得出来，不许有无名腿。 */
+function otherCalls(): string[] {
+  return pumpFetch.mock.calls.map((call) => String(call[0])).filter((url) => url !== PUMP_PATH);
 }
 
 /** 四条既有读口的调用笔数（排除 vitest 收尾的无参调用）。 */
@@ -204,6 +218,7 @@ describe("sysP — 出站 pump 心跳面", () => {
     expect(retry, "读失败要给可点的重试").not.toBeNull();
 
     expect(pumpCalls()).toEqual([PUMP_PATH]);
+    expect(otherCalls(), "全局 fetch 上另一条形制只有健康页的检查点读数").toEqual([CHECKPOINTS_PATH]);
     const readsBefore = legReads();
 
     // 重试只重发这一腿：把端点翻成有数据，看绿色是怎么来的。
@@ -262,6 +277,7 @@ describe("sysP — 出站 pump 心跳面", () => {
     arm(() => json({ lastTickAt: new Date().toISOString() }));
     await render();
     expect(pumpCalls(), "预览态不发起 pump 读取").toHaveLength(0);
+    expect(otherCalls(), "预览态也不发起检查点读取").toHaveLength(0);
     expect(q("sysP-pump"), "预览态不渲染 pump 结论").toBeNull();
   });
 });

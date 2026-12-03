@@ -8,8 +8,9 @@
  * 三条纪律：
  * 1. 拿不到就是 null，渲染成 `—`，不补 0、不拿浏览器时间顶替。
  * 2. 内存拿不到时返回 null，并说清是**读源降级**（运行时摘要的 dashboard 系统源
- *    自己报了 degraded/unreachable/auth 之类）还是摘要压根没回报；检查点/更新才是
- *    真的没有读口。三者都不补值。
+ *    自己报了 degraded/unreachable/auth 之类）还是摘要压根没回报；「更新」这一格才是
+ *    本环境真的没有读口（检查点已由 `checkpoints.ts` 自己接上 `/api/ops/checkpoints`，
+ *    那是页面上第五笔独立读，不经过这里）。三者都不补值。
  * 3. 工程串（ISO、端口、内部键名）只进 title，不上屏。
  */
 
@@ -41,9 +42,8 @@ export const EMPTY_KPI: HealthKpi = {
   asOf: null,
 };
 
-/** 检查点与版本更新没有读口，卡片自带缺口声明（禁编数字）。 */
+/** 「更新」这一格没有读口，卡片自带缺口声明（禁编数字）。 */
 export const KPI_GAP = {
-  checkpoint: "检查点列表与占用：控制台还没有读口，本页不显示数量。",
   update: "版本更新检查：上游没有可用的更新读口，本页不显示可用版本。",
 } as const;
 
@@ -61,7 +61,7 @@ function str(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }
 
-function bytesToMb(value: number | null): number | null {
+export function bytesToMb(value: number | null): number | null {
   if (value === null) return null;
   // 上游是字节；小于 1 MB 的余量按 1 位小数保留，不四舍五入成 0。
   return Math.round((value / 1024 / 1024) * 10) / 10;

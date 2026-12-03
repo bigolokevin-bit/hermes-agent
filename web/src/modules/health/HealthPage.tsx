@@ -7,6 +7,14 @@ import { ApiError } from "@/lib/api-error";
 import { currentFixtureState, fixtureView, type FixtureState } from "../../shell/fixtures";
 import { PILOT_ROW, PROBE_DEFINITIONS, probeResult, summarize, type ProbeRow, type ProbeStatus } from "./health";
 import { EMPTY_KPI, readHealthKpi, type HealthKpi } from "./kpiRead";
+import {
+  EMPTY_CHECKPOINT,
+  checkpointFailure,
+  loadCheckpointKpi,
+  readCheckpointKpi,
+  type CheckpointKpi,
+} from "./checkpoints";
+import { Kpi } from "./KpiCell";
 import { SystemHealthSurface } from "./SystemHealthSurface";
 import { PumpHeartbeat } from "./PumpHeartbeat";
 import { SourceMatrix } from "./SourceMatrix";
@@ -122,35 +130,10 @@ function Metric({ label, value, reason, testid }: { label: string; value: string
   );
 }
 
-/**
- * 一格读数：11px 标签 + 大字 + 一行副行。缺读口时值就是「—」，
- * 缺口只由所在卡的可用性块声明一次，这里不再复述原因（副行留空）。
- */
-function Kpi({
-  label,
-  value,
-  detail,
-  tone,
-  testid,
-}: {
-  label: string;
-  value: string;
-  detail?: string;
-  tone?: "ok" | "warn" | "bad";
-  testid: string;
-}) {
-  return (
-    <div className="hlt5-kpi">
-      <span className="hlt5-kpi-k">{label}</span>
-      <b className={`hlt5-kpi-v${tone ? ` is-${tone}` : ""}`} data-testid={testid}>{value}</b>
-      {detail ? <span className="hlt5-kpi-d" title={detail}>{detail}</span> : null}
-    </div>
-  );
-}
-
 export function HealthPage() {
   const [state, setState] = useState<State>({ k: "loading" });
   const [kpi, setKpi] = useState<HealthKpi>(EMPTY_KPI);
+  const [checkpoint, setCheckpoint] = useState<CheckpointKpi>(EMPTY_CHECKPOINT);
   const [slowestMs, setSlowestMs] = useState<number | null>(null);
   const refresh = useRefreshCoordinator(2);
   const forced = currentFixtureState();
@@ -170,6 +153,13 @@ export function HealthPage() {
     const hadData = state.k === "ready" || state.k === "empty";
     if (!hadData) markSourcesLoading(probeIds);
     const run = async () => {
+      // 检查点这一格有自己的读口（/api/ops/checkpoints，dashboard 的 /rollback 影子库）。
+      // 它不走 fetchJSON：本页四条既有读口的调用笔数被契约测试钉死，第五笔单开；
+      // 也不挡探针上屏——探针的结论先落，字节数最慢的那一笔后到。
+      const checkpointRead = loadCheckpointKpi().then(
+        (value) => readCheckpointKpi(value),
+        (error: unknown) => checkpointFailure(error),
+      );
       const durations: Array<number | null> = [];
       const timed = PROBE_DEFINITIONS.map(async (probe, index) => {
         const started = performance.now();
@@ -222,6 +212,8 @@ export function HealthPage() {
         setState({ k: "ready", rows: [...rows, PILOT_ROW] });
         if (refresh.tick > 0) refresh.finish(null);
       }
+      const reading = await checkpointRead;
+      if (alive) setCheckpoint(reading);
     };
     void run();
     return () => { alive = false; };
@@ -249,15 +241,19 @@ export function HealthPage() {
     : kpi.memoryUsedMb !== null && kpi.memoryTotalMb !== null
       ? `${kpi.memoryUsedMb} / ${kpi.memoryTotalMb} MB`
       : undefined;
-  // 口径行只点名这一屏真的缺的格：内存有读数时就不该被列进去。
+  // 口径行只点名这一屏真的缺的格：内存有读数时就不该被列进去；
+  // 检查点这一格自己有读口，读到真零也照样上屏（「0 个会话」不是缺值）。
   const gapCells = [
     kpi.memoryPercent === null ? "内存" : null,
-    "检查点",
+    checkpoint.sessions === null ? "检查点" : null,
     "更新",
   ].filter((cell): cell is string => cell !== null);
-  const gapTitle = kpi.memoryPercent === null
-    ? `内存格没有值：${kpi.memoryGap ?? "摘要未回报"}；检查点要列表接口、更新要版本比对接口`
-    : "检查点要列表接口、更新要版本比对接口；缺值不补 0、不估算";
+  const gapTitle = [
+    kpi.memoryPercent === null ? `内存格没有值：${kpi.memoryGap ?? "摘要未回报"}` : null,
+    checkpoint.sessions === null ? `检查点格没有值：${checkpoint.gap ?? "这次没有读到"}` : null,
+    "更新要版本比对接口",
+    "缺值不补 0、不估算",
+  ].filter((part): part is string => part !== null).join("；");
   const gatewayDetail = kpi.agents === null
     ? undefined
     : `${kpi.agents} 个活跃运行 · 不含排期`;
@@ -323,8 +319,9 @@ export function HealthPage() {
 
       {/* 顶部四格照骨架（.g4 .kpi）：四块本身就是最外层，不再套卡。
           内存格有读数就照读数上屏；没读数时副行说真因（读源降级 / 摘要未回报）。
-          检查点 / 更新 才是本环境没有读口：正文只留「—」，缺口在下面那条
-          11px 口径行里按状态点名，每格的具体原因只进悬停。 */}
+          检查点格读的是 dashboard 的 /api/ops/checkpoints（会话数 + 影子库占用），
+          读到真零就写「0 个会话」，读不到才是「—」；只有「更新」本环境真没有读口，
+          缺口在下面那条 11px 口径行里按状态点名，每格的具体原因只进悬停。 */}
       <div className="hlt5-kpis" data-testid="hlt5-kpis">
         <Kpi
           label="网关"
@@ -334,7 +331,12 @@ export function HealthPage() {
           detail={gatewayDetail}
         />
         <Kpi label="内存" testid="hlt5-kpi-memory" value={memoryValue} detail={memoryDetail} />
-        <Kpi label="检查点" testid="hlt5-kpi-checkpoint" value="—" />
+        <Kpi
+          label="检查点"
+          testid="hlt5-kpi-checkpoint"
+          value={checkpoint.sessions === null ? "—" : `${checkpoint.sessions} 个会话`}
+          detail={checkpoint.sizeMb === null ? undefined : `占用 ${checkpoint.sizeMb} MB`}
+        />
         <Kpi label="更新" testid="hlt5-kpi-update" value="—" />
       </div>
 
