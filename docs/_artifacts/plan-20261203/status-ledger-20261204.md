@@ -13,7 +13,7 @@
 | 1 | l7-ops `4ec8cc7de3` | 共享指标同意横幅能存了 | 9122 同 URL 401→200；上游 PUT 空体 422 证到达 handler（未替用户作答，`decided` 仍 false） |
 | 2 | l7-ops `5ffd7baeb1` | 侧栏版本/日志/门户/系统指标四读数活了 | 9122 `/api/{status,logs,portal,system/stats}` 全 401→200 |
 | 3 | l7-ops `8e0fb0e8fe` | 工具页读口不再被吞成 404 | 9122 `/api/tools` FastAPI-404 → BFF 401（BFF 侧 `_tools_probe()` 实测 26 条 toolset） |
-| 4 | hermes-agent `b522840778` | 安全页 config 腿不再恒显示「接口未接入」 | vitest 5 passed；**上屏未验**（dist 仍是 00:44 的旧构建） |
+| 4 | —（`b522840778` 已由 `897078b634` 回滚） | 安全页 config 腿**保持**如实「未接入」，并把「上游无读口」的证据钉进注释与测试 | vitest 6 passed、tsc rc=0；净行为变化=0（自纠，见第十二节） |
 | 5 | bff-v4-serve `7a56bd4e` | BFF 终于有可跑的门禁 | 逐目录跑真基线 7 failed / 3136 passed，注入自检 exit 1 |
 
 **最值得记住的一条**：`web/src/modules/channels/**` 是**孤儿模块**，没有任何路由挂载它 ⇒ 今晚三笔「渠道文案修复」全打空、屏幕零变化（真值表见 `live-vs-dead-surfaces.md`）。
@@ -216,19 +216,23 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 2. **别再加 `/api/gateway-connections` 白名单**：dashboard 面永远 404，该口在 gateway 服务（52867）自有凭据后面。要真做只有两条路——BFF 服务端直读 `~/.hermes/gateway-connections.json`（桌面端就是这么读的，跨仓、属 bff 写域），或代理到 52867 并注入网关凭据（需新凭据 ⇒ 用户拍板）。
 3. **门禁命令照抄**：前端 `cd web && npx tsc --noEmit -p tsconfig.app.json` + `npx vitest run src` + `node scripts/lint-fake-success.mjs`；BFF 侧不要用 `uvx pytest`（跑不起来），用 `bash scripts/check-python-tests.sh`（逐目录、棘轮基线 7 failed / 3136 passed）。反代改动后必须 `launchctl kickstart -k gui/$(id -u)/cn.seakoi.v4-serve` 再用 9122 同 URL 前后对比取证。
 
-## 十二、安全页 config 腿的假 gap（本拍修复 `b522840778`）
+## 十二、安全页 config 腿：从「我改错了」到「如实未接入」（`b522840778` → 回滚 `897078b634`）
 
-**病原**：`web/src/modules/security/SecurityModulePage.tsx` 读安全配置用的是 `fetchJSON("/agent-api/api/config")`。`/agent-api/*` 一律归 BFF，而 `apps/console/server.py` **没有任何裸 `/api/config` 路由键**（`grep '"/api/config'` 只命中 config-proposal 四族）⇒ 恒 `404 console.unknown_route`；组件把 403/404 映射成 `phase:"gap"`，于是安全页永远显示「接口未接入」，而真数据在直通口 `/api/config`（54458，匿名 200，含 model/providers/toolsets/database）上。
+**先说结论**：`b522840778` 那笔我改错了，`897078b634` 已回滚，并把「为什么不能这么改」钉成测试与注释。这是本夜唯一一次自纠，性质属优先级第一档（假接），记录在此以免下一位重犯。
 
-**先例**：`web/src/modules/settings/ConfigGaps.tsx:38-41` 已用注释记录过同一处缺陷（2026-12-02 实机取证时改的就是设置页），安全页是漏网的孪生站点。
+**原状态（其实是对的）**：`SecurityModulePage.tsx` 请求 `/agent-api/api/config` → BFF 无此路由键 → 404 → 组件走 `phase:"gap"`，上屏文案是「安全配置未接入 / 上游配置读取尚未对控制台开放；下面按未知显示，不猜成已配置或未配置」——**这段文案本身就是诚实的**。
 
-**测试为什么没抓到**：旧桩 `if (url.includes("/api/config"))` —— `"/agent-api/api/config"` 也含该子串，桩恒命中，测试恒绿。
+**我当时的错误推理**：只看到「BFF 没有 `/api/config`，而直通口 `/api/config` 200」，就把请求改到直通口。漏了一步：**200 的 payload 形状对不对**。
 
-**改法**（2 files，+17/−2）：
-1. 路径改 `"/api/config"`，注释写明 `/agent-api/*` 归 BFF、BFF 无该键、真读口是直通口；
-2. 桩改精确匹配 `url.split("?")[0] === "/api/config"`；
-3. 新增一条钉桩测试：`urls` 必须含 `/api/config`，且 `urls.filter(u => u.startsWith("/agent-api/api/config"))` 必须为空 —— 旧代码下这条必红（有牙齿）。
+**取证后的事实（2026-12-04 实测）**：
+- dashboard 54458 上 `/api/security`、`/api/security/settings`、`/api/config/security`、`/api/settings/security`、`/api/auth/security` **全 404** ⇒ 上游根本没有安全设置读口。
+- 直通口 `/api/config` 确实 200，也有 `security` / `session` / `auth` / `secrets` 节点，但内容是 `{"security":{"allow_private_urls":false,"redact_secrets":true,"approval":{…}}}`、`{"session":{"terminal_continue":true}}` —— **没有** `readSecurity()` 要读的 `sessionMinutes` / `maxConcurrentSessions` / `twoFactor` / `modelKeyConfigured`。接上去的结果是：横幅消失 + 六行全「未知」+「上游配置没有带采集时间」⇒ 读者会以为口通了，属**用 200 冒充接通**，比原本的 gap 横幅更差。
 
-**读数**：`npx vitest run src/modules/security` → **1 file / 5 tests passed**；`npx tsc --noEmit -p tsconfig.app.json` 仅剩 1 条 `src/modules/workflows/workflows.test.tsx(293,56) TS7017`（另一车道在飞文件，不在我的改动面）。已推 `b522840778`，`ls-remote` 回读 `b522840778165d854ade396ba9eef1035a9c149d`。
+**回滚后的改动（2 files，测试加强）**：
+1. 路径恢复 `/agent-api/api/config`，注释换成五次 404 探测 + `/api/config` 形状不符的实证，明写「别再往 /api/config 上改」；
+2. 桩从 `url.includes("/api/config")` 改成精确匹配 `/agent-api/api/config`（旧写法把真实前缀遮住了）；
+3. 两条新钉桩测试：①请求路径必须是 BFF 前缀那一条、且**不得**含 `/api/config`（防止有人再拿形状不符的 200 把横幅换掉）；②404 时 `sec5-gap` 必须出现、文案含「不猜成已配置或未配置」、会话两项读数为「未知」。
 
-**上屏状态：未上屏**。当前 `hermes_cli/web_dist` 是 00:44 由另一车道构建的，其 `assets/SecurityModulePage-DGRh3i6i.js` **仍含** `agent-api/api/config` 字符串 ⇒ 屏幕上还是假 gap。下一次 `node ../scripts/build/web.mjs` 后应复核该字符串从 Security 分块消失（EmployeeDetail 分块里命中 `agent-api/api/config-proposals` 属正常前缀重叠）。
+**读数**：`npx vitest run src/modules/security` → **6 tests passed**；`npx tsc --noEmit -p tsconfig.app.json` → **rc=0（全仓 0 错，此时另一车道已把 workflows.test.tsx 的 TS7017 修掉）**。已推 `897078b634`，`ls-remote` 回读 `897078b63478540a45edbaa6805205e4b143cd10`。
+
+**净结果**：安全页 config 腿仍是「未接入」，但现在是**有据可查的未接入**（五个端点 404 + 一个形状不符的假 200 都写在注释与测试里）。要真接通，只有等上游加安全读口，或在 BFF 里新写一个把 `/api/config` 的 `security` 节点映射成六项的只读口——后者是 bff 写域，属下一夜的事。
