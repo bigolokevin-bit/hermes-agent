@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // 工作流只读页：BFF `/agent-api/api/workflows?limit=20`、hasMore 无 total 文案、
-// 502 走 failureCopy 并点名读口、status 原样数字、空描述「无描述」、375 无固定宽；
+// 502 走 failureCopy 并点名读口、status 列优先服务端 statusLabel（缺标签回原码）；
+// 空描述「无描述」、375 无固定宽；
 // 类型列只用服务端 flowTypeLabel（未知码回原码），flowType 筛选走服务端且空态如实。
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -80,6 +81,7 @@ const ITEMS = [
     description: "",
     flowType: 5,
     status: 2,
+    statusLabel: "在线",
     createdAt: "2026-11-13T21:52:26",
     updatedAt: "2026-11-14T09:29:03",
     ownerName: "opsadmin",
@@ -93,6 +95,7 @@ const ITEMS = [
     description: "运营审批流",
     flowType: 5,
     status: 7,
+    statusLabel: null,
     createdAt: "2026-11-13T21:52:26",
     updatedAt: "2026-11-14T09:29:03",
     ownerName: "opsadmin",
@@ -169,19 +172,40 @@ describe("workflows read", () => {
     expect(document.body.textContent).not.toContain("没有工作流");
   });
 
-  it("prints the raw upstream status number and invents no status label", async () => {
+  it("shows the server's status label and prints an unknown code as the raw number", async () => {
     await mount(page(false));
     const statuses = [...document.querySelectorAll("[data-testid='workflows-status']")].map(
       (node) => must(node, "workflows-status").textContent,
     );
-    expect(statuses).toEqual(["2", "7"]);
+    // 「在线」 rides in on the BFF's statusLabel — the raw 2 must not leak;
+    // 7 is an unknown code with a null label, so it prints as-is.
+    expect(statuses).toEqual(["在线", "7"]);
+    expect(statuses[0]).not.toContain("2");
     const header = must(
-      document.querySelector("th[title='上游状态码，语义未接入']"),
+      document.querySelector("th[title='上游 status：服务端给出标签时显示标签，否则显示原始码']"),
       "status column header title",
     );
     expect(header.textContent).toBe("状态");
     const text = document.body.textContent;
     for (const label of ["已发布", "草稿", "运行中"]) expect(text).not.toContain(label);
+  });
+
+  it("prints the raw code when the server sends an empty statusLabel", async () => {
+    await mount(page(false, [{ ...ITEMS[0], status: 2, statusLabel: "" }]));
+    const cell = must(
+      document.querySelector("[data-testid='workflows-status']"),
+      "status cell with an empty label",
+    ).textContent;
+    expect(cell).toBe("2");
+  });
+
+  it("reads 「—」 when the row carries neither a label nor a code", async () => {
+    await mount(page(false, [{ ...ITEMS[1], status: null, statusLabel: null }]));
+    const cell = must(
+      document.querySelector("[data-testid='workflows-status']"),
+      "status cell with no label and no code",
+    ).textContent;
+    expect(cell).toBe("—");
   });
 
   it("renders an empty description as 「无描述」, keeping a real one verbatim", async () => {
@@ -282,6 +306,16 @@ it("keeps the page and list at fluid width (no fixed-width classes) for 375", as
       flowTypeLabel: null,
     });
     expect(readWorkflowPage(page(false, [ITEMS[0]])).rows[0].flowTypeLabel).toBeNull();
+  });
+
+  it("keeps statusLabel null in the parsed row instead of an empty string", () => {
+    expect(readWorkflowPage(page(false, [{ ...ITEMS[0], statusLabel: null }])).rows[0]).toMatchObject({
+      status: 2,
+      statusLabel: null,
+    });
+    // a missing key reads as null too, never as 「在线」 leaking from the fixture
+    expect(readWorkflowPage(page(false, [{ ...ITEMS[0], statusLabel: undefined }])).rows[0].statusLabel).toBeNull();
+    expect(readWorkflowPage(page(false, [ITEMS[0]])).rows[0].statusLabel).toBe("在线");
   });
 
   it("says the upstream returned nothing of that type when a filtered read is empty", async () => {

@@ -6,9 +6,12 @@
  *
  * - no `total` exists — the page never prints 「共 N 个」; when `hasMore` is
  *   true it says 「已加载 N 条（还有更多）」.
- * - `status` is a raw upstream number with NO semantic mapping in this repo.
- *   It is printed as-is; the column header carries the 「语义未接入」 note.
- *   Inventing 「已发布」/「草稿」 labels would be a guess, not a reading.
+ * - `status` arrives as a raw upstream number; the BFF decodes the codes it
+ *   knows (1 离线 / 2 在线) into `statusLabel`. A row shows that label, or —
+ *   when it carries none — the raw number, or 「—」 when it has neither. The
+ *   frontend keeps NO status code→label table of its own, the same discipline
+ *   as `flowTypeLabel`: an unknown code stays visible instead of being guessed
+ *   into a known bucket.
  * - `flowTypeLabel` is the same discipline, one layer up: the BFF decodes the
  *   upstream `flow_type` (5 助手 / 10 工作流 / 35 托管) and sends the label. A
  *   row shows that label, or — when it is `null`, i.e. an unknown code — the raw
@@ -64,6 +67,8 @@ export interface WorkflowRow {
   /** Server-decoded type label; null means 「unknown code」 and is never guessed. */
   flowTypeLabel: string | null;
   status: number | null;
+  /** Server-decoded status label; null means 「no label」 and is never guessed. */
+  statusLabel: string | null;
   ownerName: string | null;
   updatedAt: string | null;
 }
@@ -85,6 +90,7 @@ function record(value: unknown): Record<string, unknown> | null {
 /** Strip control characters before a value reaches the DOM; trim ends. */
 function cleanText(value: unknown): string | null {
   if (typeof value !== "string") return null;
+  // eslint-disable-next-line no-control-regex -- 有意枚举控制字符：值落 DOM 前必须清洗
   const stripped = value.replace(/[\u0000-\u001f\u007f]/g, " ").trim();
   return stripped === "" ? null : stripped;
 }
@@ -104,9 +110,16 @@ export function descriptionText(value: string): string {
   return value.trim() === "" ? "无描述" : value;
 }
 
-/** Raw upstream status code, printed as-is. No label is derived from it. */
-export function statusText(value: number | null): string {
-  return value === null ? "—" : String(value);
+/**
+ * Status column, same shape as `typeText`: the label comes from the backend
+ * when it sends a non-empty one, otherwise the raw code prints as-is, and a
+ * row with neither reads 「—」. No 1/2→中文 table lives here — the server owns
+ * that mapping, and a second copy would drift.
+ */
+export function statusText(row: Pick<WorkflowRow, "status" | "statusLabel">): string {
+  if (row.statusLabel !== null && row.statusLabel !== "") return row.statusLabel;
+  if (row.status !== null) return String(row.status);
+  return "—";
 }
 
 /**
@@ -138,6 +151,7 @@ function parseRow(item: unknown): WorkflowRow {
     name: cleanText(rec.name) ?? "—",
     description: cleanText(rec.description) ?? "",
     status: numberOrNull(rec.status),
+    statusLabel: typeof rec.statusLabel === "string" ? rec.statusLabel : null,
     ownerName: cleanText(rec.ownerName),
     updatedAt: cleanText(rec.updatedAt),
     flowType: numberOrNull(rec.flowType),

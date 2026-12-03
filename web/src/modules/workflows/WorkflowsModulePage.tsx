@@ -47,7 +47,7 @@ function Row({ row }: { row: WorkflowRow }) {
         </code>
       </td>
       <td className="px-4 py-2 align-top text-xs tabular-nums" data-testid="workflows-status">
-        {statusText(row.status)}
+        {statusText(row)}
       </td>
       <td className="min-w-0 px-4 py-2 align-top break-words text-xs" data-testid="workflows-flow-type">
         {typeText(row)}
@@ -177,7 +177,7 @@ export function WorkflowsModulePage() {
               <th scope="col" className="px-4 py-2 font-normal">
                 flowId
               </th>
-              <th scope="col" className="px-4 py-2 font-normal" title="上游状态码，语义未接入">
+              <th scope="col" className="px-4 py-2 font-normal" title="上游 status：服务端给出标签时显示标签，否则显示原始码">
                 状态
               </th>
               <th
