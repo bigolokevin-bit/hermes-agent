@@ -117,6 +117,7 @@
 
 - [x] 2026-12-04 · Scenario 证据 11 → 7（`5cef45a7c7` 壳层级两条规格按已交付行为改写 + 两例真断言；`23a19caa69` capabilities 两条：读口不可达给失败态+rid+重试不落空集、台账未接通只有缺读口且计数为「—」）。`openspec validate --all` 17 passed 不变。
 - 余 7 条：`console-employee-config-write` 3（底稿三条）、`console-employee-soul` 1（删除受管标记）、`employee-live-config` 3 —— 后者该 change 已被 P1「配置即版本」推翻，属归档候选，需总控裁定（编号见 `docs/_artifacts/plan-20261203/pending-decisions-20261204.md` ④；裁定项共六条，该文件是唯一编号定义处）。
+- [x] 2026-12-04 · **待决策清单落盘**（`docs/_artifacts/plan-20261203/pending-decisions-20261204.md`，六条：①飞书 secret ②域服务双源/迁移编号 ③五个孤儿模块 ④余 7 条 Scenario 裁定 ⑤受管标记同形冲突 ⑥keepalive 与 systemd 重启归属）。该文件是编号唯一定义处——此前计划里「待决策⑤」在仓库内查无定义。同时在共享未跟踪的 `gap-hermes-native.md` 上现查订正两行（MCP 员工详情的 BFF 路由已存在、渠道连接属结构性缺席），两条均不改变控制台行为。
 
 - 53 条未勾：打勾 14（只补证据）、部分 9（补齐后打勾）、未开工 19（转入 P1–P4 或标 BLOCKED）、转出 11（写进 proposal 的「未纳入本次变更」）。
 - 36 条无证据 Scenario：逐条补真实用例或降级转出。
