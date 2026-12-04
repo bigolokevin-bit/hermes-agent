@@ -4,8 +4,9 @@
  * 三块：异常计数 / 异常事件清单 / 最近拦截。
  * - 计数与清单来自一次审计读取（`GET /agent-api/api/audit?from&to&limit=200`），
  *   只按 `outcome` 派生（denied + failure），不造「异常分类」——上游没有这个字段。
- * - 「最近拦截」没有读口（`/api/messaging/{gate,queue,events}`、`/api/gateway*` 全 404，
- *   见 evidence-survey.md），所以第三块只声明缺读口，不画 0、不摆样例行。
+ * - 「最近拦截」没有结构化读口：messaging 的 gate / queue / events 三个子路径实测 404，
+ *   `/api/messaging/platforms` 只回平台配置，网关拦截只落在 gateway.log 原文（`/api/logs`
+ *   能翻到但不按事件归一），见 evidence-survey.md；所以第三块只声明缺读口，不画 0、不摆样例行。
  * - 员工 / 能力两个过滤维度没有读口，这排不画筛选控件，并在块内说明。
  */
 
@@ -300,7 +301,8 @@ export function AnomalyView() {
       <section className="rounded-md border border-dashed border-border p-3" data-testid="cg1-recent-blocks" aria-label="最近拦截">
         <h3 className="text-xs font-medium">最近拦截</h3>
         <p className="mt-1 min-w-0 break-words text-xs text-muted-foreground" data-testid="cg1-recent-missing">
-          缺读口：发送门 / 熔断 / 队列都没有可读端点（本环境探过 messaging 与 gateway 族，均不可达）。
+          缺读口：发送门 / 熔断 / 队列都没有可读端点（messaging 的 gate、queue、events 三个子路径 404；
+          messaging platforms 只回平台配置）。网关拦截只落在 gateway.log 原文，日志读口能翻到但不按事件归一。
           这一块不写 0 拦截，也不拿「全部放行」冒充绿灯。
         </p>
       </section>
