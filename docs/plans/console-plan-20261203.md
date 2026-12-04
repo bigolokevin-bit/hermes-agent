@@ -304,3 +304,7 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   `POST /agent-api/api/config-proposal-reject` ⇒ 200 `rejected`；域库 `audit_event` 555 → **557**
   （`employee.config_proposal.created` + `employee.config_proposal.rejected`，均 outcome=success），配置未变（驳回不生成版本）。
   证据链：9122 反代 → BFF（CSRF 双提交 + `x-console-write` + Idempotency-Key）→ 域 A1 审计。
+- [x] 2026-12-04 22:35 · `/ops` 缺口销账：前端无 `/ops` 路由、侧栏无入口（`grep '"/ops"'` 与 `src/shell/routes.ts` 均无命中 ⇒
+  不产生死链）；后端动作族（l7-ops 白名单 `ops/v4_proxy.py` 的 `/api/ops/`、`/api/ops/doctor|backup|hooks`）已在
+  `l7-ops/docs/arch/HERMES-CAPABILITY-REUSE.md:47` 明确标为「运维自检（M1 不接）」。⇒ 属已声明的产品边界，不是缺陷；
+  若日后要做只读运维页，须同时补 BFF 代理与会话/审计口径，另立工作包。
