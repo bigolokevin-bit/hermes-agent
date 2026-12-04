@@ -110,12 +110,16 @@ systemd `Restart` 等价于第三种看护）。**结论：迁移时 keepalive �
 1. 目标机 SB2（Ubuntu 16G）：`lscpu`、`free -h`、`df -h`、`command -v uv`、`command -v uvx`、python3 版本 —— **未取**。
 2. 目标机是否有 python **3.9**（v4-serve/console-bff 现用系统 3.9）与 **3.14**（skill-proposals 钉版）—— **未核实**。
 3. 目标机 8101/8103/8104/8092/54458/9122/7860 端口占用与 Dify 共存 —— **未测**（清单 §5/§6 原样挂账）。
-4. env 文件形制：9 份 env 原为 shell `source` 用；若含 `export`/条件/`$VAR` 展开，systemd `EnvironmentFile`
-   不解析 shell 语法，需先规整为 KEY=VALUE —— **逐文件内容未读（涉密不读），unknown**。
+4. env 文件形制：`preflight.sh` 的 `== env syntax ==` 只数 `export=`/`cmdsubst=` 条数（不打印内容）。
+   本机读数：五份 env 全为 **0/0** ⇒ 可直接当 `EnvironmentFile` 用；上机以目标机同一段输出为准。
 5. plist 里 4 处 `*_TOKEN`/`*_API_KEY` 字面量（console-bff、dispatch-worker×2、task-dispatch）下沉到哪份 env 文件——
    键在现有 env 文件里是否已存在 **未核**（`plutil` 输出被工具 redact，未见明文，也无须见）。
-6. `cn.seakoi.console-beat` → `__HOME__/.seakoi/console-beat.sh` 脚本内容未读，是否含 mac 专有依赖 **unknown**。
+6. `cn.seakoi.console-beat` → `__HOME__/.seakoi/console-beat.sh`（**seakoi 带 a**；`~/.sekoi/` 下没有这份脚本，
+   2026-12-04 实测踩过一次）。`preflight.sh` 报存在性/字节数/shebang/`/Users/` 引用计数；本机 1200 字节、
+   `#!/bin/sh`、`/Users/` 命中 1 处 ⇒ 上机须把该处改成 `__HOME__`/`__APP_DIR__`。
 7. `SEAKOI_ALLOWED_ORIGINS` 里的 tailscale IP（100.117.184.117:8183/8182）在目标网络是否成立 **未确认**。
+   `preflight.sh` 在 `~/.seakoi/sekoi.env`、`~/.sekoi/domain.env` 搜该 IP：本机 **0 命中** ⇒ 不在当前两份 env 里，
+   上机时须到 `SEAKOI_ALLOWED_ORIGINS` 的真实来源或反代配置核。
 8. plist 无本任务读不懂的字段（`Nice`/`ThrottleInterval`/`Standard*Path`/`StartInterval`/`StartCalendarInterval`
    均在 §2 映射表有归宿）；仅 disabled 单元 `com.seakoi.monitor` 的 `Nice=10` 随排除项一并弃置。
 
