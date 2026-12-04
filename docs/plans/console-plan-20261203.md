@@ -346,3 +346,15 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
     ⇒ SPA 显示「登录暂时不可用」+ rid（用户报的 `04699164`）。
     修法：新增 `cn.seakoi.v4-serve.service.d/path.conf`（PATH 前置 `/root/.local/bin`）、预暖 `cryptography`（CRYPTO_OK）、重启。
     验证：空 body ⇒ 400 `auth.bad_request`；假验证码 ⇒ 401 `auth.invalid_credentials`（rid 047f0163，说明 RSA 加密与上游登录链路已通，不再是 502）。
+- [x] 2026-12-05 00:20 · 公网登录两条路径打通（密码 + 飞书 SSO）。
+  - 密码路径 502 真因：`_rsa_encrypt` 走 `uv run --no-project --with cryptography`，而 `cn.seakoi.v4-serve` 的 PATH
+    不含 `/root/.local/bin`（SB2 的 uv 位置）⇒ 子进程起不来 ⇒ `auth.crypto_unavailable` ⇒ SPA「登录暂时不可用」+ rid。
+    已加 drop-in `cn.seakoi.v4-serve.service.d/path.conf`（PATH 前置 `/root/.local/bin`）并预暖 cryptography。
+    实测：临时关验证码后 `POST /auth/login {opsadmin, Seakoi#2026Aa}` ⇒ **200 ok:true**；验证码已恢复 True。
+  - 飞书 SSO「统一身份同步未通过」真因：Bisheng `config.yaml` 里 `sso_sync.gateway_hmac_secret: !env ${BISHENG_GATEWAY_HMAC_SECRET}`，
+    而后端容器该 env 为空 ⇒ `verify_hmac` fail-closed（19301 `hmac secret not configured`）⇒ v4_proxy `auth.sso_sync_rejected`。
+    修法：把 v4_proxy 的 `SEAKOI_SSO_HMAC_SECRET`（64 字）写进 `/root/seakoi/bisheng/docker/.env` 的
+    `BISHENG_GATEWAY_HMAC_SECRET`，再 `docker compose -f docker-compose.yml -f docker-compose.override.yml up -d backend`
+    （**compose 服务名是 `backend`，容器名才是 `bisheng-backend`**）。重建后容器 env 长度 64、health=healthy；
+    同签名探针从 19301 变为 422 业务错误 ⇒ 验签通过。
+  - 当前凭据：账号 `opsadmin` / 密码 `Seakoi#2026Aa`（md5 比对一致，未重置）。
