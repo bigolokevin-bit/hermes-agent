@@ -108,6 +108,11 @@ function numberOrNull(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+/** 只认真正的布尔；缺失或坏形（"true"、1）一律 null —— 不把未知当 false。 */
+function flagOrNull(value: unknown): boolean | null {
+  return typeof value === "boolean" ? value : null;
+}
+
 /** The workflow id shortened for the table cell (full id stays in `title`). */
 export function flowIdShort(flowId: string): string {
   const trimmed = flowId.trim();
@@ -287,10 +292,9 @@ export class AssistantShapeError extends Error {
 export type ModelLabelSource = "llm_list" | "not_found" | "no_model" | "unavailable";
 
 /**
- * Only the fields the panel shows. `guideWord`, `guideQuestionCount`,
- * `knowledgeAuth`, `isShared`, `canShare` ride in the contract but have no
- * display rule, so they are deliberately not parsed — nothing renders a value
- * no rule asked for.
+ * Only the fields the panel shows. 开场白 / 引导问题 / 知识库鉴权 / 共享态
+ * 也在这里解析，因为上游确实提供了它们（BFF 契约已带），而「拿得到却不显示」
+ * 会让用户以为助手没有开场白或没有鉴权设置。
  */
 export interface AssistantDetail {
   assistantId: string;
@@ -312,6 +316,13 @@ export interface AssistantDetail {
   flowCount: number | null;
   toolCount: number | null;
   knowledgeCount: number | null;
+  /** 开场白；`null` = 上游没给（「上游未返回」），`""` = 上游给了空串（「未设置」）。 */
+  guideWord: string | null;
+  guideQuestionCount: number | null;
+  /** 知识库是否需要鉴权；`null` = 上游没给（读「上游未返回」，不当 false）。 */
+  knowledgeAuth: boolean | null;
+  isShared: boolean | null;
+  canShare: boolean | null;
 }
 
 const MODEL_LABEL_SOURCES: readonly ModelLabelSource[] = ["llm_list", "not_found", "no_model", "unavailable"];
@@ -352,7 +363,17 @@ export function readAssistantDetail(payload: unknown): AssistantDetail {
     flowCount: numberOrNull(body.flowCount),
     toolCount: numberOrNull(body.toolCount),
     knowledgeCount: numberOrNull(body.knowledgeCount),
+    guideWord: bodyText(body.guideWord),
+    guideQuestionCount: numberOrNull(body.guideQuestionCount),
+    knowledgeAuth: flagOrNull(body.knowledgeAuth),
+    isShared: flagOrNull(body.isShared),
+    canShare: flagOrNull(body.canShare),
   };
+}
+
+/** 布尔字段的三态文案：null 说「上游未返回」，true/false 各给一句中文，绝不当 0/false 猜。 */
+export function detailFlag(value: boolean | null, yes: string, no: string): string {
+  return value === null ? DETAIL_MISSING : value ? yes : no;
 }
 
 /** The detail query. The id is URL-encoded so it stays one query value. */

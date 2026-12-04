@@ -114,6 +114,11 @@ const FIELD_TESTIDS = [
   "workflows-detail-maxtoken",
   "workflows-detail-prompt",
   "workflows-detail-system-prompt",
+  "workflows-detail-guide-word",
+  "workflows-detail-guide-questions",
+  "workflows-detail-knowledge-auth",
+  "workflows-detail-shared",
+  "workflows-detail-can-share",
   "workflows-detail-bindings",
   "workflows-detail-bindings-note",
 ];
@@ -216,6 +221,12 @@ describe("workflows row detail", () => {
     expect(valueOf("workflows-detail-maxtoken")).toBe("32000");
     expect(valueOf("workflows-detail-prompt")).toBe("Reply briefly in Chinese.");
     expect(valueOf("workflows-detail-system-prompt")).toBe("未配置");
+    // 上游确实给了这几项，就必须上屏；缺失说未返回，不当 false。
+    expect(valueOf("workflows-detail-guide-word")).toBe("未设置");
+    expect(valueOf("workflows-detail-guide-questions")).toBe("0");
+    expect(valueOf("workflows-detail-knowledge-auth")).toBe("不需要鉴权");
+    expect(valueOf("workflows-detail-shared")).toBe("未共享");
+    expect(valueOf("workflows-detail-can-share")).toBe("允许共享");
     expect(valueOf("workflows-detail-bindings")).toBe("流程 3 · 工具 1 · 知识库 0");
     expect(mustText("workflows-detail-bindings-note", document.body)).toBe("上游只给数量，不返回逐项标题");
   });
@@ -355,6 +366,27 @@ describe("workflows row detail", () => {
     expect(valueOf("workflows-detail-status")).toBe("7（服务端未给标签）");
     await openDetail({ ...DETAIL, status: null, statusLabel: null });
     expect(valueOf("workflows-detail-status")).toBe("上游未返回");
+  });
+
+  it("⑰ 开场白有值照实显示；鉴权/共享为 null 时读「上游未返回」而不是 false", async () => {
+    await openDetail({
+      ...DETAIL,
+      guideWord: "你好，我是补证助理。",
+      guideQuestionCount: null,
+      knowledgeAuth: null,
+      isShared: true,
+      canShare: null,
+    });
+    expect(valueOf("workflows-detail-guide-word")).toBe("你好，我是补证助理。");
+    expect(valueOf("workflows-detail-guide-questions")).toBe("上游未返回");
+    expect(valueOf("workflows-detail-knowledge-auth")).toBe("上游未返回");
+    expect(valueOf("workflows-detail-shared")).toBe("已共享");
+    expect(valueOf("workflows-detail-can-share")).toBe("上游未返回");
+    // 字段名不许上屏
+    const card = mustText("workflows-detail", document.body);
+    for (const raw of ["guideWord", "knowledgeAuth", "isShared", "canShare"]) {
+      expect(card).not.toContain(raw);
+    }
   });
 
   it("⑨ a pending read shows 「读取中…」 and no field", async () => {

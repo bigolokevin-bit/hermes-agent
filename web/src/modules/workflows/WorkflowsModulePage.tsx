@@ -65,6 +65,7 @@ import {
   type WorkflowTypeFilter,
   type WorkflowsFailure,
   type WorkflowWriteFailure,
+  detailFlag,
 } from "./workflows";
 
 type Phase = "loading" | "ready" | "empty" | "error";
@@ -369,6 +370,21 @@ function AssistantDetailCard({
               label="系统提示词"
               body={detailPrompt(detail.systemPrompt, "未配置")}
             />
+            <DetailLine testid="workflows-detail-guide-word" label="开场白">
+              {detailText(detail.guideWord, "未设置")}
+            </DetailLine>
+            <DetailLine testid="workflows-detail-guide-questions" label="引导问题">
+              {detailNumber(detail.guideQuestionCount)}
+            </DetailLine>
+            <DetailLine testid="workflows-detail-knowledge-auth" label="知识库鉴权">
+              {detailFlag(detail.knowledgeAuth, "需要鉴权", "不需要鉴权")}
+            </DetailLine>
+            <DetailLine testid="workflows-detail-shared" label="共享">
+              {detailFlag(detail.isShared, "已共享", "未共享")}
+            </DetailLine>
+            <DetailLine testid="workflows-detail-can-share" label="可共享">
+              {detailFlag(detail.canShare, "允许共享", "不允许共享")}
+            </DetailLine>
             <DetailLine testid="workflows-detail-bindings" label="绑定">
               {detailBindings(detail)}
             </DetailLine>
