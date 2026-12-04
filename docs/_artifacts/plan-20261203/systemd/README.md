@@ -115,6 +115,21 @@ systemd `Restart` 等价于第三种看护）。**结论：迁移时 keepalive �
 8. plist 无本任务读不懂的字段（`Nice`/`ThrottleInterval`/`Standard*Path`/`StartInterval`/`StartCalendarInterval`
    均在 §2 映射表有归宿）；仅 disabled 单元 `com.seakoi.monitor` 的 `Nice=10` 随排除项一并弃置。
 
+## 6b. 数据与库迁移（2026-12-04 夜补，含一次真实踩坑）
+1. **现网库一律用 `.backup`，不许 `cp`**：
+   `sqlite3 ~/.local/state/seakoi-ops/domain-dev.db ".backup ~/domain-dev.copy.db"`。
+   理由：WAL 里尚未 checkpoint 的表不会随 `cp` 走。2026-12-04 用 `cp` 做副本起 8111，
+   启动即 `sqlite3.OperationalError: no such table: employee_config_proposal`；改 `.backup` 后通过。
+2. 库路径：域 `~/.local/state/seakoi-ops/domain-dev.db`（`seakoi` 带 a；`~/.local/state/sekoi-ops/`
+   是 0 字节诱饵，别打错）。runtime `~/.local/state/sekoi-ops/runtime-dev.db`（自身已开 WAL，同样用 `.backup`）。
+3. **没有迁移版本表**：只能按列/表存在性判定已应用到哪一步
+   （`PRAGMA table_info(task)`、`sqlite_master` 查表名）。先查再跑，别靠台账印象。
+4. 迁移文件双版：`0NN_*.sql` 是 PG 版，`0NNb_*_sqlite.sql` 才是 SQLite 版；
+   SQLite 无 `ADD COLUMN IF NOT EXISTS`，重复执行报 duplicate column（幂等靠先查）。
+5. 顺序：副本冷烟（`SEAKOI_DOMAIN_PORT=8111` + 副本库，同一 shell 内起停验读）→ 现网备份
+   `domain-dev.db.bak-<ts>-pre<NNN>` → 应用迁移 → 重启单元 → 读口自检（`/v1/tasks` 带 `X-Tenant-Id`）。
+6. 回退物：库 `.bak-<ts>-pre<NNN>`；launchd plist 与 systemd unit 均留 `.bak` 副本。
+
 ## 7. 校验闸
 
 ```
