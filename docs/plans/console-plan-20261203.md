@@ -334,3 +334,15 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   坑三：9122 的 `/api/*` 对裸 curl 回 401 是**设计**（dashboard loopback 只认 SPA 注入的 `__HERMES_SESSION_TOKEN__`，
   代理 v4_proxy 只在带有效凭据的文档请求上注入）；业务读口以 BFF 8092 验收（employees / overview / knowledge / workflows 均真数据）。
   新入口：**https://surface-node.tail5eb642.ts.net**（Mac 的 `kevin-studio.tail5eb642.ts.net` 已随 serve reset 失效）。
+- [x] 2026-12-04 23:50 · 公网子域名 `agent-os.h1ee.cn` 上线（frp → SB2），并修掉公网密码登录的 502。
+  - 链路：`agent-os.h1ee.cn` → VPS 47.115.73.7 nginx（certbot TLS、HTTP→HTTPS）→ frps `127.0.0.1:13212`
+    → frp 隧道 → SB2 `127.0.0.1:9122`；frps `allowPorts` 补 `13212`，SB2 `frpc.toml` 新增 `agent-os-console`。
+    实测：公网壳页 200、entry 与 SB2 磁盘一致（`index-CoYOsDTx.js`）；未登录 `/auth/whoami` 与 `/api/employees` 均 401。
+  - 飞书 SSO：v4-serve 加 drop-in `SEAKOI_FEISHU_REDIRECT_URI=https://agent-os.h1ee.cn/auth/feishu/callback`，
+    `/auth/feishu/start` 的 302 已指向新域名；**仍需在飞书开放平台把该回调加进重定向 URL 白名单**（否则飞书登录被拒）。
+    机器人收发走 websocket 长连接，不受换域名影响。
+  - 密码登录 502 真因：`_rsa_encrypt` 用 `uv run --no-project --with cryptography python -c …` 加密密码，
+    而 `cn.seakoi.v4-serve` 的 PATH 不含 `/root/.local/bin`（SB2 的 uv 位置）⇒ 子进程起不来 ⇒ `auth.crypto_unavailable`(502)
+    ⇒ SPA 显示「登录暂时不可用」+ rid（用户报的 `04699164`）。
+    修法：新增 `cn.seakoi.v4-serve.service.d/path.conf`（PATH 前置 `/root/.local/bin`）、预暖 `cryptography`（CRYPTO_OK）、重启。
+    验证：空 body ⇒ 400 `auth.bad_request`；假验证码 ⇒ 401 `auth.invalid_credentials`（rid 047f0163，说明 RSA 加密与上游登录链路已通，不再是 502）。
