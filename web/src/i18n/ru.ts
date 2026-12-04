@@ -235,6 +235,7 @@ export const ru: Translations = {
     component: "Компонент",
     lines: "Строк",
     noLogLines: "Записи журнала не найдены",
+    rotatedSegments: "Включает ротированный файл, который всё ещё пишется",
   },
 
   cron: {

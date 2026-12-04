@@ -307,6 +307,7 @@ export const en: Translations = {
     component: "Component",
     lines: "Lines",
     noLogLines: "No log lines found",
+    rotatedSegments: "Merged with a rotated file still being written",
   },
 
   cron: {

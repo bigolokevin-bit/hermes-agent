@@ -235,6 +235,7 @@ export const tr: Translations = {
     component: "Bileşen",
     lines: "Satırlar",
     noLogLines: "Günlük satırı bulunamadı",
+    rotatedSegments: "Hâlâ yazılmakta olan döndürülmüş dosyayı içerir",
   },
 
   cron: {

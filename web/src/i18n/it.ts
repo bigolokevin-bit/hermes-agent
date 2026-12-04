@@ -235,6 +235,7 @@ export const it: Translations = {
     component: "Componente",
     lines: "Righe",
     noLogLines: "Nessuna riga di log trovata",
+    rotatedSegments: "Include un file ruotato ancora in scrittura",
   },
 
   cron: {

@@ -66,6 +66,7 @@ export default function LogsPage() {
   const [lineCount, setLineCount] = useState<(typeof LINE_COUNTS)[number]>(100);
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [lines, setLines] = useState<string[]>([]);
+  const [segments, setSegments] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -79,6 +80,7 @@ export default function LogsPage() {
       .getLogs({ file, lines: lineCount, level, component })
       .then((resp) => {
         setLines(resp.lines);
+        setSegments(resp.segments ?? []);
         setTimeout(() => {
           if (scrollRef.current) {
             scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -212,6 +214,15 @@ export default function LogsPage() {
           <CardTitle className="text-sm flex items-center gap-2">
             <FileText className="h-4 w-4" />
             {file}.log
+            {segments.length > 0 && (
+              <Badge
+                tone="warning"
+                className="text-xs font-normal"
+                title={segments.join(", ")}
+              >
+                {t.logs.rotatedSegments}
+              </Badge>
+            )}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">

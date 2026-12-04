@@ -235,6 +235,7 @@ export const ga: Translations = {
     component: "Comhpháirt",
     lines: "Línte",
     noLogLines: "Níor aimsíodh línte loga",
+    rotatedSegments: "Cuimsíonn sé comhad rothlaithe atá fós á scríobh",
   },
 
   cron: {

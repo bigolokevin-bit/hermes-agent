@@ -235,6 +235,7 @@ export const af: Translations = {
     component: "Komponent",
     lines: "Reëls",
     noLogLines: "Geen logreëls gevind nie",
+    rotatedSegments: "Ingesluit 'n geroteerde lêer wat nog geskryf word",
   },
 
   cron: {

@@ -235,6 +235,7 @@ export const uk: Translations = {
     component: "Компонент",
     lines: "Рядки",
     noLogLines: "Записів журналу не знайдено",
+    rotatedSegments: "Містить ротований файл, який ще дописується",
   },
 
   cron: {

@@ -235,6 +235,7 @@ export const hu: Translations = {
     component: "Komponens",
     lines: "Sorok",
     noLogLines: "Nem található naplóbejegyzés",
+    rotatedSegments: "Tartalmaz egy még íródó, elforgatott fájlt",
   },
 
   cron: {

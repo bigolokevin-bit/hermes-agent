@@ -265,6 +265,7 @@ export const zhHant: Translations = {
     component: "元件",
     lines: "行數",
     noLogLines: "找不到日誌記錄",
+    rotatedSegments: "含仍在寫入的輪轉檔案",
   },
 
   cron: {

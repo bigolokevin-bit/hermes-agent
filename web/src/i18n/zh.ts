@@ -263,6 +263,7 @@ export const zh: Translations = {
     component: "组件",
     lines: "行数",
     noLogLines: "未找到日志记录",
+    rotatedSegments: "含仍在写入的轮转文件",
   },
 
   cron: {

@@ -2328,6 +2328,8 @@ export interface SessionMessagesResponse {
 export interface LogsResponse {
   file: string;
   lines: string[];
+  /** Rotated siblings merged into `lines` (e.g. gateway.log.1); empty when the file never rotated. */
+  segments?: string[];
 }
 
 export type {

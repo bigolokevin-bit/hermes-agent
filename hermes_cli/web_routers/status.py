@@ -910,14 +910,20 @@ async def get_logs(
     file: str = "agent", lines: int = 100, level: Optional[str] = None,
     component: Optional[str] = None, search: Optional[str] = None,
     profile: Optional[str] = None):
-    from hermes_cli.logs import _read_tail, LOG_FILES
+    from hermes_cli.logs import _read_tail, LOG_FILES, rotation_segments
     log_name = LOG_FILES.get(file)
     if not log_name:
         raise HTTPException(status_code=400, detail=f"Unknown log file: {file}")
     with _config_profile_scope(profile):
         log_path = get_hermes_home() / "logs" / log_name
     if not log_path.exists():
-        return {"file": file, "lines": []}
+        return {"file": file, "lines": [], "segments": []}
+    # A rotated file can still be written by a process holding the old
+    # descriptor (gateway stdout/stderr), so the tail spans every segment.
+    # Report them so the reader can say the view is a merge, not one file.
+    read_segments = [p.name for p in rotation_segments(log_path)]
+    if len(read_segments) < 2:
+        read_segments = []
 
     try:
         from hermes_logging import COMPONENT_PREFIXES
@@ -945,4 +951,4 @@ async def get_logs(
         return result
 
     result = await asyncio.to_thread(_load_logs)
-    return {"file": file, "lines": result}
+    return {"file": file, "lines": result, "segments": read_segments}

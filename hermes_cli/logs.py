@@ -250,11 +250,73 @@ def tail_log(
 def _read_tail(path: Path, num_lines: int, *, has_filters: bool = False, **filters) -> list:
     """Read the last *num_lines* matching lines; ``filters`` are ``_matches_filters`` kwargs."""
     if not has_filters:
-        return _read_last_n_lines(path, num_lines)
+        return _merged_tail(path, num_lines)
     # Over-read so enough lines survive filtering.
-    raw_lines = _read_last_n_lines(path, max(num_lines * 20, 2000))
+    raw_lines = _merged_tail(path, max(num_lines * 20, 2000))
     keep = _LineFilter(**filters)
     return [l for l in raw_lines if keep(l)][-num_lines:]
+
+
+_ROTATED_SEGMENT_LIMIT = 9
+# Sort key for lines that carry no parseable timestamp (a leading fragment): older
+# than any real record, so they stay at the head of the merged tail.
+_EARLIEST_STAMP = datetime(1900, 1, 1)
+
+
+def rotation_segments(path: Path) -> list:
+    """The live log file plus the rotated siblings (``file.1`` …) still on disk.
+
+    Live file first, so callers can treat ``segments[0]`` as the nominal file.
+    """
+    segments = [path]
+    for index in range(1, _ROTATED_SEGMENT_LIMIT + 1):
+        sibling = path.with_name(f"{path.name}.{index}")
+        if sibling.exists():
+            segments.append(sibling)
+    return segments
+
+
+def _stamped_lines(path: Path, num_lines: int) -> list:
+    """Last *num_lines* lines of one segment, each paired with its record's timestamp.
+
+    A line without a stamp (traceback frame, wrapped message) belongs to the record
+    above it; a leading fragment whose record was cut off takes the segment's first
+    visible timestamp.
+    """
+    chunk = _read_last_n_lines(path, num_lines)
+    first = next(
+        (ts for ts in (_parse_line_timestamp(line) for line in chunk) if ts is not None),
+        None,
+    )
+    stamped = []
+    current = first
+    for line in chunk:
+        timestamp = _parse_line_timestamp(line)
+        if timestamp is not None:
+            current = timestamp
+        stamped.append((current, line))
+    return stamped
+
+
+def _merged_tail(path: Path, num_lines: int) -> list:
+    """Tail one log across its rotated segments, ordered by line timestamp.
+
+    A rotating handler renames the live file while another writer keeps its
+    descriptor on the renamed inode -- the gateway's inherited stdout/stderr fd
+    does exactly that, so ``gateway.log`` can hold a handful of lines while tens
+    of thousands of errors keep landing in ``gateway.log.1``. Reading only the
+    base file would report that silence as the truth, so read every segment and
+    merge by time. With no rotation the result is the plain tail, unchanged.
+    """
+    segments = rotation_segments(path)
+    if len(segments) == 1:
+        return _read_last_n_lines(path, num_lines)
+    stamped = []
+    for segment in segments:
+        stamped.extend(_stamped_lines(segment, num_lines))
+    # Stable: lines of equal timestamp keep segment order (live file first).
+    stamped.sort(key=lambda pair: pair[0] or _EARLIEST_STAMP)
+    return [line for _, line in stamped[-num_lines:]]
 
 
 def _read_all_lines(path: Path) -> list:

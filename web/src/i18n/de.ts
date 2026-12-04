@@ -235,6 +235,7 @@ export const de: Translations = {
     component: "Komponente",
     lines: "Zeilen",
     noLogLines: "Keine Protokollzeilen gefunden",
+    rotatedSegments: "Enthält eine rotierte Datei, die noch geschrieben wird",
   },
 
   cron: {

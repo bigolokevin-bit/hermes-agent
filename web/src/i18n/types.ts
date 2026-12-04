@@ -309,6 +309,7 @@ export interface Translations {
     component: string;
     lines: string;
     noLogLines: string;
+    rotatedSegments: string;
   };
 
   // ── Cron page ──

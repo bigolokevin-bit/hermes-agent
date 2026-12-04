@@ -235,6 +235,7 @@ export const ja: Translations = {
     component: "コンポーネント",
     lines: "行数",
     noLogLines: "ログ行が見つかりません",
+    rotatedSegments: "書き込みが継続しているローテーション済みファイルを含む",
   },
 
   cron: {

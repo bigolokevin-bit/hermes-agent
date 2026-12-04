@@ -211,6 +211,7 @@ export const ar = defineLocale({
     component: "المكوِّن",
     lines: "الأسطر",
     noLogLines: "لم يُعثر على أسطر سجل",
+    rotatedSegments: "يتضمن ملفًا مُدوَّرًا لا يزال يُكتب",
   },
 
   cron: {
