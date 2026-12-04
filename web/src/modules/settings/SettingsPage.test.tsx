@@ -36,6 +36,26 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); container.remove(); });
 async function render() { await act(async () => { root.render(<SettingsPage />); }); await act(async () => {}); }
 
+const CONFIG_PAYLOAD = {
+  model: "qwen3.8-flash",
+  fallback_providers: [],
+  max_live_sessions: 16,
+  max_concurrent_sessions: null,
+  agent: { gateway_timeout: 1800, run_budget_seconds: null, api_max_retries: 3 },
+  cron: { catch_up_missed: true, script_timeout_seconds: 3600, max_parallel_jobs: null },
+  auxiliary: { transient_retries: 2, vision: { model: "" }, compression: { model: "" } },
+  model_context_length: 0,
+  display: { compact: false, timestamps: false },
+  checkpoints: { enabled: false, max_total_size_mb: 500, max_file_size_mb: 10, retention_days: 7, max_snapshots: 20, auto_prune: true },
+  approvals: { mode: "smart", timeout: 300, approvers: ["*"], cron_mode: "deny", unattended_mode: "deny", destructive_slash_confirm: true, mcp_reload_confirm: true },
+  command_allowlist: [],
+  proxy: { enabled: false, tunnel_port: 9090, credential_source: "env" },
+  security: { website_blocklist: { enabled: false }, allow_private_urls: false },
+  network: { force_ipv4: false },
+  hooks: {},
+  plugins: { hook_callback_timeout: 30 },
+};
+
 function liveReads() {
   fetchJSON.mockImplementation((url: string) => {
     if (url.includes("/api/hermes-summary")) {
@@ -50,6 +70,9 @@ function liveReads() {
         },
       });
     }
+    if (url === "/api/config") {
+      return Promise.resolve(CONFIG_PAYLOAD);
+    }
     return Promise.resolve({
       asOf: "2026-11-24T09:00:31Z",
       sources: [
@@ -63,6 +86,9 @@ function liveReads() {
 
 const val = (key: string) =>
   (container.querySelector(`[data-testid="set5-ctl-${key}"]`) as HTMLInputElement | null)?.value;
+/** select 用设计系统控件（role=combobox），读数在 data-value 上。 */
+const sval = (key: string) =>
+  container.querySelector(`[data-testid="set5-ctl-${key}"] [role="combobox"]`)?.getAttribute("data-value");
 
 describe("SettingsPage", () => {
   it("renders a skeleton-shaped read-only form: toolbar + 13 cards, every control disabled", async () => {
@@ -117,6 +143,27 @@ describe("SettingsPage", () => {
     expect(container.querySelector('[role="tablist"]')).toBeNull();
     expect(container.querySelectorAll("[data-fixture]")).toHaveLength(0);
     expect(container.querySelector("h2")?.textContent).toContain("默认设置");
+  });
+
+  it("fills only the config keys that map 1:1 to a skeleton field", async () => {
+    liveReads();
+    await render();
+    // 一一对应的键直接上屏，路径写进行下说明。
+    expect(sval("model-text")).toBe("qwen3.8-flash");
+    expect(sval("model-fallback")).toBe("未配置（0 条）");
+    expect(sval("notify-density")).toBe("舒适");
+    expect(val("st-limit")).toBe("500 MB");
+    // 「最大并发运行」有两个候选键，语义未对齐 ⇒ 不按名字填。
+    expect(val("sched-concurrency")).toBe("未读到");
+    const scheduleHint = container.querySelector('[data-testid="set5-field-sched-concurrency"]')?.textContent ?? "";
+    expect(scheduleHint).toContain("语义未对齐");
+    // 配置层钩子表为空是真 0，不是读取失败。
+    const hooksRow = container.querySelector('[data-testid="set5-cfg-row-hooks-0"]')?.textContent ?? "";
+    expect(hooksRow).toContain("0 个键（空）");
+    // 检索默认值确实不在网关配置里：声明「没有这一段」，不写「不可读」。
+    const retrieval = container.querySelector('[data-testid="set5-cfg-detail-retrieval"]')?.textContent ?? "";
+    expect(retrieval).toContain("没有这一段");
+    expect(container.textContent).not.toContain("配置值当前不可读");
   });
 
   it("says 未读到 (not zero) when both read ports fail", async () => {

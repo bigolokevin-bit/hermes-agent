@@ -14,6 +14,8 @@ import {
 } from "./settings";
 import { CheckpointTable } from "./ConfigTables";
 import { ConfigGapNotes } from "./ConfigGaps";
+import { ConfigCardReadout } from "./ConfigReadoutCard";
+import type { ConfigProbe } from "./configReadout";
 import { ProviderKeyTable } from "./ProviderKeyTable";
 import "./settings.css";
 
@@ -24,6 +26,9 @@ const LOADING_RUNTIME: RuntimeFacts = { phase: "loading", values: {}, collectedA
 const LOADING_SOURCES: SourcesFacts = { phase: "loading", rows: [], collectedAt: null };
 const ABSENT_RUNTIME: RuntimeFacts = { phase: "unavailable", values: {}, collectedAt: null };
 const ABSENT_SOURCES: SourcesFacts = { phase: "unavailable", rows: [], collectedAt: null };
+const LOADING_CONFIG: ConfigProbe = { phase: "loading", data: null, error: null };
+/** 预览态（empty/error）：回包按空对象处理，逐键声明「无此键」，不假装读到。 */
+const ABSENT_CONFIG: ConfigProbe = { phase: "ready", data: {}, error: null };
 
 /**
  * 只读控件：全部 disabled + aria-disabled，title 说明写入口未开放。
@@ -93,7 +98,19 @@ function FieldRow({ field }: { field: FieldSpec }) {
   );
 }
 
-function BlockCard({ block }: { block: BlockSpec }) {
+const CONFIG_CARDS = new Set([
+  "schedule",
+  "retrieval",
+  "models",
+  "notify",
+  "network",
+  "storage",
+  "approval",
+  "rules",
+  "hooks",
+]);
+
+function BlockCard({ block, config }: { block: BlockSpec; config: ConfigProbe }) {
   return (
     <ConsoleCard
       label={block.label}
@@ -110,6 +127,7 @@ function BlockCard({ block }: { block: BlockSpec }) {
       {/* console-capabilities-gates 2.1 / 2.2 / 2.3：默认设置三块改表形制，
           原来的 kv 只读行已删除；读不到的维度由 ConfigGapNotes 逐块声明
           「未接入 + 为什么 + 需要什么字段」，且声明跟着回包走（字段出现即让位给真值）。 */}
+      {CONFIG_CARDS.has(block.id) ? <ConfigCardReadout cardId={block.id} probe={config} /> : null}
       {block.id === "keys" ? (
         <>
           <ProviderKeyTable />
@@ -129,6 +147,7 @@ function BlockCard({ block }: { block: BlockSpec }) {
 export function SettingsPage() {
   const [runtime, setRuntime] = useState<RuntimeFacts>(LOADING_RUNTIME);
   const [sources, setSources] = useState<SourcesFacts>(LOADING_SOURCES);
+  const [config, setConfig] = useState<ConfigProbe>(LOADING_CONFIG);
   const forced = currentFixtureState();
 
   useEffect(() => {
@@ -136,13 +155,33 @@ export function SettingsPage() {
     if (currentFixtureState()) return;
     let alive = true;
     void (async () => {
-      const [summary, health] = await Promise.allSettled([
+      const [summary, health, configRead] = await Promise.allSettled([
         fetchJSON<unknown>("/agent-api/api/hermes-summary"),
         fetchJSON<unknown>("/agent-api/api/health/sources"),
+        fetchJSON<unknown>("/api/config"),
       ]);
       if (!alive) return;
       setRuntime(summary.status === "fulfilled" ? readRuntimeFacts(summary.value) : ABSENT_RUNTIME);
       setSources(health.status === "fulfilled" ? readSourcePorts(health.value) : ABSENT_SOURCES);
+      setConfig(
+        configRead.status === "fulfilled"
+          ? {
+              phase: "ready",
+              data:
+                configRead.value !== null && typeof configRead.value === "object" && !Array.isArray(configRead.value)
+                  ? (configRead.value as Record<string, unknown>)
+                  : {},
+              error: null,
+            }
+          : {
+              phase: "failed",
+              data: null,
+              error:
+                configRead.reason instanceof Error && configRead.reason.message.trim() !== ""
+                  ? configRead.reason.message
+                  : "读取配置失败",
+            },
+      );
     })();
 
     return () => { alive = false; };
@@ -151,7 +190,8 @@ export function SettingsPage() {
   const previewAbsent = forced === "empty" || forced === "error";
   const runtimeView = previewAbsent ? ABSENT_RUNTIME : runtime;
   const sourcesView = previewAbsent ? ABSENT_SOURCES : sources;
-  const blocks = buildBlocks(runtimeView, sourcesView);
+  const configView = previewAbsent ? ABSENT_CONFIG : config;
+  const blocks = buildBlocks(runtimeView, sourcesView, configView);
   const updated =
     runtimeView.collectedAt ??
     sourcesView.collectedAt ??
@@ -182,7 +222,7 @@ export function SettingsPage() {
 
       <div className="set5-stack" data-testid="set5-content">
         {blocks.map((block) => (
-          <BlockCard key={block.id} block={block} />
+          <BlockCard key={block.id} block={block} config={configView} />
         ))}
       </div>
     </section>

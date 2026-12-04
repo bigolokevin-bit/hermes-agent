@@ -6,13 +6,20 @@
  * 的值**、控件一律 disabled 骨架化：
  *   - `/api/hermes-summary`  → 运行时（平台 / 版本 / 网关 / 活动员工）
  *   - `/api/health/sources`  → 服务与端口（真实端口与连通态）
- *   - 其余配置项本环境无读口   → 值写「未读到」，控制形状保留，卡底声明一次
+ *   - `/api/config` → 调度 / 模型 / 通知 / 网络 / 存储 / 审批 / 规则 / 钩子
+ *     九张卡：仅与配置键语义一一对应的字段才填值（FIELD_FILLS），其余保留
+ *     「未读到」，卡底由 configReadout 逐键声明可读 / 键在值为空 / 无此键。
+ *     2026-12-04 之前这九张卡一律写「配置值当前不可读」，与同页直读
+ *     `/api/config` 的 ProviderKeyTable / CheckpointTable 自相矛盾。
  *
  * 纪律：缺值不补 0、不估算、不猜默认；工程枚举（hermes-agent / running /
  * ok）一律转人话，原始键值只进 title。
  * ------------------------------------------------------------------ */
 
+import { filledField, readCardConfig, type ConfigProbe } from "./configReadout";
+
 export type FieldKind = "select" | "input" | "switch";
+
 
 export type FieldSpec = {
   key: string;
@@ -205,8 +212,28 @@ const noRead = (key: string, label: string, kind: FieldKind, hint?: string): Fie
   };
 };
 
-export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts): BlockSpec[] {
+export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts, config?: ConfigProbe): BlockSpec[] {
   const v = runtime.values;
+  const probe: ConfigProbe = config ?? { phase: "loading", data: null, error: null };
+  // 卡底声明跟着 /api/config 回包走：可读 / 键在值为空 / 无此键 / 读取失败，四态各说各的。
+  const claim = (cardId: string, label: string, suffix = ""): { label: string; reason: string }[] => {
+    const readout = readCardConfig(cardId, probe);
+    return [{ label, reason: `${readout.detail}${suffix}` }];
+  };
+  // 只有 FIELD_FILLS 声明过的键才填值；没有就保持「未读到」，不按名字猜。
+  const fillable = (key: string, label: string, kind: FieldKind = "input"): FieldSpec => {
+    const filled = filledField(key, probe);
+    if (filled === null) return noRead(key, label, kind);
+    return {
+      key,
+      label,
+      kind,
+      value: filled.value,
+      options: kind === "select" ? [filled.value] : undefined,
+      hint: `取自 /api/config · ${filled.path}`,
+      real: true,
+    };
+  };
   // 读取中不下「未读到」的结论：读口 8 秒才回来，先喊没读到就是假话。
   const runtimePending = runtime.phase === "loading";
   const sourcesPending = sources.phase === "loading";
@@ -254,70 +281,70 @@ export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts): Block
       label: "调度与并发",
       meta: "全局调度器",
       fields: [
-        noRead("sched-concurrency", "最大并发运行", "input"),
-        noRead("sched-timeout", "单次运行超时", "input"),
-        noRead("sched-interval", "最小间隔", "input"),
-        noRead("sched-miss", "错过触发策略", "select", "合并为一次 / 逐次补跑 / 跳过"),
-        noRead("sched-retry", "失败重试", "input"),
+        noRead("sched-concurrency", "最大并发运行", "input", "回包有 max_live_sessions 与 max_concurrent_sessions 两个候选，语义未对齐，不按名字填"),
+        noRead("sched-timeout", "单次运行超时", "input", "候选键 agent.gateway_timeout（网关单轮）与 cron.script_timeout_seconds（脚本），不是同一件事"),
+        noRead("sched-interval", "最小间隔", "input", "回包没有调度最小间隔键"),
+        noRead("sched-miss", "错过触发策略", "select", "回包只有 cron.catch_up_missed（补跑开关），没有三选一策略"),
+        noRead("sched-retry", "失败重试", "input", "回包有 agent.api_max_retries（接口重试）与 auxiliary.transient_retries（瞬时重试），不等于运行重试"),
       ],
-      availability: [{ label: "调度默认值", reason: "配置值当前不可读，不显示并发 / 超时 / 重试的当前值" }],
-      note: "只读：本版本写入口未开放；当前值未读到，不按默认值填充。",
+      availability: claim("schedule", "调度字段与配置键的对应"),
+      note: "只读：写入口未开放；本卡只上屏能对上的读数，骨架字段未被上游键覆盖。",
     },
     {
       id: "retrieval",
       label: "知识检索",
       meta: "默认值，可按员工覆盖",
       fields: [
-        noRead("ret-topk", "默认 Top-K", "input"),
-        noRead("ret-score", "最低相关度", "input"),
+        noRead("ret-topk", "默认 Top-K", "input", "Hermes 配置回包没有检索默认值键"),
+        noRead("ret-score", "最低相关度", "input", "同上：检索参数不在网关配置里，若由知识空间给出需另接读口"),
         noRead("ret-chunk", "切分长度", "input"),
         noRead("ret-overlap", "重叠", "input"),
-        noRead("ret-cite", "强制带引用", "switch", "无引用的答案标记为「未证实」"),
+        noRead("ret-cite", "强制带引用", "switch", "回包没有引用开关（compression.* 是上下文压缩，不是检索）"),
       ],
-      availability: [{ label: "检索默认值", reason: "配置值当前不可读，不显示 Top-K / 相关度 / 切分参数" }],
-      note: "只读：本版本写入口未开放；缺值按缺口标注。",
+      availability: claim("retrieval", "检索默认值读口"),
+      note: "只读：写入口未开放；本环境配置里没有检索默认值这一段，不按默认值填充。",
     },
     {
       id: "models",
       label: "模型默认",
       meta: "按员工覆盖优先",
       fields: [
-        noRead("model-text", "默认文本模型", "select"),
-        noRead("model-embed", "默认嵌入模型", "select"),
-        noRead("model-fallback", "回退链", "select"),
-        noRead("model-degrade", "自动降级并继续任务", "switch", "模型不可用时按回退链切换"),
+        fillable("model-text", "默认文本模型", "select"),
+        noRead("model-embed", "默认嵌入模型", "select", "回包没有嵌入模型键（auxiliary 下 vision / compression / approval / review 的 model 均为空）"),
+        fillable("model-fallback", "回退链", "select"),
+        noRead("model-degrade", "自动降级并继续任务", "switch", "回包没有自动降级开关；fallback 段只有 min_switch_reset_seconds"),
       ],
       availability: [
-        { label: "模型默认与回退链", reason: "配置值当前不可读" },
+        ...claim("models", "模型默认与回退链"),
         { label: "模型价目", reason: "价目当前不可读，不显示单价与额度" },
       ],
-      note: "只读：本版本写入口未开放；默认模型与价目均未读到。",
+      note: "只读：写入口未开放；文本模型与回退链取自 /api/config，嵌入模型与价目无读口。",
     },
     {
       id: "notify",
       label: "通知与界面",
       meta: "控制台",
       fields: [
-        noRead("notify-density", "默认密度", "select", "紧凑 / 舒适"),
-        noRead("notify-timefmt", "时间格式", "select", "24 小时 / 12 小时"),
-        noRead("notify-sla", "审批超时提醒", "switch", "超过 SLA 一半时提醒一次"),
-        noRead("notify-digest", "每日摘要", "switch", "09:00 发到值班群"),
+        fillable("notify-density", "默认密度", "select"),
+        noRead("notify-timefmt", "时间格式", "select", "回包只有 display.timestamps（是否显示时间戳），不是 12 / 24 小时制"),
+        noRead("notify-sla", "审批超时提醒", "switch", "回包有 approvals.timeout（超时秒数），没有 SLA 一半提醒"),
+        noRead("notify-digest", "每日摘要", "switch", "回包没有每日摘要键"),
       ],
-      availability: [{ label: "通知与界面默认值", reason: "配置值当前不可读" }],
-      note: "只读：本版本写入口未开放；当前值未读到。",
+      availability: claim("notify", "通知与界面默认值"),
+      note: "只读：写入口未开放；密度取自 display.compact，其余键未对齐。",
     },
     {
       id: "network",
       label: "网络与出站",
       meta: "门禁联动",
       fields: [
-        noRead("net-egress", "出站模式", "select", "白名单 / 全部阻断 / 全部允许"),
-        noRead("net-proxy", "代理", "input"),
-        noRead("net-log", "记录全部出站请求", "switch", "含被拒绝的，用于排查"),
-        noRead("net-window", "维护窗口", "input"),
+        noRead("net-egress", "出站模式", "select", "回包只有 proxy.enabled 与 security.website_blocklist.enabled 两个开关，没有三选一出站模式"),
+        noRead("net-proxy", "代理", "input", "proxy 段有开关与端口，没有代理地址字段"),
+        noRead("net-log", "记录全部出站请求", "switch", "回包没有出站请求日志开关"),
+        noRead("net-window", "维护窗口", "input", "回包没有维护窗口字段"),
       ],
-      availability: [{ label: "出站与代理", reason: "配置值当前不可读，不显示代理地址与出站模式" }],
-      note: "只读：本版本写入口未开放；缺值按缺口标注。",
+      availability: claim("network", "出站与代理"),
+      note: "只读：写入口未开放；代理与黑名单开关见卡内读数，骨架四字段均未被上游键覆盖。",
     },
     {
       id: "services",
@@ -361,55 +388,52 @@ export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts): Block
       label: "存储与校验",
       meta: "检查点占用",
       fields: [
-        noRead("st-used", "当前占用", "input"),
-        noRead("st-limit", "存储上限", "input"),
-        noRead("st-verify", "最近校验", "select", "校验通过 / 校验失败"),
-        noRead("st-manual", "手动快照", "switch", "升级前建议手动快照"),
+        noRead("st-used", "当前占用", "input", "需要实时占用读口；配置回包只有上限与保留策略"),
+        fillable("st-limit", "存储上限", "input"),
+        noRead("st-verify", "最近校验", "select", "回包没有校验记录"),
+        noRead("st-manual", "手动快照", "switch", "回包只有 checkpoints.enabled / auto_prune 策略，没有手动快照开关"),
       ],
-      availability: [
-        { label: "存储占用", reason: "存储占用当前不可读，不显示已用 / 上限" },
-        { label: "快照校验", reason: "校验结果当前不可读，不显示校验结果与耗时" },
-      ],
-      note: "只读：本版本写入口未开放；占用量未读到。",
+      availability: claim("storage", "存储占用与校验"),
+      note: "只读：写入口未开放；上限取自 checkpoints.max_total_size_mb，实时占用与校验仍无读口。",
     },
     {
       id: "approval",
       label: "审批链",
       meta: "只读摘要",
       fields: [
-        noRead("ap-chain", "默认审批链", "select"),
-        noRead("ap-lead", "直属上级 SLA", "input"),
-        noRead("ap-security", "安全复核 SLA", "input"),
-        noRead("ap-escalate", "超时自动升级", "switch", "超时升级，不静默通过"),
+        noRead("ap-chain", "默认审批链", "select", "回包只有 approvals.mode（smart），没有链路定义"),
+        noRead("ap-lead", "直属上级 SLA", "input", "回包只有一个 approvals.timeout，不是两条 SLA"),
+        noRead("ap-security", "安全复核 SLA", "input", "同上：复核链路与时长没有独立键"),
+        noRead("ap-escalate", "超时自动升级", "switch", "回包没有超时升级键（unattended_mode=deny 是拒绝，不是升级）"),
       ],
-      availability: [{ label: "审批链与 SLA", reason: "审批链路当前不可读，不显示链路与时长" }],
-      note: "只读：本版本写入口未开放；审批链不在此页修改。",
+      availability: claim("approval", "审批链与 SLA"),
+      note: "只读：写入口未开放；审批模式与超时见卡内读数，链路与双 SLA 未被上游键覆盖。",
     },
     {
       id: "rules",
       label: "自动通过规则",
       meta: "按优先级自上而下匹配",
       fields: [
-        noRead("rule-small", "小额工具调用", "select", "自动通过 / 人工"),
-        noRead("rule-read", "只读知识检索", "select", "自动通过 / 人工"),
-        noRead("rule-send", "对外发送", "select", "人工，不可跳过"),
-        noRead("rule-delete", "删除与覆盖", "select", "双人复核"),
+        noRead("rule-small", "小额工具调用", "select", "回包没有按调用额度的自动通过规则"),
+        noRead("rule-read", "只读知识检索", "select", "回包没有按工具类型的自动通过规则"),
+        noRead("rule-send", "对外发送", "select", "回包没有对外发送规则（destructive_slash_confirm 只覆盖破坏性命令）"),
+        noRead("rule-delete", "删除与覆盖", "select", "回包没有删除双人复核键"),
       ],
-      availability: [{ label: "自动通过规则与命中数", reason: "规则当前不可读，不显示条件与近 7 天命中" }],
-      note: "只读：本版本写入口未开放；策略改动无法撤销，只能新增版本回滚。",
+      availability: claim("rules", "自动通过规则与命中数"),
+      note: "只读：写入口未开放；命令白名单与确认开关见卡内读数，四条规则本身无键。",
     },
     {
       id: "hooks",
       label: "钩子",
       meta: "运行时钩子",
       fields: [
-        noRead("hook-before", "运行前检查", "switch", "注入预算与权限检查"),
-        noRead("hook-step", "步骤写时间线", "switch", "写步骤时间线"),
-        noRead("hook-failure", "失败处置", "switch", "决定回退或报错"),
-        noRead("hook-approval", "审批后恢复", "switch", "审批通过后恢复运行"),
+        noRead("hook-before", "运行前检查", "switch", "配置层 hooks 为空（真 0），运行时钩子列表无读口"),
+        noRead("hook-step", "步骤写时间线", "switch", "同上：钩子配置为空，启停状态读不到"),
+        noRead("hook-failure", "失败处置", "switch", "同上"),
+        noRead("hook-approval", "审批后恢复", "switch", "同上"),
       ],
-      availability: [{ label: "钩子列表", reason: "服务器列表当前不可读，不显示钩子启停状态" }],
-      note: "只读：本版本写入口未开放；钩子状态未读到。",
+      availability: claim("hooks", "运行时钩子列表", "；上表为配置层读数，服务器侧钩子列表仍无读口。"),
+      note: "只读：写入口未开放；配置层钩子表为空（真 0，不是读不到），运行时列表未接入。",
     },
   ];
 }
