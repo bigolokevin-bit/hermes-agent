@@ -374,3 +374,15 @@ uvx --with pytest --with fastapi --with httpx --with pydantic --with 'psycopg[bi
 - **坑二（双消费者）**：同一 app secret 被 gateway（`FEISHU_APP_SECRET`，`adapter.py:1397`）与 v4-serve 的飞书 OAuth（`SEAKOI_FEISHU_APP_SECRET`，`v4_proxy.py:270/864/871`，plist 从 `$FEISHU_*` 映射）同时消费 ⇒ 只重启一侧必留半边故障（入站通但 SSO 503，或反之）。
 - **监督者假状态（供 ⑥）**：gateway pid 85022 PPID=1 不归任何 launchd；`cn.seakoi.keepalive` 已加载且在跑，但磁盘 plist 的路径与 WorkingDirectory 是 `Projects/sekoi-agent-os-l0-board`（该目录不存在，正确拼写 `seakoi-…`）。加载态≠磁盘文本，迁移前须 bootout/bootstrap 回读。
 - **本格门禁**：纯文档（新增 1 个 .md + 两处 .md 追加），无 `web/src` 变更 ⇒ tsc/vitest/build 读数与 §24/§25 同（唯一稳定红仍 font-scale 待决策⑧）。
+
+## §27 假接系统性扫描：172 条被引用路径 GET 全量实测（2026-12-04 本车道）
+工具：`docs/_artifacts/plan-20261203/probe-route-existence.mjs`（新，未跟踪→已随本提交入库）。
+
+**读数**（9122 + parity-own 会话 cookie）：前端 `web/src` 引用 172 条去模板 `/api|/agent-api/api` 路径，GET 实测 **2xx 76 / 非 2xx 96**。
+- 96 条非 2xx 逐条归因后**没有一条是新的「假接」**，分三类：
+  1. **写路由被 GET 探到**：如 `/api/pairing/clear-pending`、`/api/approval/decision`、`/api/gateway/restart`、`/api/ops/*` 多数——GET 404 属正常，⑨ 已用带会话 + 同源 Origin 的 POST 证明可用。
+  2. **只作前缀出现**：`api-request-scope.ts` 的 `PROFILE_SCOPED_PREFIXES`（`/api/analytics`、`/api/mcp`、`/api/local-models`、`/api/ops`、`/api/shared-metrics`、`/api/retention`、`/api/memory`、`/api/curator`…）是 `?profile=` 改写白名单，不是调用点；真正读口是叶子（`/api/local-models/status|hardware|catalog|jobs` 全 200，`/api/mcp/servers` 活）。
+  3. **诚实缺口语义**：`/api/messaging/telegram|whatsapp/onboarding*`、`/api/models/pricing`（`models.pricing_not_wired`）、`/api/knowledge/grants|process|reconnect` 等由页面自己的失败态呈现，已被 `check-failure-copy` / `lint-fake-success` 闸覆盖（两者现绿）。
+- **工具方法学教训（重要）**：本脚本第一版按「路径周边文本窗口」自动判「读口/写口」，把 95/172 扔进未分类且给出「读口 404 = 0」——那是**假绿**。共享调用点复用同一路径（读写同串）时文本归类不可靠，故最终版**只交原始状态读数**，判读口径写进脚本头注释，不产出自动结论。
+
+**仍开的一次性真问题**（非本次扫描可判，需按方法逐条复核）：`/api/model/options` 503 `Restart required: running 8592dac221 but the checkout on disk is now ebc5ff6915` —— dashboard 进程代码落后于磁盘（P6 stale-code 守卫按设计报错，属重启类，非假接）。
