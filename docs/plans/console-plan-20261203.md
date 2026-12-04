@@ -308,3 +308,12 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   不产生死链）；后端动作族（l7-ops 白名单 `ops/v4_proxy.py` 的 `/api/ops/`、`/api/ops/doctor|backup|hooks`）已在
   `l7-ops/docs/arch/HERMES-CAPABILITY-REUSE.md:47` 明确标为「运维自检（M1 不接）」。⇒ 属已声明的产品边界，不是缺陷；
   若日后要做只读运维页，须同时补 BFF 代理与会话/审计口径，另立工作包。
+- [x] 2026-12-04 22:50 · 孤儿页整包退役**裁定为不做**（改为显式挂账）：三个目录在 UI 已不可达
+  （`capabilities/manifest.ts` 的 reuse loader 已改指真实 pane，且全仓无 `entry.reuse()` 调用），但退役成本与风险不成比例——
+  ①生产代码仍消费其中的常量与纯函数：`capabilities/counts.tsx:11-12`（`GAP`←`tools/tools.ts:29`、`SKILLS_GAP`←`skills/skills.ts:10`）、
+  `version/VersionPage.tsx:6`（`MODELS_GAP`←`models/models.ts:35`、`readPrices`:118、`fmtStamp`:145、`fmtUnitPrice`:174、`ModelPriceRow`:18）；
+  ②14 个 capabilities 契约测试把 `ToolsPage`/`SkillsPage` 当**被测主体**（钉 `tol5-*`/`skl4-*`/`cap7-detail-*`/`tl3-*`
+  与 `?q/?sort/?dir/?row` URL 机制），pane 上无对应表面；
+  ③`capabilities.stateanchor.test.tsx:250-251` 用 `readFileSync` 读两个页面源码做断言。
+  ⇒ 结论：先迁常量/纯函数到 `lib/`、再逐个裁定那 14 个测试，是一个独立工作包；在此之前保留三目录（不可达但无死链、无假数据），
+  不以「删掉」冒充收口。已在本条如实挂账，不写「已完成」。
