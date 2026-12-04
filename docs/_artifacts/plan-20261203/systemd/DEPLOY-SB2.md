@@ -120,3 +120,16 @@ python3 render-units.py --home /root --root /root/seakoi \
 - 迁移后实测（SB2）：`employee` 5 行、`audit_event` 555、`employee_version` 15，`integrity_check=ok`；
   8101 `GET /v1/employees?limit=3` 返回 5 人分页、`/v1/employees/stats` total=5；
   8092 同一数据（Bearer 用 Bisheng `access_token_cookie`）；`/api/overview/summary` employeeTotal=5。
+
+## 10. 两个无载体单元（如实跳过，2026-12-04）
+
+| 单元 | 原机载体 | SB2 现状 | 处置 |
+|---|---|---|---|
+| `cn.sekoi.skill-proposals`（实为 `cn.seakoi.*`） | `Projects/l2-dataplane`（`services/runtime/skill_proposals_serve.py`） | SB2 **无此仓**（四仓只有 hermes-agent / bff-v4-serve / l7-ops / l0-board） | 不启动、不伪装 active；渲染出的 unit 留在 `/tmp/units` 但不 `enable` |
+| `com.sekoi.audit-checkpoint`（`*.service` + `*.timer`，每小时） | `Projects/sekoi-agent-os`（`ops/audit-checkpoint.sh run`） | SB2 **无此目录**（monorepo 已按三个分支拆到 bff/l7/l0 三个目录，没有这个名字） | 同上 |
+
+- 两个单元的共同点：`ExecStart` 指向的脚本在 SB2 不存在，装了也会 `status=EXEC` 失败 —— 让它 failed
+  比不装更吵，所以只渲染、不 enable。
+- 若要补齐：`skill-proposals` 需再克隆 l2-dataplane 仓；`audit-checkpoint` 需把该脚本挪进现有三仓之一
+  （属仓结构决定，不是部署参数）。
+- 其余 12 个单元均已 `enable --now` 且 active（含 `cn.seakoi.console-beat.timer` 与 `gateway`）。

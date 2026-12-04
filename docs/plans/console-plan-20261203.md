@@ -264,3 +264,11 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   说成「登录态失效或服务不可达」。现改为 **200 真空读数** `{count:0, empty_reason:"…18000 / HTTP 404…"}`；
   只要有一条是 unreachable/其它业务码仍回 502。新增两例测试（全不存在=200、不存在+失败=502），
   bff 全仓 3333 passed / 0 failed；SB2 已拉该提交并重启 console-bff，实测 `knowledge/spaces`=200 count=0。
+- [x] 2026-12-04 20:05 · 前端知识页空态接 `empty_reason`：BFF 已把「配置的空间 id 上游都不存在
+  （Bisheng 18000/404）」作为 200 真空读数返回，前端原先只显「当前没有读到知识空间」不说原因。
+  改 `readSpaces` 在真空时带上 `emptyReason`、空间空态追加「上游给出的原因：…」（testid `knN-empty-why-spaces`），
+  仍不写「0 个空间」。tsc=0、`vitest src/modules/knowledge` 86 files/381 passed、全量 654 files/5004 passed、
+  build entry `index-C6An1udo.js`（磁盘=9122）。提交 `fee9a6aaaa`。
+- [x] 2026-12-04 20:05 · 两个无载体单元如实跳过并记账：`cn.sekoi.skill-proposals`→`l2-dataplane`、
+  `com.sekoi.audit-checkpoint`→`sekoi-agent-os`，SB2 均无载体；只渲染不 enable（让它 failed 更吵）。
+  已写入 `systemd/DEPLOY-SB2.md` §10；其余 12 单元 enable --now 且 active。
