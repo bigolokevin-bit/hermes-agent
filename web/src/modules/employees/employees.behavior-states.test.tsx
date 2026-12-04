@@ -2,7 +2,7 @@
 /**
  * 4.1 行为用例：三态在一页内可区分，且互不冒充。
  *
- * 1) 缺读口 → 「未接入」（主模型列恒无员工域读口；矩阵腿失败时技能列点名 /api/matrix）
+ * 1) 缺读口 → 「未接入」（主模型列无列表级读口，格内只给指针「看详情」；矩阵腿失败时技能列点名 /api/matrix）
  * 2) 部分可用 → 逐列分陈（矩阵通、运行断：技能写真值，成本/近 7 天/成功率写「未接入」；反之亦然）
  * 3) 真 0 与失败 → 文案可区分（真空集写「无」+ `.emp-zero`，失败写「未接入」+ `.emp-na`）
  */
@@ -130,12 +130,12 @@ const q = (id: string) => container.querySelector(`[data-testid="${id}"]`) as HT
 const cellText = (id: string) => must(q(id), id).textContent?.replace(/\s+/g, " ").trim() ?? "";
 
 describe("员工列表 · 三态行为用例（4.1）", () => {
-  it("缺读口写「未接入」：主模型恒无员工域读口，矩阵腿断时技能列点名 /api/matrix", async () => {
+  it("主模型列只给指针「看详情」（无列表级读口）；矩阵腿断时技能列点名 /api/matrix", async () => {
     serve({ matrix: "fail", runs: "ok" });
     await render();
 
     const model = q(`emp-model-${EMP_ID}`);
-    expect(cellText(`emp-model-${EMP_ID}`)).toBe("未接入");
+    expect(cellText(`emp-model-${EMP_ID}`)).toBe("看详情");
     expect(model?.getAttribute("title") ?? "").toContain("员工域读口");
 
     expect(cellText(`emp-skills-${EMP_ID}`)).toBe("未接入");

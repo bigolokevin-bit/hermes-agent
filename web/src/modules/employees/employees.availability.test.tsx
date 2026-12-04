@@ -256,7 +256,7 @@ describe("第四轮 · 技能芯片与「更多」面板", () => {
 });
 
 describe("第五轮 · 列结构与说明带补到骨架同级", () => {
-  it("表头八列按骨架顺序，主模型列不许消失（无读口时格内写「未接入」）", async () => {
+  it("表头八列按骨架顺序，主模型列不许消失（无列表级读口时格内只给指针「看详情」）", async () => {
     serve();
     await render();
     await waitFor(() => !!q("employees-table-head"), "head");
@@ -276,12 +276,14 @@ describe("第五轮 · 列结构与说明带补到骨架同级", () => {
     // 表头禁止出现「—」。
     expect(head.textContent).not.toContain("—");
 
-    // 行内也有这 8 格；主模型格写「未接入」并点名缺的口，不编模型名、不拿「—」冒充。
+    // 行内也有这 8 格；主模型格只给指针「看详情」（列表级读口不存在，不编模型名、不拿「—」冒充）。
     const row = q(`emp-l-row-${OK_ID}`) as HTMLElement;
     const cells = row.querySelector(".emp-grid--row") as HTMLElement;
     expect(cells.children.length).toBe(8);
     const modelCell = q(`emp-model-${OK_ID}`) as HTMLElement;
-    expect(modelCell.textContent?.trim()).toBe("未接入");
+    expect(modelCell.textContent?.trim()).toBe("看详情");
+    // 指针不是「未接入」：列级读口确实没有，但按档真值在详情，格内不写缺读口的警告词。
+    expect(modelCell.querySelector(".emp-na")).toBeNull();
     expect(modelCell.getAttribute("title") ?? "").toContain("员工域读口");
     // 不能只说「没有读口」：按档真值在详情「模型路由」，列表只是不扇出 N 条请求。
     expect(modelCell.getAttribute("title") ?? "").toContain("模型路由");
@@ -308,7 +310,7 @@ describe("第五轮 · 列结构与说明带补到骨架同级", () => {
       expect(text(id)).toBe("未接入");
       expect((q(id) as HTMLElement).getAttribute("title") ?? "").toContain("未接入");
     }
-    expect(text(`emp-model-${OK_ID}`)).toBe("未接入");
+    expect(text(`emp-model-${OK_ID}`)).toBe("看详情");
   });
 
   it("读口成功但该员工确实为空时写「无」并说明真空集，与「未接入」可区分（列表读口对账 1.3）", async () => {
@@ -325,8 +327,8 @@ describe("第五轮 · 列结构与说明带补到骨架同级", () => {
       expect((q(id) as HTMLElement).getAttribute("title") ?? "").toContain("真空集");
       expect((q(id) as HTMLElement).querySelector(".emp-na")).toBeNull();
     }
-    // 同一页里「未接入」仍只给缺读口的主模型列 —— 两种文案不可互换。
-    expect(text(`emp-model-${OK_ID}`)).toBe("未接入");
+    // 同一页里主模型列不再借「未接入」：它没有列表级读口，只给指针；两种文案不可互换。
+    expect(text(`emp-model-${OK_ID}`)).toBe("看详情");
     expect((q(`emp-model-${OK_ID}`) as HTMLElement).getAttribute("title") ?? "").toContain("员工域读口");
   });
 
@@ -343,6 +345,7 @@ describe("第五轮 · 列结构与说明带补到骨架同级", () => {
     // 2026-12-04 订正：主模型并非「全站无读口」，只是这一列不扇出；卡底要把指针写到详情。
     expect(block?.textContent).toContain("模型路由");
     expect(block?.textContent).not.toContain("都不回传主模型字段，故整列写「未接入」并点名缺的口");
+    expect(block?.textContent).toContain("看详情");
 
     const notes = q("emp-list-notes") as HTMLElement;
     expect(notes.textContent).toContain("按已加载 3 人统计");
