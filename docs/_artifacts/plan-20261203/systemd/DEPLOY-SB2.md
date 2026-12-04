@@ -133,3 +133,24 @@ python3 render-units.py --home /root --root /root/seakoi \
 - 若要补齐：`skill-proposals` 需再克隆 l2-dataplane 仓；`audit-checkpoint` 需把该脚本挪进现有三仓之一
   （属仓结构决定，不是部署参数）。
 - 其余 12 个单元均已 `enable --now` 且 active（含 `cn.seakoi.console-beat.timer` 与 `gateway`）。
+
+## 11. 开机自恢复（Bisheng 容器 + 单元 enable 面）
+
+- 交付面：Bisheng 12 个容器原为 `restart=on-failure`，且没有 systemd 单元，
+  **整机重启后不会自己回来**；本栈 6 个 `cn.seakoi.*` 服务只管自己的进程。
+- 做法一：`docker update --restart unless-stopped $(docker ps -q)` ⇒ 12/12 容器
+  `HostConfig.RestartPolicy.Name = unless-stopped`（docker 元数据持久，不靠 compose 文件）。
+- 做法二：新增 `/etc/systemd/system/cn.seakoi.bisheng.service`
+  （`Type=oneshot` + `RemainAfterExit=yes`，`WorkingDirectory=/root/seakoi/bisheng/docker`，
+  `ExecStart=/usr/bin/docker compose -f docker-compose.yml -f docker-compose.override.yml up -d`，
+  `ExecStop=… down`，`After=docker.service network-online.target`，`Requires=docker.service`，
+  `TimeoutStartSec=600`），`systemctl enable --now` ⇒ `enabled/active`。
+- 验证：compose up 触发 backend/frontend 重建（39s `health: starting`）后，
+  `docker ps` 仍 12 个、`7860` 在听、带 Bisheng cookie 的
+  `workflow/list`=200、`/api/knowledge/spaces`=200、`/api/employees`=200、`9122`=200
+  ⇒ 会话未丢（redis 卷持久）。
+- 现状核对：`/etc/systemd/system` 共 13 个 `cn.seakoi.*` 单元，**enabled 7 个**
+  （domain-8101 / runtime-8103 / console-bff / v4-serve / hermes-dashboard / gateway / bisheng）；
+  disabled 的 6 个：`skill-proposals`（无载体，见 §10）、`console-beat.timer`（节拍器已停用）、
+  `dispatch-worker` / `task-dispatch` / `channel-pump` / `keepalive`
+  —— 后四个**是否有载体与配置尚未裁定**，属已知缺口，不要当成「已部署」。

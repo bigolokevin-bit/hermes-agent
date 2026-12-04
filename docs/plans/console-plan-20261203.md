@@ -277,3 +277,7 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   改为基线表（37 项在册差异，逐文件 sha256[:12]）+ 三种判定（无基线全等 / 在册放行 / 越界或基线失效即红），
   并提供 `--print-baseline` 重新裁定；两处自注入验证有齿（新增文件⇒越界、删在册文件⇒基线失效，均 exit=1）。
   `check-python-tests.sh` 纳入该闸（无兄弟仓自动跳过）。全仓 **3333 passed / 0 failed**，闸输出「冻结基线内（在册存量差异 37 项）」。
+- [x] 2026-12-04 20:45 · SB2 开机自恢复补齐：12 个 Bisheng 容器 `--restart unless-stopped`（原 on-failure，重启不回来）；
+  新增 `cn.seakoi.bisheng.service`（oneshot + RemainAfterExit，compose up/down）并 enable ⇒ enabled/active。
+  重建后 7860/8092/9122 与带 cookie 的 workflow/list、knowledge/spaces、employees 全 200，会话未丢。
+  已知缺口：`dispatch-worker`/`task-dispatch`/`channel-pump`/`keepalive` 四单元仍 disabled（载体与配置未裁定，见 DEPLOY-SB2.md §11）。
