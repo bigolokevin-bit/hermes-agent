@@ -159,7 +159,7 @@ const EFFECTS: ReadonlyArray<{ sub: string; effect: string; text: string }> = [
   { sub: "capability", effect: "next-session", text: "生效条件：下一次新会话生效" },
   { sub: "tools", effect: "next-session", text: "生效条件：下一次新会话生效" },
   { sub: "budget", effect: "versioned", text: "生效条件：新建一个版本，按该版本的生效时间生效（本页不指定计划时间）" },
-  { sub: "versions", effect: "readonly", text: "本节只读：没有写口，无生效时机" },
+  { sub: "versions", effect: "versioned", text: "生效条件：新建一个版本，按该版本的生效时间生效（本页不指定计划时间）" },
   { sub: "knowledge", effect: "versioned", text: "生效条件：新建一个版本，按该版本的生效时间生效（本页不指定计划时间）" },
   { sub: "model", effect: "next-session", text: "生效条件：下一次新会话生效" },
 ];
@@ -273,11 +273,14 @@ describe("EmployeeDetailModulePage — 逐节生效声明（P0-2）", () => {
     expect(saved).not.toContain("立即生效");
   });
 
-  it("版本节：回滚写新版本，不承诺任何生效时机", async () => {
+  it("版本节：回滚写新版本，按服务端生效时间，不承诺立即生效", async () => {
     serveAll();
     await openSub("versions");
-    expect(effectText("versions")).toBe("本节只读：没有写口，无生效时机");
+    expect(effectText("versions")).toBe("生效条件：新建一个版本，按该版本的生效时间生效（本页不指定计划时间）");
     const block = must(qid("edcfg-vers"), "版本卡片").textContent ?? "";
+    // 该节确实有写口（回滚），不许再说「没有写口，无生效时机」。
+    expect(block).not.toContain("没有写口");
+    expect(must(qid("edcfg-vers-rollback-0"), "回滚入口")).toBeTruthy();
     expect(block).not.toContain("保存后立即生效");
     expect(block).not.toContain("立即生效");
   });
@@ -300,18 +303,24 @@ describe("EmployeeDetailModulePage — 配置竖栏写口形制", () => {
     });
   }
 
-  it("无写口的分类：历史版本标「只读」，节内没有发布/底稿/保存控件", async () => {
+  it("版本节有写口：左栏标「可改」，但节内没有发布/底稿/保存控件，回滚走二次确认", async () => {
     serveAll();
     await renderAt(at("config"));
     const tag = must(qid("edcfg-rail-tag-versions"), "版本节标签");
-    expect(tag.textContent).toBe("只读");
-    expect(tag.getAttribute("title")).toContain("本节只读");
+    expect(tag.textContent).toBe("可改");
+    expect(tag.getAttribute("title")).toContain("本节有写口");
     await press("edcfg-rail-item-versions");
     const card = must(qid("edcfg-vers"), "版本卡片");
+    // 历史版本只能读、只能回滚成新版本：没有「发布/存成底稿/保存」这类直接改历史的入口。
     const writable = [...card.querySelectorAll("button")].filter((b) =>
       /发布|底稿|保存/.test(b.textContent ?? ""),
     );
     expect(writable).toHaveLength(0);
+    const rollback = must(qid("edcfg-vers-rollback-0"), "回滚入口") as HTMLButtonElement;
+    expect(rollback.textContent).toBe("回滚到此版本");
+    // 点开只是二次确认，不直接发写请求。
+    await press("edcfg-vers-rollback-0");
+    expect(must(qid("edcfg-vers-rollback-confirm-0"), "回滚确认条").textContent).toContain("历史版本不会被改写");
   });
 
   it("档案已存在：档案标识与真读数上屏，身份正文可改、有未保存提示、可放弃", async () => {

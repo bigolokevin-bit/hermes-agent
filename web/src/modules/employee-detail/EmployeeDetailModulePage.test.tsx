@@ -2290,7 +2290,7 @@ describe("EmployeeDetailModulePage — 保存反馈四态", () => {
   });
 });
 
-describe("EmployeeDetailModulePage — 历史版本与对比（只读）", () => {
+describe("EmployeeDetailModulePage — 历史版本与对比（历史只读 + 回滚写口）", () => {
   const qid = (id: string) => container.querySelector(`[data-testid="${id}"]`);
   const V5 = {
     id: "empv_5",
@@ -2337,7 +2337,7 @@ describe("EmployeeDetailModulePage — 历史版本与对比（只读）", () =>
     await press("edcfg-rail-item-versions");
   }
 
-  it("只读版本链：没有发布/底稿入口，逐字段对比仍在，且一个写请求都不发", async () => {
+  it("版本链只读：没有发布/底稿入口，逐字段对比仍在；不点回滚就一个写请求都不发", async () => {
     const writes: Call[] = [];
     serve((url, init) => {
       if (init?.method) writes.push({ url, init });

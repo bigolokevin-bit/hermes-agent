@@ -621,7 +621,8 @@ type EvidenceSub = "approvals" | "audit" | "sessions";
 // 2026-11-30 用户拍板：弱化版本概念，改动记录归审计；2026-12-02 审计 P0-2 修正：
 // 「写回」不等于「运行态已改」，生效时机逐节声明（EffectNote），不在这里统一承诺。
 // 知识范围走实时写口「可改」；预算 2026-12-03 起改走写新版本（P1 配置即版本），
-// 仍是「可改」，生效按回包 effectiveFrom；版本节只作历史快照与对比（只读）。
+// 仍是「可改」，生效按回包 effectiveFrom；版本节有回滚写口（用旧版内容**新建**一个版本，
+// 历史版本本身不被改写），所以左栏也是「可改」，不写「只读」。
 // 左栏直接标出来，管理员一眼知道点进去是能改还是只能看，不用逐节试。
 const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boolean }> = [
   { id: "identity", label: "身份与组织", writable: true },
@@ -630,7 +631,8 @@ const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boole
   { id: "capability", label: "能力与技能", writable: true },
   { id: "tools", label: "工具与 MCP", writable: true },
   { id: "budget", label: "预算与成本", writable: true },
-  { id: "versions", label: "历史版本与对比", writable: false },
+  // 版本节有写口：回滚（POST /api/employee-versions 用旧版新建版本），故「可改」。
+  { id: "versions", label: "历史版本与对比", writable: true },
  // 提案只是意图：批准由服务端走版本写口新建版本，本节有写口（提交/批/驳）。
  { id: "proposals", label: "配置变更提案", writable: true },
   { id: "knowledge", label: "知识与范围", writable: true },
@@ -3055,7 +3057,7 @@ function VersionsSection({ empId }: { empId: string }) {
         <div className="ui-c-head">
           <h3 className="ui-c-head-title">历史版本与对比</h3>
         </div>
-        <EffectNote id="versions" effect="readonly" />
+        <EffectNote id="versions" effect="versioned" />
         <p className="px-4 py-2 text-[11px] text-white/45" data-testid="edcfg-vers-readonly-note">
           历史快照与逐字段对比；回滚会用这一版的内容新建一个版本，历史版本不会被改写。
           谁在何时改了什么，去「证据 → 审计」查看。
