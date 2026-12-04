@@ -287,3 +287,12 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   `channel-pump` 的 `ops/pump-run.sh` 在仓内不存在 ⇒ 无载体；`keepalive` 设计上不 enable。
   顺带修三处 `WorkingDirectory` 指向不存在的 `sekoi-agent-os-l0-board` → `/root/seakoi/l0-board`。
   现状：8 个 `cn.seakoi.*` 单元 enabled。
+- [x] 2026-12-04 21:40 · 孤儿页退役裁定（只做安全的一半）：`modules/{models,skills,tools}` 在 UI 不可达
+  （`capabilities/manifest.ts` 的三个 `kind:'reuse'` loader 全仓无消费点，App 走 `panes.tsx` 的 Cap*Pane），
+  但整目录删除是**独立工作包**而非顺手清：14 个 capabilities 契约测试把它们当被测主体
+  （`tol5-*`/`skl4-*`/`cap7-detail-*`/`tl3-*` testid、`?q/?sort/?dir/?row` URL 机制、`resetToolsTabState`/`resetSkillsTabState`），
+  `capabilities/counts.tsx:11-12` 与 `version/VersionPage.tsx:6` 直接从三目录 import 常量（GAP/SKILLS_GAP/MODELS_GAP + 单价 helpers），
+  `capabilities.stateanchor.test.tsx:250-251` 还用 `readFileSync` 读两页源码。
+  本轮只把 manifest 三个 reuse loader 从死页改指 `./panes` 的真实 Cap*Pane（将来 reuse 被消费也不会挂死页），
+  页面保留待专项：迁常量 → 裁定 14 个契约测试随面退役或按 pane 重写 → 拆 readFileSync 腿。
+  门禁：tsc=0、vitest capabilities 36 files/232 passed、全量 654 files/5004 passed/0 failed、build 成功（entry `index-AECvD428.js`）。
