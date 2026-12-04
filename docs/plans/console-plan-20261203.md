@@ -272,3 +272,8 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
 - [x] 2026-12-04 20:05 · 两个无载体单元如实跳过并记账：`cn.sekoi.skill-proposals`→`l2-dataplane`、
   `com.sekoi.audit-checkpoint`→`sekoi-agent-os`，SB2 均无载体；只渲染不 enable（让它 failed 更吵）。
   已写入 `systemd/DEPLOY-SB2.md` §10；其余 12 单元 enable --now 且 active。
+- [x] 2026-12-04 20:25 · 域服务副本漂移闸改「棘轮」并接进测试闸（bff `6bdebe7d06` / `e2f0f97561` / `09c1c57859`）：
+  原闸两行红（l2 缺 26/独有 9/改 17；l7 缺 26/独有 0/改 11）是已裁定的历史副本差异，红在 CI 里等于永远不可达标。
+  改为基线表（37 项在册差异，逐文件 sha256[:12]）+ 三种判定（无基线全等 / 在册放行 / 越界或基线失效即红），
+  并提供 `--print-baseline` 重新裁定；两处自注入验证有齿（新增文件⇒越界、删在册文件⇒基线失效，均 exit=1）。
+  `check-python-tests.sh` 纳入该闸（无兄弟仓自动跳过）。全仓 **3333 passed / 0 failed**，闸输出「冻结基线内（在册存量差异 37 项）」。
