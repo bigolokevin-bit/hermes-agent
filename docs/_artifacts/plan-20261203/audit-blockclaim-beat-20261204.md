@@ -44,3 +44,12 @@ gateway.log 原文（日志读口能翻到但不按事件归一）。文件头�
 2. `web/src/modules/settings/ProviderKeyTable.tsx:172`、`ConfigTables.tsx:115` 的失败态前缀写作
    「未接入：配置读口 /api/config 这次没读到」——路由真实在（9122 200），是读取失败不是未接入，
    措辞层可改「读取失败」。
+
+## 同拍第三格：provider 表读口失败不再自称「未接入」
+- `ProviderKeyTable.tsx:172` 原「未接入：配置读口 /api/config 这次没读到（原因）」——`/api/config`
+  在 9122 恒 200（25344B），失败是读取失败，不是没接线；前缀会把瞬时故障读成结构性缺口。
+- 改「读取失败：…这次没读到（原因）。这不是「没有配置任何 provider」，也不是「未接入」」，
+  文件头两处口径注释同步（空对象=真零；读口失败=读取失败）。用例断言随文案改，24 例过、tsc 0。
+- 提交 `a72aacc05e`；重构建后 entry `index-LA1ilKJS.js`，新文案在 `SettingsPage-E02c4UZS.js`（9122 200）。
+- 注意：lane/hermes-console 有并发写者（本轮 push 前远端出现 `950b098f48`、`46101da610` 两笔非本会话提交）；
+  每次 push 用非 force 并回读 ls-remote。
