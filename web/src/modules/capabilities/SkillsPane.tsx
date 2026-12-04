@@ -246,10 +246,13 @@ export function CapSkillsPane() {
   const published = skills.read.k === "ready" ? rows.length : skills.read.k === "empty" ? 0 : null;
 
   // 列只在有源时才画：台账没有来源、能力标签、7 天调用三项，这三列整列不出现。
+  // 版本同理——本机技能接口不回版本，此时版本列整列不画，不留一列「—」冒充未知。
+  const showVersion = rows.some((row) => row.version !== null);
   const showScope = rows.some((row) => row.scope !== null);
   const showMounted = rows.some((row) => row.mounted !== null);
   const showStatus = rows.some((row) => row.status !== null);
-  const skillCols = 2 + (showScope ? 1 : 0) + (showMounted ? 1 : 0) + (showStatus ? 1 : 0);
+  const skillCols =
+    (showVersion ? 2 : 1) + (showScope ? 1 : 0) + (showMounted ? 1 : 0) + (showStatus ? 1 : 0);
 
   const proposalCols = PROPOSAL_COLS.filter((col) =>
     proposalRows.some((row) => row.cells[col.key] !== null),
@@ -293,7 +296,7 @@ export function CapSkillsPane() {
     <div className="cap-pane" data-testid="cap-skills">
       <PaneHead
         showNative={false}
-        sub={`${count(published)} 个已发布 · ${count(proposed)} 个提案 · ${DASH} 个可发现`}
+        sub={`${count(published)} 个本机已装 · ${count(proposed)} 个提案 · ${DASH} 个可发现`}
         readout={asOfLabel(skills.read)}
         readoutTitle="技能台账的读取时刻（北京时间）"
       />
@@ -305,7 +308,7 @@ export function CapSkillsPane() {
             className="cap-input cap-search"
             type="search"
             value={query}
-            placeholder="搜索技能、版本、共享范围"
+            placeholder={showVersion || showScope ? "搜索技能、版本、共享范围" : "搜索技能"}
             aria-label="搜索技能"
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -319,17 +322,19 @@ export function CapSkillsPane() {
             <option value="可用">可用</option>
             <option value="已停用">已停用</option>
           </select>
-          <select
-            className="cap-input cap-select"
-            aria-label="共享范围"
-            value={scope}
-            onChange={(event) => setScope(event.target.value)}
-          >
-            <option value="all">全部范围</option>
-            <option value="团队共享">团队共享</option>
-            <option value="员工专属">员工专属</option>
-            <option value="未被引用">未被引用</option>
-          </select>
+          {showScope ? (
+            <select
+              className="cap-input cap-select"
+              aria-label="共享范围"
+              value={scope}
+              onChange={(event) => setScope(event.target.value)}
+            >
+              <option value="all">全部范围</option>
+              <option value="团队共享">团队共享</option>
+              <option value="员工专属">员工专属</option>
+              <option value="未被引用">未被引用</option>
+            </select>
+          ) : null}
           <span className="cap-grow" />
           <span className="cap-note">只读账本 · 写入按权限</span>
         </div>
@@ -337,13 +342,13 @@ export function CapSkillsPane() {
 
       {/* 2 技能账本 */}
       <div className="console-card">
-        <CardHead title="技能账本" action="版本与挂载" />
+        <CardHead title="技能账本" action={showVersion || showMounted ? "版本与挂载" : "本机已装"} />
         <div className="cap-tw">
           <table className="cap-t">
             <thead>
               <tr>
                 <th>技能</th>
-                <th>版本</th>
+                {showVersion ? <th>版本</th> : null}
                 {showScope ? <th className="cap-sm-hide">共享范围</th> : null}
                 {showMounted ? <th className="cap-num">挂载</th> : null}
                 {showStatus ? <th>状态</th> : null}
@@ -353,7 +358,9 @@ export function CapSkillsPane() {
               {visible.map((row) => (
                 <tr key={row.id} data-testid="cap-skill-row">
                   <td>{row.name ?? DASH}</td>
-                  <td className="cap-mono cap-mut">{row.version ?? DASH}</td>
+                  {showVersion ? (
+                    <td className="cap-mono cap-mut">{row.version ?? DASH}</td>
+                  ) : null}
                   {showScope ? (
                     <td className="cap-sm-hide">
                       {row.scope ? (
@@ -386,7 +393,7 @@ export function CapSkillsPane() {
                     loading="正在读取技能台账…"
                     zero={
                       rows.length === 0
-                        ? "技能台账里还没有已发布的技能（真零，不是加载失败）"
+                        ? "技能台账里还没有技能（真零，不是加载失败）"
                         : "没有符合当前筛选的技能"
                     }
                     onRetry={skills.reload}
@@ -399,7 +406,7 @@ export function CapSkillsPane() {
         </div>
         <CardFoot
 
-          note="缺读口：来源、能力标签、7 天调用（台账只回传名称、版本、共享范围与挂载数，缺的列整列不画）"
+          note="缺读口：能力标签、7 天调用（技能接口只回传名称、描述、分类、启停与累计调用；版本、共享范围、挂载数不在其中，缺的列整列不画）"
           right={`${visible.length} / ${published === null ? DASH : published} 行`}
         />
       </div>
@@ -562,7 +569,7 @@ export function CapSkillsPane() {
           <div className="console-card">
             <CardHead title="提案差异" action="版本对照" />
             <div className="console-card__body">
-              <GapNote>点不进详情：上游无详情端点（提案服务只有列表与批准/驳回两个动作），这一卡没有可对照的两版内容与评测读数。</GapNote>
+              <GapNote>点不进详情：本卡只接提案列表与批准/驳回，还没接提案详情对照，所以这里没有可对照的两版内容与评测读数。</GapNote>
               <p className="cap-para">
                 接入后这里逐行给出两版的增删行，并按命中、延迟、单次成本三项读数对照。
               </p>

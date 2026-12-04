@@ -129,9 +129,9 @@ describe("能力与接入 · 技能", () => {
     await mount(<CapSkillsPane />);
 
     expect(cards()).toBe(7);
-    expect(q(".cap-sub")!.textContent).toBe("2 个已发布 · — 个提案 · — 个可发现");
+    expect(q(".cap-sub")!.textContent).toBe("2 个本机已装 · — 个提案 · — 个可发现");
     // 骨架列序：技能 | 版本 | 来源 | 能力 | 挂载 | 7 天调用 | 状态
-    // 台账只回传名称、版本、共享范围、挂载与启用状态，其余三列整列不出现。
+    // 台账回传名称、版本、共享范围、挂载与启用状态；其余三列整列不出现。
     expect(headers(0)).toEqual(["技能", "版本", "共享范围", "挂载", "状态"]);
     expect(headers(1)).toEqual([]);
 
@@ -142,7 +142,48 @@ describe("能力与接入 · 技能", () => {
 
     // 提案端点未接线：队列里只有一行缺读口，没有编造的提案
     expect(text()).toContain("缺读口：提案台账没有接入，这一项不报。");
-    expect(text()).toContain("缺读口：来源、能力标签、7 天调用");
+    expect(text()).toContain("缺读口：能力标签、7 天调用");
+    shapeGuards();
+  });
+
+  it("本机技能接口形状（无版本/共享/挂载）：版本列与共享范围筛选整列不出现", async () => {
+    stub({
+      "/api/skills": {
+        status: 200,
+        body: [
+          {
+            name: "apple-notes",
+            description: "Manage Apple Notes via memo CLI",
+            category: "apple",
+            locked: false,
+            enabled: true,
+            usage: 0,
+            provenance: "bundled",
+          },
+          {
+            name: "web-search",
+            description: "Search the web",
+            category: "web",
+            locked: false,
+            enabled: false,
+            usage: 3,
+            provenance: "bundled",
+          },
+        ],
+      },
+      "/api/skill-proposals": { status: 200, body: { items: [], nextCursor: null } },
+    });
+    await mount(<CapSkillsPane />);
+
+    expect(q(".cap-sub")!.textContent).toBe("2 个本机已装 · 0 个提案 · — 个可发现");
+    // 接口不回版本、共享范围、挂载数 ⇒ 这三列（含共享范围筛选）整列不出现，不留空列。
+    expect(headers(0)).toEqual(["技能", "状态"]);
+    expect(all('select[aria-label="共享范围"]')).toHaveLength(0);
+    expect(all('[data-testid="cap-skill-row"]')).toHaveLength(2);
+    const cells = all('[data-testid="cap-skill-row"]').flatMap((tr) =>
+      Array.from(tr.querySelectorAll("td")).map((td) => td.textContent?.trim() ?? ""),
+    );
+    expect(cells).not.toContain("—");
     shapeGuards();
   });
 
@@ -191,8 +232,8 @@ describe("能力与接入 · 技能", () => {
       "/api/skill-proposals": { status: 404, body: { detail: "Not Found" } },
     });
     await mount(<CapSkillsPane />);
-    expect(q(".cap-sub")!.textContent).toBe("0 个已发布 · — 个提案 · — 个可发现");
-    expect(text()).toContain("技能台账里还没有已发布的技能");
+    expect(q(".cap-sub")!.textContent).toBe("0 个本机已装 · — 个提案 · — 个可发现");
+    expect(text()).toContain("技能台账里还没有技能");
     expect(cards()).toBe(7);
   });
 
@@ -236,7 +277,7 @@ describe("能力与接入 · 技能", () => {
     await mount(<CapSkillsPane />);
 
     // 计数核对：页头副行与卡底行数都按台账真值（2 条），不是 0 也不是「—」
-    expect(q(".cap-sub")!.textContent).toBe("1 个已发布 · 2 个提案 · — 个可发现");
+    expect(q(".cap-sub")!.textContent).toBe("1 个本机已装 · 2 个提案 · — 个可发现");
     expect(text()).toContain("2 条");
     // 类型、影响面上游没有 → 两列整列不画
     // 4.1 起表尾固定多一列「操作」（批准 / 要求补充 / 驳回）。
@@ -261,7 +302,7 @@ describe("能力与接入 · 技能", () => {
       "/api/skill-proposals": { status: 200, body: { items: [], nextCursor: null } },
     });
     await mount(<CapSkillsPane />);
-    expect(q(".cap-sub")!.textContent).toBe("0 个已发布 · 0 个提案 · — 个可发现");
+    expect(q(".cap-sub")!.textContent).toBe("0 个本机已装 · 0 个提案 · — 个可发现");
     expect(text()).toContain("提案队列是空的（真零，不是加载失败）");
     expect(all('[data-testid="cap-proposal-row"]')).toHaveLength(0);
     expect(cards()).toBe(7);

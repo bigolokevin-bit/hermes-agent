@@ -241,6 +241,6 @@ describe("能力读口失败 · 三分法与真重试", () => {
     });
     await act(async () => {});
     expect(retryButtons()).toHaveLength(0);
-    expect(paneText()).toContain("技能台账里还没有已发布的技能（真零，不是加载失败）");
+    expect(paneText()).toContain("技能台账里还没有技能（真零，不是加载失败）");
   });
 });
