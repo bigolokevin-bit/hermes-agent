@@ -26,7 +26,7 @@ const manifest: ModuleManifest = {
       kind: 'planned',
       group: 'system',
       icon: 'SlidersHorizontal',
-      dataSource: '默认设置基线（配置接口尚未开放）',
+      dataSource: '默认设置骨架（配置只读可读，写口未开放）',
     },
     {
       id: 'version',

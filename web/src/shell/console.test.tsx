@@ -121,7 +121,7 @@ describe("ConsoleModulePage pane contract", () => {
     expect(pane?.getAttribute("data-tabname")).toBe("值班台");
     expect(pane?.getAttribute("data-tab")).toBe("duty");
     // R4 item 4: dataSource surfaces human copy; internal GAP ids stay in code comments.
-    expect(pane?.getAttribute("data-src")).toContain("聚合接口建设中");
+    expect(pane?.getAttribute("data-src")).toContain("今日成本兜底取聚合摘要");
     expect(pane?.getAttribute("data-state")).toBe("empty");
     const planned = pane?.querySelector("[data-planned]");
     expect(planned).toBeTruthy();

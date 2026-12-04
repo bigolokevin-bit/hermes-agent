@@ -154,7 +154,7 @@ export const ZONE_TITLE: Readonly<Record<DetailZone, string>> = {
 export const CONSOLE_TABS: readonly ConsoleRoute[] = [
   // #1 duty 值班台 — NEW (skeleton:1840-2035); GAP-01: four-gate aggregate
   // endpoint does not exist; front-end aggregates, each gate labels source.
-  { hash: '#/overview', path: '/overview', module: 'overview', tabId: 'duty', kind: 'tab', visible: true, label: '值班台', dataSource: '员工、用量、预算与审批数据汇总（聚合接口建设中）', planned: true },
+  { hash: '#/overview', path: '/overview', module: 'overview', tabId: 'duty', kind: 'tab', visible: true, label: '值班台', dataSource: '员工、用量、预算与审批分项读取（今日成本兜底取聚合摘要）', planned: true },
   // #2 usage 用量与成本 — reuse Hermes AnalyticsPage; ledger is the only
   // money source; estimates must be labelled 预估.
   { hash: '#/overview?tab=usage', path: '/overview', module: 'overview', tabId: 'usage', kind: 'tab', visible: true, label: '用量与成本', dataSource: 'hermes-usage/budget-usage（ledger 唯一金额源）', tab: 'usage' },
@@ -171,15 +171,15 @@ export const CONSOLE_TABS: readonly ConsoleRoute[] = [
   // #8 history 历史决策 — NEW; same endpoint pure projection (8 states).
   { hash: '#/approvals?tab=history', path: '/approvals', module: 'approvals', tabId: 'history', kind: 'tab', visible: true, label: '历史决策', dataSource: '审批历史接口（八种状态）', tab: 'history' },
   // #9 people 人员目录 — GAP-02: 毕升 endpoints unverified → 待核实.
-  { hash: '#/identity', path: '/identity', module: 'identity', tabId: 'people', kind: 'tab', visible: true, label: '人员目录', dataSource: '人员目录来自统一用户体系（接口对接核实中）', planned: true },
+  { hash: '#/identity', path: '/identity', module: 'identity', tabId: 'people', kind: 'tab', visible: true, label: '人员目录', dataSource: '成员台账、生命周期计数、数字员工矩阵与本租户身份（真实读口）', planned: true },
   // #10 departments 组织与部门 — GAP-02.
-  { hash: '#/identity?tab=departments', path: '/identity', module: 'identity', tabId: 'departments', kind: 'tab', visible: true, label: '组织与部门', dataSource: '组织架构数据（接口对接核实中）', tab: 'departments', planned: true },
+  { hash: '#/identity?tab=departments', path: '/identity', module: 'identity', tabId: 'departments', kind: 'tab', visible: true, label: '组织与部门', dataSource: '成员部门字段与部门名册（/api/departments 试读）', tab: 'departments', planned: true },
   // #11 roles 角色与权限 — GAP-02; write entry never renders (SET-01).
-  { hash: '#/identity?tab=roles', path: '/identity', module: 'identity', tabId: 'roles', kind: 'tab', visible: true, label: '角色与权限', dataSource: '角色与权限数据（接口对接核实中）', tab: 'roles', planned: true },
+  { hash: '#/identity?tab=roles', path: '/identity', module: 'identity', tabId: 'roles', kind: 'tab', visible: true, label: '角色与权限', dataSource: '平台角色定义与成员角色字段（逐动作权限无读数）', tab: 'roles', planned: true },
   // #12 spaces 知识空间 — GAP-03: honest empty state; FilesPage must NOT
   // enter (BOUNDARY-09), while App.tsx already mounts upstream KnowledgePage
   // at /knowledge — path collision, stage 2 arbitrates precedence.
-  { hash: '#/knowledge', path: '/knowledge', module: 'knowledge', tabId: 'spaces', kind: 'tab', visible: true, label: '知识空间', dataSource: '知识空间登记（读取接口未开放，显示诚实空态）', planned: true, conflict: "existing App route '/knowledge' renders upstream KnowledgePage/FilesPage; PRD BOUNDARY-09 says FilesPage 不进 — stage 2 decides precedence" },
+  { hash: '#/knowledge', path: '/knowledge', module: 'knowledge', tabId: 'spaces', kind: 'tab', visible: true, label: '知识空间', dataSource: '知识空间登记（/api/knowledge/spaces；读不到时显示原因）', planned: true, conflict: "existing App route '/knowledge' renders upstream KnowledgePage/FilesPage; PRD BOUNDARY-09 says FilesPage 不进 — stage 2 decides precedence" },
   // #13 sources 数据源 — GAP-03: no endpoint; test/sync disabled.
   { hash: '#/knowledge?tab=sources', path: '/knowledge', module: 'knowledge', tabId: 'sources', kind: 'tab', visible: true, label: '数据源', dataSource: '知识模块数据接入面板（真实读取，未开放时显示原因）', tab: 'sources' },
   // #14 evidence 证据与引用 — NEW; NO_EVIDENCE rows explicit, no fallback.
@@ -198,7 +198,7 @@ export const CONSOLE_TABS: readonly ConsoleRoute[] = [
   { hash: '#/system', path: '/system', module: 'system', tabId: 'health', kind: 'tab', visible: true, label: '系统健康', dataSource: '系统摘要与真实连通性探针' },
   // #20 defaults 默认设置 — zero write entries (SET-01); roView 403;
   // CR-M2-02 baseline not landed → contract unfrozen.
-  { hash: '#/system?tab=defaults', path: '/system', module: 'system', tabId: 'defaults', kind: 'tab', visible: true, label: '默认设置', dataSource: '默认设置基线（配置接口尚未开放）', tab: 'defaults' },
+  { hash: '#/system?tab=defaults', path: '/system', module: 'system', tabId: 'defaults', kind: 'tab', visible: true, label: '默认设置', dataSource: '默认设置骨架（配置只读可读，写口未开放）', tab: 'defaults' },
   // #21 version 版本 — NEW minimal; build-injected info only.
   { hash: '#/system?tab=version', path: '/system', module: 'system', tabId: 'version', kind: 'tab', visible: true, label: '版本', dataSource: '构建产物注入', tab: 'version' },
   // #22 events 审计事件 — 毕升 LogPage contract + V2 AuditListPage;
