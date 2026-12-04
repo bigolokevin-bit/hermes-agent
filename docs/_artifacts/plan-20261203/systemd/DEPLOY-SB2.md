@@ -1,0 +1,107 @@
+# SB2 部署 Runbook（2026-12-04 实测口径）
+
+目标机：`root@100.86.78.124`（Tailscale SSH，hostname `surface-node`）。
+硬件实测：Intel i7-8650U 4C8T / 15 GiB / `/` 202 G 可用 / Ubuntu 内核 `7.3.4-2-surface` / x86_64。
+软件实测：系统 Python **3.14.4**（无 3.12）、`uv` 在 `/root/.local/bin/{uv,uvx}`（不在非登录 shell 的 PATH）、`uv python install 3.12` 已装成 **3.12.16**、Node **v22.23.5** + npm 10.9.9、Docker 29.1.3 零容器。
+端口实测：8101/8103/8104/8092/54458/9122/7860 **全空**；Dify 不在这台。
+
+## 0. 链路铁律（先读，避免又花一小时）
+
+- 本机（Mac Studio）是对称 NAT（`tailscale netcheck` → `MappingVariesByDestIP: true`），到 SB2 **只能走 DERP 中继**，实测吞吐 **1–2 KB/s**，且 `ssh:22` 会周期性 `not responding`。
+- ⇒ **禁止从 Mac 往 SB2 推任何大文件**（tar/scp/rsync 全试过：128K 截断包、2.5M 包 600 秒只到 133KB）。
+- ⇒ 一切大块内容走 SB2 自己的公网（GitHub / npm / nodejs.org / pypi），速度正常。
+
+## 1. 源码上机（已完成的形制）
+
+四份工作树都在 `/root/seakoi/`，SB2 直接 `git clone --depth 1 --single-branch`：
+
+| 目录 | 远端 | 分支 |
+|---|---|---|
+| `hermes-agent` | `github.com/bigolokevin-bit/hermes-agent`（公开） | `lane/hermes-console` |
+| `bff-v4-serve` | `github.com/bigolokevin-bit/seakoi-agent-os`（私有） | `lane/console-task-actions` |
+| `l7-ops` | 同上 | `lane/L7-t15` |
+| `l0-board` | 同上 | `main` |
+
+坑：仓名是 **`seakoi-agent-os`（seakoi 带 a）**，写成 `sekoi-agent-os` 会得到 `Repository not found`（GitHub 对「无权限」与「不存在」都回 404）。`l7-ops.git`、`sekoi-agent-os-l0-board.git` 这两个独立仓**不存在**，它们是同一 monorepo 的分支。
+私有仓用一次性 PAT：`https://<token>@github.com/...` 克隆 → `git remote set-url origin <无 token URL>` → `rm -f /root/.ghtok`。
+
+## 2. 前端构建（不传 web_dist）
+
+仓根 `package.json` 声明 `"engines": {"node": ">=26"}`，SB2 只有 22.23.5：
+
+```
+# 首选：绕过 engine 门跑装依赖（不改仓内文件）
+cd /root/seakoi/hermes-agent
+pnpm install --frozen-lockfile --config.engine-strict=false
+pnpm --filter web exec vite build        # 产出 hermes_cli/web_dist
+
+# 退路：装 Node 26 到 /opt/node26，再前置 PATH
+curl -fsSL https://nodejs.org/dist/index.json | head -c 400   # 取当前 v26.x
+curl -fsSL https://nodejs.org/dist/v26.x.y/node-v26.x.y-linux-x64.tar.xz -o /tmp/node26.txz
+mkdir -p /opt/node26 && tar xJf /tmp/node26.txz -C /opt/node26 --strip-components=1
+export PATH=/opt/node26/bin:$PATH
+```
+
+pnpm 由 corepack 提供（`corepack enable --install-directory /root/.local/bin` → 12.26.0）。
+`web/` 下没有 lockfile，唯一 lockfile 在仓根（`pnpm-lock.yaml` + `pnpm-workspace.yaml`），所以**必须在仓根装**，不能在 `web/` 里 `npm ci`。
+
+## 3. Python 侧（不需要 `uv sync`）
+
+四仓都没有 `pyproject.toml` / `requirements.txt`，服务靠临时环境跑：
+
+| 单元 | 形制 |
+|---|---|
+| `domain-8101` | `uv run --with fastapi --with uvicorn python ops/domain-dev-server.py` |
+| `runtime-8103` | `uv run --offline --no-project --with fastapi --with uvicorn --with httpx python ops/runtime-dev-server.py` |
+| `dispatch-worker` | `uvx --offline --with httpx --with pydantic python -m services.runtime.scheduler` |
+| `task-dispatch` | `uv run --offline --no-project --with fastapi --with httpx python ops/task-dispatch.py --loop --interval 30` |
+| `console-bff` | `python3 apps/console/server.py`（纯 stdlib；本机用系统 3.9，SB2 是 3.14，需烟测） |
+| `v4-serve` | `python3 ops/v4_proxy.py`（纯 stdlib） |
+
+首次**去掉 `--offline`** 让 uv 拉 wheel，之后 cache 预热了再加回。
+
+## 4. env 文件（只能逐个写，不打印内容）
+
+需要的五份，落在两处（注意 `sekoi` / `seakoi` 是两个不同目录）：
+
+- `~/.seakoi/{sekoi.env,hermes.env,c1.env}`
+- `~/.sekoi/{domain.env,feishu.env}`
+
+写法：`cat <本地文件> | ssh root@… 'umask 077; cat > <远端路径>'`（小文件 KB 级，链路能过）；投完 `wc -c` 对字节数。**禁止**在终端打印内容。
+
+## 5. systemd 14 单元
+
+```
+python3 render-units.py --home /root --root /root/seakoi \
+    --python /usr/bin/python3 --uv /root/.local/bin/uv \
+    --uvx /root/.local/bin/uvx --web-dist /root/seakoi/hermes-agent/hermes_cli/web_dist \
+    --out /tmp/units
+```
+
+预期 `rendered=14 problems=0`，warnings 数条为 `EnvironmentFile 缺失`（env 文件还没落位时属正常）。
+两个单元**无载体**，需裁定跳过或补仓：`skill-proposals`（脚本在 `Projects/l2-dataplane`）、`audit-checkpoint`（脚本在 `Projects/sekoi-agent-os`）。
+`console-beat` 的 `.timer` 是 `OnCalendar=*:0/20`、`Persistent=false`；`audit-checkpoint.timer` 每小时整点。
+
+## 6. 四口烟测
+
+```
+8101  curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8101/health
+8103  curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8103/health
+8092  curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8092/api/health   # 401 = 活着且要鉴权
+9122  curl -s http://127.0.0.1:9122/ | grep -o 'index-[A-Za-z0-9_-]*\.js' | head -1
+```
+
+判据：**401 算活着**（要鉴权），**连不上才是红**。9122 的 entry 必须与磁盘 `hermes_cli/web_dist/assets/index-*.js` 同名。
+
+## 7. 数据迁移（与 README §6b 同口径）
+
+- SQLite 用 `sqlite3 <db> ".backup '<dst>'"`，**不要 `cp`**（WAL 里的新表会丢）。
+- 域库真路径：`~/.local/state/sekoi-ops/domain-dev.db`（sekoi，无 a）。
+- PG 迁移从 `030_` 起（bff 与 l2 的 023/024 撞车）。
+- `.venv` 不可拷，按第 3 节重装。
+
+## 8. 当前进度（2026-12-04 16:2x）
+
+- ✅ 四仓已 clone 到 `/root/seakoi/`（136M / 135M / 147M / 770M）
+- ❌ `pnpm install` 被 `node>=26` 拦住；Node 26 安装命令未投递（链路断）
+- ❌ env 文件未落位、systemd 单元未渲染上机、四口烟测未做
