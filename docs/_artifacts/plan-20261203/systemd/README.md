@@ -123,6 +123,8 @@ python3 verify-units.py --allow-no-workdir  # oneshot 缺 WorkingDirectory 显�
 # h) 条款（仅 macOS）：逐个 ~/Library/LaunchAgents 的 seakoi plist 校验模板存在、
 # 且 plist 里除 HOME/PATH 外的环境键都进得了模板；无 plist 的机器打印「跳过」不判红。
 # 由来：3s 首屏修复时 HERMES_METRICS_BASE 只加进了 plist，模板漏同步会在 Linux 静默退化。
+# i) 条款：模板里每个 __PLACEHOLDER__ 都必须在本文档第 5 节占位符表里有取值说明；
+# 反证：临时给 keepalive.service 塞 __FAKE_PLACEHOLDER__ ⇒ 闸打印该占位符未说明、problems=1。
 ```
 
 条款 a–g 见脚本头注。口径说明：**a) 只扫生效行**（整行 `#` 注释与行内 `#` 尾巴不计），因为任务同时要求

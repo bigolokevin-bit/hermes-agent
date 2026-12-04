@@ -12,6 +12,8 @@
   e)  EnvironmentFile= 路径不在 env-manifest.txt
   f)  .timer 缺 OnCalendar= 或 Persistent=
   g)  .service 的 ExecStart= 为空或不存在
+  h)  （仅 macOS）源 plist 的每个非 HOME/PATH env 键都在同名模板里出现为 KEY=
+  i)  模板里的每个 __PLACEHOLDER__ 都在 README 的占位符表里有取值说明
   h)  有 ~/Library/LaunchAgents（macOS）时：每个 seakoi plist 必须有同名模板，
       且 plist EnvironmentVariables 里除 HOME/PATH 外的每个键都要出现在模板里；
       无 plist 的机器（目标 Linux）跳过并打印一行，不让本条款在那边误报。
@@ -178,6 +180,23 @@ def main():
             if f"{key}=" not in text:
                 problems.append(
                     (tpl[0], f"h) 源 plist env {key} 未进模板（{label}）"))
+
+    # i) 占位符必须在上机说明里有映射
+    #    模板里每个 __X__ 都要能在 README 的占位符表里查到取值命令，
+    #    否则上机的人只能猜路径（3s 修复那次就是漏了一个环境键，同理）。
+    tokens = set()
+    for name in files:
+        text = open(os.path.join(HERE, name), encoding="utf-8").read()
+        tokens |= set(re.findall(r"__[A-Z0-9_]+__", text))
+    readme = os.path.join(HERE, "README.md")
+    if tokens and not os.path.exists(readme):
+        problems.append(("README.md", "i) 有占位符但没有 README.md 说明"))
+    elif tokens:
+        doc = open(readme, encoding="utf-8").read()
+        for tok in sorted(tokens):
+            if tok not in doc:
+                problems.append(
+                    ("README.md", f"i) 占位符 {tok} 未在 README 给出取值说明"))
 
     for name in files:
         mine = [t for (u, t) in problems if u == name]
