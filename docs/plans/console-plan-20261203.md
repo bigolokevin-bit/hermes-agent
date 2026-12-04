@@ -259,3 +259,8 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   此前错铺到 `sekoi-ops/` 导致 API 恒空列表；判据用 `/proc/<pid>/fd` 全路径+inode，不看文件名）。
   迁移后 8101 list/stats 与 8092 均出真数据：employee 5 / audit_event 555 / employee_version 15，integrity ok；
   `/api/overview/summary` employeeTotal=5。踩坑已写入 `systemd/DEPLOY-SB2.md` §9。
+- [x] 2026-12-04 19:40Z · knowledge/spaces 归因修正（bff `e4f3a39d`）：配置的空间 id 在上游全不存在
+  （Bisheng 18000 / HTTP 404）原被一律归为 502 `knowledge.upstream_unreachable`，把「本机还没有这些空间」
+  说成「登录态失效或服务不可达」。现改为 **200 真空读数** `{count:0, empty_reason:"…18000 / HTTP 404…"}`；
+  只要有一条是 unreachable/其它业务码仍回 502。新增两例测试（全不存在=200、不存在+失败=502），
+  bff 全仓 3333 passed / 0 failed；SB2 已拉该提交并重启 console-bff，实测 `knowledge/spaces`=200 count=0。
