@@ -366,6 +366,27 @@ const ACTION_LABEL: Record<string, string> = {
   budget_ledger_entry_applied: "记录一笔预算流水",
   budget_ledger_ensured: "核对预算账本",
   budget_soft_alert_sent: "发出预算提醒",
+  // ── LIVE additions, 2026-12-04 (night shift round5). Twelve codes a 14-day
+  // `/api/audit` window really carried (388 events, 26 distinct actions;
+  // docs/_artifacts/plan-20261203/audit-action-codes-probe.mjs) and this table
+  // had never named, so the identity page's 动作 column said 其他事件 for the
+  // config-proposal rows an operator was looking at. Each label is again a
+  // word-by-word reading of the code. `recognition.unknown` is the inbound
+  // sender miss (`guidance: recognition.unknown_sender` in the domain), so its
+  // label names the source, not a decision that was taken. `dispatch.event`
+  // stays out on purpose (see above).
+  task_transitioned: "变更任务状态",
+  employee_live_config_changed: "变更员工实时配置",
+  employee_config_proposal_created: "提交配置变更提案",
+  employee_config_proposal_approved: "采纳配置变更提案",
+  employee_config_proposal_rejected: "驳回配置变更提案",
+  employee_access_mode_changed: "变更员工访问范围",
+  employee_access_member_added: "添加员工白名单成员",
+  employee_access_member_removed: "移除员工白名单成员",
+  grant_revoked: "收回权限",
+  grant_create_denied: "驳回授予权限",
+  channel_event_ingested: "接收渠道事件",
+  recognition_unknown: "未识别的消息来源",
 };
 
 /**
@@ -401,6 +422,25 @@ export const LIVE_ACTION_CODES: readonly string[] = [
   "budget.ledger_entry_applied",
   "budget.ledger_ensured",
   "budget.soft_alert_sent",
+  // 2026-12-04 sample of the same running BFF (14-day window, 388 events, 26
+  // distinct actions; probe in docs/_artifacts/plan-20261203/). Offered so the
+  // filter can actually select the rows the card was showing as 其他事件.
+  "task.transitioned",
+  "employee.live_config_changed",
+  "employee.config_proposal.created",
+  "employee.config_proposal.approved",
+  "employee.config_proposal.rejected",
+  "employee.access_mode_changed",
+  "employee.access_member_added",
+  "employee.access_member_removed",
+  "grant.revoked",
+  "grant.create.denied",
+  "channel.event_ingested",
+  "recognition.unknown",
+  // Two more the same window carried and the 2026-11-19 probe happened not to
+  // sample: the filter could not select them at all.
+  "employee.updated",
+  "approval.denied",
 ];
 
 /**

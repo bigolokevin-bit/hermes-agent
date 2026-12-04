@@ -245,8 +245,9 @@ describe("R267 approvals detail link reachability guards", () => {
  *     approvals.py:69-91 只读核对；action=approval.not_approver 实测 200
  *     n=0，见 evidence/raw-audit-notapprover.json——工单快照超前于现网，
  *     测试按现网真形制钉）；error.messageRedacted 的工程句不得上中文屏；
- *     未映射码（如活体实测的 recognition.unknown）读「其他事件」，裸码进
- *     title 不进屏面）；
+ *     未映射码（本仓刻意不命名的 dispatch.event，理由见 audit/model.ts
+ *     的 ACTION_LABEL 头注——名字本身说不出派发了什么）读「其他事件」，
+ *     裸码进 title 不进屏面）；
  *  ④ 列表导出钮在无行可导时 disabled+aria-disabled，点击零成功提示
  *     （approvals 侧无 data-planned 钮，grep 结论见 DONE-AP-08）。
  * ------------------------------------------------------------------ */
@@ -286,14 +287,16 @@ function auditEventsWire(id: string) {
         },
       },
       {
-        // 活体实测存在而未映射的码：读「其他事件」，裸码只进 title。
+        // 活体存在而本仓刻意不命名的码（名字说不出派发了什么）：读
+        // 「其他事件」，裸码只进 title。recognition.unknown 原先是这行，
+        // 2026-12-04 补了文案后改用这个仍留白的码，判据不变。
         // 没有 eventId：这条必须明说「不给定位链」，禁编造 ?event=。
         schemaVersion: 1,
         tenantId: "t_seakoi_pilot",
         occurredAt: "2026-11-15T01:00:00.000Z",
         sourceSystem: "duty",
         actor: { type: "human", id: "1" },
-        action: "recognition.unknown",
+        action: "dispatch.event",
         resource: { type: "approval", id },
         outcome: "unknown",
       },
@@ -345,7 +348,7 @@ describe("AP-08 audit-trail display guards", () => {
     expect(r1.textContent ?? "", "the real denial shape reads in words").toContain("驳回审批");
     const r2 = q("apd12-row-2")!;
     expect(r2.textContent ?? "", "unmapped code never shows machine words").toContain("其他事件");
-    expect((r2 as HTMLElement).getAttribute("title") ?? "").toBe("recognition.unknown");
+    expect((r2 as HTMLElement).getAttribute("title") ?? "").toBe("dispatch.event");
     // 真带回 eventId 的行给真链；没带回的行明说不给——两站同屏，各归各。
     const ev = q("apd12-row-event-0") as HTMLAnchorElement | null;
     expect(ev, "event link only when the response carried the id").toBeTruthy();
