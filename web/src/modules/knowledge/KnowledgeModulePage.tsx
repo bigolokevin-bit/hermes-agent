@@ -3918,8 +3918,9 @@ async function readAllTasks(): Promise<SurfaceValue<IngestTaskRow>> {
 
 /**
  * 数据源 pane（骨架 sources 7 块）：连接器 / 清洗规则 / 问题 / 队列 / 切分 /
- * 失败处理 / 最近摄入。连接器读口是唯一真接的源；其余没有读口的块照骨架
- * 列出列名并写「缺读口」，不用样例连接器充数。
+ * 失败处理 / 最近摄入。连接器走 `/api/knowledge/sources` 读口，实测该读口仍是
+ * `knowledge.not_wired`（未接上游，2026-12-04）；其余没有读口的块照骨架列出列名
+ * 并写「缺读口」，不用样例连接器充数。
  */
 function SourcesPane({ nonce }: { nonce: string }): ReactNode {
   const surface = useSurface<IngestTaskRow>(() => readAllTasks(), `tasks|${nonce}`);

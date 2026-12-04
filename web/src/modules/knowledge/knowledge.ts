@@ -238,15 +238,17 @@ export const RECORDS_URL = "/agent-api/api/audit?action=kb.read&limit=50";
 export const SESSIONS_URL = "/agent-api/api/console-sessions?limit=20";
 export const CITATIONS_URL = "/agent-api/api/knowledge/citations?limit=20";
 /**
- * 数据源接入任务. The BFF names exactly three knowledge reads as its own fail-closed
- * routes — `/api/knowledge/spaces`, `/api/knowledge/sources`, `/api/knowledge/citations`
- * (`_KNOWLEDGE_NOT_WIRED_ROUTES` in `apps/console/server.py`) — and answers
- * `knowledge.not_wired` for them, so `sources` is the designated ingest read.
+ * 数据源接入任务. The BFF's fail-closed set (`_KNOWLEDGE_NOT_WIRED_ROUTES` in
+ * `apps/console/server.py`) now names only `/api/knowledge/sources` — re-probed
+ * 2026-12-04: `spaces` and `citations` got real handlers ahead of that set and answer
+ * 200, while `sources` still answers `knowledge.not_wired`. So `sources` is the
+ * designated ingest read.
  * Probed and deliberately NOT used: `/api/knowledge/ingest`, `/api/knowledge/ingest/tasks`,
- * `/api/knowledge/tasks`, `/api/knowledge/documents`, `/api/knowledge/datasets` (all
- * `console.unknown_route`), and `/api/tasks` — which answers 200 with 20 rows but is the
- * operator task board (`source.kind` manual/console; `kind=knowledge` and `type=ingest`
- * are both ignored), so its rows are not knowledge ingestion and must not appear here.
+ * `/api/knowledge/tasks`, `/api/knowledge/datasets` (all `console.unknown_route`), and
+ * `/api/tasks` — which answers 200 with 20 rows but is the operator task board
+ * (`source.kind` manual/console; `kind=knowledge` and `type=ingest` are both ignored),
+ * so its rows are not knowledge ingestion and must not appear here. `/api/knowledge/documents`
+ * is wired (200) but carries the documents surface's rows, not ingest tasks.
  */
 export const TASKS_URL = "/agent-api/api/knowledge/sources?limit=20";
 
@@ -261,12 +263,11 @@ export function tasksUrl(cursor: string): string {
   return `/agent-api/api/knowledge/sources?${params.toString()}`;
 }
 /**
- * 入库状态. Probed 2026-11-20 with the login cookie: this path is NOT one of the
- * three the BFF names for itself — it answers the generic
- * `{"code":"console.unknown_route"}`, while `/api/knowledge/spaces` answers
- * `{"code":"knowledge.not_wired","rid":"b9f1187b"}`. So the surface is wired to the
- * status path the dispatcher asked for, and today it honestly reports 「入库状态未接入」
- * instead of borrowing the sources read's numbers.
+ * 入库状态. Re-probed 2026-12-04 with the login cookie: this path answers its own
+ * `{"code":"knowledge.read_not_wired"}` — not the generic `console.unknown_route` —
+ * with the message 「该读口尚未接入：知识库摄取状态无可用上游端点，归 L0/BFF 读口」.
+ * So the surface is wired to the status path the dispatcher asked for, and today it
+ * honestly reports 「入库状态未接入」 instead of borrowing the sources read's numbers.
  */
 export const INGEST_STATUS_URL = "/agent-api/api/knowledge/ingest-status?limit=20";
 
