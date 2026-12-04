@@ -203,7 +203,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.4;
   color: var(--color-text-faint-ls);
 }
@@ -286,7 +286,7 @@
 }
 .emp-sub {
   grid-column: 2;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.25;
   color: var(--color-text-faint-ls);
   overflow: hidden;
@@ -301,7 +301,7 @@
   gap: 5px;
   min-width: 0;
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.3;
   color: var(--color-text-muted-ls);
   white-space: nowrap;
@@ -322,12 +322,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--color-text-muted-ls);
 }
 .emp-num {
   text-align: right;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   font-variant-numeric: var(--tabular-ls);
   color: var(--color-text-muted-ls);
   white-space: nowrap;
@@ -335,10 +335,10 @@
 .emp-dim { color: var(--color-text-faint-ls); }
 /* 「未接入」= 读口没接上（不是 0、不是真零）：用警示色调把它与「—」（有口无值）区分开，
    列表读口对账 1.2。视觉上不加底色/边框，保持一格一个词的密度。 */
-.emp-na { color: var(--color-warning-strong-ls, var(--color-text-faint-ls)); font-size: 11px; }
+.emp-na { color: var(--color-warning-strong-ls, var(--color-text-faint-ls)); font-size: var(--font-size-0); }
 
 /* 真空集：读口成功、该员工确实为空。与「未接入」（读口缺失/失败）和「—」（窗口未取全/加载中）三态分开。 */
-.emp-zero { color: var(--color-text-faint-ls); font-size: 11px; }
+.emp-zero { color: var(--color-text-faint-ls); font-size: var(--font-size-0); }
 /* 预算档两态（2.4）：「未设预算」= 读口通但该员工没配预算；「预算读不到」= 矩阵腿失败或回包无该员工行。 */
 .emp-budget-unset { color: var(--color-text-faint-ls); font-size: 10px; margin-left: 4px; }
 .emp-budget-unknown { color: var(--color-warning-ls); font-size: 10px; margin-left: 4px; }
@@ -365,14 +365,14 @@
 }
 .emp-foot__status { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .emp-foot__right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
-.emp-foot__more { height: 26px; font-size: 11px; }
+.emp-foot__more { height: 26px; font-size: var(--font-size-0); }
 
 /* 批量面板内部（默认收起，只在「更多」展开时可见）。 */
 .emp-batch__body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .emp-batch__row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .emp-batch__prose {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.45;
   color: var(--color-text-faint-ls);
   overflow-wrap: anywhere;
@@ -385,7 +385,7 @@
   border-radius: var(--radius-ls-1);
   background: transparent;
   color: var(--color-text-muted-ls);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 20px;
   cursor: pointer;
 }
@@ -423,7 +423,7 @@
   align-items: center;
   gap: 4px;
   margin-left: auto;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.4;
   color: var(--color-text-subtle-ls);
   font-variant-numeric: var(--tabular-ls);
@@ -498,7 +498,7 @@
   min-width: 0;
   flex: 1 1 auto;
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--color-text-ls);
 }
 .emp-picklist__name {
@@ -508,7 +508,7 @@
 }
 .emp-picklist__code {
   flex: none;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--color-text-faint-ls);
 }
 .emp-picklist__edit {
@@ -521,7 +521,7 @@
   background: transparent;
   padding: 0 6px;
   height: 22px;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--color-text-muted-ls);
   cursor: pointer;
 }
@@ -543,7 +543,7 @@
   /* 面板在窄屏按左缘展开（挂在触发钮左侧会被裁出屏外）。 */
   .emp-more__panel { left: 0; right: auto; width: min(340px, calc(100vw - 32px)); max-height: 70vh; }
   .emp-band { padding: 6px 10px 4px; }
-  .emp-band__note { flex-basis: 100%; font-size: 11px; }
+  .emp-band__note { flex-basis: 100%; font-size: var(--font-size-0); }
   .emp-seg3.console-segbar { margin: 0 10px 8px; }
   .emp-grid {
     grid-template-columns: minmax(0, 1fr) 56px 52px;

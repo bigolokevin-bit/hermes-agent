@@ -87,7 +87,7 @@
 
 .edw-rail-link {
   flex: none;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--fg-2);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -110,7 +110,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 11px;
+  font-size: var(--font-size-0);
 }
 
 .edw-rail-list > li {
@@ -145,7 +145,7 @@
 
 .edw-rail-mono {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   letter-spacing: 0.02em;
   color: var(--fg);
 }
@@ -159,7 +159,7 @@
 
 .edw-rail-prose {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.5;
   color: var(--fg-2);
   overflow-wrap: anywhere;
@@ -172,7 +172,7 @@
 /* 卡底缺读口说明：11px，弱色，不另套框。 */
 .edw-rail-missing {
   margin: 6px 0 0;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.45;
   color: var(--fg-3);
   overflow-wrap: anywhere;
@@ -299,7 +299,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--fg-3);
 }
 
@@ -340,7 +340,7 @@
   border: 0;
   background: none;
   padding: 0;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--fg-2, rgba(255, 230, 203, 0.68));
   cursor: pointer;
   text-decoration: underline;
@@ -356,7 +356,7 @@
   align-items: center;
   gap: 6px;
   margin: 2px 0 0;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--fg-3, #9aa49e);
   white-space: nowrap;
   overflow: hidden;
@@ -431,7 +431,7 @@
 .edw-sessions-time {
   margin-left: auto;
   flex: none;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--fg-4, #8d9791);
   font-variant-numeric: tabular-nums;
 }
@@ -441,7 +441,7 @@
   align-items: center;
   gap: 8px;
   padding: 10px 6px;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--fg-3, #9aa49e);
 }
 
@@ -495,7 +495,7 @@
 
 .edw-form-label {
   color: var(--fg-3);
-  font-size: 11px;
+  font-size: var(--font-size-0);
 }
 
 .edw-input {
@@ -525,13 +525,13 @@
 
 .edw-textarea {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   resize: vertical;
 }
 
 .edw-field-error {
   color: var(--danger, #b4544b);
-  font-size: 11px;
+  font-size: var(--font-size-0);
 }
 
 .edw-form-actions {
@@ -547,7 +547,7 @@
 .edw-write-note {
   margin: 0;
   padding: 6px 16px;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.5;
 }
 
@@ -645,7 +645,7 @@
   border-radius: var(--r-sm);
   background: transparent;
   color: var(--fg-2);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   cursor: pointer;
 }
 
@@ -725,7 +725,7 @@
 
 .edw-access-opt-hint {
   color: var(--fg-3);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.45;
 }
 
@@ -775,7 +775,7 @@
 
 .edw-access-member-meta {
   color: var(--fg-3);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }

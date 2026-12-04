@@ -107,7 +107,7 @@
   flex-basis: 100%;
   margin: 0;
   color: var(--color-muted-foreground);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-0);
 }
 .cap5-no-match {
   display: flex;
@@ -133,7 +133,7 @@
 
 .cap6-export-count {
   color: var(--color-muted-foreground);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-0);
   white-space: nowrap;
 }
 
@@ -151,7 +151,7 @@
 }
 
 .cap7-field { min-width: 0; }
-.cap7-field dt { color: var(--color-muted-foreground); font-size: 0.6875rem; }
+.cap7-field dt { color: var(--color-muted-foreground); font-size: var(--font-size-0); }
 .cap7-field dd { margin: 2px 0 0; overflow-wrap: anywhere; font-size: var(--font-size-2); }
 .cap7-missing { color: var(--color-muted-foreground); }
 .cap7-toggle { margin-top: 4px; border: 0; background: transparent; color: var(--color-primary); font-size: var(--font-size-1); cursor: pointer; padding: 0; }
@@ -179,7 +179,7 @@
 
 .capA-export-note {
   color: var(--color-muted-foreground);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-0);
   white-space: nowrap;
 }
 
@@ -198,7 +198,7 @@
 }
 .capC-copy-status {
   color: var(--color-muted-foreground);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-0);
   line-height: 1.4;
   white-space: nowrap;
 }
@@ -213,7 +213,7 @@
   background: var(--color-muted);
   color: var(--color-foreground);
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-0);
   line-height: 1.5;
   resize: vertical;
 }
@@ -280,7 +280,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.4;
 }
 
@@ -293,7 +293,7 @@
   gap: 6px;
   margin: 0;
   color: var(--color-muted-foreground);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-0);
   line-height: 1.5;
 }
 .cap-page-scope > span { min-width: 0; overflow-wrap: anywhere; }
@@ -326,7 +326,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.4;
 }
 
@@ -355,5 +355,5 @@
 .cap-row-copy-btn { display: inline-flex; align-items: center; margin-top: 0; white-space: nowrap; }
 .cap-row-copy-btn:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 .cap-row-copy-result { display: inline-flex; min-width: 0; max-width: 100%; flex-wrap: wrap; align-items: center; gap: 6px; }
-.cap-row-copy-status { min-width: 0; color: var(--color-muted-foreground); font-size: 0.6875rem; overflow-wrap: anywhere; }
+.cap-row-copy-status { min-width: 0; color: var(--color-muted-foreground); font-size: var(--font-size-0); overflow-wrap: anywhere; }
 .cap-row-copy-fallback { box-sizing: border-box; flex: 1 1 240px; min-width: 0; max-width: 100%; border: 1px solid var(--color-border); border-radius: 6px; padding: 4px 6px; color: var(--color-muted-foreground); font-size: var(--font-size-1); overflow-wrap: anywhere; }

@@ -59,7 +59,7 @@
   gap: 8px;
   margin-top: 6px;
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
 }
 
 .hlt5-copy {
@@ -90,7 +90,7 @@
 .hlt5-metric dt {
   margin: 0;
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
 }
 
 .hlt5-metric dd {
@@ -198,13 +198,13 @@ button.sys5-count:hover {
   gap: 6px;
   margin: 0;
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   overflow-wrap: anywhere;
 }
 
 .sys5-filter-note button {
   color: var(--color-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -225,7 +225,7 @@ button.sys5-count:hover {
   display: none;
   margin: 0 0 6px;
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
 }
 
 .sys3-table {
@@ -391,7 +391,7 @@ button.sys5-count:hover {
 
 .sys4-field dt {
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
 }
 
 .sys4-field dd {
@@ -414,13 +414,13 @@ button.sys5-count:hover {
   display: inline-block;
   margin-left: 6px;
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
 }
 
 .sys4-note {
   margin: 0;
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
 }
 
 @media (max-width: 720px) {
@@ -436,9 +436,9 @@ button.sys5-count:hover {
   width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer;
   font-size: var(--font-size-2); font-weight: 500; color: var(--color-foreground); text-align: left;
 }
-.sys6-count { color: var(--color-muted-foreground); font-size: 11px; font-weight: 400; }
-.sys6-action { margin-left: auto; color: var(--color-muted-foreground); font-size: 11px; text-decoration: underline; }
-.sys6-note, .sys6-foot { margin: 0; color: var(--color-muted-foreground); font-size: 11px; line-height: 1.5; }
+.sys6-count { color: var(--color-muted-foreground); font-size: var(--font-size-0); font-weight: 400; }
+.sys6-action { margin-left: auto; color: var(--color-muted-foreground); font-size: var(--font-size-0); text-decoration: underline; }
+.sys6-note, .sys6-foot { margin: 0; color: var(--color-muted-foreground); font-size: var(--font-size-0); line-height: 1.5; }
 .sys6-scroll { max-width: 100%; overflow-x: auto; }
 .sys6-table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: var(--font-size-1); }
 .sys6-table th, .sys6-table td {
@@ -451,10 +451,10 @@ button.sys5-count:hover {
 .sys6-table :is(th, td):nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sys6-table tr:last-child td { border-bottom: 0; }
 .sys6-status { display: inline-block; font-weight: 500; }
-.sys6-reason { display: block; margin-top: 3px; color: var(--color-muted-foreground); font-size: 11px; }
-.sys6-rid { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 4px; color: var(--color-muted-foreground); font-size: 11px; }
-.sys6-rid button { text-decoration: underline; font-size: 11px; color: var(--color-primary); }
-.sys6-apply { display: inline-block; margin-top: 4px; font-size: 11px; color: var(--color-primary); text-decoration: underline; }
+.sys6-reason { display: block; margin-top: 3px; color: var(--color-muted-foreground); font-size: var(--font-size-0); }
+.sys6-rid { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 4px; color: var(--color-muted-foreground); font-size: var(--font-size-0); }
+.sys6-rid button { text-decoration: underline; font-size: var(--font-size-0); color: var(--color-primary); }
+.sys6-apply { display: inline-block; margin-top: 4px; font-size: var(--font-size-0); color: var(--color-primary); text-decoration: underline; }
 @media (max-width: 720px) {
   .sys6-table { min-width: 760px; }
 }
@@ -476,9 +476,9 @@ button.sys5-count:hover {
 }
 .sys7-export:hover:not(:disabled) { background: var(--color-muted); }
 .sys7-export:disabled { opacity: 0.5; cursor: not-allowed; }
-.sys7-count { font-size: 0.6875rem; color: var(--color-muted-foreground); white-space: nowrap; }
-.sys7-note { flex: 1 1 260px; min-width: 0; font-size: 0.6875rem; color: var(--color-muted-foreground); }
-.sys10-status { font-size: 0.6875rem; color: var(--color-muted-foreground); white-space: nowrap; }
+.sys7-count { font-size: var(--font-size-0); color: var(--color-muted-foreground); white-space: nowrap; }
+.sys7-note { flex: 1 1 260px; min-width: 0; font-size: var(--font-size-0); color: var(--color-muted-foreground); }
+.sys10-status { font-size: var(--font-size-0); color: var(--color-muted-foreground); white-space: nowrap; }
 .sys10-fallback {
   width: 100%;
   min-height: 5.5rem;
@@ -489,7 +489,7 @@ button.sys5-count:hover {
   background: var(--color-muted);
   color: var(--color-foreground);
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-0);
   line-height: 1.5;
   resize: vertical;
 }
@@ -502,11 +502,11 @@ button.sys5-count:hover {
 /* sys8 — same-source check-time note */
 .sys8-same-source-note {
   margin-top: 4px;
-  font-size: 0.6875rem;
+  font-size: var(--font-size-0);
   line-height: 1.5;
   color: var(--color-muted-foreground);
 }
-.sys8-same-source-note code { font-size: 0.6875rem; }
+.sys8-same-source-note code { font-size: var(--font-size-0); }
 
 
 /* sys9 — source row landing links and asOf transparency */
@@ -514,7 +514,7 @@ button.sys5-count:hover {
 .sys9-src-nolink {
   display: block;
   margin-top: 3px;
-  font-size: 0.6875rem;
+  font-size: var(--font-size-0);
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -527,7 +527,7 @@ button.sys5-count:hover {
 .sys13-sort-note {
   margin: 0 0 4px;
   color: var(--color-muted-foreground);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-0);
   line-height: 1.5;
 }
 .sys13-sort {
@@ -553,7 +553,7 @@ button.sys5-count:hover {
 }
 .sys13-indicator {
   color: var(--color-muted-foreground);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-0);
   text-decoration: none;
 }
 
@@ -570,7 +570,7 @@ button.sys5-count:hover {
   border-radius: 8px;
   background: var(--color-muted);
   color: var(--color-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.5;
 }
 
@@ -643,7 +643,7 @@ button.sys5-count:hover {
   border: 0;
   background: transparent;
   color: var(--color-primary);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -681,17 +681,17 @@ button.sys5-count:hover {
 .sys-state-error,
 .sys-state-denied { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 6px; }
 .sys-state-error { border-color: color-mix(in srgb, var(--color-destructive) 35%, transparent); background: color-mix(in srgb, var(--color-destructive) 6%, var(--color-card)); }
-.sys-state-rid { display: inline-flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 4px; font-size: 0.6875rem; color: var(--color-muted-foreground); overflow-wrap: anywhere; }
+.sys-state-rid { display: inline-flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 4px; font-size: var(--font-size-0); color: var(--color-muted-foreground); overflow-wrap: anywhere; }
 .sys-state-rid button { text-decoration: underline; text-underline-offset: 2px; }
 .sys-state-rid button:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 .sys-state-clear { display: inline-flex; }
 /* system unified refresh */
 .sys-refresh-bar { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
 .sys-refresh-actions { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.sys-refresh-note { min-width: 0; font-size: 0.6875rem; color: var(--color-muted-foreground); overflow-wrap: anywhere; }
+.sys-refresh-note { min-width: 0; font-size: var(--font-size-0); color: var(--color-muted-foreground); overflow-wrap: anywhere; }
 .sys-refresh-error { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; border: 1px solid var(--color-border); border-radius: 8px; padding: 8px 10px; font-size: var(--font-size-1); }
 .sys-refresh-error p { min-width: 0; margin: 0; overflow-wrap: anywhere; }
-.sys-refresh-retry { border: 0; background: transparent; padding: 0; color: var(--color-primary); font-size: 0.6875rem; text-decoration: underline; text-underline-offset: 2px; }
+.sys-refresh-retry { border: 0; background: transparent; padding: 0; color: var(--color-primary); font-size: var(--font-size-0); text-decoration: underline; text-underline-offset: 2px; }
 .sys-refresh-retry:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 .sys-refresh-spin { animation: sys-refresh-spin 1s linear infinite; }
 @keyframes sys-refresh-spin { to { transform: rotate(360deg); } }
@@ -723,7 +723,7 @@ button.sys5-count:hover {
 .sys-search-scope-note {
   min-width: 0;
   color: var(--color-muted-foreground);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-0);
   overflow-wrap: anywhere;
 }
 .sys-search-clear {
@@ -731,7 +731,7 @@ button.sys5-count:hover {
   border-radius: 6px;
   padding: 3px 8px;
   color: var(--color-foreground);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-0);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -760,14 +760,14 @@ button.sys5-count:hover {
   border-radius: 6px;
   background: transparent;
   color: var(--color-muted-foreground);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-0);
   white-space: nowrap;
   cursor: pointer;
 }
 .sys-row-copy:hover { color: var(--color-foreground); border-color: var(--color-foreground); }
 .sys-row-copy:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 .sys-row-copy-result { display: flex; min-width: 0; max-width: 100%; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
-.sys-row-copy-status { min-width: 0; font-size: 0.6875rem; color: var(--color-muted-foreground); overflow-wrap: anywhere; }
+.sys-row-copy-status { min-width: 0; font-size: var(--font-size-0); color: var(--color-muted-foreground); overflow-wrap: anywhere; }
 .sys-row-copy-fallback {
   flex: 1 1 240px;
   min-width: 0;
@@ -1132,7 +1132,7 @@ button.sys5-count:hover {
   cursor: pointer;
   list-style: none;
   font-family: var(--font-family-mono-ls);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;

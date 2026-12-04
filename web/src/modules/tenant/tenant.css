@@ -43,7 +43,7 @@
   border-radius: 999px;
   padding: 2px 8px;
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 18px;
   white-space: nowrap;
 }
@@ -118,7 +118,7 @@
 
 .ten4-why {
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   font-weight: 400;
 }
 

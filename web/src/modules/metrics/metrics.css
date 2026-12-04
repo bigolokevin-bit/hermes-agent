@@ -82,7 +82,7 @@
 
 .met5-hint {
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--color-muted-foreground);
 }
 
@@ -91,7 +91,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--color-muted-foreground);
 }
 
@@ -110,7 +110,7 @@
 
 .met5-scrollhint {
   display: none;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--color-muted-foreground);
 }
 
@@ -143,7 +143,7 @@
 
 .met5-day {
   width: 44px;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--color-muted-foreground);
   white-space: nowrap;
 }
@@ -502,7 +502,7 @@
   gap: 4px;
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   white-space: nowrap;
   border: 1px solid transparent;
 }
@@ -669,7 +669,7 @@
 .metB-rid {
   display: inline-block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.4;
   color: var(--color-muted-foreground);
   text-decoration: underline;
@@ -695,7 +695,7 @@
 .metB-reason {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.4;
   color: var(--color-muted-foreground);
 }
@@ -859,7 +859,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-warning) 14%, transparent);
   color: var(--color-warning-foreground, inherit);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.5;
   white-space: nowrap;
 }
@@ -913,7 +913,7 @@
 
 /* metR — why the three actions are available or not */
 .metR-state {
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--color-muted-foreground);
   white-space: nowrap;
 }
@@ -1045,7 +1045,7 @@
 
 .metAB-path {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   overflow-wrap: anywhere;
 }
 

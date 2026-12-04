@@ -1778,7 +1778,7 @@
   height: 28px;
   padding: 0 14px;
   font-family: var(--font-family-mono-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   font-weight: var(--font-weight-ls-regular);
   letter-spacing: 0.04em;
   color: var(--color-text-subtle-ls);
@@ -1840,7 +1840,7 @@
 
 .knv-kpi-label {
   color: var(--color-text-subtle-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   letter-spacing: 0.06em;
 }
 
@@ -2094,7 +2094,7 @@
 
 .knw5-block-status {
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-faint-ls, var(--color-text-muted));
 }
 
@@ -2106,7 +2106,7 @@
 .knw5-block-port {
   overflow-wrap: anywhere;
   font-family: var(--font-mono, monospace);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-faint-ls, var(--color-text-muted));
 }
 
@@ -2124,7 +2124,7 @@
 .knw5-block-retry {
   align-self: flex-start;
   margin-top: var(--space-1);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   text-decoration: underline;
   color: var(--color-text-link, inherit);
 }
@@ -2161,7 +2161,7 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0;
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
 }
 
 .knw5-tile-kv > div {
@@ -2179,7 +2179,7 @@
 }
 
 .knw5-tile-check {
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-faint-ls, var(--color-text-muted));
 }
 
@@ -2247,7 +2247,7 @@
 .knw5-memory-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2277,12 +2277,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
 }
 
 .knw5-memory-chip {
   padding: 2px 8px;
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text);
   background: var(--color-surface);
   border: 1px solid var(--color-border-subtle);

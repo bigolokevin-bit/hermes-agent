@@ -10,17 +10,17 @@
 .sec5-row:first-of-type { border-top: 0; }
 .sec5-row-main { min-width: 0; flex: 1 1 180px; }
 .sec5-row-main b { display: block; font-size: var(--font-size-2); font-weight: 500; }
-.sec5-row-main span { display: block; margin-top: 3px; color: var(--color-muted-foreground); font-size: 11px; overflow-wrap: anywhere; }
-.sec5-badge { flex: 0 0 auto; border: 1px solid var(--color-border); border-radius: 999px; padding: 2px 8px; font-size: 11px; color: var(--color-muted-foreground); }
+.sec5-row-main span { display: block; margin-top: 3px; color: var(--color-muted-foreground); font-size: var(--font-size-0); overflow-wrap: anywhere; }
+.sec5-badge { flex: 0 0 auto; border: 1px solid var(--color-border); border-radius: 999px; padding: 2px 8px; font-size: var(--font-size-0); color: var(--color-muted-foreground); }
 .sec5-badge.is-ok { color: var(--color-success); border-color: var(--color-success); }
 .sec5-badge.is-warn { color: var(--color-warning); border-color: var(--color-warning); }
 .sec5-table-wrap { max-width: 100%; overflow-x: auto; }
 .sec5-table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: var(--font-size-1); }
 .sec5-table th, .sec5-table td { padding: 8px 10px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-.sec5-table th { color: var(--color-muted-foreground); font-size: 11px; font-weight: 500; }
-.sec5-req { font-family: var(--font-mono); font-size: 11px; }
+.sec5-table th { color: var(--color-muted-foreground); font-size: var(--font-size-0); font-weight: 500; }
+.sec5-req { font-family: var(--font-mono); font-size: var(--font-size-0); }
 .sec5-copy { margin-left: 6px; border: 1px solid var(--color-border); border-radius: 4px; background: transparent; color: var(--color-muted-foreground); font-size: 10px; padding: 1px 5px; cursor: pointer; }
-.sec5-note { margin: 0; color: var(--color-muted-foreground); font-size: 11px; }
+.sec5-note { margin: 0; color: var(--color-muted-foreground); font-size: var(--font-size-0); }
 .sec5-planned { display: flex; flex-wrap: wrap; gap: 8px; }
 .sec5-planned button { border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-muted); color: var(--color-muted-foreground); font-size: var(--font-size-1); padding: 6px 10px; cursor: not-allowed; }
 .sec5-error { border: 1px solid var(--color-destructive); border-radius: 8px; padding: 12px; color: var(--color-destructive); font-size: var(--font-size-1); }
@@ -31,5 +31,5 @@
   .sec5-table, .sec5-table tbody, .sec5-table tr, .sec5-table td { display: block; width: 100%; }
   .sec5-table tr { border-bottom: 1px solid var(--color-border); padding: 8px 0; }
   .sec5-table td { border: 0; padding: 3px 0 3px 90px; position: relative; }
-  .sec5-table td::before { content: attr(data-label); position: absolute; left: 0; width: 82px; color: var(--color-muted-foreground); font-size: 11px; }
+  .sec5-table td::before { content: attr(data-label); position: absolute; left: 0; width: 82px; color: var(--color-muted-foreground); font-size: var(--font-size-0); }
 }

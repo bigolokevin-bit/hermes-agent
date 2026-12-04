@@ -29,7 +29,7 @@
 
 .console-card__label {
   font-family: var(--font-family-mono-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -37,7 +37,7 @@
 }
 
 .console-card__action {
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.2;
   color: var(--color-text-muted-ls);
 }
@@ -186,7 +186,7 @@
   background: transparent;
   color: var(--color-text-muted-ls);
   font-family: var(--font-family-mono-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -237,7 +237,7 @@
 
 .console-board__count {
   font-family: var(--font-family-mono-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-subtle-ls);
   white-space: nowrap;
 }
@@ -287,7 +287,7 @@
   justify-content: space-between;
   gap: 6px;
   min-width: 0;
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.35;
   color: var(--color-text-subtle-ls);
 }
@@ -304,7 +304,7 @@
   padding: 10px 8px;
   border: 1px dashed var(--color-border-subtle-ls);
   border-radius: var(--radius-ls-1);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.4;
   color: var(--color-text-faint-ls);
 }
@@ -324,7 +324,7 @@
   min-height: 26px;
   padding: 0 10px;
   border-bottom: 1px solid var(--color-border-subtle-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-subtle-ls);
 }
 
@@ -351,7 +351,7 @@
 
 .console-row-actions a,
 .console-row-actions button {
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1;
   color: var(--color-text-muted-ls);
   text-decoration: underline;
@@ -391,7 +391,7 @@
   align-items: center;
   gap: var(--space-ls-2);
   min-width: 0;
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.3;
   color: var(--color-text-muted-ls);
 }
@@ -428,7 +428,7 @@
   gap: 4px var(--space-ls-3);
   margin: 0;
   min-width: 0;
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.4;
 }
 
@@ -462,7 +462,7 @@
 
 .console-notice__sub {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-muted-ls);
 }
 
@@ -501,7 +501,7 @@
 .console-steps__time {
   font-family: var(--font-family-mono-ls);
   font-variant-numeric: var(--tabular-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-subtle-ls);
 }
 
@@ -522,7 +522,7 @@
 .console-card__note {
   padding: 6px var(--space-ls-3);
   border-top: 1px solid var(--color-border-subtle-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.4;
   color: var(--color-text-subtle-ls);
   display: flex;
@@ -535,7 +535,7 @@
    默认收起（summary 一行 11px），展开后逐条列出缺哪个读口。 */
 .console-card__availability {
   border-top: 1px solid var(--color-border-subtle-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.45;
   color: var(--color-text-subtle-ls);
 }

@@ -87,7 +87,7 @@
 .tc-peak-label {
   fill: var(--color-text-muted-ls);
   font-family: var(--font-family-mono-ls);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   font-variant-numeric: var(--tabular-ls);
 }
 

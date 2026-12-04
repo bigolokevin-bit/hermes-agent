@@ -193,7 +193,7 @@
 
 .role5-table th {
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   font-weight: 500;
   letter-spacing: 0.04em;
 }
@@ -207,7 +207,7 @@
   display: block;
   margin-top: 4px;
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
 }
 
 .role5-table tr:last-child td {
@@ -257,7 +257,7 @@
     width: 86px;
     content: attr(data-label);
     color: var(--color-muted-foreground);
-    font-size: 11px;
+    font-size: var(--font-size-0);
   }
 }
 
@@ -347,7 +347,7 @@
 }
 .adm5-table th {
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   font-weight: 500;
   letter-spacing: 0.04em;
 }
@@ -359,7 +359,7 @@
   display: block;
   margin-top: 3px;
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
 }
 .adm5-table tr:last-child td {
   border-bottom: 0;
@@ -384,7 +384,7 @@
 }
 .adm5-risk-head .acc4-meta {
   color: var(--color-muted-foreground);
-  font-size: 11px;
+  font-size: var(--font-size-0);
 }
 @media (max-width: 720px) {
   .adm5-table {
@@ -419,6 +419,6 @@
     width: 86px;
     content: attr(data-label);
     color: var(--color-muted-foreground);
-    font-size: 11px;
+    font-size: var(--font-size-0);
   }
 }

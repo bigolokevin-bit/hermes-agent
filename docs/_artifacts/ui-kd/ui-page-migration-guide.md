@@ -49,6 +49,7 @@
 |---|---|
 | `--font-family-mono-ls` | `--mono`（=ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace） |
 | `--font-family-sans-ls` | `--sans`（=-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,"Segoe UI",sans-serif） |
+| `--font-size-ls-0` | `11px`（微字档，§8.1 A 案 2026-12-04 入册） |
 | `--font-size-ls-1` | `12px` |
 | `--font-size-ls-2` | `13px` |
 | `--font-size-ls-3` | `14px` |

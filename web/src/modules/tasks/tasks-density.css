@@ -69,7 +69,7 @@
 
 .console-blocked__more {
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   color: var(--color-text-muted-ls);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -85,7 +85,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.5;
   color: var(--color-text-ls);
 }
@@ -101,7 +101,7 @@
 .console-board__footnote {
   margin: 0;
   padding: 2px 2px 0;
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.4;
   color: var(--color-text-faint-ls);
 }
@@ -122,7 +122,7 @@
   color: var(--color-text-ls, inherit);
 }
 .tsk4-plan-gap__detail {
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.6;
   color: var(--color-text-faint-ls, inherit);
 }

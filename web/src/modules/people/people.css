@@ -40,7 +40,7 @@
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid color-mix(in srgb, var(--color-text) 5%, transparent);
   color: color-mix(in srgb, var(--color-text) 40%, transparent);
-  font-size: 11px;
+  font-size: var(--font-size-0);
 }
 .ppl5-row {
   padding: var(--space-2) var(--space-4);
@@ -89,7 +89,7 @@
   flex-wrap: wrap;
   gap: var(--space-1);
   color: color-mix(in srgb, var(--color-text) 50%, transparent);
-  font-size: 11px;
+  font-size: var(--font-size-0);
 }
 /* UI-B 错误态组合：技术信息折叠入口，压在可见人话句之下、主操作之上。 */
 .ppl5-state-details {
@@ -167,7 +167,7 @@
   background: transparent;
   padding: 2px 8px;
   color: color-mix(in srgb, var(--color-text) 62%, transparent);
-  font-size: 11px;
+  font-size: var(--font-size-0);
   line-height: 1.5;
 }
 .ppl5d-open:hover {

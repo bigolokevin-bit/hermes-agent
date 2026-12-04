@@ -26,6 +26,8 @@
   --font-family-sans-ls: var(--sans);
   --font-family-mono-ls: var(--mono);
   /* 字号阶梯 / 行高 / 字重（700 起属违规） */
+  /* 0 档＝微字（11px），2026-12-04 §8.1 A 案裁定入册，替换散落的 11px 字面量。 */
+  --font-size-ls-0: 11px;
   --font-size-ls-1: 12px; --font-size-ls-2: 13px; --font-size-ls-3: 14px;
   --font-size-ls-4: 16px; --font-size-ls-5: 20px; --font-size-ls-6: 24px;
   --line-height-ls-1: 1.25; --line-height-ls-2: 1.4; --line-height-ls-3: 1.5;
@@ -129,7 +131,9 @@
   /* 1 spacing — multiples of 4, the only allowed values */
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px; --space-8:32px;
 
-  /* 2 type ladder — 6 fixed steps; weights 400/500/600 only (700 banned) */
+  /* 2 type ladder — 6 fixed steps + 0 micro step (11px, ruling 2026-12-04 §8.1-A);
+     weights 400/500/600 only (700 banned) */
+  --font-size-0:11px;
   --font-size-1:12px; --font-size-2:13px; --font-size-3:14px;
   --font-size-4:16px; --font-size-5:20px; --font-size-6:24px;
   --line-height-1:1.25; --line-height-2:1.4; --line-height-3:1.5;

@@ -126,7 +126,7 @@
 
 .id-meta {
   font-family: var(--font-family-mono-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   font-variant-numeric: var(--tabular-ls);
   color: var(--color-text-subtle-ls);
   white-space: nowrap;
@@ -149,7 +149,7 @@
   padding: 0 var(--space-ls-3);
   border-bottom: var(--border-ls-1);
   font-family: var(--font-family-sans-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   font-weight: var(--font-weight-ls-regular);
   line-height: 1.2;
   color: var(--color-text-subtle-ls);
@@ -195,7 +195,7 @@
 }
 
 .id-cell-sm {
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-muted-ls);
 }
 
@@ -223,7 +223,7 @@
 /* 矩阵图例（✓ 允许 · ◐ 条件 · — 禁止）：卡头右端，与骨架 .meta 同形。 */
 .id-legend {
   font-family: var(--font-family-mono-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.2;
   color: var(--color-text-subtle-ls);
   white-space: nowrap;
@@ -236,7 +236,7 @@
 
 /* 占位行首格允许折行：窄屏也不把「未读到角色定义」裁成省略号。 */
 .id-row-empty td:first-child {
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.25;
   white-space: normal;
 }
@@ -367,7 +367,7 @@
 
 .id-tree__n {
   flex: none;
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
 }
 
 /* ---- 空 / 错 / 载入 ---- */
@@ -503,7 +503,7 @@
 .id-card-title {
   margin: 0;
   font-family: var(--font-family-mono-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   font-weight: var(--font-weight-ls-regular);
   line-height: 1.2;
   letter-spacing: 0.08em;
@@ -515,7 +515,7 @@
 .id-count {
   flex: none;
   font-family: var(--font-family-mono-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   font-variant-numeric: var(--tabular-ls);
   line-height: 1.2;
   color: var(--color-text-subtle-ls);
@@ -526,7 +526,7 @@
 .id-decl-row td {
   height: var(--table-row-h-compact-ls);
   padding: 0 var(--space-ls-3);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: var(--line-height-ls-2);
   color: var(--color-text-subtle-ls);
   white-space: normal;
@@ -534,7 +534,7 @@
 
 .id-decl {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: var(--line-height-ls-2);
   color: var(--color-text-subtle-ls);
 }
@@ -628,7 +628,7 @@
 }
 
 .id-notice__body span {
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: var(--line-height-ls-2);
   color: var(--color-text-muted-ls);
 }
@@ -720,7 +720,7 @@
   border: var(--border-ls-1);
   border-radius: var(--radius-ls-1);
   background: color-mix(in srgb, var(--color-text-ls) 3%, transparent);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.3;
   color: var(--color-text-muted-ls);
 }
@@ -762,7 +762,7 @@
   min-width: 0;
   overflow: hidden;
   align-self: center;
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.3;
   color: var(--color-text-faint-ls);
   text-overflow: ellipsis;
@@ -794,7 +794,7 @@
   align-items: center;
   gap: var(--space-ls-2);
   min-width: 0;
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.3;
 }
 
@@ -849,7 +849,7 @@
   align-items: center;
   column-gap: var(--space-ls-2);
   min-width: 0;
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.3;
   color: var(--color-text-muted-ls);
 }
@@ -947,7 +947,7 @@
   min-height: 22px;
   min-width: 0;
   padding: 0 var(--space-ls-2) 0 var(--space-ls-4);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.3;
 }
 

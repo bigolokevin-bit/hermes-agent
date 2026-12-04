@@ -66,7 +66,7 @@
 
 .mtx-read {
   font-family: var(--font-family-mono-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   font-variant-numeric: var(--tabular-ls);
   color: var(--color-text-subtle-ls);
   white-space: nowrap;
@@ -167,7 +167,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-subtle-ls);
   white-space: nowrap;
   cursor: pointer;
@@ -189,7 +189,7 @@
 
 .mtx-meta {
   font-family: var(--font-family-mono-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   font-variant-numeric: var(--tabular-ls);
   color: var(--color-text-subtle-ls);
   white-space: nowrap;
@@ -255,7 +255,7 @@
   padding: 0 var(--space-ls-3);
   border-bottom: var(--border-ls-1);
   font-family: var(--font-family-sans-ls);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   font-weight: var(--font-weight-ls-regular);
   line-height: 1.2;
   color: var(--color-text-subtle-ls);
@@ -382,7 +382,7 @@
   border: var(--border-ls-1);
   border-radius: var(--radius-ls-1);
   background: color-mix(in srgb, var(--color-text-ls) 6%, transparent);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1;
   color: var(--color-text-muted-ls);
 }
@@ -463,7 +463,7 @@
 
 .mtx-mark {
   display: inline-block;
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1;
   color: var(--color-text-ls);
 }
@@ -666,7 +666,7 @@
   margin: 0;
   padding: 6px var(--space-ls-3) 8px;
   border-top: var(--border-ls-1);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.4;
   color: var(--color-text-subtle-ls);
 }
@@ -680,7 +680,7 @@
 .mtx-nummeta {
   margin: 0;
   padding: 2px var(--space-ls-1);
-  font-size: 11px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.5;
   color: var(--color-text-subtle-ls);
 }

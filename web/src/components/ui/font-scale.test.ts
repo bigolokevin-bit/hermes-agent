@@ -12,9 +12,10 @@ import { describe, expect, it } from "vitest";
 
 const SRC = fileURLToPath(new URL("../../", import.meta.url)); // web/src
 
-/** 只准引用这两族令牌名，别的写法一律算字面量。 */
-const TOKEN_OK = /var\(\s*--font-size-(?:ls-)?[1-6]\s*\)/;
+/** 只准引用这两族令牌名（含 0 档微字，§8.1 A 案 2026-12-04 入册），别的写法一律算字面量。 */
+const TOKEN_OK = /var\(\s*--font-size-(?:ls-)?[0-6]\s*\)/;
 const DECL = /(?:^|[;{\s])(?:font-size)\s*:\s*([^;}\n]+)/g;
+// 11 不在此集合＝字面量 11px 仍算离阶：0 档已入令牌，回潮只准走 var(--font-size-0)，不许再手填。
 const LADDER = new Set([12, 13, 14, 16, 20, 24]);
 
 type Hit = { file: string; line: number; value: string; offLadder: boolean };
@@ -59,14 +60,14 @@ function scan(): { hits: Hit[]; files: number; declarations: number } {
   return { hits, files: cssFiles("").length, declarations };
 }
 
-/** 全仓字面量站点冻结基线（批1 knowledge.css 收敛后 2026-11-23 现查 323→292）；迁移后必须继续下调。 */
-const BASELINE_LITERAL = 292;
-/** 离阶（不等于六档）字面量站点冻结基线（批1 后 185→160，余 160 处含 1 处 0.7em 相对值）。 */
-const BASELINE_OFF_LADDER = 160;
+/** 全仓字面量站点冻结基线（批2 §8.1-A 0 档入册、228 处 11px 类换令牌后 382→154，2026-12-04 现查）；迁移后必须继续下调。 */
+const BASELINE_LITERAL = 154;
+/** 离阶（不等于六档）字面量站点冻结基线（批2 后 382→154；余 154 处含 1 处 0.7em 相对值，全部为真离阶）。 */
+const BASELINE_OFF_LADDER = 154;
 /** 基元层与令牌层允许的字面量站点数——恒为 0，不参与棘轮。 */
 const MY_SCOPE = /^(styles|components\/ui)\//;
 
-describe("字阶棘轮门（字号集合 ⊆ 6 档令牌）", () => {
+describe("字阶棘轮门（字号集合 ⊆ 令牌档：六档 + 0 微字档）", () => {
   const { hits, files, declarations } = scan();
 
   it("甲：基元层与令牌层零字面量字号，只准 var(--font-size-ls-*)", () => {
@@ -97,20 +98,21 @@ describe("字阶棘轮门（字号集合 ⊆ 6 档令牌）", () => {
     for (const h of hits) byFile.set(h.file, (byFile.get(h.file) ?? 0) + 1);
     const top = [...byFile.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
     // 这四个文件是收敛主力，若归属突然变化说明有人绕过台账动手，先红再对。
-    // 台账重算（2026-12-04 05:1x，在 4296179964「字阶令牌化 151 站」+ b508341197 之后的线面上现跑）：
-    //   top-4 = overview.css 75 / approvals-density.css 58 / health.css 36 / employee-detail.css 24
-    //   （后接 identity.css 23 / metrics.css 22 / employees-density.css 20 / primitives.css 17）。
-    //   换血原因：令牌化把「值恰在六档」的站点清成 0，只剩离阶站点，于是原本靠命中档位计数
-    //   排在前面的 access/counts/metrics 掉出榜；overview 与 approvals-density 是后续波次新面、
-    //   从未走令牌，故反超成为前二。集合变化属**归属换血**，不是有人在台账外动手：
-    //   全仓非令牌站点 533→382、离阶 382，与令牌化前后逐值对得上（pending-decisions-20261204.md §8.1）。
+    // 台账重算（2026-12-04，§8.1-A 落地后现跑：0 档令牌化 228 处 11px 类站点）：
+    //   top-4 = overview.css 52 / approvals-density.css 22 / metrics.css 12 / access.css 10
+    //   （console-nav.css 同 10 并列第四，按 cssFiles 遍历序 access 先入榜；后接 demo-tenant 8 /
+    //    employee-detail 7 / identity 7）。
+    //   换榜原因：上一版榜首 health 36、employee-detail 24 的存量几乎全是 11px 类
+    //   （health 34/36、employee-detail 17/24），A 案换令牌后跌出四强；metrics/access 的存量
+    //   以 10px/9px 为主不受本波影响，排名相对上移。属**波次推进的正常换血**，非台账外动手：
+    //   全仓非令牌站点 382→154、离阶同步 154，与逐值对账一致（pending-decisions-20261204.md §8.1）。
     //   注意：本清单按落地面 css 集合取 top-4；若落地面含线外未入面文件（如 analytics/audit 族），
     //   以该面重算为准，属合并波次同步债，逐面刷新本注记即可，勿改判定逻辑。
     expect(top.map(([f]) => f).sort()).toEqual(
       [
+        "modules/access/access.css",
         "modules/approvals/approvals-density.css",
-        "modules/employee-detail/employee-detail.css",
-        "modules/health/health.css",
+        "modules/metrics/metrics.css",
         "modules/overview/overview.css",
       ].sort(),
     );
