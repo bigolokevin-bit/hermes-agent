@@ -358,3 +358,9 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
     （**compose 服务名是 `backend`，容器名才是 `bisheng-backend`**）。重建后容器 env 长度 64、health=healthy；
     同签名探针从 19301 变为 422 业务错误 ⇒ 验签通过。
   - 当前凭据：账号 `opsadmin` / 密码 `Seakoi#2026Aa`（md5 比对一致，未重置）。
+- [x] 2026-12-05 01:5x · 修「飞书登录后运营总览报聚合内容没有返回」：真因是 **BFF 授权层 403 `console.forbidden`**。
+  BFF `_identity_granted`（ADR-0011）要求 Bisheng `user/info` 的 `web_menu` 含 `{agent, admin, backend}` 或 `is_global_super=True`；
+  飞书 SSO 新建的账号（`user_id=2`, source=sso）落的是 **role 2「普通用户」**，`userrole` 里 `role_id=2`，菜单不含这三个键 ⇒ fail-closed 403。
+  `role` 表没有菜单列（`role_name/role_type/tenant/quota_config/…`），`user_menu_access` 对所有账号都是 0 行，说明 `web_menu` 由代码按 role_type 计算。
+  修法（最小可逆）：`update bisheng.userrole set role_id=1 where user_id=2` ⇒ 与 `opsadmin` 同为 System Admin；`systemctl restart cn.seakoi.console-bff` 清身份缓存。
+  回滚：`update userrole set role_id=2 where user_id=2`。对照组：`opsadmin` 的 cookie 打 `/agent-api/api/overview/summary` = 200（employeeTotal 5 / activeTotal 2 / 带 asOf）。
