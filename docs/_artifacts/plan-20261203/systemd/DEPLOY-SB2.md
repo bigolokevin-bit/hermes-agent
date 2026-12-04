@@ -105,3 +105,18 @@ python3 render-units.py --home /root --root /root/seakoi \
 - ✅ 四仓已 clone 到 `/root/seakoi/`（136M / 135M / 147M / 770M）
 - ❌ `pnpm install` 被 `node>=26` 拦住；Node 26 安装命令未投递（链路断）
 - ❌ env 文件未落位、systemd 单元未渲染上机、四口烟测未做
+
+## 9. 域库落点（seakoi-ops，带 a）——2026-12-04 实测
+
+- 域服务的默认库路径是 `~/.local/state/**seakoi**-ops/domain-dev.db`（`seakoi` 带 a，
+  与 `~/.sekoi/` 那一族不同）。源码在 `ops/domain-dev-server.py` 的
+  `Path.home() / ".local" / "state" / "seakoi-ops" / "domain-dev.db"`，可用
+  `SEAKOI_DOMAIN_DB` 覆盖。
+- 踩坑：把库铺到 `~/.local/state/sekoi-ops/`（无 a）时，`sqlite3`/python 直读能看到全部行，
+  但服务 API 恒 `{"items":[]}`、`/v1/employees/stats` 恒 0、单条查询 `employee.not_found`
+  ——**空库被服务在另一个目录自建了**。
+- 判据（唯一可靠）：`readlink /proc/<child-pid>/fd/3` 取全路径并 `stat -Lc %i` 比 inode；
+  `ls | grep domain-dev.db` 只显示文件名，看不出目录差一个字母。
+- 迁移后实测（SB2）：`employee` 5 行、`audit_event` 555、`employee_version` 15，`integrity_check=ok`；
+  8101 `GET /v1/employees?limit=3` 返回 5 人分页、`/v1/employees/stats` total=5；
+  8092 同一数据（Bearer 用 Bisheng `access_token_cookie`）；`/api/overview/summary` employeeTotal=5。
