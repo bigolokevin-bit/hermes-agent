@@ -143,7 +143,7 @@ function parseServers(body: unknown): ServerRow[] | null {
       : hasToolsField && row.tools === null
         ? "all"
         : "absent";
-    // 名称逐字来自回包；描述缺失留 null，上屏写「上游未提供描述」，不拿名称回填。
+    // 名称逐字来自回包；描述缺失留 null，上屏写「回包未带描述」，不拿名称回填。
     const toolList: ToolEntry[] = Array.isArray(row.tools)
       ? row.tools.map((item, toolIndex) => {
           const entry = recordOf(item);
@@ -466,6 +466,10 @@ export function CapToolsPane() {
                     <tr key={`tools-${row.key}`} id={`cap-server-tools-${row.key}`} data-testid={`cap-server-tools-${row.key}`}>
                       <td colSpan={serverCols}>
                         {row.toolMode === "listed" ? (
+                          <>
+                          <p className="cap-mut cap-micro" data-testid={`cap-server-tools-listed-note-${row.key}`}>
+                            下面是这个服务器启用的工具名（配置层，来自回包的 tools 数组）；服务器实际注册的工具目录要连上它跑 tools/list，本页不拿配置当目录。
+                          </p>
                           <ul className="cap-tool-list" data-testid={`cap-server-tool-list-${row.key}`}>
                             {row.toolList.map((tool, index) => (
                               <li key={`${row.key}-tool-${index}`} data-testid={`cap-server-tool-${row.key}-${index}`}>
@@ -473,11 +477,12 @@ export function CapToolsPane() {
                                   {tool.name}
                                 </span>
                                 <span className="cap-mut cap-micro" data-testid={`cap-server-tool-desc-${row.key}-${index}`}>
-                                  {tool.description ?? "上游未提供描述"}
+                                  {tool.description ?? "回包未带描述"}
                                 </span>
                               </li>
                             ))}
                           </ul>
+                          </>
                         ) : row.toolMode === "empty" ? (
                           <p className="cap-mut cap-micro" data-testid={`cap-server-tools-empty-${row.key}`}>
                             这个服务器没有注册任何工具（真 0）。
@@ -488,7 +493,7 @@ export function CapToolsPane() {
                           </p>
                         ) : (
                           <p className="cap-mut cap-micro" data-testid={`cap-server-tools-absent-${row.key}`}>
-                            未接入：上游未在此接口返回工具清单。接展开需要 /api/mcp/servers 的 tools 字段，或一份单独的服务器工具清单读口。
+                            未接入：这个回包里没有 tools 字段。本页认 /api/mcp/servers 回包里的 tools：数组=启用的工具名（配置层），null=不限制。服务器实际注册的工具目录要连上它跑 tools/list（上游探针 POST /api/mcp/servers/&lt;name&gt;/test），控制台还没接这个探针。
                           </p>
                         )}
                       </td>

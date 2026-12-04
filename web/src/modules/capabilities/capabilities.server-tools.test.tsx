@@ -2,7 +2,7 @@
 //
 // console-capabilities-gates 5.3 —— 服务器行可展开工具清单：
 //   · 展开只读本行 payload，不发任何额外请求；
-//   · 工具名逐字来自回包，描述缺失写「上游未提供描述」，不拿名称回填；
+//   · 工具名逐字来自回包，描述缺失写「回包未带描述」，不拿名称回填；
 //   · `tools: []`（真 0）、`tools: null`（未限制）、无 tools 字段（未接入）三种文案互不冒充。
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -85,7 +85,7 @@ const click = async (id: string) => {
 const TOOLSETS = { items: [{ name: "web_fetch", description: "抓取公开网页", risk: "low" }] };
 
 describe("服务器工具清单 5.3", () => {
-  it("展开只读本行 payload：3 个工具逐字上屏，描述缺失写「上游未提供描述」，零额外请求", async () => {
+  it("展开只读本行 payload：3 个工具逐字上屏，描述缺失写「回包未带描述」，零额外请求", async () => {
     stub({
       "/api/tools/toolsets": { status: 200, body: TOOLSETS },
       "/api/mcp/servers": {
@@ -118,11 +118,13 @@ describe("服务器工具清单 5.3", () => {
 
     expect(q("cap-server-toggle-notion-mcp")?.getAttribute("aria-expanded")).toBe("true");
     expect(q("cap-server-tool-list-notion-mcp")).not.toBeNull();
+    expect(text("cap-server-tools-listed-note-notion-mcp")).toContain("配置层");
+    expect(text("cap-server-tools-listed-note-notion-mcp")).toContain("tools/list");
     expect(text("cap-server-tool-name-notion-mcp-0")).toBe("search");
     expect(text("cap-server-tool-name-notion-mcp-1")).toBe("fetch");
     expect(text("cap-server-tool-name-notion-mcp-2")).toBe("append");
     expect(text("cap-server-tool-desc-notion-mcp-0")).toBe("在 Notion 里搜索");
-    expect(text("cap-server-tool-desc-notion-mcp-2")).toBe("上游未提供描述");
+    expect(text("cap-server-tool-desc-notion-mcp-2")).toBe("回包未带描述");
     expect(calls.length).toBe(before);
   });
 
@@ -168,6 +170,7 @@ describe("服务器工具清单 5.3", () => {
     await click("cap-server-toggle-legacy-mcp");
     expect(text("cap-server-tools-absent-legacy-mcp")).toContain("未接入");
     expect(text("cap-server-tools-absent-legacy-mcp")).toContain("/api/mcp/servers");
+    expect(text("cap-server-tools-absent-legacy-mcp")).toContain("POST /api/mcp/servers/<name>/test");
     expect(q("cap-server-tool-list-legacy-mcp")).toBeNull();
     expect(q("cap-server-tools-empty-legacy-mcp")).toBeNull();
   });
