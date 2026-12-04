@@ -5188,3 +5188,34 @@ describe("R132 — list row copy (kn-row-copy / kn-row-copy-space)", () => {
     expect(urlsCalled().slice().sort().join("|")).toBe(u0);
   });
 });
+
+describe("R-new — 空空间列表带上游原因（knN-empty-why-spaces）", () => {
+  it("200 + 空集 + empty_reason ⇒ 空态追一句原因；读口没给原因就不追", async () => {
+    fetchMock.mockImplementation((url: string) =>
+      url === SPACES
+        ? Promise.resolve({
+            asOf: "2026-12-04T11:40:05Z",
+            spaces: [],
+            rows: [],
+            count: 0,
+            empty_reason: "配置的知识空间 id 在上游都不存在（Bisheng 18000 / HTTP 404）——本机可能还没有这些空间",
+          })
+        : fail(404, "没接上", "rid-x"),
+    );
+    await render("/knowledge?tab=spaces");
+    expect(byTestid("knD-state-empty")).toBeTruthy();
+    const why = must(byTestid("knN-empty-why-spaces"), "上游原因行");
+    expect(why.textContent).toContain("18000");
+    // 空态仍不写「0 个空间」——真 0 也不冒充计数
+    expect(must(byTestid("knw5-spaces-empty"), "文本节点").textContent).not.toContain("0 个空间");
+
+    fetchMock.mockImplementation((url: string) =>
+      url === SPACES
+        ? Promise.resolve({ asOf: "2026-12-04T11:40:05Z", spaces: [], rows: [], count: 0 })
+        : fail(404, "没接上", "rid-x"),
+    );
+    await render("/knowledge?tab=spaces");
+    expect(byTestid("knD-state-empty")).toBeTruthy();
+    expect(byTestid("knN-empty-why-spaces")).toBeNull();
+  });
+});

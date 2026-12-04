@@ -1707,7 +1707,7 @@ function SpacesSurface({
         onRetry={surface.retry}
         unwiredHead={SPACES_UNWIRED_HEAD}
         unwiredHuman={SPACES_UNWIRED_HUMAN}
-        empty={() =>
+        empty={(value) =>
           needle === "" ? (
             <EmptyNote testid="knN-empty-text-spaces" knn="empty">
               {respondedEmptyNote({
@@ -1716,6 +1716,9 @@ function SpacesSurface({
                 aside: "这不等于「没有空间」",
                 also: "也不写 0 个。",
               })}
+              {value.emptyReason ? (
+                <span data-testid="knN-empty-why-spaces">上游给出的原因：{value.emptyReason}</span>
+              ) : null}
             </EmptyNote>
           ) : (
             <EmptyNote testid="knN-empty-text-spaces" knn="no-match">

@@ -497,6 +497,11 @@ export interface SurfaceValue<T> {
   stampReason: string | null;
   /** Sessions actually read, for a surface that had to read sessions to find rows. */
   scanned: number | null;
+  /**
+   * 空列表的**上游原因**（只有真 0 且读口给了原因时才填，如「配置的空间 id 在上游都不存在」）。
+   * 空态正文据此把「为什么是空」说清楚；没有这个字段就保持原口径，不猜。
+   */
+  emptyReason?: string | null;
 /** 游标分页信封（只有文档读口给）。缺字段时 hasMore/totalKnown 皆 false——不猜下一页，也不猜总数。 */
   page?: DocPage;
   /**
@@ -2159,7 +2164,9 @@ export function readSpaces(body: unknown): SurfaceValue<SpaceRow> {
     envelope,
     "上游响应没有带采集时间，空间也没有给出可用时间，数据截至时间未知。",
   );
-  return { rows: mapped, ...newest, scanned: null };
+  // 只有**真空**才带上游给的原因：有行时这个字段没有意义，不往行上贴。
+  const emptyReason = mapped.length === 0 ? pickString((body as Record<string, unknown> | null)?.empty_reason) : null;
+  return { rows: mapped, ...newest, scanned: null, ...(emptyReason ? { emptyReason } : {}) };
 }
 
 /**
