@@ -296,3 +296,6 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   本轮只把 manifest 三个 reuse loader 从死页改指 `./panes` 的真实 Cap*Pane（将来 reuse 被消费也不会挂死页），
   页面保留待专项：迁常量 → 裁定 14 个契约测试随面退役或按 pane 重写 → 拆 readFileSync 腿。
   门禁：tsc=0、vitest capabilities 36 files/232 passed、全量 654 files/5004 passed/0 failed、build 成功（entry `index-AECvD428.js`）。
+- [x] 2026-12-04 22:05 · SB2 同步到 `ee6d109ad0`：fetch+reset（`--depth 1`，PAT 临时投放即删）→
+  `pnpm --filter web exec vite build`（`sb2fe2` 单元，`REBUILD_DONE`）→ 新 entry `index-CoYOsDTx.js` →
+  `systemctl restart cn.seakoi.hermes-dashboard` 后 9122 所引 entry 与磁盘同名。SB2 侧能力面与本机同版。
