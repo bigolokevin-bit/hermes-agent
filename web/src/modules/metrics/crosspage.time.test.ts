@@ -17,7 +17,7 @@ import { MemoryRouter, useLocation } from "react-router";
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 const strict = vi.hoisted(() => ({ fetchJsonStrict: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
-vi.mock("@/modules/models/fetchJson", () => ({ fetchJsonStrict: strict.fetchJsonStrict }));
+vi.mock("@/lib/fetchJson", () => ({ fetchJsonStrict: strict.fetchJsonStrict }));
 vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: vi.fn(() => Promise.resolve(true)) }));
 
 import { MetricsModulePage } from "../metrics/MetricsModulePage";

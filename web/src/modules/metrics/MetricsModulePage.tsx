@@ -14,7 +14,7 @@ import { Card, CardContent } from '@nous-research/ui/ui/components/card';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { ApiError, SESSION_REQUIRED_GUIDANCE } from '@/lib/api-error';
 import { failureCopy } from '@/components/console/failureCopy';
-import { fetchJsonStrict } from '@/modules/models/fetchJson';
+import { fetchJsonStrict } from '@/lib/fetchJson';
 
 import {
   costCaliber,

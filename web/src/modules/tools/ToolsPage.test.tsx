@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { ApiError } from "@/lib/api-error";
 
 const api = vi.hoisted(() => ({ fetchJsonStrict: vi.fn() }));
-vi.mock("@/modules/models/fetchJson", () => ({ fetchJsonStrict: api.fetchJsonStrict }));
+vi.mock("@/lib/fetchJson", () => ({ fetchJsonStrict: api.fetchJsonStrict }));
 const clipboard = vi.hoisted(() => ({ copyTextToClipboard: vi.fn() }));
 vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: clipboard.copyTextToClipboard }));
 

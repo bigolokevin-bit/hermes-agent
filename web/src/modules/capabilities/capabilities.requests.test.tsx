@@ -52,7 +52,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ fetchJsonStrict: vi.fn() }));
-vi.mock("@/modules/models/fetchJson", () => ({
+vi.mock("@/lib/fetchJson", () => ({
   fetchJsonStrict: (...args: unknown[]) => api.fetchJsonStrict(...args),
 }));
 const clipboard = vi.hoisted(() => ({ copyTextToClipboard: vi.fn() }));

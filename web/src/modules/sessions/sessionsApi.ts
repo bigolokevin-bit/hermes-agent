@@ -14,7 +14,7 @@
  * 本文件不造样例、不兜底假数：形状不认识就抛，由调用方渲染「读口未接」。
  */
 
-import { fetchJsonStrict } from "@/modules/models/fetchJson";
+import { fetchJsonStrict } from "@/lib/fetchJson";
 
 export const CONSOLE_SESSIONS_URL = "/agent-api/api/console-sessions";
 export const DEFAULT_SESSIONS_LIMIT = 20;

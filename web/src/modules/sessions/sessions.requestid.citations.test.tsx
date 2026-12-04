@@ -17,7 +17,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const strict = vi.hoisted(() => ({ fetchJsonStrict: vi.fn() }));
-vi.mock("@/modules/models/fetchJson", () => ({ fetchJsonStrict: strict.fetchJsonStrict }));
+vi.mock("@/lib/fetchJson", () => ({ fetchJsonStrict: strict.fetchJsonStrict }));
 
 import { ApiError } from "@/lib/api-error";
 import { SessionsList } from "@/modules/sessions/SessionsList";

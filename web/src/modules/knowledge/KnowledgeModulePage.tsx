@@ -27,7 +27,7 @@ import { Badge } from "@nous-research/ui/ui/components/badge";
 import { Button } from "@nous-research/ui/ui/components/button";
 import { Input } from "@nous-research/ui/ui/components/input";
 
-import { fetchJsonStrict } from "@/modules/models/fetchJson";
+import { fetchJsonStrict } from "@/lib/fetchJson";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { ApiError } from "@/lib/api-error";
 import { ConsoleCard } from "@/components/console/ConsoleCard";

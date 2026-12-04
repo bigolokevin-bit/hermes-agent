@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Badge, Button } from "@nous-research/ui";
 import { copyTextToClipboard } from "@/lib/clipboard";
-import { fetchJsonStrict } from "../models/fetchJson";
+import { fetchJsonStrict } from "@/lib/fetchJson";
 import { failureCopy } from "@/components/console/failureCopy";
 import { versionCopyText } from "./versionCopy";
 import { COPY_SCOPE_TEXT, withCopyScope } from "../health/copyScope";

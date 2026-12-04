@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-error';
 
 const api = vi.hoisted(() => ({ fetchJsonStrict: vi.fn() }));
-vi.mock('@/modules/models/fetchJson', () => ({ fetchJsonStrict: api.fetchJsonStrict }));
+vi.mock('@/lib/fetchJson', () => ({ fetchJsonStrict: api.fetchJsonStrict }));
 vi.mock('@/lib/clipboard', () => ({ copyTextToClipboard: () => Promise.resolve(true) }));
 
 import { TenantQuotaPage } from './TenantQuotaPage';

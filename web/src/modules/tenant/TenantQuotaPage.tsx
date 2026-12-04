@@ -13,7 +13,7 @@ import { Card, CardContent } from '@nous-research/ui/ui/components/card';
 
 import { EmptyBlock } from '@/components/console/EmptyBlock';
 import { copyTextToClipboard } from '@/lib/clipboard';
-import { fetchJsonStrict } from '@/modules/models/fetchJson';
+import { fetchJsonStrict } from '@/lib/fetchJson';
 
 import {
   QUOTA_RESOURCES,

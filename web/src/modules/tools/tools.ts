@@ -13,7 +13,7 @@
  * both routes are absent the page says so and shows no sample row.
  */
 import { ApiError, errorMessage } from "@/lib/api-error";
-import { fetchJsonStrict } from "@/modules/models/fetchJson";
+import { fetchJsonStrict } from "@/lib/fetchJson";
 import { readTopAsOf } from "../health/systemHealth";
 
 export const TOOLS_PATH = "/agent-api/api/tools";

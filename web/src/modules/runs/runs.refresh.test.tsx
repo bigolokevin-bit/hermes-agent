@@ -18,7 +18,7 @@ const clip = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
-vi.mock("@/modules/models/fetchJson", () => ({ fetchJsonStrict: strict.fetchJsonStrict }));
+vi.mock("@/lib/fetchJson", () => ({ fetchJsonStrict: strict.fetchJsonStrict }));
 vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: clip.copyTextToClipboard }));
 
 const ASOF = "2026-11-19T20:12:00.000Z";

@@ -27,7 +27,7 @@ import { ApiError } from "@/lib/api-error";
 import { must } from "@/test/must";
 
 const fetchMock = vi.fn();
-vi.mock("@/modules/models/fetchJson", () => ({
+vi.mock("@/lib/fetchJson", () => ({
   fetchJsonStrict: (url: string) => fetchMock(url),
 }));
 

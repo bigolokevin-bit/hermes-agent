@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getMock = vi.fn(); // fetchJsonStrict（页面主读口）
 const fetchMock = vi.fn(); // global fetch（auth-state GET + reconnect POST）
-vi.mock("@/modules/models/fetchJson", () => ({
+vi.mock("@/lib/fetchJson", () => ({
   fetchJsonStrict: (url: string) => getMock(url),
 }));
 

@@ -16,7 +16,7 @@
 // 「重试」是用户显式动作，才发请求；块位渲染本身请求数仍为 0。
 import { useState, type ReactNode } from "react";
 
-import { fetchJsonStrict } from "@/modules/models/fetchJson";
+import { fetchJsonStrict } from "@/lib/fetchJson";
 
 import { DOCUMENTS_URL, SPACES_URL, type LibraryRow, type SpaceTile } from "./knowledge";
 import {

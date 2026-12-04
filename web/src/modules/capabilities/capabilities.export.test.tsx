@@ -32,7 +32,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api-error";
 
 const api = vi.hoisted(() => ({ fetchJsonStrict: vi.fn() }));
-vi.mock("@/modules/models/fetchJson", () => ({ fetchJsonStrict: (...args: unknown[]) => api.fetchJsonStrict(...args) }));
+vi.mock("@/lib/fetchJson", () => ({ fetchJsonStrict: (...args: unknown[]) => api.fetchJsonStrict(...args) }));
 const clipboard = vi.hoisted(() => ({ copyTextToClipboard: vi.fn() }));
 vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: clipboard.copyTextToClipboard }));
 vi.mock("@nous-research/ui", () => ({

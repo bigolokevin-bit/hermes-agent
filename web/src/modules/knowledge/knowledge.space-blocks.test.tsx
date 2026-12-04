@@ -13,7 +13,7 @@ import { resetKnwSources, settleKnwFail, settleKnwOk } from "./sourceReads";
 
 // 1.2 的「重试」是用户点出来的请求；这里只替 fetch 层，台账仍是真实现。
 const fetchMock = vi.fn();
-vi.mock("@/modules/models/fetchJson", () => ({ fetchJsonStrict: (url: string) => fetchMock(url) }));
+vi.mock("@/lib/fetchJson", () => ({ fetchJsonStrict: (url: string) => fetchMock(url) }));
 
 let container: HTMLDivElement;
 let root: Root;

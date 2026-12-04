@@ -20,7 +20,7 @@ vi.mock("@nous-research/ui", () => ui);
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn(), fetchJsonStrict: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: (...args: unknown[]) => api.fetchJSON(...args) }));
-vi.mock("../models/fetchJson", () => ({ fetchJsonStrict: (...args: unknown[]) => api.fetchJsonStrict(...args) }));
+vi.mock("@/lib/fetchJson", () => ({ fetchJsonStrict: (...args: unknown[]) => api.fetchJsonStrict(...args) }));
 
 import { CapabilityRowDetail } from "../capabilities/rowDetail";
 import { HealthPage } from "./HealthPage";

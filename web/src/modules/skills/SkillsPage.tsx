@@ -10,7 +10,7 @@ import { RefreshCw } from "lucide-react";
 import { useSearchParams } from "react-router";
 
 import { Badge, Button, Card, CardContent } from "@nous-research/ui";
-import { fetchJsonStrict } from "@/modules/models/fetchJson";
+import { fetchJsonStrict } from "@/lib/fetchJson";
 import { ApiError, SESSION_REQUIRED_GUIDANCE } from "@/lib/api-error";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { failureCopy } from "@/components/console/failureCopy";

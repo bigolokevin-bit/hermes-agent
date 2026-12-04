@@ -13,7 +13,7 @@ import { Card, CardContent } from '@nous-research/ui/ui/components/card';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { ApiError } from '@/lib/api-error';
 import { failureCopy } from '@/components/console/failureCopy';
-import { fetchJsonStrict } from './fetchJson';
+import { fetchJsonStrict } from '@/lib/fetchJson';
 
 import {
   MODELS_GAP,

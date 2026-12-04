@@ -13,7 +13,7 @@ import { ApiError } from '@/lib/api-error';
 import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJsonStrict: vi.fn() }));
-vi.mock('@/modules/models/fetchJson', () => ({ fetchJsonStrict: api.fetchJsonStrict }));
+vi.mock('@/lib/fetchJson', () => ({ fetchJsonStrict: api.fetchJsonStrict }));
 
 import { MetricsModulePage } from './MetricsModulePage';
 

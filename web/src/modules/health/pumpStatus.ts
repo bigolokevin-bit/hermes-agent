@@ -7,7 +7,7 @@ import { ApiError } from "@/lib/api-error";
  * four existing reads are pinned by contract tests that count every `fetchJSON`
  * call (`system.time`, `SourceMatrix`, `system.window.isolation` …). A fifth read
  * through that same seam would silently move those counts, so the pump leg is its
- * own same-origin read — same shape as `modules/models/fetchJson`'s strict reader
+ * own same-origin read — same shape as `lib/fetchJson`'s strict reader
  * (session header, `mode: same-origin`, never a fake-JSON parse) but it keeps the
  * **raw response body** on the thrown `ApiError`, because 「未接入」 is decided by
  * the structured code inside that body, not by the status alone.

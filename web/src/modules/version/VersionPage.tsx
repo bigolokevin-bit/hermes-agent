@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Badge, Button, Card, CardContent } from "@nous-research/ui";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { ApiError } from "@/lib/api-error";
-import { fetchJsonStrict } from "../models/fetchJson";
+import { fetchJsonStrict } from "@/lib/fetchJson";
 import { MODELS_GAP, fmtStamp, fmtUnitPrice, readPrices, type ModelPriceRow } from "../models/models";
 import { currentFixtureState, fixtureView } from "../../shell/fixtures";
 import { currentBuildIdentity, MISSING_BUILD_LABEL } from "@/lib/build-identity";

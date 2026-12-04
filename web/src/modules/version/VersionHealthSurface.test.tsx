@@ -12,7 +12,7 @@ vi.mock("@nous-research/ui", () => ({
 }));
 
 const api = vi.hoisted(() => ({ fetchJsonStrict: vi.fn() }));
-vi.mock("../models/fetchJson", () => ({ fetchJsonStrict: api.fetchJsonStrict }));
+vi.mock("@/lib/fetchJson", () => ({ fetchJsonStrict: api.fetchJsonStrict }));
 const clip = vi.hoisted(() => ({ copyTextToClipboard: vi.fn() }));
 vi.mock("@/lib/clipboard", () => ({ copyTextToClipboard: clip.copyTextToClipboard }));
 import { VersionHealthSurface } from "./VersionHealthSurface";
