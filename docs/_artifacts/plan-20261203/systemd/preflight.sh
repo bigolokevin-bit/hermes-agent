@@ -82,6 +82,37 @@ for f in "$HOME/.sekoi/domain.env" "$HOME/.sekoi/sekoi.env" "$HOME/.seakoi/sekoi
 done
 
 say ""
+say "== env syntax (只报计数，不打印内容) =="
+# README §6.4：systemd EnvironmentFile 不解析 shell 语法。这里只数 export / $( 的条数，
+# 0 条=可直接当 EnvironmentFile 用；>0 条=上机前要先规整成 KEY=VALUE。
+for f in "$HOME/.sekoi/domain.env" "$HOME/.sekoi/sekoi.env" "$HOME/.seakoi/sekoi.env" \
+         "$HOME/.seakoi/feishu.env" "$HOME/.seakoi/hermes.env"; do
+  [ -r "$f" ] || continue
+  n_export=$(grep -c '^[[:space:]]*export[[:space:]]' "$f" 2>/dev/null || true)
+  n_subst=$(grep -c '\$(' "$f" 2>/dev/null || true)
+  kv "$(basename "$f")" "export=${n_export:-0} cmdsubst=${n_subst:-0}"
+done
+
+say ""
+say "== beat script (README §6.6) =="
+beat="$HOME/.seakoi/console-beat.sh"   # 注意 seakoi（带 a）；sekoi/ 下没有这份脚本
+if [ -r "$beat" ]; then
+  kv console-beat.sh "present ($(wc -c <"$beat" | tr -d ' ') bytes, shebang: $(head -n 1 "$beat"))"
+  kv "  mac-only refs" "Library=$(grep -c '/Users/' "$beat" 2>/dev/null || true) homebrew=$(grep -c 'homebrew' "$beat" 2>/dev/null || true)"
+else
+  kv console-beat.sh "MISSING ($beat)"
+fi
+
+say ""
+say "== tailscale origin (README §6.7) =="
+for f in "$HOME/.seakoi/sekoi.env" "$HOME/.sekoi/domain.env"; do
+  [ -r "$f" ] || continue
+  n_ip=$(grep -c '100\.117\.184\.117' "$f" 2>/dev/null || true)
+  kv "$(basename "$f")" "tailnet_ip_hits=${n_ip:-0}"
+done
+say "  (0 表示该 IP 不在这两份 env 里；上机时到 SEAKOI_ALLOWED_ORIGINS 的实际来源或反代配置里核)"
+
+say ""
 say "== done =="
 say "把以上整段贴回即可；本脚本未读取任何 env 内容，也未改动系统。"
 exit 0
