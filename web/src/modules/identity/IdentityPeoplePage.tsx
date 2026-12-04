@@ -7,14 +7,17 @@
  *
  * 纪律：整列没有读口就不渲染这一列，缺失在卡底「数据可用性」声明一次（走基元），
  * 正文只留单值的 `—`。角色、可管理员工、最近登录三列因此不出现在表头；管理员名单
- * 管理员名单没有读口；最近管理员操作**有**读口（/api/audit，可按 actorId/action/时间过滤），
- * 但本页还没接那张卡，整块仍不渲染，缺口同样只声明一次。
+ * 没有读口。最近管理员操作**有**读口（/api/audit），但该读口拒绝无过滤全表扫描
+ * （只带 limit 回 400 console.missing_filter），所以这张卡只取「最近 7 天」窗口并在
+ * 卡底写明窗口边界，不叫「最近 N 条」。窗口外为空时卡底写「窗口真为空」。
  * 所有数字来自本轮读到的行，不补 0、不搬骨架的示例数字。
  */
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 
+import { failureCopy } from "@/components/console/failureCopy";
 import { Pill } from "@/components/console/Pill";
+import { failureInfo, fetchList, isDenied } from "@/modules/audit/api";
 
 import {
   BindBar,
@@ -44,6 +47,15 @@ import {
   type MemberRow,
 } from "./model";
 import { useIdentity } from "./useIdentity";
+import {
+  RECENT_ROW_LIMIT,
+  RECENT_WINDOW_DAYS,
+  recentActionRows,
+  recentWindow,
+  recentWindowNote,
+  recentWindowTitle,
+  type RecentActionRow,
+} from "./recentAdminActions";
 import "./identity.css";
 
 const STATUS_OPTIONS = [
@@ -61,6 +73,12 @@ const BIND_VIEWS: { id: BindView; label: string }[] = [
   { id: "bound", label: "已绑定账号" },
   { id: "unbound", label: "未绑定账号" },
 ];
+
+/** 「最近管理员操作」卡自己的三种腿：读取中 / 读到行 / 读不到（403 与其它分开说）。 */
+type RecentState =
+  | { phase: "loading" }
+  | { phase: "ok"; rows: RecentActionRow[] }
+  | { phase: "error"; denied: boolean; message: string; requestId: string | null };
 
 function MemberCell({ row }: { row: MemberRow }) {
   const initial = Array.from(row.name)[0] ?? "·";
@@ -116,6 +134,40 @@ export function IdentityPeoplePage() {
   const totals = useMemo(() => ledgerTotals(data?.matrix ?? []), [data]);
   const stats = useMemo(() => statLines(data?.stats ?? null, members), [data, members]);
   const changes = useMemo(() => recentChanges(members, 3), [members]);
+
+// 最近管理员操作：独立读 /api/audit 的有界窗口，不跟成员台账的成败绑在一起。
+const [auditWindow] = useState(() => recentWindow(new Date()));
+const [recent, setRecent] = useState<RecentState>({ phase: "loading" });
+useEffect(() => {
+  let live = true;
+  void fetchList(
+    null,
+    { action: null, from: auditWindow.from, to: auditWindow.to, actor: null, resource: null },
+    RECENT_ROW_LIMIT,
+  )
+    .then((page) => {
+      if (!live) return;
+      if (!page) {
+        setRecent({ phase: "error", denied: false, message: failureCopy("bad_shape").headline, requestId: null });
+        return;
+      }
+      setRecent({ phase: "ok", rows: recentActionRows(page) });
+    })
+    .catch((err: unknown) => {
+      if (!live) return;
+      const info = failureInfo(err);
+      const denied = isDenied(info.status);
+      setRecent({
+        phase: "error",
+        denied,
+        message: denied ? failureCopy("forbidden").headline : failureCopy("read_failed").headline,
+        requestId: info.requestId,
+      });
+    });
+  return () => {
+    live = false;
+  };
+}, [auditWindow]);
 
   const visible = useMemo(() => {
     const byKeyword = filterMembers(members, keyword);
@@ -203,7 +255,6 @@ export function IdentityPeoplePage() {
     { label: "可管理员工", reason: "成员管理关系没有读口" },
     { label: "最近登录", reason: "登录时刻没有读口" },
     { label: "管理员名单", reason: "平台角色只给名称与成员数，没有管理员级别，故整块不渲染" },
-    { label: "最近管理员操作", reason: "审计读口在 /api/audit，本页还没接这张卡，故整块不渲染" },
     { label: "真人成员名录", reason: "统一用户名录属于组织目录屏；本表来自数字员工台账" },
     ...(matrixReady ? [] : [{ label: "月费上限与额度", reason: "本轮未取到数字员工矩阵" }]),
     ...(anyUpdated ? [] : [{ label: "台账更新时刻", reason: "本轮未取到更新字段" }]),
@@ -539,6 +590,69 @@ export function IdentityPeoplePage() {
                   </tbody>
                 </table>
               </div>
+            </IdCard>
+            <IdCard
+              title="最近管理员操作"
+              count={
+                recent.phase === "loading"
+                  ? "读取中…"
+                  : recent.phase === "error"
+                    ? "不可用"
+                    : `${recent.rows.length} 条`
+              }
+              testId="identity-people-audit-card"
+              flush
+              note={recentWindowNote(RECENT_WINDOW_DAYS)}
+              titleAttr={recentWindowTitle(auditWindow)}
+            >
+              {recent.phase === "loading" ? (
+                <p className="id-decl">读取最近 {RECENT_WINDOW_DAYS} 天的审计事件…</p>
+              ) : recent.phase === "error" ? (
+                <GapNote>
+                  {recent.denied
+                    ? "无权查看审计事件。"
+                    : `${recent.message}（最近 ${RECENT_WINDOW_DAYS} 天窗口）`}
+                </GapNote>
+              ) : recent.rows.length === 0 ? (
+                <p className="id-decl">
+                  最近 {RECENT_WINDOW_DAYS} 天窗口内没有审计事件：这是窗口真为空，不是读不到。
+                </p>
+              ) : (
+                <div className="id-tw">
+                  <table className="id-table" data-testid="identity-people-audit-table">
+                    <thead>
+                      <tr>
+                        <th scope="col" className="id-right">
+                          时间
+                        </th>
+                        <th scope="col">操作人</th>
+                        <th scope="col">动作</th>
+                        <th scope="col" className="id-col-dept">
+                          对象
+                        </th>
+                        <th scope="col" className="id-col-st">
+                          结果
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {recent.rows.map((row) => (
+                        <tr key={`recent-${row.key}`}>
+                          <td className="id-right id-mono" title={row.atTitle ?? undefined}>
+                            {row.at ?? "时刻不可读"}
+                          </td>
+                          <td className="id-cell-sm">{row.actor}</td>
+                          <td className="id-cell-sm">{row.action}</td>
+                          <td className="id-cell-sm">{row.resource}</td>
+                          <td className="id-col-st">
+                            <Pill tone={row.tone}>{row.outcome}</Pill>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </IdCard>
           </div>
         </>

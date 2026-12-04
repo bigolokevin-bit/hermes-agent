@@ -87,9 +87,36 @@ const MATRIX = {
 };
 
 const ME = { user_id: "1", display_name: "opsadmin", org_id: "t_seakoi_pilot" };
+/** /api/audit 的窗口读法：BFF 拒绝无过滤全表扫描，卡固定带 from/to。 */
+const AUDIT_EVENTS = {
+  events: [
+    {
+      eventId: "ev_1",
+      occurredAt: "2026-12-03T12:08:18.790Z",
+      sourceSystem: "employee",
+      actor: { type: "system", id: "employee-api" },
+      action: "employee.config_proposal.approved",
+      resource: { type: "employee_config_proposal", id: "prop_1" },
+      outcome: "success",
+    },
+    {
+      eventId: "ev_2",
+      occurredAt: "2026-12-01T02:20:56.139Z",
+      sourceSystem: "console",
+      actor: { type: "human", id: "1" },
+      action: "task.created",
+      resource: { type: "task", id: "tk_B1703539FF4D47E6859BB960DE" },
+      outcome: "success",
+    },
+  ],
+  limit: 8,
+  cursor: null,
+  hasMore: false,
+};
 
 function route(url: unknown): Promise<unknown> {
   const path = String(url);
+  if (path.includes("/api/audit")) return Promise.resolve(AUDIT_EVENTS);
   if (path.includes("/api/employees")) return Promise.resolve(EMPLOYEES);
   if (path.includes("/api/employee-stats")) return Promise.resolve(STATS);
   if (path.includes("/api/matrix")) return Promise.resolve(MATRIX);
@@ -202,22 +229,50 @@ describe("人员与访问 · 人员目录", () => {
       "可管理员工",
       "最近登录",
       "管理员名单",
-      "最近管理员操作",
       "真人成员名录",
     ]);
-    // 管理员名单确实没有读口；最近管理员操作的读口（/api/audit）是有的，缺口理由必须
-    // 说「本页还没接」，不能再说「审计日志没有读口」——那是过期声明。
-    expect(host.textContent ?? "").toContain("审计读口在 /api/audit");
+    // 管理员名单确实没有读口；最近管理员操作已经有卡（下一条钉行），不再出现在缺口清单，
+    // 也不许再写「审计日志没有读口」——那是过期声明。
     expect(host.textContent ?? "").not.toContain("审计日志没有读口");
     expect(host.querySelector('[data-testid="identity-admins-card"]')).toBeNull();
+    // 这一屏的卡有自己的 testid；骨架里的旧 id 仍不许凭空出现。
     expect(host.querySelector('[data-testid="identity-audit-card"]')).toBeNull();
     expect(host.textContent).not.toContain("只读");
   });
 
-  it("卡头是 6 个 h2；模块内不出 tablist、不出 h1、不出示例数据", async () => {
+  it("最近管理员操作：只取有界窗口，行是真审计事件的列值", async () => {
     await mount(<IdentityPeoplePage />);
 
-    expect(host.querySelectorAll("h2")).toHaveLength(6);
+    const card = must(host.querySelector('[data-testid="identity-people-audit-card"]'), "最近管理员操作卡");
+    expect(card.querySelectorAll("h2").length).toBe(1);
+    // 卡底口径必须说清「窗口」与「读口拒绝无过滤扫描」，不能自称「最近 N 条」。
+    const note = (card.textContent ?? "").replace(/\s+/g, " ");
+    expect(note).toContain("只取最近 7 天的审计事件");
+    expect(note).toContain("不接受无过滤全表扫描");
+    expect(note).not.toContain("最近 50 条");
+
+    const heads = [...card.querySelectorAll("thead th")].map((th) => (th.textContent ?? "").trim());
+    expect(heads).toEqual(["时间", "操作人", "动作", "对象", "结果"]);
+
+    const rows = [...card.querySelectorAll("tbody tr")];
+    expect(rows).toHaveLength(2);
+    expect(cells(rows[0])[1]).not.toBe("");
+    expect(cells(rows[0])[4]).toBe("成功");
+    // 真读数：动作/对象来自事件本体，不补示例条目。
+    expect(rows.map((row) => row.textContent ?? "").join(" ")).toContain("任务");
+
+    // 读口必须收到窗口参数：只带 limit 会被 BFF 判 400 console.missing_filter。
+    const auditCall =
+      mocked.mock.calls.map(([url]) => String(url)).find((url) => url.includes("/api/audit")) ?? "";
+    expect(auditCall).toContain("from=");
+    expect(auditCall).toContain("to=");
+    expect(auditCall).toContain("limit=8");
+  });
+
+  it("卡头是 7 个 h2；模块内不出 tablist、不出 h1、不出示例数据", async () => {
+    await mount(<IdentityPeoplePage />);
+
+    expect(host.querySelectorAll("h2")).toHaveLength(7);
     expect(host.querySelectorAll('[role="tablist"]')).toHaveLength(0);
     expect(host.querySelectorAll("h1")).toHaveLength(0);
     expect(host.querySelectorAll("[data-fixture]")).toHaveLength(0);

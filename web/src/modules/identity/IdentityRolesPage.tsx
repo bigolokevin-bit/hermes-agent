@@ -529,7 +529,7 @@ export function IdentityRolesPage() {
                   </a>
                 }
                 testId="identity-role-escalation-card"
-                note="提权记录没有读口：不列日期与操作人，也不补示例条目。"
+                note="提权记录走审计读口（/api/audit?action=grant.created），本页还没接这张卡，故不列日期与操作人，也不补示例条目。"
               />
 
               <IdCard
