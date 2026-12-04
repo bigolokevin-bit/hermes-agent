@@ -3055,7 +3055,7 @@ function VersionsSection({ empId }: { empId: string }) {
         <div className="ui-c-head">
           <h3 className="ui-c-head-title">历史版本与对比</h3>
         </div>
-        <EffectNote id="versions" effect="unknown" />
+        <EffectNote id="versions" effect="readonly" />
         <p className="px-4 py-2 text-[11px] text-white/45" data-testid="edcfg-vers-readonly-note">
           历史快照与逐字段对比；回滚会用这一版的内容新建一个版本，历史版本不会被改写。
           谁在何时改了什么，去「证据 → 审计」查看。
