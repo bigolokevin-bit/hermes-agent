@@ -47,7 +47,9 @@ import {
   BRIDGE_PLATFORM_SPECS,
   bridgePutInit,
   bridgeWriteUrl,
+  bridgeAuditOf,
   bridgeWriteVerified,
+  type BridgeAudit,
   buildBridgeUnbind,
   buildBridgeUpdate,
   draftForRow,
@@ -81,7 +83,7 @@ type WritePhase =
   | { k: "unknownProfile" }
   | { k: "failed"; text: string; requestId: string | null }
   /** 只保存了开关，没有提交凭据：不冒充「凭据已生效」。 */
-  | { k: "savedOnly"; row: BridgeRow | null }
+  | { k: "savedOnly"; row: BridgeRow | null; audit: BridgeAudit | null }
   /** 连接已验证：reconnect 回报重连成功，或（旧路径）平台在保存后重新报状态且自测 passed。 */
   | { k: "verified"; row: BridgeRow | null; posture: string | null; verifiedAt: string }
   /** 服务端自测明确失败（verify 口缺席的旧路径才会走到）。 */
@@ -475,6 +477,7 @@ function BridgePlatformCard({
     update: BridgeUpdate,
     submittedAt: string,
     action: "save" | "unbind",
+    audit: BridgeAudit | null,
   ) {
     let mineBody: unknown;
     let baseBody: unknown;
@@ -519,7 +522,7 @@ function BridgePlatformCard({
     const credentialsChanged =
       intentOf(update).envKeys.length > 0 || update.clear_env.length > 0;
     if (!credentialsChanged) {
-      setPhase({ k: "savedOnly", row: mine });
+      setPhase({ k: "savedOnly", row: mine, audit });
       return;
     }
     setSavedAt(submittedAt);
@@ -553,6 +556,7 @@ function BridgePlatformCard({
     }
     const submittedAt = new Date().toISOString();
     const init = gateInit(update);
+    let audit: BridgeAudit | null = null;
     if (!init) {
       setPhase({
         k: "failed",
@@ -566,6 +570,7 @@ function BridgePlatformCard({
       const out = await fetchJSON<unknown>(bridgeWriteUrl(spec.id), init, {
         skipProfileScope: true,
       });
+      audit = bridgeAuditOf(out);
       // 写门回读是成功判据：没有 verified 行 = 未确认生效，绝不往下说「已保存」。
       if (!bridgeWriteVerified(out, spec.id)) {
         setPhase({
@@ -580,7 +585,7 @@ function BridgePlatformCard({
       setPhase({ k: "failed", text: e.text, requestId: e.requestId });
       return;
     }
-    await readBack(update, submittedAt, "save");
+    await readBack(update, submittedAt, "save", audit);
   }
 
   /** 「重新校验」：重读平台行后走与保存后同一状态机（本机没有保存记录时不调 reconnect）。 */
@@ -657,7 +662,7 @@ function BridgePlatformCard({
       setPhase({ k: "failed", text: e.text, requestId: e.requestId });
       return;
     }
-    await readBack(update, submittedAt, "unbind");
+    await readBack(update, submittedAt, "unbind", null);
   }
 
   // 保存后真校验已证明这条连接重建成功时，顶部读数必须跟上——否则会同时出现
@@ -843,6 +848,15 @@ function BridgePlatformCard({
           {phase.k === "savedOnly" ? (
             <p role="status" className="edw-write-ok" data-testid={`edcfg-bridge-status-${spec.id}`}>
               已保存开关状态（本次没有改动凭据）。
+              {phase.audit === null ? null : phase.audit.recorded ? (
+                <span data-testid={`edcfg-bridge-audit-${spec.id}`} data-audit-recorded="true">
+                  本次改动已记入审计。
+                </span>
+              ) : (
+                <span data-testid={`edcfg-bridge-audit-${spec.id}`} data-audit-recorded="false">
+                  但审计未落{phase.audit.reason ? `（${phase.audit.reason}）` : ""}，请到「证据 → 审计」核对。
+                </span>
+              )}
             </p>
           ) : null}
 

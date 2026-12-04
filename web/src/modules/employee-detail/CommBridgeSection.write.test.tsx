@@ -933,3 +933,64 @@ describe("写口 15：白名单口径说明（2026-12-03 只写 open_id ⇒ 私�
     expect(hint).not.toContain("已连接");
   });
 });
+
+describe("写口 1d：审计结果如实上屏", () => {
+  it("回包 audit.recorded=true ⇒ 说「本次改动已记入审计」", async () => {
+    onPut = () => ({
+      ok: true,
+      platform: "feishu",
+      audit: { recorded: true, eventId: "ev_test" },
+    });
+    mine = catalog(
+      platform("feishu", "飞书", {
+        state: "connected",
+        enabled: true,
+        configured: true,
+        keys: [
+          { key: "FEISHU_APP_ID", is_set: true },
+          { key: "FEISHU_APP_SECRET", is_set: true },
+        ],
+      }),
+    );
+    await mount();
+    await click("edcfg-bridge-save-feishu");
+    await waitFor(
+      () => textOf("edcfg-bridge-status-feishu").includes("已保存"),
+      "落 savedOnly",
+    );
+    const audit = must(node("edcfg-bridge-audit-feishu"), "edcfg-bridge-audit-feishu");
+    expect(audit.getAttribute("data-audit-recorded")).toBe("true");
+    expect(mustText("edcfg-bridge-audit-feishu")).toContain("已记入审计");
+  });
+
+  it("回包 audit.recorded=false ⇒ 说「审计未落」并带上原因", async () => {
+    onPut = () => ({
+      ok: true,
+      platform: "feishu",
+      audit: { recorded: false, reason: "domain rejected audit write (HTTP 400)" },
+    });
+    mine = catalog(
+      platform("feishu", "飞书", {
+        state: "connected",
+        enabled: true,
+        configured: true,
+        keys: [
+          { key: "FEISHU_APP_ID", is_set: true },
+          { key: "FEISHU_APP_SECRET", is_set: true },
+        ],
+      }),
+    );
+    await mount();
+    await click("edcfg-bridge-save-feishu");
+    await waitFor(
+      () => textOf("edcfg-bridge-status-feishu").includes("已保存"),
+      "落 savedOnly",
+    );
+    const audit = must(node("edcfg-bridge-audit-feishu"), "edcfg-bridge-audit-feishu");
+    expect(audit.getAttribute("data-audit-recorded")).toBe("false");
+    expect(mustText("edcfg-bridge-audit-feishu")).toContain("审计未落");
+    expect(mustText("edcfg-bridge-audit-feishu")).toContain(
+      "domain rejected audit write (HTTP 400)",
+    );
+  });
+});

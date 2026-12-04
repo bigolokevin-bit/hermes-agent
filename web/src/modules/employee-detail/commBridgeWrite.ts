@@ -256,3 +256,26 @@ export function bridgeWriteVerified(out: unknown, platformId: string): boolean {
   const id = (verified as Record<string, unknown>).id;
   return typeof id === "string" && id === platformId;
 }
+
+/** 写门回包的审计回执（BFF 写入后向域侧落审计的结果）。缺这段就不谈审计，不假装。 */
+export interface BridgeAudit {
+  recorded: boolean;
+  eventId?: string;
+  reason?: string;
+}
+
+/**
+ * 从写门回包里取审计回执：`audit.recorded` 是布尔才算数；
+ * 老版本 BFF 没有这个字段 ⇒ null（前端保持沉默，不冒充已审计）。
+ */
+export function bridgeAuditOf(out: unknown): BridgeAudit | null {
+  if (!out || typeof out !== "object") return null;
+  const audit = (out as Record<string, unknown>).audit;
+  if (!audit || typeof audit !== "object") return null;
+  const rec = audit as Record<string, unknown>;
+  if (typeof rec.recorded !== "boolean") return null;
+  const result: BridgeAudit = { recorded: rec.recorded };
+  if (typeof rec.eventId === "string") result.eventId = rec.eventId;
+  if (typeof rec.reason === "string") result.reason = rec.reason;
+  return result;
+}
