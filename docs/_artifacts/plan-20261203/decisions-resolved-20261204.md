@@ -239,3 +239,16 @@ entry `index-BEHkeKqw.js` → **`index-Dm0s7C8D.js`**；新文案在懒加载块
 与 `metrics.provider.gap.test.tsx`（`git status` 可见），构建因而**把这两处半成品打进了产物**
 （build 通过、语法完整，但内容不属我的交付）。教训：build 前不仅要核员工详情目录，要核
 **整个 `web/src` 是否干净**；共享工作区里「构建即发布」，他道在飞时构建会把别人的中间态推上屏。
+
+---
+
+## ⑦ 主模型列：按 A 方案落地（2026-12-04 10:0x，hermes `d9a3ad869b`）
+
+员工列表「主模型」列不再整列「未接入」，改为指针「看详情」（`emp-dim`），title 写明三条员工域读口
+（/api/employees、/api/matrix、/api/employee-versions）都不回传主模型字段、档案级 /api/profiles 不按员工区分，
+真读口在员工详情「模型路由」（/api/model/info?profile=emp-…，一档一请求）。因整行是 `<Link>`，格内不能再放 anchor/button，
+故不改交互、只改文案；375 断点本就 display:none 掉该列。
+
+门禁：tsc 0；`vitest run src/modules/employees` 159 例绿；全量 vitest 1 failed/653 passed（唯一红 font-scale=⑧）；
+build entry `index-DwQTrfhT.js` 与 9122 一致；assert-375 `#/employees` fail=0。
+证据：`docs/_artifacts/plan-20261203/employees-model-column-beat-20261204.md`。

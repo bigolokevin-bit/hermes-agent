@@ -45,11 +45,25 @@ BFF 侧：`strict_query: True`（未知 query ⇒ 400 `console.unknown_filter`�
 - 改 `web/src/modules/identity/IdentityRolesPage.tsx`（提权 note 改为指向 `/api/audit?action=grant.created`）
 - 改 `web/src/modules/identity/identity.panes.test.tsx`（h2 6→7、gaps 6→5、`/api/audit` mock、新用例钉窗口与列值）
 
-## 已知映射缺口（本卡不修，属审计模块既有行为）
+## 已知映射缺口（已闭合，2026-12-04 09:3x 另一拍）
 
-live 最新事件 action 为 `employee.config_proposal.approved` / `.rejected`，不在审计模块
+原状：live 最新事件 action 为 `employee.config_proposal.approved` / `.rejected`，不在审计模块
 `LIVE_ACTION_CODES` 白名单内，故卡片上显示**「其他事件」**。放置的是真事件、真时间、真结果，
-只是动作名未映射。补齐需在 `web/src/modules/audit/model.ts` 增码 + 文案，另拍处理。
+只是动作名未映射。
+
+闭合方式：不是只看这一张卡，而是把 14 天窗口的 `action` 全量数了一遍
+（`audit-action-codes-probe.mjs`：388 事件 / 26 个 distinct 码）。其中 **12 个码**
+（config_proposal 三态、`employee.live_config_changed`、`employee.access_mode_changed`、
+`employee.access_member_added/removed`、`grant.revoked`、`grant.create.denied`、
+`channel.event_ingested`、`task.transitioned`、`recognition.unknown`）在 label 表里没有名字，
+另有 `employee.updated` / `approval.denied` 有名字却不在筛选下拉里。全部补进
+`ACTION_LABEL` + `LIVE_ACTION_CODES`；`dispatch.event` 仍刻意留白（名字说不出派发了什么，
+它也是窗口里最多的一条，154/388）。
+
+复测（同一探针、同一切口）：首行同一事件 `2026-12-03T20:08:18.790Z` 由「其他事件」变为
+**「采纳配置变更提案」**，8 行、正文无 `—`。`recognition.unknown` 的口径取自域侧
+`guidance: recognition.unknown_sender`（入站发送者没对上员工），故文案写「未识别的消息来源」，
+不写成任何“决定”。
 
 ## 门禁读数
 
