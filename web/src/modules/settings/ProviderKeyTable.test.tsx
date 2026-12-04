@@ -52,11 +52,11 @@ describe("Provider 密钥表 2.1", () => {
     expect(container.querySelectorAll('[data-testid^="set5-provkeys-row-"]')).toHaveLength(1);
   });
 
-  it("读口失败才写未接入并点名 /api/config（不写成没有配置）", async () => {
+  it("读口失败写读取失败并点名 /api/config（不写成没有配置、也不写成未接入）", async () => {
     fetchJSON.mockRejectedValue(new Error("配置读口超时"));
     await render();
     expect(q("set5-provkeys")?.getAttribute("data-phase")).toBe("failed");
-    expect(text("set5-provkeys-failed")).toContain("未接入");
+    expect(text("set5-provkeys-failed")).toContain("读取失败");
     expect(text("set5-provkeys-failed")).toContain("/api/config");
     expect(text("set5-provkeys-failed")).toContain("配置读口超时");
     expect(text("set5-provkeys-failed")).toContain("不是「没有配置任何 provider」");

@@ -7,11 +7,11 @@ import { fetchJSON } from "@/lib/api";
  *
  * 读口：`GET /api/config`（9122 → Hermes 仪表盘 54458），回包里的 `providers` 是本环境
  * 当前配置的 provider 映射。实测本环境为 `{}`（**真零**：读取成功、确实一个都没配），
- * 所以空对象写「本环境没有配置任何 provider · 不是读取失败」，只有请求本身失败才写
- * 「未接入 + 点名读口」。
+ * 所以空对象写「本环境没有配置任何 provider · 不是读取失败」，请求本身失败则写
+ * 「读取失败 + 点名读口 + 原因」（读口真实在线，失败是瞬时/服务端，不能写成未接入）。
  *
  * 纪律（2.1 五条口径）：
- *   1. 空对象 = 真零，不是未接入；请求失败 = 未接入。
+ *   1. 空对象 = 真零；读口失败 = 读取失败（不是未接入）。
  *   2. 末四位不许编：上游没给 maskedKey / last4 就写「上游不返回密钥尾号」，
  *      也不用 id 截断或 hash 冒充。密钥值本身永不上屏，连占位符都不给。
  *   3. 轮换 / 删除没有写口 ⇒ 按钮 disabled + aria-disabled + data-available="0"，
@@ -169,7 +169,7 @@ export function ProviderKeyTable() {
 
       {phase.kind === "failed" ? (
         <p className="set5-provkeys-note" data-testid="set5-provkeys-failed">
-          未接入：配置读口 /api/config 这次没读到（{phase.reason}）。这不是「没有配置任何 provider」。
+          读取失败：配置读口 /api/config 这次没读到（{phase.reason}）。这不是「没有配置任何 provider」，也不是「未接入」。
         </p>
       ) : null}
 
