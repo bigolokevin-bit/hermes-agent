@@ -317,3 +317,20 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   ③`capabilities.stateanchor.test.tsx:250-251` 用 `readFileSync` 读两个页面源码做断言。
   ⇒ 结论：先迁常量/纯函数到 `lib/`、再逐个裁定那 14 个测试，是一个独立工作包；在此之前保留三目录（不可达但无死链、无假数据），
   不以「删掉」冒充收口。已在本条如实挂账，不写「已完成」。
+- [x] 2026-12-04 23:10 · **生产切换完成：SB2 接管，Studio 只留开发。**
+  Mac 侧：`cn.seakoi.*` 与 `com.seakoi.audit-checkpoint` 全部 `launchctl bootout` 并 `disable`，plist 移入
+  `~/Library/LaunchAgents/disabled-production/`；启动后复活的 `hermes gateway run`(pid 25665, 父进程 launchd)、
+  `hermes dashboard`、`v4_proxy.py`、`apps/console/server.py`、`domain/runtime-dev-server` 与 `c1-dev-server`(8100) 全部 kill。
+  复查：`launchctl list | grep -ci seakoi` = 0，9122/8092/8101/8103/54458/8100 **全 000**。回滚=把 plist 移回 + `launchctl bootstrap`。
+  SB2 侧：八单元 enabled（gateway / console-bff / hermes-dashboard / v4-serve / domain-8101 / runtime-8103 / task-dispatch / bisheng），
+  9122/8092/54458=200、8101/8103/8642/7860 根路径 404（服务在），entry `index-CoYOsDTx.js` 与磁盘一致；Bisheng 12 容器；
+  域库 employee 5 / audit 557 / version 15。飞书两档改由 SB2 网关承载（`platforms.feishu.enabled: true`），
+  逐档日志 `[Feishu] Connected in websocket mode (feishu)`（21:43:05 / 21:43:06）。
+  坑一：SB2 venv 缺飞书依赖，日志是 `Platform 'Feishu / Lark' dependencies missing — attempting install...`；
+  按 `pyproject.toml` extras `feishu = [lark-oapi==1.7.5, qrcode==7.4.2]` 装进 `.venv` 后适配器才起。
+  坑二：入口 `https://surface-node.tail5eb642.ts.net` 从 Mac 测曾报 TLS 000（SSL_ERROR_SYSCALL），
+  真因是本机 `HTTPS_PROXY=127.0.0.1:7897` 拦了 tailnet 域名；`curl --noproxy '*'` ⇒ **200**，页面所引 entry 同名。
+  浏览器若走同一代理，需把 `*.ts.net` 加进 NO_PROXY/绕过列表。
+  坑三：9122 的 `/api/*` 对裸 curl 回 401 是**设计**（dashboard loopback 只认 SPA 注入的 `__HERMES_SESSION_TOKEN__`，
+  代理 v4_proxy 只在带有效凭据的文档请求上注入）；业务读口以 BFF 8092 验收（employees / overview / knowledge / workflows 均真数据）。
+  新入口：**https://surface-node.tail5eb642.ts.net**（Mac 的 `kevin-studio.tail5eb642.ts.net` 已随 serve reset 失效）。
