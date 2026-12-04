@@ -281,3 +281,9 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   新增 `cn.seakoi.bisheng.service`（oneshot + RemainAfterExit，compose up/down）并 enable ⇒ enabled/active。
   重建后 7860/8092/9122 与带 cookie 的 workflow/list、knowledge/spaces、employees 全 200，会话未丢。
   已知缺口：`dispatch-worker`/`task-dispatch`/`channel-pump`/`keepalive` 四单元仍 disabled（载体与配置未裁定，见 DEPLOY-SB2.md §11）。
+- [x] 2026-12-04 21:05 · SB2 四个 disabled 单元逐个裁定并记账（DEPLOY-SB2.md §12）：
+  `task-dispatch` 已 enable 且 active（loop 真跑、summary 全 0 属空队列真读数）；
+  `dispatch-worker` 缺 HERMES_API_KEY（Mac 实测该值=API_SERVER_KEY）且缺 c1 通道基址（SB2 无 c1 服务）⇒ 保持 disabled；
+  `channel-pump` 的 `ops/pump-run.sh` 在仓内不存在 ⇒ 无载体；`keepalive` 设计上不 enable。
+  顺带修三处 `WorkingDirectory` 指向不存在的 `sekoi-agent-os-l0-board` → `/root/seakoi/l0-board`。
+  现状：8 个 `cn.seakoi.*` 单元 enabled。

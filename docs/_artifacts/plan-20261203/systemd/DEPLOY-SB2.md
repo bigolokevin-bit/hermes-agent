@@ -154,3 +154,20 @@ python3 render-units.py --home /root --root /root/seakoi \
   disabled 的 6 个：`skill-proposals`（无载体，见 §10）、`console-beat.timer`（节拍器已停用）、
   `dispatch-worker` / `task-dispatch` / `channel-pump` / `keepalive`
   —— 后四个**是否有载体与配置尚未裁定**，属已知缺口，不要当成「已部署」。
+
+## 12. 四个 disabled 单元的逐个裁定（2026-12-04）
+
+| 单元 | 裁定 | 依据 |
+|---|---|---|
+| `cn.seakoi.task-dispatch` | **已部署**（`enabled` + `active`） | 日志 `task_dispatch loop start tenant=t_seakoi_pilot interval=30.0s dryRun=False enabled=True`；`summary` 里 reconciled/dispatched/blocked/completed/planned/errors 全 0 是空队列的真读数，不是假 0 |
+| `cn.seakoi.dispatch-worker` | **缺配置条件，保持 disabled** | 启动即 `配置非法：缺少 HERMES_API_KEY`（`status=2/INVALIDARGUMENT`）。Mac 实测该进程 env 里 `HERMES_API_KEY` 与 `API_SERVER_KEY` 同值，但 Mac 还有 `SEAKOI_CHANNELS_BASE_URL=http://127.0.0.1:8100`（c1 通道服务），SB2 未部署 c1 ⇒ 只补 key 仍会半套起 |
+| `cn.seakoi.channel-pump` | **无载体，保持 disabled** | `ExecStart=/bin/sh /root/seakoi/l0-board/ops/pump-run.sh`，该脚本在仓内不存在（`ops/` 只有 `channel-pump.py`） |
+| `cn.seakoi.keepalive` | **设计不启用** | unit 注释自述「与 systemd Restart 二选一，默认不 enable」 |
+
+- 另外把三个 unit 里写错的 `WorkingDirectory=/root/seakoi/sekoi-agent-os-l0-board` 改成
+  `/root/seakoi/l0-board`（dispatch-worker / channel-pump / keepalive），`daemon-reload` 后回读确认。
+- 现状：`systemctl list-unit-files 'cn.seakoi.*'` 中 **enabled 8 个**
+  （bisheng / console-bff / domain-8101 / gateway / hermes-dashboard / runtime-8103 / task-dispatch / v4-serve），
+  其余（skill-proposals、console-beat.timer、dispatch-worker、channel-pump、keepalive）为已知缺口或设计不启用。
+- 取证注意：查进程 env 时**不要**用 `sed`/`awk` 把 `KEY=` 的值打出来（本轮一次误打印，
+  值属开发内部 token，已不在输出中复述）。只取键名，或只做 `grep -c`。
