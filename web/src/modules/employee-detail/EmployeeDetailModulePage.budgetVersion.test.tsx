@@ -209,7 +209,7 @@ describe("EmployeeDetailModulePage — 预算节走版本写入（配置即版�
     const block = must(qid("edcfg-budget-limit"), "预算卡片");
     expect(block.textContent).not.toContain("立即生效");
     expect(block.textContent).not.toContain("已保存");
-    expect(must(qid("edcfg-effect-budget"), "本节生效声明").getAttribute("data-effect")).toBe("unknown");
+    expect(must(qid("edcfg-effect-budget"), "本节生效声明").getAttribute("data-effect")).toBe("versioned");
   });
 
   it("③400 非法形状：上游 code/message 逐字 + 请求编号上屏，无成功字样，POST 恰 1 次不自动重试", async () => {

@@ -913,15 +913,17 @@ type SaveState =
  * - `live` 立即生效 —— 仅当能在运行时代码里指出「每次判定都重读该值」的路径；
  * - `next-session` 下一次新会话生效 —— 档案类写口（会话建立时才读）；
  * - `restart` 重启网关后生效 —— 网关启动时读的键；
+ * - `versioned` 新建一个版本、按该版本生效时间生效 —— 版本写口（预算/知识范围）；
  * - `unknown` —— 找不到运行时读径就不许猜，如实写「生效条件未知」。
  */
-type ConfigEffect = "live" | "archive-write" | "next-session" | "restart" | "unknown" | "readonly";
+type ConfigEffect = "live" | "archive-write" | "next-session" | "restart" | "versioned" | "unknown" | "readonly";
 
 const CONFIG_EFFECT_TEXT: Record<ConfigEffect, string> = {
   live: "立即生效",
   "archive-write": "立即写入员工档案，不产生新版本",
   "next-session": "下一次新会话生效",
   restart: "重启网关后生效",
+  versioned: "新建一个版本，按该版本的生效时间生效（本页不指定计划时间）",
   unknown: "生效条件未知",
   readonly: "本节只读：没有写口，无生效时机",
 };
@@ -2749,7 +2751,7 @@ function BudgetLimitCard({ empId }: { empId: string }) {
             {emp.phase === "loading" ? "读取中…" : `当前：${budgetLimitText(remote.limit)}`}
           </span>
         </div>
-        <EffectNote id="budget" effect="unknown" />
+        <EffectNote id="budget" effect="versioned" />
         {readFailure ? (
           <div className="edw-write-note" data-testid="edcfg-budget-limit-read-error">
             <span>
@@ -3419,7 +3421,7 @@ function KnowledgeScopesCard({
             {loading ? "读取中…" : `已选 ${selected.length} 个分区`}
           </span>
         </div>
-        <EffectNote id="knowledge" effect="unknown" />
+        <EffectNote id="knowledge" effect="versioned" />
         {readFailure ? (
           <div className="edw-write-note" data-testid="edcfg-knowledge-scopes-error">
             <span>读取员工配置失败，无法确认可访问范围。原因：{readFailure.message}</span>

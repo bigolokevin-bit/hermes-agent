@@ -158,9 +158,9 @@ const EFFECTS: ReadonlyArray<{ sub: string; effect: string; text: string }> = [
   { sub: "permission", effect: "unknown", text: "生效条件未知" },
   { sub: "capability", effect: "next-session", text: "生效条件：下一次新会话生效" },
   { sub: "tools", effect: "next-session", text: "生效条件：下一次新会话生效" },
-  { sub: "budget", effect: "unknown", text: "生效条件未知" },
+  { sub: "budget", effect: "versioned", text: "生效条件：新建一个版本，按该版本的生效时间生效（本页不指定计划时间）" },
   { sub: "versions", effect: "unknown", text: "生效条件未知" },
-  { sub: "knowledge", effect: "unknown", text: "生效条件未知" },
+  { sub: "knowledge", effect: "versioned", text: "生效条件：新建一个版本，按该版本的生效时间生效（本页不指定计划时间）" },
   { sub: "model", effect: "next-session", text: "生效条件：下一次新会话生效" },
 ];
 

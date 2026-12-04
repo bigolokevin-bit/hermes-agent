@@ -2662,7 +2662,7 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     expect(save.disabled).toBe(false);
     expect(save.textContent).toBe("保存为新版本");
     // 本节的生效声明不再承诺「立即生效」（写的是新版本，生效按回包 effectiveFrom）。
-    expect(qid("edcfg-effect-budget")?.textContent).toBe("生效条件未知");
+    expect(qid("edcfg-effect-budget")?.textContent).toBe("生效条件：新建一个版本，按该版本的生效时间生效（本页不指定计划时间）");
   });
 
   it("预算被实时层覆盖：上限取 liveConfig，卡上标「已覆盖版本 v3 的预算」", async () => {
@@ -2805,7 +2805,7 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     // 不做乐观更新：重读的生效范围仍是旧值，不把刚提交的集合画成已生效。
     expect(qid("edcfg-knowledge-scopes-count")?.textContent).toBe("已选 1 个分区");
     // 本节声明不再承诺「立即生效」。
-    expect(qid("edcfg-effect-knowledge")?.textContent).toBe("生效条件未知");
+    expect(qid("edcfg-effect-knowledge")?.textContent).toBe("生效条件：新建一个版本，按该版本的生效时间生效（本页不指定计划时间）");
   });
 
   it("知识范围版本写失败：400 employee.invalid_field 原文上屏，不画成功", async () => {
