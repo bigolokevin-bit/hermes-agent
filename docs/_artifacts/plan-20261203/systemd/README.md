@@ -103,6 +103,10 @@ systemd `Restart` 等价于第三种看护）。**结论：迁移时 keepalive �
 
 ## 6. 未取事实（禁猜，上机前补齐）
 
+> 第 1/2/3 条与 env 存在性可一次收齐：在目标机跑 `./preflight.sh`（只读，不读 env 内容、不改配置），
+> 把输出整段贴回即可。它覆盖 CPU/内存/磁盘、uv/uvx/python 版本、8 个端口占用、docker 容器数、
+> 六份 env 与 dashboard.token 的存在性与字节数。
+
 1. 目标机 SB2（Ubuntu 16G）：`lscpu`、`free -h`、`df -h`、`command -v uv`、`command -v uvx`、python3 版本 —— **未取**。
 2. 目标机是否有 python **3.9**（v4-serve/console-bff 现用系统 3.9）与 **3.14**（skill-proposals 钉版）—— **未核实**。
 3. 目标机 8101/8103/8104/8092/54458/9122/7860 端口占用与 Dify 共存 —— **未测**（清单 §5/§6 原样挂账）。
