@@ -25,6 +25,7 @@ vi.mock("@nous-research/ui", () => ({
   SelectOption: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
 }));
 import { SettingsPage } from "./SettingsPage";
+import { must } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -155,13 +156,22 @@ describe("SettingsPage", () => {
     expect(val("st-limit")).toBe("500 MB");
     // 「最大并发运行」有两个候选键，语义未对齐 ⇒ 不按名字填。
     expect(val("sched-concurrency")).toBe("未读到");
-    const scheduleHint = container.querySelector('[data-testid="set5-field-sched-concurrency"]')?.textContent ?? "";
+    const scheduleHint = must(
+      container.querySelector('[data-testid="set5-field-sched-concurrency"]'),
+      "set5-field-sched-concurrency",
+    ).textContent;
     expect(scheduleHint).toContain("语义未对齐");
     // 配置层钩子表为空是真 0，不是读取失败。
-    const hooksRow = container.querySelector('[data-testid="set5-cfg-row-hooks-0"]')?.textContent ?? "";
+    const hooksRow = must(
+      container.querySelector('[data-testid="set5-cfg-row-hooks-0"]'),
+      "set5-cfg-row-hooks-0",
+    ).textContent;
     expect(hooksRow).toContain("0 个键（空）");
     // 检索默认值确实不在网关配置里：声明「没有这一段」，不写「不可读」。
-    const retrieval = container.querySelector('[data-testid="set5-cfg-detail-retrieval"]')?.textContent ?? "";
+    const retrieval = must(
+      container.querySelector('[data-testid="set5-cfg-detail-retrieval"]'),
+      "set5-cfg-detail-retrieval",
+    ).textContent;
     expect(retrieval).toContain("没有这一段");
     expect(container.textContent).not.toContain("配置值当前不可读");
   });
