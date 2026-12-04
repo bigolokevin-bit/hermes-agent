@@ -299,3 +299,8 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
 - [x] 2026-12-04 22:05 · SB2 同步到 `ee6d109ad0`：fetch+reset（`--depth 1`，PAT 临时投放即删）→
   `pnpm --filter web exec vite build`（`sb2fe2` 单元，`REBUILD_DONE`）→ 新 entry `index-CoYOsDTx.js` →
   `systemctl restart cn.seakoi.hermes-dashboard` 后 9122 所引 entry 与磁盘同名。SB2 侧能力面与本机同版。
+- [x] 2026-12-04 22:20 · SB2 上 BFF 同步到 `09c1c57859`（含域副本棘轮闸）并重启，`knowledge/spaces` 仍 200；
+  同时**在 SB2 上真跑了一条写路径**（不生效形态）：`POST /agent-api/api/config-proposals` ⇒ 201 `prop_9EC54EB1D6ED46509F70D9E65D`，
+  `POST /agent-api/api/config-proposal-reject` ⇒ 200 `rejected`；域库 `audit_event` 555 → **557**
+  （`employee.config_proposal.created` + `employee.config_proposal.rejected`，均 outcome=success），配置未变（驳回不生成版本）。
+  证据链：9122 反代 → BFF（CSRF 双提交 + `x-console-write` + Idempotency-Key）→ 域 A1 审计。
