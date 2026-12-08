@@ -218,3 +218,14 @@ source `~/.sekoi/`（SB2 实际是 `~/.seakoi/`）。因此 **不改仓内文件
 `send_message` 在本 slice 同步尝试一次投递，因此该 POST 本身就是真发；
 另一条路径是用户在群里 @ bot（gateway 收消息 → runtime → outbox → pump 5s 轮询发出）。
 前置条件：该 bot 必须是目标群成员且有发消息权限。
+
+### 真发实证（2026-12-08，测试群 `oc_0adeac8168d48d413693f1e64a330db5`）
+`POST /v1/channel-messages` ⇒ **http=200**，回包
+`{"outboundId":"ob_01M9A8YZCMYDKAYHEPACW2XX70","status":"sent","attempts":0,
+  "createdAt":"…07:30:19.668Z","sentAt":"…07:30:20.995Z","appId":"cli_aa7fa29bceb95c16",
+  "conversationRef":"oc_0adeac8168d48d413693f1e64a330db5","kind":"text"}`。
+- `c1-events.db`：`channel_outbound 0 → 1`（`status=sent`、`attempts=0`、`last_error=None`），
+  `channel_event` 与 `channel_dead_letter` 仍 0 ⇒ 没有走重试、没有死信。
+- `attempts=0` 是因为 `send_message` 在本 slice 同步投递成功（首次即送达），未进 pump 队列；
+  pump 日志同期为 `pump: tick=<N> due=0 idle`，与「无积压」一致。
+- ⇒ **c1 → 飞书 → 群内可见** 这一段已闭环；pump 的轮询通道由后续真实 @ 消息触发验证。

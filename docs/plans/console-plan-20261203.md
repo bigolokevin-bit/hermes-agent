@@ -372,3 +372,4 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   env 只补键名：`c1.env` 加 `SEAKOI_CHANNELS_INTERNAL_TOKEN` / `SEAKOI_C1_APP_ID`，`hermes.env` 加 `HERMES_API_KEY`（= `API_SERVER_KEY`），`sekoi.env` 置 `SEAKOI_OUTBOUND_SEND=1`。
   启用前空态已证：`c1-events.db` 三表 0 行、`runtime-dev.db` 三表 0 行 ⇒ 零外发零任务。
   真发配方：`POST 127.0.0.1:8100/v1/channel-messages`（`X-Tenant-Id` / `X-Internal-Token` / `Idempotency-Key`），体 `{conversationRef, kind∈{text,card}, body:dict}`，**`conversationRef` 必须 `oc_` 群的 chat_id**。等用户给测试群 id 后做一次群内可见验证。
+- [x] 2026-12-08 · messaging 真发实证：用户给测试群 `oc_0adeac8168d48d413693f1e64a330db5`，`POST 127.0.0.1:8100/v1/channel-messages`（`kind=text`）⇒ **200 `status=sent` `attempts=0`**，`ob_01M9A8YZCMYDKAYHEPACW2XX70`，`createdAt 07:30:19.668Z` / `sentAt 07:30:20.995Z`；`c1-events.db` 的 `channel_outbound 0→1`，`channel_event`/`channel_dead_letter` 仍 0（无重试无死信）。⇒ c1 → 飞书 → 群内可见已闭环；pump 轮询通道待一次真实 @ 消息验证。
