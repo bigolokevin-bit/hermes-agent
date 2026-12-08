@@ -171,3 +171,50 @@ python3 render-units.py --home /root --root /root/seakoi \
   其余（skill-proposals、console-beat.timer、dispatch-worker、channel-pump、keepalive）为已知缺口或设计不启用。
 - 取证注意：查进程 env 时**不要**用 `sed`/`awk` 把 `KEY=` 的值打出来（本轮一次误打印，
   值属开发内部 token，已不在输出中复述）。只取键名，或只做 `grep -c`。
+
+## 13. messaging 栈解锁（c1 + channel-pump + dispatch-worker，2026-12-08）
+
+用户拍板「真发（`SEAKOI_OUTBOUND_SEND=1`，我给测试群）」后，把此前四个 disabled 单元里
+可解锁的两个连同它们硬依赖的 c1 通道服务补上。
+
+### 现状：11 个单元 enabled + active
+`bisheng / c1 / channel-pump / console-bff / dispatch-worker / domain-8101 / gateway /
+hermes-dashboard / runtime-8103 / task-dispatch / v4-serve`。
+仍 disabled：`console-beat.timer`（用户要求停节拍器）、`keepalive`（unit 自述「与 systemd Restart 二选一」，
+设计不 enable）、`skill-proposals`（载体是 l2-dataplane，SB2 无此仓）。
+
+### c1 通道服务（8100）
+- 新单元 `/etc/systemd/system/cn.seakoi.c1.service`：`WorkingDirectory=/root/seakoi/l0-board`，
+  `EnvironmentFile=` 三份 `/root/.seakoi/sekoi.env`、`/root/.sekoi/feishu.env`、`/root/.seakoi/c1.env`，
+  `Environment=UV_OFFLINE=1`、`SEAKOI_C1_PORT=8100`，
+  `ExecStart=/root/.local/bin/uv run --no-project --offline --with fastapi --with uvicorn --with httpx python /root/seakoi/l0-board/ops/c1-dev-server.py`。
+- 启动日志：`c1-dev: tenant=t_seakoi_pilot db=/root/.local/state/seakoi-ops/c1-events.db sender=feishu(app_id=cli_aa…)`。
+- 8100 在听；`/health` 回 404 属正常（c1 无该路由，不是失败）。
+
+### env 补齐（只剩键名，值不入文档）
+`/root/.seakoi/c1.env` 追加 `SEAKOI_CHANNELS_INTERNAL_TOKEN`（= c1 token）、`SEAKOI_C1_APP_ID`（= FEISHU_APP_ID）；
+`/root/.seakoi/hermes.env` 追加 `HERMES_API_KEY`（与 `API_SERVER_KEY` 同值，Mac 上也是这个关系）；
+`/root/.seakoi/sekoi.env` 置 `SEAKOI_OUTBOUND_SEND=1`。全部先 `.bak-c1-<TS>`，幂等写入。
+
+### pump 包装脚本（不污染仓库）
+仓内 `ops/pump-run.sh` 有两处只在 Mac 成立：硬编码 `.cache/uv/builds-v0/.tmpaa5kNy/bin/python`、
+source `~/.sekoi/`（SB2 实际是 `~/.seakoi/`）。因此 **不改仓内文件**，另建
+`/root/.seakoi/pump-run-sb2.sh`（source 三份 env 后 exec `uv run … python ops/channel-pump.py`），
+并用 drop-in `/etc/systemd/system/cn.seakoi.channel-pump.service.d/exec.conf` 把 `ExecStart=` 指向它。
+
+### 启用前空态（证明启用安全，零外发）
+`c1-events.db`：`channel_event 0 / channel_outbound 0 / channel_dead_letter 0`；
+`runtime-dev.db`：`agent_run 0 / run_event 0 / runtime_idempotency 0`。
+
+### 启用后读数
+- `channel-pump`：`pump: started tenant=t_seakoi_pilot sender=feishu(app_id=cli_aa…) interval=5.0s limit=50`。
+- `dispatch-worker`：`scheduler dispatch 轮次 N 完成：（空批）`，并按 5s 打
+  `GET http://127.0.0.1:8100/v1/channel-events/pending?limit=20&leaseSeconds=120 200`。
+
+### 真发验证配方（等测试群 chat_id）
+`POST http://127.0.0.1:8100/v1/channel-messages`，头 `X-Tenant-Id` / `X-Internal-Token` / `Idempotency-Key`，
+体 `{conversationRef, kind, body}`：`kind ∈ {text, card}`，`body` 必须是 dict；
+**`conversationRef` 必须是群 ID（`oc_` 前缀）**，否则上游回 `feishu.invalid_receive_id`。
+`send_message` 在本 slice 同步尝试一次投递，因此该 POST 本身就是真发；
+另一条路径是用户在群里 @ bot（gateway 收消息 → runtime → outbox → pump 5s 轮询发出）。
+前置条件：该 bot 必须是目标群成员且有发消息权限。

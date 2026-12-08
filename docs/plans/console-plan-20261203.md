@@ -366,3 +366,9 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   `role` 表没有菜单列（`role_name/role_type/tenant/quota_config/…`），`user_menu_access` 对所有账号都是 0 行，说明 `web_menu` 由代码按 role_type 计算。
   修法（最小可逆）：`update bisheng.userrole set role_id=1 where user_id=2` ⇒ 与 `opsadmin` 同为 System Admin；`systemctl restart cn.seakoi.console-bff` 清身份缓存。
   回滚：`update userrole set role_id=2 where user_id=2`。对照组：`opsadmin` 的 cookie 打 `/agent-api/api/overview/summary` = 200（employeeTotal 5 / activeTotal 2 / 带 asOf）。
+
+- [x] 2026-12-08 · messaging 栈解锁：用户拍板「真发（OUTBOUND_SEND=1，我给测试群）」后，SB2 补上 c1 通道服务（8100，新单元 `cn.seakoi.c1`）并启用 `channel-pump` / `dispatch-worker` ⇒ 现 **11 单元 enabled+active**，仍 disabled 的三个（console-beat.timer 用户要求停 / keepalive 设计不 enable / skill-proposals 无载体）不算缺口。
+  做法：仓内 `ops/pump-run.sh` 硬编码 Mac 的 uv 临时路径且 source `~/.sekoi/`（SB2 在 `~/.seakoi/`），故**不改仓库**，另建 `/root/.seakoi/pump-run-sb2.sh` + unit drop-in `ExecStart=` 指过去。
+  env 只补键名：`c1.env` 加 `SEAKOI_CHANNELS_INTERNAL_TOKEN` / `SEAKOI_C1_APP_ID`，`hermes.env` 加 `HERMES_API_KEY`（= `API_SERVER_KEY`），`sekoi.env` 置 `SEAKOI_OUTBOUND_SEND=1`。
+  启用前空态已证：`c1-events.db` 三表 0 行、`runtime-dev.db` 三表 0 行 ⇒ 零外发零任务。
+  真发配方：`POST 127.0.0.1:8100/v1/channel-messages`（`X-Tenant-Id` / `X-Internal-Token` / `Idempotency-Key`），体 `{conversationRef, kind∈{text,card}, body:dict}`，**`conversationRef` 必须 `oc_` 群的 chat_id**。等用户给测试群 id 后做一次群内可见验证。
