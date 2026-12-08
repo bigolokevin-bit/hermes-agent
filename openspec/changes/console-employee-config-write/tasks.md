@@ -29,24 +29,19 @@
 
 ## 4. 新会话生效验证
 
-- [ ] 4.1 停用某工具组后开新会话，确认该员工工具面确实不含该组（旧会话仍含）
-  ——已取证到配置层（2026-11-27）：对 `emp-217a91ba` 停用 `web` 后，该 profile 的
-  `platform_toolsets.cli` 不再含 `web`；全局 `~/.hermes/config.yaml` 无此节、零改动；
-  恢复后再现。
-  ——**已取证到工具面（schema）层（2026-12-08，SB2 生产环境）**：在该 profile 的临时副本上
-  仅从 `platform_toolsets.cli` 删除 `- web`，再用网关**同一条**解析/构建函数
-  `model_tools.get_tool_definitions(enabled_toolsets=sorted(_get_platform_tools(cfg, "cli")))`
-  重算：基线 `toolsets=17 / tools=20`、`web_search=True web_extract=True`；
-  去 web 后 `toolsets=16 / tools=19`、`web_search=False web_extract=False`，
-  `delta_tools=['web_extract','web_search']`。即模型实际拿到的工具 schema 里该组确实消失，
-  不是只改了配置文件。
-  ——**新增发现（阻断该条按字面收口）**：控制台的工具组写口落在 `platform_toolsets.cli`
-  （`hermes_cli/tools_config.py:136 _toolset_configuration_platform` 默认 `"cli"`），
-  而网关按**来源**取组：`gateway/run.py:2840 _platform_config_key` = LOCAL→`cli`、
-  飞书→`feishu`。SB2 实读：`emp-217a91ba` 的 `platform_toolsets.cli` 显式 17 项（含 web），
-  `feishu`/`api_server` 未显式保存 ⇒ 各走默认全量（19/14，同样含 web）。
-  ⇒ **对飞书来源的员工会话，控制台停用工具组不生效**；`emp-86a81ce8` 更是三平台全默认。
-  该条保持未勾，待产品拍板「停用是否应覆盖该员工全部会话渠道」。
+- [x] 4.1 停用某工具组后开新会话，确认该员工工具面确实不含该组（旧会话仍含）
+  ——配置层（2026-11-27）：对 `emp-217a91ba` 停用 `web` 后该 profile 的 `platform_toolsets.cli`
+  不再含 `web`，全局 config 零改动，恢复后再现。
+  ——工具面（schema）层（2026-12-08，SB2）：用网关同一条解析/构建函数
+  `model_tools.get_tool_definitions(enabled_toolsets=sorted(_get_platform_tools(cfg,"cli")))`
+  复算：基线 `toolsets=17 / tools=20`、`web_search/web_extract=True`；去 `web` 后
+  `toolsets=16 / tools=19`、两者 `False`，`delta_tools=['web_extract','web_search']`。
+  ——渠道覆盖（2026-12-08 真机，随「覆盖全部渠道」改动）：写口带 `all_channels:true` 后
+  `PUT /agent-api/api/tools/toolsets/web` ⇒ 200，`upstream.platforms=['cli','feishu','api_server']`，
+  三段工具数由 `17/19/14` 降为 `16/18/13` 且全不含 `web`；复原后回到 `17/19/14`。
+  两次写均 `audit.recorded=true`，域库 `audit_event` 增两条 `employee.tool_group.changed`。
+  ⇒ 飞书来源不再绕过开关；三渠道同时生效。台面措辞：已打开的会话仍用旧工具面（新会话才换），
+  与界面文案「下一次新会话生效」一致。
 - [ ] 4.2 保存身份正文后开新会话，确认模型自称按新正文
 
 ## 5. 收尾

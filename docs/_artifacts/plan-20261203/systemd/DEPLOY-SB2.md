@@ -229,3 +229,53 @@ source `~/.sekoi/`（SB2 实际是 `~/.seakoi/`）。因此 **不改仓内文件
 - `attempts=0` 是因为 `send_message` 在本 slice 同步投递成功（首次即送达），未进 pump 队列；
   pump 日志同期为 `pump: tick=<N> due=0 idle`，与「无积压」一致。
 - ⇒ **c1 → 飞书 → 群内可见** 这一段已闭环；pump 的轮询通道由后续真实 @ 消息触发验证。
+
+## 14. 控制台写口的两个 401（2026-12-08，已修）
+
+工具组写口在 SB2 上最初回 `console.upstream_rejected / upstreamStatus 401`，是两个独立原因叠在一起。
+
+### 14.1 dashboard 侧：`HERMES_DASHBOARD_SESSION_TOKEN` 的 `file:` 前缀语义
+`hermes_cli/web_server_session_token.py:18-24` 只在值以 **`file:` 开头**时把其余部分当路径读
+（`read_text().strip()`）；否则**整个字符串**就当 token 用。
+早期 `/root/.sekoi/dashboard-run.sh` 把 55 字符的 token 值 export 在 `exec … hermes dashboard`
+**之后**（永不生效）；随后我把裸路径写进去 ⇒ dashboard 拿「路径字符串」当 token ⇒ 任何带正确
+token 的请求都 401。正确写法：
+
+```
+export HERMES_DASHBOARD_SESSION_TOKEN="file:/root/.seakoi/hermes-dashboard.token"
+```
+
+### 14.2 BFF 侧：它根本不发 token 头
+`apps/console/server.py:2181 _dashboard_token()` 只认 `CONSOLE_HERMES_DASHBOARD_TOKEN`（值）或
+`CONSOLE_HERMES_DASHBOARD_TOKEN_FILE`（路径，缺省 `~/.hermes/dashboard.token` —— SB2 上没有这个文件）。
+缺配置 ⇒ 不设 `X-Hermes-Session-Token` ⇒ dashboard loopback 模式一律 401。
+drop-in `/etc/systemd/system/cn.seakoi.console-bff.service.d/dash-token.conf`：
+
+```
+[Service]
+Environment=CONSOLE_HERMES_DASHBOARD_TOKEN_FILE=/root/.seakoi/hermes-dashboard.token
+Environment=CONSOLE_HERMES_DASHBOARD_BASE=http://127.0.0.1:54458
+```
+
+### 14.3 写口带审计：BFF 也要域内部令牌
+写成功但 `audit.recorded=false, reason="domain rejected audit write (HTTP 403): request.unauthorized"`
+⇒ BFF 进程没有 `CONSOLE_INTERNAL_TOKEN`，域 A1 拒收。补法（值不落 unit 文本）：
+`/root/.seakoi/console-bff.env`（mode 600）写 `CONSOLE_INTERNAL_TOKEN=<域 SEAKOI_DOMAIN_INTERNAL_TOKEN>`，
+drop-in `/etc/systemd/system/cn.seakoi.console-bff.service.d/internal-token.conf` 引该文件。
+
+### 14.4 修后真机读数（员工 `emp-217a91ba`，`all_channels:true`）
+`PUT /agent-api/api/tools/toolsets/web`：
+- `enabled:false` ⇒ 200，`verified.enabled=false`，`audit.recorded=true`（`ev_11899044a0e94945bfbd9df73db2ca3e`）；
+  配置三段 `{'cli': 16, 'feishu': 18, 'api_server': 13}`，**三段都不含 `web`**。
+- `enabled:true` 复原 ⇒ 200，`audit.recorded=true`（`ev_a9354d93e20b4e16bb796d73627ce760`）；
+  三段回到 `17 / 19 / 14`，均含 `web`，无重复项。
+- 域库 `audit_event` **557 → 559**，两条 `employee.tool_group.changed`（success/allow）。
+⇒ 停用/启用对 **CLI + 飞书 + API** 三个渠道同时生效，且每步都有审计。
+
+### 14.5 新增的 live-only 资产（重部署必检）
+| 路径 | 用途 |
+|---|---|
+| `/root/.seakoi/hermes-dashboard.token` (55B, 600) | dashboard / v4-serve / BFF 三处共用的会话 token 文件 |
+| `/root/.seakoi/console-bff.env` (72B, 600) | BFF 的 `CONSOLE_INTERNAL_TOKEN`（域内部令牌） |
+| `cn.seakoi.console-bff.service.d/{dash-token,internal-token}.conf` | 上两项的接线 |
+| `/root/.sekoi/dashboard-run.sh` | 必须以 `HERMES_DASHBOARD_SESSION_TOKEN="file:<路径>"` 形式导出 |

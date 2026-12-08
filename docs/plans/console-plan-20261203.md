@@ -376,3 +376,7 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
 - [x] 2026-12-08 · 工具组生效链路取证（OpenSpec 4.1 的可用证据）：SB2 上用网关**同一条**解析/构建函数复算工具面 —— 基线 `toolsets=17 tools=20 web_search/web_extract=True`；仅从 `platform_toolsets.cli` 删 `- web` 后 `toolsets=16 tools=19`，`delta_tools=['web_extract','web_search']`，即模型拿到的 schema 里该组真消失。
   **阻断发现**：控制台写口落 `platform_toolsets.cli`（`hermes_cli/tools_config.py:136` 默认 `"cli"`），网关按来源取组（`gateway/run.py:2840`：LOCAL→`cli`、飞书→`feishu`）。SB2 实读 `emp-217a91ba` 的 `cli` 显式 17 项（含 web），`feishu`/`api_server` 未显式保存 ⇒ 走默认全量（19/14，同样含 web）；`emp-86a81ce8` 三平台全默认。⇒ **飞书来源的员工会话不受控制台工具组开关约束**。4.1 保持未勾，等产品拍板作用面。
   健康复查：SB2 11 单元全 active，pump `tick=720 due=0 idle`，worker 轮次 4002/4003 空批，`c1-events.db {event:0,outbound:1,dead:0}`、`runtime-dev.db` 三表 0。
+- [x] 2026-12-08 · 工具组开关改为「覆盖全部渠道」并真机实证（hermes `7d808e1e87` / bff `c856dc12`，SB2 已同步部署，entry `index-gDOxoxzZ.js`）：
+  写口新增 `all_channels`（`ToolsetToggle.all_channels`），`PUT /api/tools/toolsets/{name}` 逐平台写 `platform_toolsets.{cli,feishu,api_server}`，响应回 `platforms`；BFF 白名单放行 `all_channels`；前端 body 带 `all_channels:true`，文案改「对该员工所有会话渠道生效（CLI/飞书/API），下一次新会话生效」。
+  SB2 真机（`emp-217a91ba`）：停用 `web` ⇒ 200、`verified.enabled=false`、三段 `16/18/13` 全不含 web；复原 ⇒ `17/19/14` 全含 web；两次 `audit.recorded=true`（`ev_118990…` / `ev_a9354d…`），域库 `audit_event 557→559` 两条 `employee.tool_group.changed`。
+  同时修掉两个 401：dashboard 的 `HERMES_DASHBOARD_SESSION_TOKEN` 需 `file:` 前缀（否则整串当 token）；BFF 需 `CONSOLE_HERMES_DASHBOARD_TOKEN_FILE` 与 `CONSOLE_INTERNAL_TOKEN`（后者缺则写成功但审计 403）。
