@@ -24,6 +24,11 @@ from hermes_cli.web_routers._common import (
 
 router = APIRouter()
 
+# 会话渠道平台：网关按来源取 ``platform_toolsets.<platform>``
+# （gateway/run.py::_platform_config_key：LOCAL→cli、飞书→feishu、API→api_server）。
+# 员工级「停用这个工具组」必须覆盖这三个，否则飞书会话照样拿得到。
+_TOOLSET_CHANNEL_PLATFORMS = ("cli", "feishu", "api_server")
+
 load_config = late("load_config", "hermes_cli.config")
 save_config = late("save_config", "hermes_cli.config")
 
@@ -281,6 +286,10 @@ async def toggle_toolset(name: str, body: ToolsetToggle, profile: Optional[str] 
 
     target_platform = _toolset_configuration_platform(name)
     scope_profile = body.profile or profile
+    # 控制台按「员工能力」开关时会传 all_channels：网关按会话来源取
+    # platform_toolsets.<platform>（LOCAL→cli、飞书→feishu、API→api_server），
+    # 只写 cli 会让飞书会话继续拿到该工具组——界面上写着停用、实际没用。
+    channel_platforms = _TOOLSET_CHANNEL_PLATFORMS if body.all_channels else (target_platform,)
 
     def _run():
         with config_write_scope(scope_profile):
@@ -291,16 +300,20 @@ async def toggle_toolset(name: str, body: ToolsetToggle, profile: Optional[str] 
                 # ``enabled`` flag — there is no platform_toolsets entry.
                 _dict_section(config, name)["enabled"] = bool(body.enabled)
                 save_config(config)
-                return
-            enabled = set(
-                _get_platform_tools(config, target_platform, include_default_mcp_servers=False))
-            if body.enabled:
-                enabled.add(name)
-            else:
-                enabled.discard(name)
-            _save_platform_tools(config, target_platform, enabled)
+                return []
+            applied = []
+            for platform in channel_platforms:
+                enabled = set(
+                    _get_platform_tools(config, platform, include_default_mcp_servers=False))
+                if body.enabled:
+                    enabled.add(name)
+                else:
+                    enabled.discard(name)
+                _save_platform_tools(config, platform, enabled)
+                applied.append(platform)
+            return applied
 
-    await asyncio.to_thread(_run)
+    applied_platforms = await asyncio.to_thread(_run)
 
     # Install-on-enable: a provider whose post_setup install predicate is
     # UNSATISFIED (cua-driver binary missing, etc.) gets the same background
@@ -332,6 +345,7 @@ async def toggle_toolset(name: str, body: ToolsetToggle, profile: Optional[str] 
 
     return {
         "ok": True, "name": name, "platform": target_platform, "enabled": body.enabled,
+        "platforms": list(applied_platforms or [target_platform]),
         "post_setup_started": post_setup_started}
 
 

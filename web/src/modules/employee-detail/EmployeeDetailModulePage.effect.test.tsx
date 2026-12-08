@@ -433,6 +433,9 @@ describe("EmployeeDetailModulePage — 配置竖栏写口形制", () => {
     expect(headers["X-Console-CSRF"]).toBe("csrf-test");
     expect(String(headers["Idempotency-Key"])).toMatch(/^toolset-toggle-/);
     expect(JSON.parse(String(writes[0].init?.body)).profile).toBe(PROFILE);
+    // all_channels：开关必须一并落到 cli/feishu/api_server——网关按会话来源取组，
+    // 只写 cli 会让飞书会话继续拿到该工具组（界面写停用、实际没用）。
+    expect(JSON.parse(String(writes[0].init?.body)).all_channels).toBe(true);
   });
 
   it("工具组回包 2xx 但回读没确认开关值：上屏「未确认生效」", async () => {

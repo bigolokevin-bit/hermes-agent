@@ -2483,7 +2483,9 @@ function ToolsSection({ empId }: { empId: string }) {
             "Idempotency-Key": `toolset-toggle-${(writeSeq.current += 1)}`,
             ...csrf,
           },
-          body: JSON.stringify({ enabled, profile: profileName }),
+          // all_channels：网关按会话来源取组（LOCAL→cli、飞书→feishu、API→api_server），
+// 只写 cli 会让飞书会话继续拿到该工具组——界面写着停用、实际没用。
+body: JSON.stringify({ enabled, profile: profileName, all_channels: true }),
         },
       );
       // BFF 只在写后回读命中时才 200；这里再核一次回读里的开关值，
@@ -2494,7 +2496,7 @@ function ToolsSection({ empId }: { empId: string }) {
       }
       toolsRefresh();
       setToggleSaved(
-        `已保存：${name} 已${enabled ? "启用" : "停用"}；下一次新会话生效（已打开的会话仍用旧工具面）。`,
+        `已保存：${name} 已${enabled ? "启用" : "停用"}；对该员工所有会话渠道生效（CLI/飞书/API），下一次新会话生效（已打开的会话仍用旧工具面）。`,
       );
     } catch (err: unknown) {
       const e = writeErrorText(err, "工具组开关没有保存成功：");
@@ -2563,7 +2565,7 @@ function ToolsSection({ empId }: { empId: string }) {
           )}
           <SourceLine source="运行时工具配置" at={tools.phase === "ready" ? tools.at : null} testid="edcfg-source-tools" />
           <p className="px-4 py-2 text-[11px] text-white/45">
-            口径：按工具组（toolset）分组展示该员工档案的真回包字段；开关写的是这位员工的档案，下一次新会话生效（已打开的会话仍用旧工具面）。
+            口径：按工具组（toolset）分组展示该员工档案的真回包字段；开关写的是这位员工的档案，对**所有会话渠道**（CLI/飞书/API）一并生效，下一次新会话生效（已打开的会话仍用旧工具面）。
           </p>
           {toggleSaved ? (
           <p className="px-4 pb-2 text-[11px] text-emerald-300/80" role="status" data-testid="edcfg-tools-toggle-saved">

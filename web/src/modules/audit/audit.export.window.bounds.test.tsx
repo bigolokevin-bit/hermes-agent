@@ -55,7 +55,9 @@ const EDGE_B = "evt_r268_edge_b_00000002";
 const FROM = "2026-11-05T02:00:00Z";
 const TO = "2026-11-19T02:00:00Z";
 // 未来闸：from 越过这天就当作「有效但为空」的窗（it② 专用），其余窗按请求边界造行。
-const FUTURE_GATE = "2026-12-01T00:00:00Z";
+// 闸门定在 2099：7d 窗的 from 是「当下往前 7 天」，定近了就会随时间推移越过闸门，
+// 把 it① 的 7d 形态变成空窗（2026-12-01 定值时 2026-12-08 起即假红）。
+const FUTURE_GATE = "2099-01-01T00:00:00Z";
 
 interface Row {
   eventId: string;
@@ -332,7 +334,7 @@ describe("R268 - the window the file keeps", () => {
   });
 
   it("builds no file for a valid but empty window: the doors stay shut and nothing is asked", async () => {
-    await render(`/audit?window=custom&from=2027-01-05T02:00:00Z&to=2027-01-19T02:00:00Z&limit=25`);
+    await render(`/audit?window=custom&from=2099-01-05T02:00:00Z&to=2099-01-19T02:00:00Z&limit=25`);
     expect(paintedRows()).toEqual([]);
     // 门与句归 R228① :211-243、R203② :253-284 —— 这里只取 disabled 作前置，不复钉句面。
     const csv = node("aud01-export") as HTMLButtonElement | null;

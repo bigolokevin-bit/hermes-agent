@@ -93,3 +93,36 @@ def test_every_toolset_route_resolves_the_name_in_the_target_profile(client, met
 
     resp = client.request(method.upper(), path, **kwargs)
     assert resp.status_code == 400 and "Unknown toolset" in resp.text
+
+
+def test_all_channels_toggle_writes_every_session_platform(client, homes):
+    """控制台按员工能力停用工具组时必须覆盖 cli/feishu/api_server。
+
+    网关按会话来源取 ``platform_toolsets.<platform>``（LOCAL→cli、飞书→feishu、
+    API→api_server）。只写 cli 会让飞书会话继续拿到该工具组——界面上写着停用、
+    实际没用。``all_channels`` 为真时三个平台一起写，响应回真实落到的平台列表。
+    """
+    root, work = homes
+    resp = client.put(
+        "/api/tools/toolsets/web?profile=work",
+        json={"enabled": False, "all_channels": True},
+    )
+    assert resp.status_code == 200, resp.text
+    assert set(resp.json()["platforms"]) == {"cli", "feishu", "api_server"}
+
+    pt = (yaml.safe_load(_config(work)) or {}).get("platform_toolsets") or {}
+    for platform in ("cli", "feishu", "api_server"):
+        assert "web" not in (pt.get(platform) or []), platform
+
+
+def test_toggle_without_all_channels_leaves_other_platforms_alone(client, homes):
+    """不带 all_channels 时维持旧语义：只写该工具组自己的配置平台（cli）。"""
+    root, work = homes
+    resp = client.put("/api/tools/toolsets/web?profile=work", json={"enabled": False})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["platforms"] == ["cli"]
+
+    pt = (yaml.safe_load(_config(work)) or {}).get("platform_toolsets") or {}
+    assert "web" not in (pt.get("cli") or [])
+    assert "feishu" not in pt
+    assert "api_server" not in pt

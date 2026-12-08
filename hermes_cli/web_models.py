@@ -525,6 +525,9 @@ class SkillContentUpdate(BaseModel):
 class ToolsetToggle(BaseModel):
     enabled: bool
     profile: Optional[str] = None
+    # 真时把开关同时写 cli / feishu / api_server 三个会话渠道；默认只写该工具组
+    # 自身的配置平台（多数是 cli），保持既有调用面语义不变。
+    all_channels: bool = False
 
 class ToolsetProviderSelect(BaseModel):
     provider: str
