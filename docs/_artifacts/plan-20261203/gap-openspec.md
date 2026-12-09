@@ -41,7 +41,7 @@
 |---|---|---|---|
 | 28 | 3.2 9122 截图：保存前后、底稿起草态、工具组停用后新会话 | 部分 | 保存前后有 `docs/_artifacts/employee-detail/config-edit-verify-1440.png`（12-01）、底稿发布有 `versions-published-1440.png`；工具组停用后新会话无图 |
 | 32 | 4.1 停用工具组后开新会话验证 | 部分 | 自述只到配置层：`openspec/changes/console-employee-config-write/tasks.md:31-34`（`platform_toolsets.cli` 去 `web`），运行态未见 |
-| 36 | 4.2 保存身份正文后开新会话验证 | 未开工 | 全仓无该运行态证据；`docs/_artifacts/replace-agentpilot-linux-20261203.md:92` 亦标「需真会话」 |
+| 36 | 4.2 保存身份正文后开新会话验证 | 已收口 | SB2 真机 2026-12-10：写口 `PUT /api/profiles/emp-86a81ce8/soul` 200、回读+磁盘 sha 三态一致；新会话自称「没有代号」→「夜莺-7391」→复原后「没有代号」（CLI oneshot 与 api_server 两通道）。见 `openspec/changes/console-employee-config-write/evidence-4.2.md` |
 | 43 | 5.2 归档 | 打勾 ⓐ | 被 3.2/4.x 挡 |
 
 ### console-employee-soul（1 未勾）

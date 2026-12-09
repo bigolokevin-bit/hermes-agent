@@ -45,7 +45,13 @@
   两次写均 `audit.recorded=true`，域库 `audit_event` 增两条 `employee.tool_group.changed`。
   ⇒ 飞书来源不再绕过开关；三渠道同时生效。台面措辞：已打开的会话仍用旧工具面（新会话才换），
   与界面文案「下一次新会话生效」一致。
-- [ ] 4.2 保存身份正文后开新会话，确认模型自称按新正文
+- [x] 4.2 保存身份正文后开新会话，确认模型自称按新正文
+  ——SB2 真机（2026-12-10）：写口 `PUT /api/profiles/emp-86a81ce8/soul` 200，回读+磁盘 sha
+  `36c1f5a2…`→`d9de6cba…`→复原回 `36c1f5a2…`（与原件逐字节相同）；真正的新会话自称随正文变：
+  「没有代号」→「夜莺-7391」→复原后「没有代号」，CLI oneshot 与 api_server 两通道各测一轮。
+  ——附带反面证据：api_server 同一句开场白会复用会话（session id = sha256(system+首句)），
+  复原后仍答旧身份，删会话后才刷新 ⇒ 旧会话不刷新、新会话才生效，与 4.1 同构。
+  详见 `evidence-4.2.md`。该写口不在 BFF 写门白名单，本节不宣称已审计。
 
 ## 5. 收尾
 
@@ -54,7 +60,7 @@
   条款属过期台账，需改为「可改」（含 `capability`、`tools`、`model` 三类现状核对）
 - [ ] 5.2 归档本 change（`openspec archive console-employee-config-write`），
   把 `employee-config` 能力并入主 specs
-  - **未打勾**：P5 明确不执行 archive；3.2/4.1/4.2 仍缺运行态证据，
+  - **未打勾**：P5 明确不执行 archive；3.2 仍缺运行态证据（4.1/4.2 已于 12-08/12-10 补齐），
     归档由总控在补齐并请示后执行。
 
 ## 6. Scenario 证据台账（P5 收口）
