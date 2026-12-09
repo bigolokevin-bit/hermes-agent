@@ -4,8 +4,9 @@
 
 - [x] 复核生产版本、原始蓝图和 OpenSpec 台账
 - [x] P0 定版并演练 SB2 检查、构建与回退（`systemd/release-sb2.sh` + `RELEASE-ROLLBACK.md`；三条演练：快照/发布/回退 + 构建失败不伤线上，2026-12-08）
-- [ ] P0 补工具组在新旧会话的生效证据
-- [ ] P0 完成产品助理飞书上岗验收
+- [x] P0 补工具组在新旧会话的生效证据（2026-12-08：配置层 / 工具面 schema 层 / 三渠道真机写入三层证据；「已打开会话仍用旧工具面」是从网关取组路径推出的机制结论，未逐会话观测）
+- [x] P0 打通 messaging 栈并真发（2026-12-08：c1 8100 + `channel-pump` + `dispatch-worker` 上线；`POST /v1/channel-messages` 真发到测试群，`status=sent` `attempts=0`）
+- [ ] P0 完成产品助理飞书上岗验收（V1 群 @ ≤3 秒回执；需人在群里 @ 一次）
 - [ ] P1 闭合权限、知识、任务、审批与运行追溯
 - [ ] P1 验收矩阵技能治理、控制台聊天和员工协作
 - [ ] P2 评审扩展能力与运维需求
@@ -13,8 +14,8 @@
 ## 生产与源码基线
 
 - SB2 公网根页返回 HTML 200。匿名 `/auth/whoami` 与运营总览数据口返回 JSON 401。用户已确认能登录，本轮未用该用户会话复测登录后总览或其它页面。
-- SB2 八个核心单元 active，网关 `/health` 200，Docker 运行 12 个容器。内存单次读数可用 4466 MiB。`dispatch-worker` 与 `channel-pump` inactive，分别核清配置和脚本载体后再决定如何接入。进程在线与任务执行分别验收。
-- SB2 的 Hermes `ee6d109ad0`、BFF `09c1c57859`、L7 `49452c2931`、L0 `9b94861f09`、Bisheng `a7bdd7182d`。前端入口 `index-CoYOsDTx.js` 与磁盘一致。Studio 三条交付分支分别为 `f0887f4b9f`、`09c1c57859`、`49452c2931`，与定向远端读数一致。Hermes 两个版本间受跟踪差异仅旧计划文档。L0/Bisheng 的远端读取本轮超时，生产 SHA 已直接读取。
+- SB2 **11 个单元** enabled+active：`bisheng / c1(8100) / channel-pump / console-bff / dispatch-worker / domain-8101 / gateway / hermes-dashboard / runtime-8103 / task-dispatch / v4-serve`。网关 `/health` 200，Docker 运行 12 个容器。`channel-pump` 与 `dispatch-worker` 已于 2026-12-08 接入，出站开关 `SEAKOI_OUTBOUND_SEND=1` 且已真发一条到测试群。仍 disabled 三个，均不算缺口：`console-beat.timer`（用户要求停节拍器）、`keepalive`（unit 自述「与 systemd Restart 二选一」）、`skill-proposals`（载体在 l2-dataplane，SB2 无此仓）。进程在线与任务执行分别验收。
+- SB2 的 Hermes `7d808e1e87`、BFF `c856dc1260`、L7 `49452c2931`、L0 `9b94861f09`、Bisheng `a7bdd7182d`。前端入口 `index-gDOxoxzZ.js` 与磁盘一致。Studio 三条交付分支分别为 `583cbe8931`（Hermes）、`c856dc1260`（BFF）、`49452c2931`（L7），与定向远端读数一致；SB2 的 Hermes 与 Studio 差一笔纯文档提交。Hermes 两个版本间受跟踪差异仅旧计划文档。L0/Bisheng 的远端读取本轮超时，生产 SHA 已直接读取。
 - 历史实测已覆盖员工资料与真实总览读数、配置提案审批生成版本与回读、SB2 提案驳回留审计，以及通信桥写回读与审计。Bisheng 启动、控制台能列出工作流与工作流实际执行业务分开验收。开发测试门禁沿用现有仓库命令，本轮仅现跑规格校验与只读生产探针。
 
 ## 原始 M1 验收差距
@@ -56,26 +57,32 @@
 
 | 检出 | 活动 change / 未勾 | 严格校验通过 |
 |---|---:|---:|
-| Hermes | 6 / 26 | 16 |
-| BFF | 12 / 15 | 21 |
+| Hermes | 5 / 24 | 16 |
+| BFF | 8 / 15 | 18 |
 | L7 | 12 / 15 | 21 |
 | 主项目本地检出 | 15 / 25 | 24 |
 
 L7 与 BFF 共享这 15 条，主项目另有 10 条。按 change 去重为 51 条未勾，包含开发、补证、旧环境前置、归档和跨车道交接。
 
-BFF 当前 12 个活动 change 均设 `skip_specs: true`。Hermes 的证据脚本核过 46 条 Scenario，缺证与过期均为 0，覆盖范围以脚本纳入的场景为准。协作已有 `docs/contracts/DELEGATION.md`、域实现和控制台入口，本轮未找到对应的 OpenSpec change 或主 spec。将现有契约转为 OpenSpec 增量，分别标明已覆盖的委派行为，以及待验收的交接结果回传、审批门和跨员工追溯。共享 change 由 BFF 车道收口，主项目独有三项先由对应车道核实归属。四个勾选已完成的 BFF change 进入归档候选，按各自证据与归档条件复核。
+BFF 当前 8 个活动 change 均设 `skip_specs: true`。Hermes 的证据脚本核过 46 条 Scenario，缺证与过期均为 0，覆盖范围以脚本纳入的场景为准。协作已有 `docs/contracts/DELEGATION.md`、域实现和控制台入口；2026-12-08 已补 `openspec/specs/delegation/spec.md`（能力 spec，9 个 Requirement / 17 个 Scenario，`openspec validate --all` 通过，bff `9df2236996`），把已实现的委派/交接链与已知未实现面（无 TTL 的 `expired`、无 `GET /v1/delegations` 只读面）都写实。交接结果回传、审批门与跨员工追溯仍待真机验收。共享 change 由 BFF 车道收口，主项目独有三项先由对应车道核实归属。四个勾选已完成的 BFF change 已于 2026-12-08 归档（`l4-hermes-panels` / `l4-console-chat-route-a` / `l2-console-w0-data` / `l2-agentrun-adapters`），另 `console-employee-soul` 在 Hermes 仓归档。
 
-- **Hermes 补验收及归档**：`console-employee-config-write` 4（截图、工具组新旧会话、身份正文新会话、归档）；`console-shell-navigation` 2（列表/详情/配置三脸，归档）；`console-capabilities-data` 2（台账与页面计数回读，归档）；`console-employee-soul` 1（归档）。合计 9。先取真证据，再逐条按各 change 规则处理归档。
+- **Hermes 补验收及归档（剩 7 条）**：`console-employee-config-write` 3（3.2 截图、4.2 身份正文新会话、5.2 归档）——4.1 工具组已于 2026-12-08 收口，三层证据：配置层、工具面 schema 层（走网关同一解析/构建函数复算，去 `web` 后 `web_search/web_extract` 从模型可用工具里消失）、三渠道真机写入（`all_channels:true` 后 `platform_toolsets.{cli,feishu,api_server}` 同步 17/19/14→16/18/13 并复原，两次写各落一条 `employee.tool_group.changed`）；`console-shell-navigation` 2（列表/详情/配置三脸，归档）；`console-capabilities-data` 2（台账与页面计数回读，归档）。先取真证据，再逐条按各 change 规则处理归档。
 - **待上游契约**：`console-release-rollback` 7，缺外部发布的上一生效版本指针与写口，当前 proposal 已移除对应失败场景，下一步核定延期或撤回归档。员工配置回滚已有路径，SB2 部署回退属于另一条运维链。`console-connector-ports` 10，缺连接器/摄入实体和动作，文件处理状态可独立定义。这 17 条当前不排实现。
-- **BFF / L7**：`l7-feishu-connect` 与 `l7-feishu-event-bridge` 各 1，可共用一次真实群 @ 证据；`l5-knowledge-port` 4，重审旧 Mac ARM64/Colima 前置，SB2 amd64 已起但真检索仍须验；`l7-console-acceptance-check` 3，旧拍3刷新为当前授权浏览器与截图验收；`l4-console-workspace-bind` 3，复查真机三查询、runId 全量关联和交接；`l2-bisheng-login`、`l2-ov01-baseline`、`l2-run-count-reconcile` 各 1，核远端再销账。
+- **BFF / L7**：`l7-feishu-connect` 与 `l7-feishu-event-bridge` 各 1，可共用一次真实群 @ 证据（messaging 栈已在线、pump 5s 轮询在跑，只差一次真实 @）；`l5-knowledge-port` 4，重审旧 Mac ARM64/Colima 前置，SB2 amd64 已起但真检索仍须验；`l7-console-acceptance-check` 3，旧拍3刷新为当前授权浏览器与截图验收；`l4-console-workspace-bind` 3，复查真机三查询、runId 全量关联和交接；`l2-bisheng-login`、`l2-ov01-baseline`、`l2-run-count-reconcile` 各 1，核远端再销账。
 - **主项目额外 10 条**：`l2-v1-tx-simulator` 6、`l2-v1-p1-idempotency` 2、`l2-tsk03-sqlite-migration` 2。由运行时和域车道确认实现、回放、SQLite/PG 迁移及归档归属。生产 SQLite 快照迁移与这些规范迁移逐项对证。
 
-## 凌晨执行顺序
+## 当前优先级（2026-12-09 重排）
 
-1. **第一格 · SB2 发版和回退演练。** 在隔离目录固定每个组件的 SHA、依赖和单元配置来源。目标机从远端拉源码并构建。记录当前与候选版本、启动依赖、健康探针、入口 JS 可拉取性和回退清单。演练候选构建失败时保持当前入口，以及切到候选后切回旧版的证据。应用切换与数据库恢复分别演练。当天保底交付是可审阅的演练报告和发布候选。
-2. **第二格 · 工具组生效补证。** 使用临时档或隔离员工，比对同一员工保存前后读回、旧会话工具组、新会话工具组及审计。先完成这一条，再补提示词和身份正文。工具可用性依据会话实际工具清单，模型自述仅作辅助。同步用已授权身份复核总览和员工详情；375px 真渲染，接口校验内容类型。
-3. **第三格 · 产品助理上岗验收准备。** 准备一条真实群 @ 用例和关联证据模板，核 C1、pump、worker 的载体及许可条件。若真实群操作依赖人在场，把该验收留在待实测队列，推进隔离环境的一条真实 Bisheng 引用用例。权限按范围验证，服务故障留下明确拒绝或降级结果。
-4. **余量。** 清点 OpenSpec 归档候选与重复项，登记可验收证据，或起草协作规格增量。控制台知识空间直读作为管理面的验收证据，运行时检索按真实权限和引用独立验收。连接器、外部发布回滚、整包旧页退役、助手写面和 `/ops` 扩展排在后续工作包。并发限流、定时策略接线、急停、评测告警、模板批量、配置漂移、租户和更细费用面进 P2 评审，按试点执行风险排序。
+2026-12-08 已完成四项收口：SB2 发布/回退脚本与四演练（快照 / 发布 / 回退 / 构建失败不伤线上）；工具组全渠道生效（配置层 + 工具面 schema 层 + 三渠道真机写入，含审计）；messaging 栈上线（c1 8100 + `channel-pump` + `dispatch-worker`，真发 `status=sent` 到测试群）；Layer C delegation 能力 spec 入库。OpenSpec 归档 5 个 change，两仓校验 16/0 与 18/0。
+
+接下来按「能拿到真证据的优先」排序，不按「写起来容易」。
+
+1. **V1 飞书群 @ 端到端（P0，需人在群里 @ 一次）**。这是唯一一条能把入站 → 身份 → run → 出站 → 回执串起来的验收，也是 `l7-feishu-connect`、`l7-feishu-event-bridge` 与「产品助理上岗」的共同前置。c1、pump、worker 都已在线，缺的只是一次真实 @。口径：≤3 秒回执、只收到一次业务回复、`/api/runs` 能查到同一条 run 且能追溯到审计。
+2. **补证剩余三条（P0/P1，隔离环境可做）**。`console-employee-config-write` 的 3.2（9122 截图——公网入口 `https://agent-os.h1ee.cn` 已通，Studio 侧浏览器现在可用，不必再走 tailnet）与 4.2（改身份正文后新会话自称，需一次真实会话）；`console-shell-navigation` 的三脸截图可同一趟取完。
+3. **V2 请求人权限（P1，硬接缝）**。`SubjectPermissionProvider` 目前只有静态与不可用实现；员工详情里的 V2 门引用的是**员工自身**授权，证不了**请求人**权限。先读 Bisheng 主体与关系读契约，再按「同一句话两种身份不同结果 / 权限收敛 / 权限源故障拒绝」三例验收；部门级范围与完整 ReBAC 分别记覆盖面。
+4. **V3 运行时检索（P1）**。SB2 runtime 走 L0 检出；`services/knowledge/registration.py` 在 BFF 分支只注册合成 provider。先核 SB2 实际启动入口与装配路径，再在隔离环境接真实 Bisheng 文档跑引用与权限负例。
+5. **V6 运行时审批（P1）**。配置提案那条版本链已验；运行时动作的「建单 → 拒绝 → 批准 → 单次消费 → 审计」未验，重复批准/消费不得有第二次副作用；生产开关状态单独核实。
+6. **余量**：`console-release-rollback`（7 条，上游无「上一生效版本」指针，应撤回或延期归档，不宜长期挂着）、`console-connector-ports`（10 条，缺连接器/摄入实体）、`l5-knowledge-port`（4 条，旧 Mac ARM64/Colima 前置需重审——SB2 已 amd64 且 Bisheng 12 容器在跑，但真检索仍须验）、`l2-bisheng-login` / `l2-ov01-baseline` / `l2-run-count-reconcile`（各 1，核远端再销账）。
 
 阶段退出条件为 V1–V8 各有证据、A/B/C 能各自演示，关键动作能还原当时配置、权限与审批，故障时无越权或重复副作用。保留原 PRD 的回执 ≤3 秒、首字 p95 ≤8 秒与质量/成本口径，试点报告任务完成率、人工介入率和单成功成本。样本不足标为未测。数据出企业边界与远程模型路线在生产推广前明确核对。
 
