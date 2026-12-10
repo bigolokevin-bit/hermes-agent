@@ -64,18 +64,23 @@
 
 - [x] 4.1 9122 构建上工具/模型两页真读数截图与回包对账
   （`docs/_artifacts/capabilities-parity/`，models-final-* 系列）
-- [ ] 4.2 提案链路接通后补：台账行数与页面计数一致的一次往返证据
-  - **未打勾（P5 现查结论）**：接通后的 9122 往返尚未重拍。
-    `docs/_artifacts/capabilities-parity/skills2-1440.txt:1` 仍是接通前读数
-    「0 个已发布 · — 个提案 · — 个可发现」；`web/src/modules/capabilities/panes.test.tsx:170`
-    是 fixture 级用例（断言计数同源），不能替代实机往返。gap 报告判「打勾」与其
-    自述「缺的是接通后重拍」矛盾，按后者保持未勾。
+- [x] 4.2 提案链路接通后补：台账行数与页面计数一致的一次往返证据
+  ——（2026-12-10，本机 9122）先修好接通的两处部署缺口再拍：
+  ① 8092 实跑的是 `sekoi-agent-os ba438d234c` 旧代码（`/api/skill-proposals` 仍指 8101 ⇒ 404），
+  换成 `bff-v4-serve c856dc1260`（指 8104）后同路径 200；② 8104 当时未常驻，按
+  `services/runtime/skill_proposals_serve.py` 起回（db=`~/.data/skill_proposals.sqlite3`）。
+  往返：夹具提案 1 条 → 台账 `sqlite3 … select count(*)` = 1、BFF `items=1 / nextCursor=null`、
+  页面 `44 个本机已装 · 1 个提案 · — 个可发现`；删掉夹具行后三处同时归 0
+  （页面 `0 个提案`）。读数 `docs/_artifacts/console-shots-20261209/proposals-count-20261210.json`，
+  实拍 `capabilities-proposals-count-1440.png`（1440 视口无横溢）。
+  ——仍「—」的是「可发现」：上游没有这个读口，缺数不补零。
 
 ## 5. 收尾
 
 - [ ] 5.1 归档本 change（`openspec archive console-capabilities-data`），
   把 `capabilities-data` 能力并入主 specs（可在提案链路接通后）
-  - **未打勾**：P5 明确不执行 archive；由总控在 4.2 补齐并请示后归档。
+  - **未打勾**：P5 明确不执行 archive。4.2 已于 2026-12-10 补齐（往返读数见上），
+    归档由总控在请示后执行（本条只等放行）。
 
 ## 6. Scenario 证据台账（P5 收口）
 

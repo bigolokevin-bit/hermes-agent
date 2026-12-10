@@ -1,0 +1,17 @@
+{
+  "whoami": 200,
+  "bffItems": 1,
+  "nextCursor": null,
+  "pageSub": "44 个本机已装 · 1 个提案 · — 个可发现",
+  "overflow": {
+    "w": 1440,
+    "iw": 1440
+  },
+  "afterCleanupPageSub": "44 个本机已装 · 0 个提案 · — 个可发现",
+  "afterCleanupLedgerRows": 0,
+  "afterCleanupBffItems": 0,
+  "deployedBff": {
+    "before": "sekoi-agent-os ba438d234c（/api/skill-proposals → 8101，404）",
+    "after": "bff-v4-serve c856dc1260（→ 8104，200）"
+  }
+}
