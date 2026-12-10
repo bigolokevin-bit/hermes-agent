@@ -102,7 +102,8 @@ function serveAll(overrides?: (url: string, init?: RequestInit) => Promise<unkno
     }
     if (url.includes("/api/skills")) return Promise.resolve([{ name: "kb", enabled: true }]);
     if (url.includes("/api/tools/toolsets")) {
-      return Promise.resolve({ toolsets: [{ name: "core", label: "核心工具", enabled: true }] });
+      // 真实形制：裸数组（tools.py 直接 return result），不是 {toolsets: [...]}
+      return Promise.resolve([{ name: "core", label: "核心工具", enabled: true }]);
     }
     if (url.includes("/agent-api/api/employee-versions")) {
       return Promise.resolve({ items: [{ id: "empv_1", versionNo: 1, effectiveFrom: "2026-11-20T02:00:00Z" }] });
@@ -403,6 +404,22 @@ describe("EmployeeDetailModulePage — 配置竖栏写口形制", () => {
     expect(qid("edcfg-model-assign-save")).toBeNull();
   });
 
+  it("工具组读口回裸数组（真实形制）：按组渲染，不把真行数读成空集", async () => {
+    serveAll((url) => {
+      if (String(url).startsWith("/api/tools/toolsets")) {
+        // tools.py 的 get_toolsets 直接 return result：裸数组，没有 toolsets 键
+        return Promise.resolve([
+          { name: "web", label: "Web Search & Scraping", enabled: false },
+          { name: "terminal", label: "Terminal", enabled: true },
+        ]);
+      }
+      return null;
+    });
+    await openSub("tools");
+    expect(textOf("edcfg-tools-group-0")).toContain("Web Search");
+    expect(textOf("edcfg-tools-group-0")).toContain("已启用 否");
+    expect(qid("edcfg-tools-empty")).toBeNull();
+  });
   it("停用某工具组：刷新后该组显示未启用，并写明下一次新会话生效", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     let enabled = true;
@@ -414,7 +431,7 @@ describe("EmployeeDetailModulePage — 配置竖栏写口形制", () => {
         return Promise.resolve({ ok: true, verified: { name: "core", enabled } });
       }
       if (String(url).startsWith("/api/tools/toolsets")) {
-        return Promise.resolve({ toolsets: [{ name: "core", label: "核心工具", enabled }] });
+        return Promise.resolve([{ name: "core", label: "核心工具", enabled }]);
       }
       return null;
     });

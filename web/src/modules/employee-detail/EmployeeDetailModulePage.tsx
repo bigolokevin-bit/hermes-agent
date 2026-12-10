@@ -194,8 +194,12 @@ function itemsOf(body: unknown): Rec[] {
 }
 
 /** 有些读口把行数组放在具名键下（mcp/servers → `servers`，knowledge/
- * spaces → `spaces`，knowledge/documents → `documents`，tools → `tools`）。 */
+ * spaces → `spaces`，knowledge/documents → `documents`）；`/api/tools/toolsets`
+ * 直接回裸数组（`[{name, enabled, …}]`，`hermes_cli/web_routers/tools.py`），
+ * 裸数组必须先被认出来——否则 `itemsOf` 只认 `items`/`events`，把真行数读成
+ * 「真 0」（2026-12-10 实测：读口 26 行，页面写「返回空集」）。 */
 function listAt(body: unknown, key: string): Rec[] {
+  if (Array.isArray(body)) return body.filter(isRecord);
   if (isRecord(body) && Array.isArray(body[key])) return (body[key] as unknown[]).filter(isRecord);
   return itemsOf(body);
 }
@@ -2442,8 +2446,9 @@ function ToolsSection({ empId }: { empId: string }) {
   const profileName = employeeProfileName(empId) ?? "";
   const profileQuery = profileName ? `?profile=${encodeURIComponent(profileName)}` : "";
   const [mcp, mcpRetry] = useList(`/api/mcp/servers`, (b) => listAt(b, "servers"));
-  // 实测回包是 `{toolsets: [...]}`（不是裸数组）；裸数组写法会静默落 empty，
-  // 界面上看起来像"真 0"——那是读法错误，不是数据为空。
+  // 实测回包是**裸数组** `[{name, enabled, …}]`（`tools.py` 的 `get_toolsets` 直接
+  // `return result`）。别按 `{toolsets: [...]}` 读：取不到键会静默落 empty，
+  // 界面上写成"真 0"，把 26 行读成 0 行。
   const [tools, toolsRetry, toolsRefresh] = useList(`/api/tools/toolsets${profileQuery}`, (b) =>
     listAt(b, "toolsets"),
   );
