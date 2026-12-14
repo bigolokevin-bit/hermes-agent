@@ -2638,3 +2638,25 @@
   font-size: var(--font-size-ls-2);
   color: var(--color-muted-foreground);
 }
+
+/* 数据块首层只留采集时刻：来源与口径收进可展开的说明，不再每块铺一段散文。
+   成对给出颜色与字号，避免只改一半的样式分支。 */
+.knw5-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--space-2);
+}
+.knw5-source-time {
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-ls-2);
+}
+.knw5-source-more summary {
+  cursor: pointer;
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-ls-2);
+}
+.knw5-source-more summary:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}

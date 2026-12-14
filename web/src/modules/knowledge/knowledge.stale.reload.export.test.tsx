@@ -20,7 +20,7 @@
 //     新增维 (b)：失败帧内 knF **gate 逐字三件套**从未锁——R266③:188 只断 disabled，
 //     title「这次没有读到文档列表，没有可复制的内容。」虽在别面错帧锁过
 //     （knowledge.space.export.test.tsx:229），但 stale→reload 组合帧内的
-//     title/knF-lines「—」+其 title/状态句「当前不可复制：这次读取没有成功」/marker
+//     title/knF-lines「—」+其 title/状态句「暂无可复制内容」/marker
 //     data-enabled·data-reason·data-retry-enabled·data-export/兜底不渲染/表头条错帧逐字句
 //     在此组合帧 0 锁 → 本腿只钉这一角落。禁把「保旧行」写进 reload 窗（那是 P2 窗语义
 //     R131③:141-163/R239③ knowledge.export.detail.paging.test.tsx:180-222，导出侧并置亦已被
@@ -246,7 +246,7 @@ describe("knowledge stale reload export consistency (R267)", () => {
     expect(knf?.getAttribute("title")).toBe("文档列表还在读取，还没有可复制的内容。"); // loading 逐字句（全库首锁）
     expect(txt(q("knF-lines"))).toBe("—");
     expect(attr("knF-lines", "title")).toBe("没有可数条目时给「—」，不写 0 冒充空集。");
-    expect(txt(q("knF-copy-status"))).toBe("当前不可复制：列表还在读取");
+    expect(txt(q("knF-copy-status"))).toBe("暂无可复制内容");
     expect(attr("kn-gates-knF", "data-enabled")).toBe("false");
     expect(attr("kn-gates-knF", "data-reason")).toBe("列表还在读取");
     expect(attr("kn-gates-knF", "data-retry-enabled")).toBe("false"); // loading 窗内重试也禁（逐字句首锁）
@@ -301,7 +301,7 @@ describe("knowledge stale reload export consistency (R267)", () => {
     expect(knf?.getAttribute("title")).toBe("这次没有读到文档列表，没有可复制的内容。"); // 组合帧逐字（别面错帧句引 space.export:229）
     expect(txt(q("knF-lines"))).toBe("—");
     expect(attr("knF-lines", "title")).toBe("没有可数条目时给「—」，不写 0 冒充空集。");
-    expect(txt(q("knF-copy-status"))).toBe("当前不可复制：这次读取没有成功");
+    expect(txt(q("knF-copy-status"))).toBe("暂无可复制内容");
     expect(attr("kn-gates-knF", "data-enabled")).toBe("false");
     expect(attr("kn-gates-knF", "data-reason")).toBe("这次读取没有成功");
     expect(attr("kn-gates-knF", "data-retry-enabled")).toBe("true"); // 错帧重试侧解禁（与在飞帧 data-retry-enabled=false 成对）

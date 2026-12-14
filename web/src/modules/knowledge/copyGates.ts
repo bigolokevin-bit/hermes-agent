@@ -186,7 +186,8 @@ export function faceGates(input: GateInput, act: GateAct): EntryGates {
     copy = { enabled: true, title: table.enabledTitle(input.loadedTotal ?? input.rows), reason: null };
   }
   const status = !copy.enabled
-    ? `当前不可复制：${copy.reason}`
+    // 原因不占一行：按钮的 title 带着它，状态行只说「现在能不能用」。
+    ? "暂无可复制内容"
     : act === "copied"
       ? table.copied(input.rows)
       : act === "failed"

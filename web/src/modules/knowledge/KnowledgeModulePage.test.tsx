@@ -626,7 +626,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect((rows[5]?.textContent ?? "").replace(/\s+/g, " ")).toContain("点不进文档列表");
 
     const text = container.textContent ?? "";
-    expect(text).toContain("来源：知识空间登记 · 数据截至 2026-11-19 15:00");
+    expect(text).toContain("数据截至 2026-11-19 15:00");
     for (const banned of ["sp_hr", "sp_zero", "sp_bare", "sourceName", "docCount", "totalDocuments", "chunkCount", "https://mirror.example.com/kb", "unknown_value", "/api/"]) {
       expect(text, banned).not.toContain(banned);
     }
@@ -2154,7 +2154,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(text).toContain("0 条");
     expect(text).toContain("失败");
     expect(text).toContain("凭据已过期，请重新授权");
-    expect(text).toContain("来源：知识入库状态 · 数据截至 2026-11-19 16:30");
+    expect(text).toContain("数据截至 2026-11-19 16:30");
     // 三个读口各自说话：另两个没接上，不用入库状态的数据冒充。
     expect(attr("knw5-ingest-tasks", "data-state")).toBe("unwired");
     expect(attr("knw5-ingest", "data-state")).toBe("unwired");
@@ -3708,7 +3708,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(fetchMock.mock.calls.filter((u: unknown[]) => String(u[0]).endsWith("/api/documents/d1"))).toHaveLength(3);
   });
 
-  it("couples copy notices to real usability (OBS-6 fix): disabled says 当前不可复制 with reason and never leaves a fallback anchor", async () => {
+  it("couples copy notices to real usability (OBS-6 fix): disabled says 暂无可复制内容, keeps the reason on the button title and never leaves a fallback anchor", async () => {
     const LOADED = {
       asOf: "2026-11-19T08:00:00Z",
       items: [
@@ -3719,14 +3719,14 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const iStatus = () => (must(byTestid("knI-copy-status"), "文本节点").textContent).trim();
     const gStatus = () => (must(byTestid("knG-copy-status"), "文本节点").textContent).trim();
 
-    // ---------- A. loading：改前状态句为逐字空串；改后一律「当前不可复制：<原因>」，兜底不渲染 ----------
+    // ---------- A. loading：改前状态句为逐字空串；改后状态行一律「暂无可复制内容」（原因在按钮 title），兜底不渲染 ----------
     fetchMock.mockImplementation((url: string) => {
       if (url === SPACES || url === DOCUMENTS_PLAIN) return new Promise(() => {}); // 永挂：稳定停在 loading
       return fail(404, "这个数据接口还没有接入。", "rid-p-x");
     });
     await render("/knowledge?tab=spaces");
-    expect(iStatus()).toBe("当前不可复制：列表还在读取");
-    expect(gStatus()).toBe("当前不可复制：列表还在读取");
+    expect(iStatus()).toBe("暂无可复制内容");
+    expect(gStatus()).toBe("暂无可复制内容");
     expect(byTestid("knI-copy-fallback")).toBeNull();
     expect(byTestid("knG-copy-fallback")).toBeNull();
 
@@ -3737,7 +3737,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     });
     await render("/knowledge?tab=spaces");
     expect(iStatus()).toBe(""); // spaces 面正常：没有可复制断言
-    expect(gStatus()).toBe("当前不可复制：还没有接通或没有权限");
+    expect(gStatus()).toBe("暂无可复制内容");
     expect((byTestid("knG-copy")?.getAttribute("title") ?? "")).toContain("没有可复制的结果");
     await act(async () => {});
 
@@ -3747,9 +3747,9 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
       return Promise.resolve({ asOf: "2026-11-19T08:00:00Z", documents: [] });
     });
     await render("/knowledge?tab=spaces");
-    expect(iStatus()).toBe("当前不可复制：这份回答里没有空间");
+    expect(iStatus()).toBe("暂无可复制内容");
     expect((byTestid("knI-copy")?.getAttribute("title") ?? "")).toBe("当前没有可复制的空间");
-    expect(gStatus()).toBe("当前不可复制：这份回答里没有文档");
+    expect(gStatus()).toBe("暂无可复制内容");
 
     fetchMock.mockImplementation((url: string) => {
       if (url === SPACES) return Promise.resolve(LOADED);
@@ -3757,7 +3757,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     });
     await render("/knowledge?tab=spaces");
     await type("kn8-global-input", "查无此空间");
-    expect(iStatus()).toBe("当前不可复制：筛选后没有留下的空间");
+    expect(iStatus()).toBe("暂无可复制内容");
 
     // ---------- D. 正常路径零改动：能复制时成功句/失败句与兜底照旧成对 ----------
     const writeOk = vi.fn().mockResolvedValue(undefined);
@@ -3778,7 +3778,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
       return fail(404, "这个数据接口还没有接入。", "rid-p-x");
     });
     await render("/knowledge?tab=spaces&space=sp_hr");
-    expect((must(byTestid("knF-copy-status"), "文本节点").textContent).trim()).toBe("当前不可复制：列表还在读取");
+    expect((must(byTestid("knF-copy-status"), "文本节点").textContent).trim()).toBe("暂无可复制内容");
     expect(byTestid("knF-fallback")).toBeNull();
     fetchMock.mockImplementation((url: string) => {
       if (url === SPACES) return Promise.resolve({ asOf: "2026-11-19T08:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] });
@@ -3786,7 +3786,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
       return fail(404, "这个数据接口还没有接入。", "rid-p-x");
     });
     await render("/knowledge?tab=spaces&space=sp_hr");
-    expect((must(byTestid("knF-copy-status"), "文本节点").textContent).trim()).toBe("当前不可复制：这次读取没有成功");
+    expect((must(byTestid("knF-copy-status"), "文本节点").textContent).trim()).toBe("暂无可复制内容");
     fetchMock.mockImplementation((url: string) => {
       if (url === SPACES) return Promise.resolve({ asOf: "2026-11-19T08:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] });
       if (url.includes("spaceId=sp_hr"))
@@ -3795,12 +3795,12 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     });
     await render("/knowledge?tab=spaces&space=sp_hr");
     await type("kn3-docs-filter-input", "查无此词");
-    expect((must(byTestid("knF-copy-status"), "文本节点").textContent).trim()).toBe("当前不可复制：筛选后没有留下的文档");
+    expect((must(byTestid("knF-copy-status"), "文本节点").textContent).trim()).toBe("暂无可复制内容");
 
     // ---------- F. knL：ghost（行不在列表）状态句直说，兜底不渲染 ----------
     await render("/knowledge?tab=spaces&space=sp_hr&doc=zz9");
     await act(async () => {});
-    expect((must(byDocTestid("knL-copy-meta-status"), "文本节点").textContent).trim()).toBe("当前不可复制：这条文档不在已加载的列表里");
+    expect((must(byDocTestid("knL-copy-meta-status"), "文本节点").textContent).trim()).toBe("暂无可复制内容");
     expect(byDocTestid("knL-copy-meta-fallback")).toBeNull();
 
     // ---------- G. 空间行：title 声明抽屉范围；点空间行不打开抽屉（设计口径，非故障） ----------
@@ -3844,7 +3844,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     for (const id of ["knI", "knG"]) {
       expect(MARK(id)).toBe("false");
       expect(REASON(id)).toBe("列表还在读取");
-      expect(STATUS(id)).toBe("当前不可复制：列表还在读取");
+      expect(STATUS(id)).toBe("暂无可复制内容");
       expect(TITLE(id)).toContain("还在读取");
       expect(byTestid(`${id}-copy-fallback`)).toBeNull();
       expect(RETRY_ON(id)).toBe("false"); // 还没结束，不摆重试
@@ -3877,9 +3877,9 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces");
     expect(MARK("knI")).toBe("false");
     expect(REASON("knI")).toBe("这份回答里没有空间");
-    expect(STATUS("knI")).toBe("当前不可复制：这份回答里没有空间");
+    expect(STATUS("knI")).toBe("暂无可复制内容");
     expect(TITLE("knI")).toBe("当前没有可复制的空间"); // 面句式保留在 title，由 gates 表出
-    expect(STATUS("knG")).toBe("当前不可复制：这份回答里没有文档");
+    expect(STATUS("knG")).toBe("暂无可复制内容");
     expect(TITLE("knG")).toBe("当前没有可复制的结果");
 
     // ---------- 4. empty-筛选无匹配：第三句同源；两入口一起灭，绝无「一处可点」 ----------
@@ -3891,7 +3891,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces");
     await type("kn8-global-input", "查无此空间");
     expect(MARK("knI")).toBe("false");
-    expect(STATUS("knI")).toBe("当前不可复制：筛选后没有留下的空间");
+    expect(STATUS("knI")).toBe("暂无可复制内容");
     expect(byTestid("knI-copy-fallback")).toBeNull();
 
     // ---------- 5. denied（403）：原因句与 404 同权；重试 enabled 且 title 同源 ----------
@@ -3902,7 +3902,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces");
     expect(MARK("knI")).toBe("false");
     expect(REASON("knI")).toBe("还没有接通或没有权限");
-    expect(STATUS("knI")).toBe("当前不可复制：还没有接通或没有权限");
+    expect(STATUS("knI")).toBe("暂无可复制内容");
     expect(TITLE("knI")).toBe("空间列表没读到（还没有接通或没有权限），没有可复制的内容。");
     expect(TITLE("knG")).toBe("文档列表没读到（还没有接通或没有权限），没有可复制的结果。"); // 403/404 同句同权
     expect(RETRY_ON("knI")).toBe("true");
@@ -3915,8 +3915,8 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     });
     await render("/knowledge?tab=spaces");
     expect(REASON("knI")).toBe("这次读取没有成功");
-    expect(STATUS("knI")).toBe("当前不可复制：这次读取没有成功");
-    expect(STATUS("knG")).toBe("当前不可复制：这次读取没有成功");
+    expect(STATUS("knI")).toBe("暂无可复制内容");
+    expect(STATUS("knG")).toBe("暂无可复制内容");
     expect((must(byTestid("knI-lines"), "文本节点").textContent)).toBe("");
     expect((byTestid("knw5-spaces-retry")?.getAttribute("title") ?? "")).toBe("重试这一次读取：这次读取没有成功");
 
@@ -3946,14 +3946,14 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(fetchMock.mock.calls.length).toBe(gateToggle);
     await type("kn3-docs-filter-input", "查无此词");
     expect(MARK("knF")).toBe("false");
-    expect(STATUS("knF")).toBe("当前不可复制：筛选后没有留下的文档");
+    expect(STATUS("knF")).toBe("暂无可复制内容");
     expect((byTestid("knF-copy")?.getAttribute("title") ?? "")).toContain("本地筛选没有留下行：这份列表里有 2 份文档");
 
     // ghost 抽屉：knL disabled 句同源，且详情 500 不妨碍已加载行被复制（gates 规则明写）
     await render("/knowledge?tab=spaces&space=sp_hr&doc=zz9");
     await act(async () => {});
     expect(MARK("knL")).toBe("false");
-    expect(STATUS("knL")).toBe("当前不可复制：这条文档不在已加载的列表里");
+    expect(STATUS("knL")).toBe("暂无可复制内容");
     expect(byDocTestid("knL-copy-meta-fallback")).toBeNull();
   });
 

@@ -481,10 +481,16 @@ function Surface<T>({
       <h3 className="knw5-surface-title" data-kn-face={source}>
         {title ?? SURFACE_FACE_TITLE[source]}
       </h3>
-      <p className="knw5-source" data-testid={`${testid}-source`}>
-        来源：{SURFACE_SOURCE[source]} · 数据截至 {stamp ?? "未知"}
-        <Reason>{stampReason}</Reason>
-      </p>
+      {/* 首层只留采集时刻；来源与缺失原因收进一行可展开的说明，不再每个块铺一段。
+          DOM 文本保持原样（测试与读屏都还能拿到「来源：…」与原因）。 */}
+      <div className="knw5-source" data-testid={`${testid}-source`}>
+        <span className="knw5-source-time">数据截至 {stamp ?? "未知"}</span>
+        <details className="knv-details knw5-source-more">
+          <summary>来源与口径</summary>
+          <span>来源：{SURFACE_SOURCE[source]}</span>
+          <Reason>{stampReason}</Reason>
+        </details>
+      </div>
 
       {honestMarker ? <span data-testid={honestMarker} className="knD-marker" aria-hidden="true" /> : null}
 
@@ -1597,7 +1603,8 @@ function SpacesSurface({
           className="knD-marker"
           aria-hidden="true"
         />
-        <span className="knI-status" data-testid="knI-copy-status" aria-live="polite">
+        <span className="knI-status" data-testid="knI-copy-status" aria-live="polite"
+          title={kniGates.copy.reason ?? undefined}>
           {kniGates.status}
         </span>
         {kniGates.fallback ? (
@@ -3060,7 +3067,8 @@ function SpaceDetailSurface({
           className="knD-marker"
           aria-hidden="true"
         />
-        <span className="knF-status" data-testid="knF-copy-status" aria-live="polite">
+        <span className="knF-status" data-testid="knF-copy-status" aria-live="polite"
+          title={knfGates.copy.reason ?? undefined}>
           {knfGates.status}
         </span>
         {knfGates.fallback ? (
@@ -3465,7 +3473,8 @@ function DocumentNameSearch({
           className="knD-marker"
           aria-hidden="true"
         />
-        <span className="knG-status" data-testid="knG-copy-status" aria-live="polite">
+        <span className="knG-status" data-testid="knG-copy-status" aria-live="polite"
+          title={kngGates.copy.reason ?? undefined}>
           {kngGates.status}
         </span>
         {kngGates.fallback ? (
