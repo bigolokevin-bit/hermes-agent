@@ -987,19 +987,12 @@ function SpaceTable({
   needle,
   tabIndexFor,
   active,
-  previewKey,
-  sdocOpen,
-  onPreview,
 }: {
   rows: SpaceRow[];
   spaceLink: (id: string) => string;
   needle: string;
   tabIndexFor: (index: number) => number;
   active: number;
-  /** R68 — 行内预览：本地视图态；检索面板的行内展开（?sdoc=）在场时互斥收起。 */
-  previewKey: string | null;
-  sdocOpen: boolean;
-  onPreview: (key: string) => void;
 }): ReactNode {
   return (
     <div className="knw5-scroll knw5-scroll--wide">
@@ -1009,18 +1002,14 @@ function SpaceTable({
             <th scope="col">知识库</th>
             <th scope="col" className="num">文档</th>
             <th scope="col" className="num">最近更新</th>
-            <th scope="col">操作</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row, index) => {
             const rowKey = row.id !== "" ? row.id : `space-${index}`;
-            const previewActive = !sdocOpen && previewKey === rowKey;
-            const previewId = `kn-space-preview-${index}`;
             const code = shortId(row.id);
             // 名称缺失但标识在场：屏上写 11px「未命名空间」，不再用「—」占位；
             // 短码只作行内预览的临时身份。
-            const nameText =
               row.nameReason === null ? row.name : code !== null ? `空间 · ${code}` : "该字段未返回";
             const nameTitle =
               row.nameReason === null
@@ -1034,7 +1023,7 @@ function SpaceTable({
             const atCell = row.atReason !== null && row.blocked ? "未核实" : updatedText(row.atRaw).value;
             return (
               <Fragment key={rowKey}>
-                <tr data-testid="knw5-spaces-row" data-active={index} data-preview={previewActive ? "1" : "0"} title={row.id || undefined}>
+                <tr data-testid="knw5-spaces-row" data-active={index} title={row.id || undefined}>
                   <td data-label="知识库">
                     {row.id ? (
                       <Link
@@ -1110,71 +1099,6 @@ function SpaceTable({
                     <span className="knv-mono" data-testid="knw5-space-time" title={updatedText(row.atRaw).title}>
                       {row.timeLabel && row.atReason === null ? `${row.timeLabel}：${atCell}` : atCell}
                     </span>
-                  </td>
-                  <td data-label="操作">
-                    <span className="knw5-actions">
-                      <button
-                        type="button"
-                        className="kn-space-toggle"
-                        data-testid={`kn-space-toggle-${index}`}
-                        aria-expanded={previewActive ? "true" : "false"}
-                        aria-controls={previewId}
-                        tabIndex={tabIndexFor(index)}
-                        onClick={() => onPreview(rowKey)}
-                        onKeyDown={(event) => {
-                          // 展开态 Esc=收起、焦点守本钮；收起态的 Esc 交还 roving 原语义（回搜索框）。
-                          if (!previewActive || event.key !== "Escape") return;
-                          event.preventDefault();
-                          event.stopPropagation();
-                          onPreview(rowKey);
-                        }}
-                        title={previewActive ? "收起这个空间的行内预览" : "行内预览这个空间已读到的字段：不会再发任何请求"}
-                      >
-                        {previewActive ? "收起预览" : "预览"}
-                      </button>
-                    </span>
-                  </td>
-                </tr>
-                <tr className="kn-row-preview" data-open={previewActive ? "1" : "0"} data-testid={`kn-space-preview-row-${index}`}>
-                  <td colSpan={4}>
-                    {/* 容器常在（收起=hidden 不卸载）：aria-controls 永远指得到真节点。 */}
-                    <dl
-                      id={previewId}
-                      className="kn-space-preview"
-                      data-testid={`kn-space-preview-${index}`}
-                      hidden={!previewActive}
-                    >
-                      <div>
-                        <dt>空间名</dt>
-                        <dd data-testid={`kn-space-name-${index}`} title={nameTitle}>
-                          {nameText}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>文档数</dt>
-                        <dd
-                          data-testid={`kn-space-docs-${index}`}
-                          title={row.docsReason !== null ? `文档数：${row.docsReason}` : undefined}
-                        >
-                          {row.docsReason === null ? row.docs : "—"}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>最近更新</dt>
-                        <dd data-testid={`kn-space-at-${index}`} title={row.at !== "—" ? undefined : `更新：${row.atReason ?? "上游没有给出时间"}`}>
-                          {row.at === "—" ? "该字段未返回" : row.timeLabel ? `${row.timeLabel}：${row.at}` : row.at}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>短码</dt>
-                        <dd
-                          data-testid={`kn-space-code-${index}`}
-                          title={row.id !== "" ? row.id : "短码：上游没有给出空间标识"}
-                        >
-                          {row.id !== "" ? shortId(row.id) ?? "该字段未返回" : "该字段未返回"}
-                        </dd>
-                      </div>
-                    </dl>
                   </td>
                 </tr>
               </Fragment>
@@ -1328,47 +1252,6 @@ function MissesCard(): ReactNode {
     </CardBlock>
   );
 }
-
-/** 索引状态：有 ingest-status 读数就逐行列出；404 / 空就退回骨架行，不写队列数字。 */
-function IndexStatusCard({ read }: { read: Read<IngestTaskRow> }): ReactNode {
-  const rows = read.state.kind === "ready" ? read.state.value.rows : [];
-  return (
-    <CardBlock label="索引状态" meta="knowledge 服务" testid="knv-spaces-index">
-      {rows.length > 0 ? (
-        <dl className="knv-kv" data-testid="knv-spaces-index-kv">
-          {rows.map((row, index) => (
-            <Fragment key={row.id || `index-${index}`}>
-              <dt title={row.nameReason ?? undefined}>{row.name}</dt>
-              <dd>
-                <Badge
-                  tone={
-                    row.status === "已完成"
-                      ? "success"
-                      : row.status === "失败" || row.status === "部分完成"
-                        ? "destructive"
-                        : "outline"
-                  }
-                >
-                  {row.status}
-                </Badge>
-                {row.at !== "—" ? (
-                  <span className="knv-mono"> {row.timeLabel ? `${row.timeLabel}：${row.at}` : row.at}</span>
-                ) : null}
-              </dd>
-            </Fragment>
-          ))}
-        </dl>
-      ) : (
-        <SkeletonRows testid="knv-spaces-index-rows" variant="kv" rows={3} />
-      )}
-      {rows.length > 0 ? null : (
-        <p className="knv-missing">这次没有读到索引队列与重建进度：卡片保留这些字段的位置，不写数字。</p>
-      )}
-    </CardBlock>
-  );
-}
-
-/** 权限边界：空间先于检索。可见范围取上游空间类型字段，写入与引用策略没有读口。 */
 function ScopeCard({ rows }: { rows: SpaceRow[] }): ReactNode {
   return (
     <CardBlock
@@ -1474,26 +1357,13 @@ function SpacesSurface({
   keyword,
   onCommitKeyword,
   onClearKeyword,
-  sdocOpen,
-  onCloseSdoc,
 }: {
   nonce: string;
   spaceLink: (id: string) => string;
   keyword: string;
   onCommitKeyword: (value: string) => void;
   onClearKeyword: () => void;
-  /** R68 — 与检索行内展开互斥：?sdoc= 在场即收起空间预览，开空间预览即静默删 sdoc=。 */
-  sdocOpen: boolean;
-  onCloseSdoc: () => void;
 }): ReactNode {
-  // 行内预览是本面视图态：不进 URL；刷新、切面、切页签都随组件重挂自然回收起。
-  const [previewKey, setPreviewKey] = useState<string | null>(null);
-  // 索引状态卡自己的读挂在面上（不在 Surface 的 render 里）：筛选只重排屏上行，
-  // 读的身份不跟着变，键入关键词不会让它重挂重读。读不到就整卡走骨架行。
-  const ingestRead = useSurface<IngestTaskRow>(
-    () => fetchJsonStrict(INGEST_STATUS_URL).then(readTasks),
-    `spaces-ingest|${nonce}`,
-  );
   const surface = useSurface<SpaceRow>(
     () => {
       markKnwLoading("spaces", SPACES_URL);
@@ -1523,27 +1393,6 @@ function SpacesSurface({
   };
 
   // R68 — 开合行内预览：本身不写 URL；检索行内展开（?sdoc=）在场时开预览 = 静默关它（只删 sdoc=，不抢焦点）。
-  const handlePreview = (key: string) => {
-    if (previewKey === key) {
-      setPreviewKey(null);
-      return;
-    }
-    setPreviewKey(key);
-    if (sdocOpen) {
-      onCloseSdoc();
-    }
-  };
-  // 反向互斥：用户点了检索命中（?sdoc= 被写入）时，上一行的预览作废——
-  // 不靠派生遮蔽后「sdoc 一关预览自己复活」。官方「渲染期按输入变化调整 state」形态（比较值用 state，不碰 ref），
-  // 同组件重渲染即刻收敛，不发任何请求。
-  const [wasSdocOpen, setWasSdocOpen] = useState(sdocOpen);
-  if (sdocOpen !== wasSdocOpen) {
-    setWasSdocOpen(sdocOpen);
-    if (sdocOpen) {
-      setPreviewKey(null);
-    }
-  }
-
   // ---- R57 — 复制空间清单：文本只取当前屏上可见行（含「已加载 N 个空间」的口径行），此路不发任何请求。
   // 与 knF/knG 同一手法：回执带内容签名，检索词或列表一变，旧的「已复制 N 行」立即作废。
   const copyText = spaceCopyText(shown, loaded.length, text);
@@ -1589,14 +1438,19 @@ function SpacesSurface({
   })();
   const blockedRows = unreadable.length;
   // 裸 0 不上屏、副行不出现破折号：读不到的量词整段不写，有数的才列。
+  // 部分读取（有行读不到）时不报合计：合计会把「不知道」当成 0。
   const headText =
     surface.state.kind === "ready"
       ? loaded.length === 0
         ? "服务已回应 · 现在还没有知识库"
-        : `${loaded.length} 个空间 · 可读 ${readableRows.length} 个${
-            docsTotal !== null && docsTotal > 0 ? ` · 文档 ${docsTotal.toLocaleString("zh-CN")} 篇` : ""
-          }${blockedRows > 0 ? ` · 未核实 ${blockedRows} 个` : ""}`
+        : blockedRows > 0
+          ? `部分知识库未能读取 · 这次读到 ${readableRows.length} 个`
+          : `${loaded.length} 个知识库${
+              docsTotal !== null && docsTotal > 0 ? ` · 文档 ${docsTotal.toLocaleString("zh-CN")} 篇` : ""
+            }`
       : "正在读取知识库…";
+  // 真空：只有一个「新建知识库」主按钮（在列表上方）+ 一句空态，不摆空表头、筛选与统计。
+  const emptyList = surface.state.kind === "ready" && loaded.length === 0;
   const headRight =
     surface.state.kind === "ready" && surface.state.value.stamp
       ? `读取于 ${updatedText(surface.state.value.stamp).value}`
@@ -1605,6 +1459,8 @@ function SpacesSurface({
   return (
     <div className="knv-pane">
       <PaneSubline testid="knv-spaces-sub" text={headText} right={headRight} />
+      {emptyList ? null : (
+        <>
       <form
         className="knw5-form"
         data-testid="kn8-global-form"
@@ -1646,6 +1502,8 @@ function SpacesSurface({
         <HitCount testid="kn9-count" loaded={loaded.length} shown={shown.length} active={needle !== ""} />
       ) : null}
 
+        </>
+      )}
       <div
         className="kn9-list"
         data-roving="kn8"
@@ -1701,14 +1559,10 @@ function SpacesSurface({
                 needle={text}
                 tabIndexFor={roving.tabIndexFor}
                 active={roving.active}
-                previewKey={previewKey}
-                sdocOpen={sdocOpen}
-                onPreview={handlePreview}
               />
             </CardBlock>
             <div className="knv-grid knv-g2">
               <MissesCard />
-              <IndexStatusCard read={ingestRead} />
             </div>
             <ScopeCard rows={value.rows} />
             <MemoryCard />
@@ -4474,12 +4328,6 @@ function containerQuery(key: string): HTMLElement | null {
     anchor?.focus();
   };
 
-  // R68 — 开空间行内预览时静默收掉检索行内展开：只删 sdoc=，不抢焦点。
-  const closeSdocQuietly = () => {
-    const next = new URLSearchParams(sp);
-    next.delete("sdoc");
-    setSp(next);
-  };
 
   // R70 — 详情面预览可能与 doc= 与 sdoc= 同时为敌：一次构造删两项。
   //（setSearchParams 不支持函数式 updater，两次连调会以同一陈旧基互相覆盖——parity 测试抓出的真缺陷。）
@@ -4675,8 +4523,6 @@ function containerQuery(key: string): HTMLElement | null {
                         keyword={query}
                         onCommitKeyword={commitKeyword}
                         onClearKeyword={clearKeyword}
-                        sdocOpen={openSearchDoc !== ""}
-                        onCloseSdoc={closeSdocQuietly}
                       />
                       <details className="knv-details" data-testid="kn-system-status">
                         <summary>系统状态 · 四条数据来源各自读到什么</summary>
