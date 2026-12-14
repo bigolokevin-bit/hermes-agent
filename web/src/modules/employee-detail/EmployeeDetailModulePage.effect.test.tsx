@@ -160,7 +160,7 @@ const EFFECTS: ReadonlyArray<{ sub: string; effect: string; text: string }> = [
   { sub: "capability", effect: "next-session", text: "生效条件：下一次新会话生效" },
   { sub: "tools", effect: "next-session", text: "生效条件：下一次新会话生效" },
   { sub: "budget", effect: "archive-write", text: "生效条件：立即写入员工档案，不产生新版本" },
-  { sub: "knowledge", effect: "versioned", text: "生效条件：新建一个版本，按该版本的生效时间生效（本页不指定计划时间）" },
+  { sub: "knowledge", effect: "archive-write", text: "生效条件：立即写入员工档案，不产生新版本" },
   { sub: "model", effect: "next-session", text: "生效条件：下一次新会话生效" },
 ];
 

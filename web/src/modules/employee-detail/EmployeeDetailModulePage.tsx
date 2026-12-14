@@ -98,7 +98,6 @@ import {
   buildIdentityPatch,
   buildGrantBody,
   buildBudgetPatch,
-buildKnowledgeVersionBody,
   createGrant,
   currentBudget,
   defaultExpiryLocal,
@@ -114,7 +113,6 @@ buildKnowledgeVersionBody,
   readBudgetObject,
   readEffectiveLive,
   readEffectiveVersionRow,
-  postEmployeeVersion,
   removeAccessMember,
   saveEmployeeAccessMode,
   readHandoverCandidates,
@@ -137,7 +135,6 @@ buildKnowledgeVersionBody,
   type GrantSource,
   type HandoverCandidate,
   type IdentityDraft,
-  type PublishedVersion,
   type RollbackFailure,
   type ScopeType,
   type TransitionOption,
@@ -3325,8 +3322,9 @@ function KnowledgeScopesCard({
   const [draft, setDraft] = useState<string[] | null>(null);
   const [state, setState] = useState<SaveState>({ k: "idle" });
   const [readOnly, setReadOnly] = useState(false);
-  // 成功依据 = 版本写回包（version_public）：版本号与生效时间逐字取自回包。
-  const [published, setPublished] = useState<PublishedVersion | null>(null);
+  // 成功依据 = 写口回包本身：知识范围走域侧实时层（LIVE_FIELDS 含 knowledgeScopes），
+  // 保存即生效，因此只说「已保存，立即生效」，不再造版本号。
+  const [published, setPublished] = useState(false);
 
   const empReady = emp.phase === "ready";
   const cfgBody = cfg.phase === "ready" ? cfg.data : null;
@@ -3368,6 +3366,7 @@ function KnowledgeScopesCard({
     const base = selected;
     const next = on ? [...base.filter((x) => x !== id), id] : base.filter((x) => x !== id);
     setDraft(next);
+    if (published) setPublished(false);
     if (state.k === "failed") setState({ k: "idle" });
   }
 
@@ -3388,39 +3387,38 @@ function KnowledgeScopesCard({
       return;
     }
     setState({ k: "saving" });
-    // 提交前重读生效版本行：六字段沿用当前生效值，不缓存屏上的旧读数。
-    let versionRow: Rec | null;
-    try {
-      versionRow = readEffectiveVersionRow(await fetchJSON<unknown>(liveUrl));
-    } catch (err: unknown) {
-      const e = writeErrorText(err, "读取当前生效配置失败，知识范围版本没有提交：");
-      setState({ k: "failed", text: e.text, requestId: e.requestId });
-      return;
-    }
-    const pre = buildKnowledgeVersionBody(empId, versionRow, selected);
-    if (!pre.ok) {
-      setState({ k: "failed", text: pre.reason, requestId: null });
+    // 知识范围属域侧实时层（LIVE_FIELDS 含 knowledgeScopes）：PATCH 档案即写入生效层，
+    // 不创建版本。缺 revision 就不发——没有 If-Match 会被服务端 428 拒。
+    const rev = empReady && typeof emp.data.revision === "number" ? emp.data.revision : null;
+    if (rev === null) {
+      setState({
+        k: "failed",
+        text: "档案没有回传 revision，无法安全保存（缺 If-Match 会被服务端 428 拒）。请重读后再试。",
+        requestId: null,
+      });
       return;
     }
     try {
-      const pub = await postEmployeeVersion(pre.body);
-      setPublished(pub);
+      await fetchJSON<unknown>(`/agent-api/api/employee?id=${enc}`, {
+        method: "PATCH",
+        headers: { ...(csrfWriteHeaders() ?? {}), "If-Match": String(rev) },
+        body: JSON.stringify({ knowledgeScopes: [...selected].sort() }),
+      });
+      setPublished(true);
       setDraft(null);
       setState({ k: "idle" });
       // 不做乐观更新：屏上「当前」以重读为准（生效配置与员工档案各拉一次）。
       reloadCfg();
       reloadEmp();
     } catch (err: unknown) {
-      const e = writeErrorText(err, "知识范围版本没有创建成功：");
+      const e = writeErrorText(err, "知识范围没有保存成功：");
       if (e.readOnly) setReadOnly(true);
       setState({ k: "failed", text: e.text, requestId: e.requestId });
     }
   }
 
   const versionLine = published
-    ? `已创建版本 ${published.versionNo === null ? "（版本编号未回传）" : `v${published.versionNo}`}，` +
-      `生效时间 ${published.effectiveFrom ? beijing(published.effectiveFrom) : "未回传"}。` +
-      "进行中的会话是否改用新知识范围，后台没有回传依据：生效时机未知。"
+    ? "已保存，立即生效。进行中的会话是否改用新知识范围，后台没有回传依据：生效时机未知。"
     : null;
 
   const readFailure = emp.phase === "denied" || emp.phase === "error"
@@ -3439,7 +3437,7 @@ function KnowledgeScopesCard({
             {loading ? "读取中…" : `已选 ${selected.length} 个分区`}
           </span>
         </div>
-        <EffectNote id="knowledge" effect="versioned" />
+        <EffectNote id="knowledge" effect="archive-write" />
         {readFailure ? (
           <div className="edw-write-note" data-testid="edcfg-knowledge-scopes-error">
             <span>读取员工配置失败，无法确认可访问范围。原因：{readFailure.message}</span>

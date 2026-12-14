@@ -2485,7 +2485,7 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     expect(posts).toBe(2);
   });
 
-  it("知识范围：保存写新版本（六字段齐全 + 新 knowledgeScopes），不 PATCH、不承诺立即生效", async () => {
+  it("知识范围：保存走实时写（PATCH + If-Match，只带 knowledgeScopes），保存即生效", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     const calls: Call[] = [];
     const VERSION_ROW = {
@@ -2501,10 +2501,10 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     serve((url, init) => {
       calls.push({ url, init });
       if (init?.method === "POST" && url.includes("/api/employee-versions")) {
-        return Promise.resolve({ id: "empv_4", versionNo: 4, effectiveFrom: "2026-12-03T06:20:00Z" });
+        return Promise.reject(new Error("知识范围不应再走版本写口"));
       }
-      if (init?.method === "PATCH") {
-        return Promise.reject(new Error("知识范围不应再走 PATCH"));
+      if (init?.method === "PATCH" && url.includes("/api/employee?id=")) {
+        return Promise.resolve({ ...EMPLOYEE, revision: 6 });
       }
       if (url.includes("/api/employee?id=")) return Promise.resolve({ ...EMPLOYEE });
       if (url.includes("/api/effective-config")) {
@@ -2535,32 +2535,29 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     expect(qid("edcfg-knowledge-scopes-count")?.textContent).toBe("已选 2 个分区");
     await press("edcfg-knowledge-scopes-save");
 
-    expect(calls.find((c) => c.init?.method === "PATCH")).toBeUndefined();
-    const post = calls.find((c) => c.init?.method === "POST" && c.url.includes("/api/employee-versions"));
-    const body = JSON.parse(String(post!.init!.body));
-    expect(body.employeeId).toBe(EMP);
-    expect(body.knowledgeScopes).toEqual(["sp_a", "sp_b"]);
-    // 其余五个必填字段原样沿用生效值，缺一个 BFF 就 400。
-    expect(body.jobDescription).toBe(VERSION_ROW.jobDescription);
-    expect(body.skillRefs).toEqual(VERSION_ROW.skillRefs);
-    expect(body.grantIds).toEqual(VERSION_ROW.grantIds);
-    expect(body.responsePolicy).toEqual(VERSION_ROW.responsePolicy);
-    expect(body.memoryScope).toEqual(VERSION_ROW.memoryScope);
-    expect(body.changeNote).toBe("调整知识范围（管理台）");
+    const patches = calls.filter((c) => c.init?.method === "PATCH");
+    expect(patches).toHaveLength(1);
+    expect(calls.filter((c) => c.init?.method === "POST")).toHaveLength(0);
+    const patch = must(patches[0], "知识范围 PATCH");
+    expect(patch.url).toBe(`/agent-api/api/employee?id=${encodeURIComponent(EMP)}`);
+    const headers = must(patch.init, "PATCH init").headers as Record<string, string>;
+    expect(headers["If-Match"]).toBe("5");
+    const body = JSON.parse(String(patch.init!.body)) as Record<string, unknown>;
+    // 只发改动的那一项：实时层整份替换，其余配置不受影响。
+    expect(body).toEqual({ knowledgeScopes: ["sp_a", "sp_b"] });
 
-    const version = must(qid("edcfg-knowledge-scopes-version"), "版本行").textContent;
-    expect(version).toContain("已创建版本 v4");
+    const version = must(qid("edcfg-knowledge-scopes-version"), "保存回执").textContent;
+    expect(version).toContain("已保存，立即生效");
     expect(version).toContain("生效时机未知");
     // 不做乐观更新：重读的生效范围仍是旧值，不把刚提交的集合画成已生效。
     expect(qid("edcfg-knowledge-scopes-count")?.textContent).toBe("已选 1 个分区");
-    // 本节声明不再承诺「立即生效」。
-    expect(qid("edcfg-effect-knowledge")?.textContent).toBe("生效条件：新建一个版本，按该版本的生效时间生效（本页不指定计划时间）");
+    expect(qid("edcfg-effect-knowledge")?.textContent).toBe("生效条件：立即写入员工档案，不产生新版本");
   });
 
-  it("知识范围版本写失败：400 employee.invalid_field 原文上屏，不画成功", async () => {
+  it("知识范围保存失败：400 employee.invalid_field 原文上屏，不画成功", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     serve((url, init) => {
-      if (init?.method === "POST" && url.includes("/api/employee-versions")) {
+      if (init?.method === "PATCH" && url.includes("/api/employee?id=")) {
         return Promise.reject(
           new ApiError("knowledgeScopes invalid", {
             status: 400,
@@ -2606,13 +2603,13 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     expect(qid("edcfg-knowledge-scopes-status")).toBeNull();
   });
 
-  it("当前范围里有分区列表未收录的条目：仍显示且可取消，新版本体里去掉它", async () => {
+  it("当前范围里有分区列表未收录的条目：仍显示且可取消，提交里去掉它", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     const calls: Call[] = [];
     serve((url, init) => {
       calls.push({ url, init });
-      if (init?.method === "POST" && url.includes("/api/employee-versions")) {
-        return Promise.resolve({ id: "empv_4", versionNo: 4, effectiveFrom: "2026-12-03T06:20:00Z" });
+      if (init?.method === "PATCH" && url.includes("/api/employee?id=")) {
+        return Promise.resolve({ ...EMPLOYEE, revision: 6 });
       }
       if (url.includes("/api/employee?id=")) return Promise.resolve({ ...EMPLOYEE });
       if (url.includes("/api/effective-config")) {
@@ -2643,8 +2640,8 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     await press("edcfg-knowledge-scope-toggle-1");
     await press("edcfg-knowledge-scopes-save");
 
-    const post = calls.find((c) => c.init?.method === "POST" && c.url.includes("/api/employee-versions"));
-    expect(JSON.parse(String(post!.init!.body)).knowledgeScopes).toEqual(["sp_a"]);
+    const patch = must(calls.find((c) => c.init?.method === "PATCH"), "知识范围 PATCH");
+    expect(JSON.parse(String(patch.init!.body)).knowledgeScopes).toEqual(["sp_a"]);
   });
 
   it("知识范围读失败：原样显示原因并可重试，不画假范围", async () => {
