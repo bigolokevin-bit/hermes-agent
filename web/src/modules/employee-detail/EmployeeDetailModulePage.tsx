@@ -718,13 +718,19 @@ function ZoneLoading({ testid }: { testid: string }) {
   );
 }
 
-function ZoneEmpty({ title, hint, testid }: { title: string; hint: string; testid: string }) {
+function ZoneEmpty({ title, hint, detail, testid }: { title: string; hint: string; detail?: string; testid: string }) {
   return (
     <Card data-testid={testid}>
       <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
         <Inbox className="h-6 w-6 text-white/40" />
         <p className="text-sm">{title}</p>
         <p className="text-xs text-white/50">{hint}</p>
+        {detail ? (
+          <details className="max-w-prose text-xs text-white/45">
+            <summary className="cursor-pointer">详情</summary>
+            <p className="mt-1">{detail}</p>
+          </details>
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -4143,7 +4149,8 @@ function UsageZone({ empId, onRetry }: { empId: string; onRetry?: () => void }) 
       <ZoneEmpty
         testid="ed10-usage-empty"
         title="该员工暂无成本记录。"
-        hint="预算账本与运行统计都按该员工的 employeeId 查询（读口白名单参数，实测真过滤）；两边一致为空是服务端的真实回答，不是加载失败，也没有放宽窗口凑数。"
+        hint="服务端确认这段时间没有成本记录，不是加载失败。"
+        detail="预算账本与运行统计都按该员工的 employeeId 查询（白名单参数，实测真过滤）；两边一致为空是服务端的真实回答，也没有放宽窗口凑数。"
       />
     );
   }
