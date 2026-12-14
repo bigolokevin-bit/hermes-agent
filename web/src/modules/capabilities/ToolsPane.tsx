@@ -492,9 +492,16 @@ export function CapToolsPane() {
                             该服务器未限制工具：回包里 tools 为 null，表示全部工具对它可用。
                           </p>
                         ) : (
-                          <p className="cap-mut cap-micro" data-testid={`cap-server-tools-absent-${row.key}`}>
-                            未接入：这个回包里没有 tools 字段。本页认 /api/mcp/servers 回包里的 tools：数组=启用的工具名（配置层），null=不限制。服务器实际注册的工具目录要连上它跑 tools/list（上游探针 POST /api/mcp/servers/&lt;name&gt;/test），控制台还没接这个探针。
-                          </p>
+                          <div className="cap-mut cap-micro" data-testid={`cap-server-tools-absent-${row.key}`}>
+                            <span>未接入：工具目录未验证（回包没有 tools 字段）。</span>
+                            <details>
+                              <summary>详情</summary>
+                              <span>
+                                本页认 /api/mcp/servers 回包里的 tools：数组=启用的工具名（配置层），null=不限制。
+                                服务器实际注册的工具目录要连上它跑 tools/list（上游探针 POST /api/mcp/servers/&lt;name&gt;/test），控制台还没接这个探针。
+                              </span>
+                            </details>
+                          </div>
                         )}
                       </td>
                     </tr>
