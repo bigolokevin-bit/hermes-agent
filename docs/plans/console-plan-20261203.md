@@ -431,3 +431,20 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   测试同步：列头两处断言改三列；行内预览用例整族删除，改一条「列表不含任何行内预览控件，库名链接是唯一入口」；`零额外请求`与导出闭环两处读账本去掉 `ingest-status`（3→2、+2→+1）。
   门禁：`vitest run src/modules/knowledge` = 87 files / **389 passed**；`tsc -p tsconfig.app.json` = 0 错。
   部署坑（记下来）：大文件走 `tar -cf - | ssh 'tar -xf -'` 会被截断——远端文件只剩 3215/4590 行，而 `git add`/commit 看不出（只报 1 file changed）。改用 `gzip -c <file> | ssh 'cat > /tmp/f.gz'` + 两端 `md5sum` 比对，再 `gunzip -c > 目标`，核 `wc -l` 与 md5 后才 commit。
+- [ ] 2026-12-14 · 全站质感审查（Oracle `originraft/gpt-6.2-sol`）结论与功能缺口台账
+  审查口径：屏幕是否用大段口语/工程句代替控件、状态与操作；视觉密度/层级/控件质量；缺失功能对 Spec 的落点。
+  **结论**：不是「全站都乱」，而是规范落地不一致——令牌、紧凑卡片、焦点环、状态徽标、375 断点都在；员工表/审批列表/任务看板/运行统计已有行高、列对齐、数字等宽。问题集中在 7 处组件级点。
+  **质感清单（6 批，已在做）**：
+  ① 卡片标题等宽大写显工具感 → `components/console/primitives.css` `.console-card__label` 改 `--theme-font-sans` + 字距 0.01em + 去 uppercase（已上线）。
+  ② 侧栏 hover/选中写死暖白 rgba → `shell/console-nav.css` 改 `color-mix(in srgb, var(--fg) N%, transparent)`（已上线）。
+  ③ 次要说明色 → 复核为 `--color-text-muted-ls`（`--fg-2`，≈7:1），无需改；`--color-text-faint-ls` 全仓 143 处，不做全局提档（爆炸半径大）。
+  ④ 看板列宽 5→3→2→1 硬切 → `primitives.css` 需 375 实拍后只改拥挤列（未做，缺实拍）。
+  ⑤ 员工行高绑全局变量 / 审批 40px 行高遇长标题 → `employees-density.css`、`approvals-density.css` 待实拍验收（未做）。
+  ⑥ Spec 小 PR（见下功能缺口）。
+  **功能缺口（Oracle 核过 openspec 11 主规格 + 5 活跃 change 后给，全部标「待上游能力/产品裁定」，不写承诺）**：
+  1. 知识空间外部连接器管理 → `openspec/specs/knowledge-connectors/spec.md`；上游无连接器实体，未接前维持禁用不造假（`/api/knowledge/sources` 是唯一未接读口）。
+  2. 员工列表按行读主模型 → `openspec/specs/employee-list/spec.md`；前置 BFF 批量接口裁定。
+  3. 能力提案详情前后值对照 → `openspec/specs/capabilities-gates/spec.md`。
+  4. `employee.config_proposal.*` 审计动作码映射 → `openspec/specs/capabilities-gates/spec.md`（需先核是否已交付）。
+  5. 运行重试入口 → `openspec/specs/overview-runs/spec.md`；受只读边界与 `/api/run-retry` 无写口阻塞（BFF `grep '"/api/run-retry"'` 零命中）。
+  施工纪律：每个 change 最多一个主 Spec；缺上游能力的条目先落本台账，不得写成 Requirement 承诺。
