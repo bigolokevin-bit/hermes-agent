@@ -338,8 +338,11 @@ export function CapChannelsPane() {
             <div className="cap-inline" data-testid={`cap-channel-state-${platform.key}`}>
               <span className="cap-note">上游状态</span>
               <span className="cap-grow" />
-              <span className="cap-mono cap-mut">
-                {platform.stateRaw ?? "上游未提供状态值"}
+              <span
+                className="cap-mono cap-mut"
+                title={platform.stateRaw ? undefined : "上游回包没有给出状态值。"}
+              >
+                {platform.stateRaw ?? "—"}
               </span>
             </div>
             {split?.gatewayOnly.some((row) => row.key.toLowerCase() === platform.key.toLowerCase()) ? (
@@ -537,7 +540,7 @@ export function CapChannelsPane() {
                     <span className="cap-tile-name">{row.name}</span>
                     <Pill tone="mut">可接入，尚未连接</Pill>
                     <span className="cap-grow" />
-                    <span className="cap-mono cap-mut">{row.stateRaw ?? "上游未提供状态值"}</span>
+                    <span className="cap-mono cap-mut" title={row.stateRaw ? undefined : "上游回包没有给出状态值。"}>{row.stateRaw ?? "—"}</span>
                   </li>
                 ))}
               </ul>

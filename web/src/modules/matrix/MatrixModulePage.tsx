@@ -127,14 +127,18 @@ function renderCell(cell: MatrixCell | undefined) {
 function MissingLine({ notes, testId }: { notes: PortNote[]; testId: string }) {
   if (notes.length === 0) return null;
   return (
-    <p className="mtx-note" data-testid={testId}>
-      <span className="mtx-note__tag">缺读口</span>
-      {notes.map((note) => (
-        <span key={note.label} title={note.title ?? undefined}>
-          {note.label}：{note.note}
-        </span>
-      ))}
-    </p>
+    <div className="mtx-note" data-testid={testId}>
+      {/* 首层只说「几项没接通」；原因逐条收进展开，屏上不再铺工程句子。 */}
+      <span className="mtx-note__tag">未接通 {notes.length} 项</span>
+      <details className="mtx-note__why">
+        <summary>详情</summary>
+        {notes.map((note) => (
+          <span key={note.label} title={note.title ?? undefined}>
+            {note.label}：{note.note}
+          </span>
+        ))}
+      </details>
+    </div>
   );
 }
 

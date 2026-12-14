@@ -3828,9 +3828,13 @@ function TasksZone({ empId }: { empId: string }) {
         <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
           <Inbox className="h-6 w-6 text-white/40" />
           <p className="text-sm">该员工暂无任务。</p>
-          <p className="text-xs text-white/50">
-            这是服务端的真实回答：当前指派给该员工的任务为零（status=all 全状态）；本页不放宽筛选来凑数。
-          </p>
+          {/* 首层只说「没有任务」；口径解释收进一行可展开的详情，DOM 文本仍可被读到。 */}
+          <details className="text-xs text-white/50">
+            <summary className="cursor-pointer">详情</summary>
+            <p className="mt-1">
+              这是服务端的真实回答：当前指派给该员工的任务为零（status=all 全状态）；本页不放宽筛选来凑数。
+            </p>
+          </details>
         </CardContent>
       </Card>
     );

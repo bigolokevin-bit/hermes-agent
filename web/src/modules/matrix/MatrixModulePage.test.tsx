@@ -506,7 +506,7 @@ describe("四态与兜底", () => {
     expect(q('[data-testid="mtx-col-skills"]')).toBeNull();
     const note = q('[data-testid="mtx-people-note"]');
     expect(note?.textContent).toContain("员工能力矩阵");
-    expect(note?.textContent).toContain("缺读口");
+    expect(note?.textContent).toContain("未接通");
   });
 
   it("名单两条腿都没回：摆空的说明行，不补 0", async () => {

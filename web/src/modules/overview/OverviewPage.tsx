@@ -1561,7 +1561,7 @@ function Trend({
             </div>
             <p className="ov5-hsay">
               日均 <b>{avg === null ? '待核实' : avg}</b> 次 · 失败 <b>{failedTotal === null ? '待核实' : failedTotal}</b> ·{' '}
-              {missingDays > 0 ? <>缺读数 <b>{missingDays}</b> 天</> : <>缺日按合计闭合补 0 <b>{provenZero}</b> 天</>}
+              {missingDays > 0 ? (<>缺读数 <b>{missingDays}</b> 天</>) : (<span title="没有读数的日子按窗口合计闭合记为 0，不单列缺失。">补 0 <b>{provenZero}</b> 天</span>)}
               {peak ? (
                 <span className="ov5-hsay-peak">
                   <IconTrendUp className="ov5-i ov5-i-13" />
