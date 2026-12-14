@@ -983,3 +983,9 @@
   .id-who__sub { display: none; }
   .id-who__dept { display: block; }
 }
+
+/* 成员 / 数字员工：用字段对照代替解释段落；范围说明收进可展开的一行。 */
+.id-scope { display: grid; grid-template-columns: max-content 1fr; gap: 4px var(--space-2); margin: 0; }
+.id-scope dt { color: var(--color-muted-foreground); }
+.id-scope dd { margin: 0; }
+.id-scope-more summary { cursor: pointer; color: var(--color-muted-foreground); }

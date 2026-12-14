@@ -460,15 +460,26 @@ useEffect(() => {
           </IdCard>
 
           <div className="id-grid2">
-            <IdCard title="成员与数字员工的分工" count="口径" testId="identity-people-scope-card">
-              <GapNote>
-                人员目录里的人有部门、角色与登录方式，是 HR 主体；数字员工有模型、技能与预算，是执行主体。
-                一个人可以管理多名数字员工，但两者不共用同一份列表：这是过去最容易混的一处。
-              </GapNote>
-              <GapNote>
-                本轮台账读到的是数字员工主体，因此这一屏只写台账确实带着的字段：姓名、岗位、部门、
-                生命周期态、归属账号与额度。角色与登录时刻等页面动作接通后才会出现。
-              </GapNote>
+            <IdCard title="成员与数字员工" count="两类主体" testId="identity-people-scope-card">
+              {/* 两类主体的差别用字段对照表达；解释性长句收进折叠，屏上不铺段落。 */}
+              <dl className="id-scope">
+                <div>
+                  <dt>成员</dt>
+                  <dd>HR 主体：有部门、角色与登录方式</dd>
+                </div>
+                <div>
+                  <dt>数字员工</dt>
+                  <dd>执行主体：有模型、技能与预算</dd>
+                </div>
+              </dl>
+              <details className="id-scope-more">
+                <summary>读到的范围</summary>
+                <p>
+                  一个人可以管理多名数字员工，但两者不共用同一份列表。本轮台账读到的是数字员工主体，
+                  因此这一屏只写台账确实带着的字段：姓名、岗位、部门、生命周期态、归属账号与额度；
+                  角色与登录时刻等页面动作接通后才会出现。
+                </p>
+              </details>
             </IdCard>
 
             <IdCard
