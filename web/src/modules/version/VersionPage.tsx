@@ -211,9 +211,13 @@ export function VersionPage() {
         </button>
       </header>
 
-      <p className="ver5-caliber" data-testid="ver5-caliber">
-        范围 当前构建注入 + 包清单 · 更新 {builtAt?.value ?? MISSING_BUILD_LABEL} · 对象 {view.k === "ready" ? view.build.length + view.dependencies.length : 0} 项 ·
-        口径 版本读构建注入 + /api/status 的上游读数 + 包清单，缺哪项按缺口声明，不编版本号
+      <p
+        className="ver5-caliber"
+        data-testid="ver5-caliber"
+        title="口径 版本读构建注入 + /api/status 的上游读数 + 包清单，缺哪项按缺口声明，不编版本号"
+      >
+        范围 当前构建注入 + 包清单 · 更新 {builtAt?.value ?? MISSING_BUILD_LABEL} · 对象{" "}
+        {view.k === "ready" ? view.build.length + view.dependencies.length : 0} 项
       </p>
 
       <div className="ver5-pair">
@@ -229,7 +233,7 @@ export function VersionPage() {
             <dt>提交号</dt><dd>{commit?.value ?? MISSING_BUILD_LABEL}</dd>
             <dt>构建时间</dt><dd>{builtAt?.value ?? MISSING_BUILD_LABEL}</dd>
           </dl>
-          {allMissing ? <p className="ver5-gap">{MISSING_BUILD_LABEL}：构建时没有写入提交号与构建时间；请让发布流程补齐构建标识</p> : null}
+          {allMissing ? <p className="ver5-gap" title="构建时没有写入提交号与构建时间；请让发布流程补齐构建标识">{MISSING_BUILD_LABEL}：提交号与构建时间未写入，请让发布流程补齐。</p> : null}
         </ConsoleCard>
 
         <ConsoleCard
@@ -251,7 +255,7 @@ export function VersionPage() {
               : []),
             { label: "变更说明", reason: "没有变更说明读口，不给升级建议" },
           ]}
-          note="口径：版本号与可更新标记来自 /api/status 的上游读数；不拿构建号推断线上版本。"
+          note={<span title="口径：版本号与可更新标记来自 /api/status 的上游读数；不拿构建号推断线上版本。">版本号来自上游状态读数。</span>}
         >
           <dl className="ver5-kv" data-testid="ver5-upstream">
             <dt>上游版本</dt>
@@ -312,12 +316,12 @@ export function VersionPage() {
         </CardContent></Card>
       ) : (
         <div className="ver5-pair" data-testid="ver4-content">
-          <ConsoleCard label="构建与代码" action={<span className="ver5-card-action">构建注入</span>} note="口径：只读构建时注入的四项；没注入就是「未知」，不拿 package.json 的版本顶替。">
+          <ConsoleCard label="构建与代码" action={<span className="ver5-card-action">构建注入</span>} note={<span title="口径：只读构建时注入的四项；没注入就是「未知」，不拿 package.json 的版本顶替。">只读构建注入；未注入显示「未知」。</span>}>
             <div data-testid="ver4-build">
               <BuildRows rows={view.build} />
             </div>
           </ConsoleCard>
-          <ConsoleCard label="依赖版本" action={<span className="ver5-card-action">包清单</span>} note="口径：依赖版本取包清单声明值，不是运行时实际加载的版本。">
+          <ConsoleCard label="依赖版本" action={<span className="ver5-card-action">包清单</span>} note={<span title="口径：依赖版本取包清单声明值，不是运行时实际加载的版本。">依赖版本取包清单声明值。</span>}>
             <div className="ver5-deps" data-testid="ver4-dependencies">
               <dl className="ver5-kv-rows">
                 {view.dependencies.map((item) => (
@@ -338,7 +342,13 @@ export function VersionPage() {
       {view.k === "ready" ? <ConsoleCard
         label="模型单价"
         action={<span className="ver5-card-action">价目表</span>}
-        note={`来源：模型价格表${prices.k === "ready" ? ` · 读取于 ${fmtStamp(prices.asOf)}` : ""} · 单价是价目表标价；实际扣费在「模型与单价」页的账本卡，不用单价乘次数推算。`}
+        note={<>
+          来源：模型价格表{prices.k === "ready" ? ` · 读取于 ${fmtStamp(prices.asOf)}` : ""}。
+          <details className="mt-1">
+            <summary className="cursor-pointer">详情</summary>
+            单价是价目表标价；实际扣费在「模型与单价」页的账本卡，不用单价乘次数推算。
+          </details>
+        </>}
       >
         <div data-testid="ver4-prices">
           {prices.k === "loading" ? (
@@ -391,7 +401,7 @@ export function VersionPage() {
       {view.k === "ready" ? <ConsoleCard
         label="关于"
         action={<span className="ver5-card-action">构建标识</span>}
-        note="口径：本卡与页脚、页首三处同一来源（构建期注入）；提交号可直接与 git rev-parse --short HEAD 对照。"
+        note={<span title="口径：本卡与页脚、页首三处同一来源（构建期注入）；提交号可直接与 git rev-parse --short HEAD 对照。">与页脚、页首同源（构建期注入）。</span>}
       >
         <dl className="ver5-kv" data-testid="about-build">
           <dt>提交号</dt><dd>{identity.commit ?? MISSING_BUILD_LABEL}</dd>

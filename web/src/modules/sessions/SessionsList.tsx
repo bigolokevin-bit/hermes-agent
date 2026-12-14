@@ -50,6 +50,15 @@ const INITIAL: ListState = {
   requestId: null,
 };
 
+/** 失败态的完整原文：首层只给一句短状态，原文逐字进「详情」，信息仍可达。 */
+const UNWIRED_DETAIL =
+  "会话列表这一跳没接上（404/501）：/api/console-sessions 正常时应能读到；这里不展示任何样例数据，重试后仍失败请报管理员。";
+const DETAIL_GONE_DETAIL =
+  "该会话不存在或不可见：上游对「不存在」与「跨租户」回同一 404，本页不推断它到底存不存在。";
+const DETAIL_NOTE_DETAIL = "消息按上游给定顺序全量列出（无分页）；请求编号与引用逐条取上游原值，缺就是缺。";
+const LIST_NOTE_DETAIL = "只读列表 · 排序由上游给定（updatedAt DESC）；上游没有总数，只有「加载更多」。";
+const GLOBAL_SCOPE_DETAIL = "未按员工筛选：本页显示全部会话；从员工详情进入时按该员工读取。";
+
 /** 把读口异常翻成三种可分辨的状态：未接 / 需登录 / 无权限 / 一般失败。 */
 function classify(error: unknown): Pick<ListState, "phase" | "message" | "requestId"> {
   if (error instanceof ApiError) {
@@ -63,7 +72,7 @@ function classify(error: unknown): Pick<ListState, "phase" | "message" | "reques
     if (error.status === 404 || error.status === 501) {
       return {
         phase: "unwired",
-        message: "会话列表这一跳没接上（404/501）：/api/console-sessions 正常时应能读到；这里不展示任何样例数据，重试后仍失败请报管理员。",
+        message: "会话列表这一跳没接上（404/501），请重试或报管理员。",
         requestId,
       };
     }
@@ -89,6 +98,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
     phase: "loading" | "ready" | "error";
     view: SessionDetailView | null;
     message: string;
+    more: string;
     requestId: string | null;
   } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -158,21 +168,27 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
       }
       setExpandedId(sessionId);
       setCopiedKey(null);
-      setDetail({ phase: "loading", view: null, message: "", requestId: null });
+      setDetail({ phase: "loading", view: null, message: "", more: "", requestId: null });
       const my = detailReq.current;
       fetchSessionDetail(sessionId)
         .then((view) => {
           if (detailReq.current !== my) return;
-          setDetail({ phase: "ready", view, message: "", requestId: null });
+          setDetail({ phase: "ready", view, message: "", more: "", requestId: null });
         })
         .catch((error: unknown) => {
           if (detailReq.current !== my) return;
           const rid = error instanceof ApiError ? error.requestId ?? null : null;
           const message =
             error instanceof ApiError && error.status === 404
-              ? "该会话不存在或不可见：上游对「不存在」与「跨租户」回同一 404，本页不推断它到底存不存在。"
+              ? "该会话不存在或不可见。"
               : failureCopy("read_failed").headline;
-          setDetail({ phase: "error", view: null, message, requestId: rid });
+          setDetail({
+            phase: "error",
+            view: null,
+            message,
+            more: error instanceof ApiError && error.status === 404 ? DETAIL_GONE_DETAIL : "",
+            requestId: rid,
+          });
         });
     },
     [expandedId],
@@ -231,6 +247,12 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
       <div className="flex flex-col gap-2 p-6 text-sm" data-testid={`se2-sessions-${phase}`}>
         <p className="font-medium text-white/80">{title[phase]}</p>
         <p className="text-white/60">{state.message}</p>
+        {phase === "unwired" ? (
+          <details className="text-xs text-white/50">
+            <summary className="cursor-pointer">详情</summary>
+            {UNWIRED_DETAIL}
+          </details>
+        ) : null}
         {state.requestId ? (
           <p className="font-mono text-xs text-white/40" data-testid="se2-sessions-request-id">
             请求编号 {state.requestId}
@@ -254,11 +276,12 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
     return (
       <div className="flex flex-col gap-1 p-6 text-sm" data-testid="se2-sessions-empty">
         <p className="text-white/80">{globalScope ? "当前没有可查会话。" : "该员工暂无可查会话。"}</p>
-        <p className="text-xs text-white/50">
+        <details className="text-xs text-white/50">
+          <summary className="cursor-pointer">详情</summary>
           {globalScope
             ? "本页未按员工筛选，读的是全部会话；没有行是服务端的真实空集 —— 不是加载失败，也不在这里造会话。"
             : "请求带了该员工的 employeeId（读口白名单参数），这是服务端的真实空集 —— 不是加载失败，也不在这里造会话。"}
-        </p>
+        </details>
       </div>
     );
   }
@@ -273,8 +296,8 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
       aria-label="员工会话列表"
     >
       {globalScope ? (
-        <p className="se6-sessions__note" data-testid="se2-sessions-global-scope">
-          未按员工筛选：本页显示全部会话；从员工详情进入时按该员工读取。
+        <p className="se6-sessions__note" data-testid="se2-sessions-global-scope" title={GLOBAL_SCOPE_DETAIL}>
+          未按员工筛选，显示全部会话；进入员工详情可按该员工读取。
         </p>
       ) : null}
       <div className="se6-sessions__toolbar">
@@ -292,15 +315,18 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
           aria-describedby={`${filterId}-note`}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <p
+        <div
           id={`${filterId}-note`}
           className="se6-sessions__note"
           data-testid="se6-sessions-scope-note"
           aria-live="polite"
         >
-          本页筛选：只在已加载的 {state.rows.length} 条里找；全局搜索待后端支持（上游需加 q 或 search
-          端点）。
-        </p>
+          本页筛选：只在已加载的 {state.rows.length} 条里找。
+          <details className="mt-1">
+            <summary className="cursor-pointer">详情</summary>
+            全局搜索待后端支持（上游需加 q 或 search 端点）。
+          </details>
+        </div>
       </div>
       <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,0.7fr)_minmax(0,1fr)] gap-2 border-b border-white/10 px-4 py-2 text-xs text-white/45 md:grid">
         <span title="会话编号短形；悬停看完整编号">会话</span>
@@ -369,6 +395,12 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
                 {detail.phase === "error" ? (
                   <div data-testid="se4-detail-error">
                     <p className="text-white/80">{detail.message}</p>
+                    {detail.more ? (
+                      <details className="mt-1 text-xs text-white/50">
+                        <summary className="cursor-pointer">详情</summary>
+                        {detail.more}
+                      </details>
+                    ) : null}
                     {detail.requestId ? (
                       <p className="font-mono text-xs text-white/40" data-testid="se4-detail-rid">
                         请求编号 {detail.requestId}
@@ -379,8 +411,12 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
                 {detail.phase === "ready" && detail.view ? (
                   <>
                     <p className="text-xs text-white/45" data-testid="se4-detail-note">
-                      消息按上游给定顺序全量列出（无分页）；请求编号与引用逐条取上游原值，缺就是缺。
+                      消息按上游顺序全量列出（无分页）。
                       {detail.view.messageCount !== null ? ` 上游报消息数 ${detail.view.messageCount}。` : " 上游没有回传消息数。"}
+                      <details className="mt-1">
+                        <summary className="cursor-pointer">详情</summary>
+                        {DETAIL_NOTE_DETAIL}
+                      </details>
                     </p>
                     {detail.view.messages.length === 0 ? (
                       <p className="text-white/60" data-testid="se4-detail-empty">
@@ -455,16 +491,20 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
         ))}
       </ul>
       {queryActive && visible.length === 0 ? (
-        <p
+        <div
           className="px-4 py-3 text-sm text-white/70"
           data-testid="se6-sessions-filter-empty"
         >
-          本页已加载的 {state.rows.length} 条里没有匹配「{query.trim()}」的会话。换个关键词或清空筛选；全局搜索待后端。
-        </p>
+          本页没有匹配「{query.trim()}」的会话；换个关键词或清空筛选。
+          <details className="mt-1 text-xs text-white/50">
+            <summary className="cursor-pointer">详情</summary>
+            本页已加载的 {state.rows.length} 条里没有匹配「{query.trim()}」的会话。换个关键词或清空筛选；全局搜索待后端。
+          </details>
+        </div>
       ) : null}
       <div className="se6-sessions__actions">
-        <p className="text-xs text-white/45" data-testid="se2-sessions-note">
-          只读列表 · 排序由上游给定（updatedAt DESC）；上游没有总数，只有「加载更多」。
+        <p className="text-xs text-white/45" data-testid="se2-sessions-note" title={LIST_NOTE_DETAIL}>
+          只读列表，排序由上游给定；只有「加载更多」。
         </p>
         {state.nextCursor ? (
           <button
