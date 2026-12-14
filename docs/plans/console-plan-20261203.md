@@ -380,3 +380,21 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   写口新增 `all_channels`（`ToolsetToggle.all_channels`），`PUT /api/tools/toolsets/{name}` 逐平台写 `platform_toolsets.{cli,feishu,api_server}`，响应回 `platforms`；BFF 白名单放行 `all_channels`；前端 body 带 `all_channels:true`，文案改「对该员工所有会话渠道生效（CLI/飞书/API），下一次新会话生效」。
   SB2 真机（`emp-217a91ba`）：停用 `web` ⇒ 200、`verified.enabled=false`、三段 `16/18/13` 全不含 web；复原 ⇒ `17/19/14` 全含 web；两次 `audit.recorded=true`（`ev_118990…` / `ev_a9354d…`），域库 `audit_event 557→559` 两条 `employee.tool_group.changed`。
   同时修掉两个 401：dashboard 的 `HERMES_DASHBOARD_SESSION_TOKEN` 需 `file:` 前缀（否则整串当 token）；BFF 需 `CONSOLE_HERMES_DASHBOARD_TOKEN_FILE` 与 `CONSOLE_INTERNAL_TOKEN`（后者缺则写成功但审计 403）。
+- [x] 2026-12-14 · 公网控制台「知识库登录已过期」三因三修（bff `bf336204` + `66f01481`，SB2 已部署 `dfb6af51`）：
+  用户点开知识空间见「连不上 / 登录已过期」，逐层查实三个独立原因，全部修掉：
+  ① **探测超时卡在边界**：`GET /api/v1/user/info` 实测稳定 5.14s（connect 0.3ms；OpenFGA 未就绪时上游自等 5s 才回 200），
+  而 auth-state 探测腿超时写死 5.0s ⇒ 每次探测都落 `unreachable`，「登录态其实有效」被报成「连不上」。改 12.0s。
+  ② **刷新脚本路径只对一台机器成立**：`_KB_LOGIN_SCRIPT_DEFAULT` 是某台机器上的绝对路径字面量，换主机后「重新连接」恒报
+  「刷新脚本不存在」。改为候选根目录解析（`SEAKOI_HERMES_DIR` → `~/.seakoi/hermes-agent` → `~/seakoi/hermes-agent` →
+  `~/Projects/forks/hermes-agent`），首个存在者胜出；显式 `CONSOLE_KNOWLEDGE_LOGIN_SCRIPT` 仍最优先。
+  ③ **BFF 只认登录态工件，不认调用方**：知识读口一律用工件里的 `access_token_cookie`，而工件只在「重新连接」时刷新 ⇒
+  它一过期，浏览器里明明还登录着的用户也被判「登录已过期」（SB2 工件停在 12-09，实测 whoami=401；用户会话仍有效）。
+  改为请求线程内优先用调用方自己的 Bisheng cookie（同一次 HTTP 请求由 `_dispatch` 赋值，缺失即置空、不串连接），
+  服务/定时调用仍落工件。
+  另修一处写门：公网 `POST /api/knowledge/reconnect` 回 **403 `console.csrf_origin`**（Origin `https://agent-os.h1ee.cn`
+  不在白名单），SB2 `~/.seakoi/console-bff.env` 增 `CONSOLE_ALLOWED_ORIGINS=https://agent-os.h1ee.cn`，
+  重启后进程内 `ALLOWED_ORIGINS` 含该源。**这条同样影响公网所有写口**（配置提案/审批等），此前只能读。
+  验证：本机删掉工件后带调用方 cookie 仍 `state=valid`、无 cookie 401；删掉 dispatcher 赋值行新用例打红（牙齿）。
+  门禁：bff `check-python-tests.sh` **failed=0 passed=3337**（注意：shell 里带 `NO_PROXY=…,[::1]` 会让 httpx 抛
+  `InvalidURL: Invalid port: ':1]'`，出现 17 条假红——跑测试要 `env -u NO_PROXY -u no_proxy -u HTTP_PROXY …`）。
+  遗留：工件刷新仍需账号密码（默认 `opsadmin/admin123` 在 SB2 不成立）；页面读已不依赖工件，后台任务若要刷新需补凭据。
