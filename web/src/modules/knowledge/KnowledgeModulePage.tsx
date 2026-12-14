@@ -3945,7 +3945,7 @@ function SearchSurface({ nonce, query, onSearch }: SearchSurfaceProps): ReactNod
                   aside: "这不等于知识库是空的",
                   also: "也不给命中数。",
                 })
-              : `没有匹配结果：关键词「${query.trim()}」这份回答里没有条目。接口已响应，不展示样例，也不给命中数。`}
+              : `没有匹配结果：关键词「${query.trim()}」在已接入的知识空间里没有条目。接口已响应，不展示样例。`}
             <Link
               className="knw5-link"
               to="/knowledge?tab=spaces&panel=evidence"
