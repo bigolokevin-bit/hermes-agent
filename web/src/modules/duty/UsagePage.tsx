@@ -235,10 +235,15 @@ function EmptyPanel({
           <h2 className="min-w-0 break-words text-base font-medium">这个窗口里没有用量记录</h2>
         </div>
         <p className="min-w-0 break-words text-sm text-white/60">
-          用量服务对「{windowName}」回了一份数据，里面没有用量读数，也没有账本条目。
-          这说明这段时间没有产生计费用的运行，不代表读取失败。
+          改用更长的统计窗口，或等运行产生用量后再试。
         </p>
-        <p className="min-w-0 break-words text-xs text-white/45">下一步：换一个更长的统计窗口，或等运行产生用量后重新读取。</p>
+        <details className="min-w-0 break-words text-xs text-white/45" data-testid="usg4-empty-why">
+          <summary className="cursor-pointer">为什么是空的</summary>
+          <p className="mt-1 text-white/60">
+            用量服务对「{windowName}」回了一份数据，里面没有用量读数，也没有账本条目。
+            这说明这段时间没有产生计费用的运行，不代表读取失败。
+          </p>
+        </details>
         <Button
           size="sm"
           outlined
@@ -300,12 +305,21 @@ function DeniedPanel({ requestId }: { requestId: string | null }): ReactNode {
     <Card role="alert" aria-label="用量与成本不可见" data-testid="usg4-denied">
       <CardContent className="flex min-w-0 flex-col items-center gap-2 p-10 text-center">
         <ShieldAlert className="h-6 w-6 text-white/70" aria-hidden="true" />
-        <p className="min-w-0 break-words text-sm">暂时看不到用量与成本</p>
-        <p className="max-w-prose break-words text-xs text-white/55">
-          这块内容要么尚未对你开放，要么当前环境还没有提供它。这里不会显示任何猜测的用量或金额，
-          也不会把没读到的东西写成零。需要看到这份数据时，请联系工作区管理员开通用量查看权限，
-          或确认后台已接入用量服务（{GAP}）；接通后本页自动显示真实数据。
+        <h2 className="min-w-0 break-words text-base font-medium">暂时无法查看用量</h2>
+        <p className="min-w-0 break-words text-sm text-white/60">
+          请联系工作区管理员开通「用量查看」权限。
         </p>
+        <details
+          className="max-w-prose break-words text-xs text-white/45"
+          data-testid="usg4-denied-detail"
+        >
+          <summary className="cursor-pointer">详情</summary>
+          <p className="mt-1">
+            这块内容要么尚未对你开放，要么当前环境还没有提供它。这里不会显示任何猜测的用量或金额，
+            也不会把没读到的东西写成零。需要看到这份数据时，请联系工作区管理员开通用量查看权限，
+            或确认后台已接入用量服务（{GAP}）；接通后本页自动显示真实数据。
+          </p>
+        </details>
         <RequestIdLine requestId={requestId} testId="usg4-denied-request-id" />
       </CardContent>
     </Card>

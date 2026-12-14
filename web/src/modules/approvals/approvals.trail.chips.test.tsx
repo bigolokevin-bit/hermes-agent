@@ -102,7 +102,7 @@ describe("console-approvals-trail 1.1/1.2：分组 chips 只放可筛维度", ()
 
     // 说明行常显（默认态也在）
     expect(q("apr5-trail-note")).not.toBeNull();
-    expect(text("apr5-trail-note")).toContain("还没接读口");
+    expect(text("apr5-trail-note")).toContain("尚未接通");
   });
 
   it("点禁用的「我发起的」不发请求也不改 URL", async () => {

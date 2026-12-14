@@ -371,7 +371,9 @@ describe("the four states", () => {
     expect(el("usg4-empty")).toBeTruthy();
     expect(text()).toContain("最近 30 天");
     expect(text()).toContain("不代表读取失败");
-    expect(text()).toContain("换一个更长的统计窗口");
+    // 首层只说下一步；「这段时间没有产生计费用的运行、不代表读取失败」收进「为什么是空的」。
+    expect(text()).toContain("改用更长的统计窗口");
+    expect(text()).toContain("不代表读取失败");
     expect(el("usg4-token-input")).toBeNull();
   });
 

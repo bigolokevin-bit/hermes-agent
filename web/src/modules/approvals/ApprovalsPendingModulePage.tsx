@@ -896,11 +896,18 @@ export function ApprovalsPendingModulePage(): ReactNode {
         <TrailChips selected={trail} onPick={pickTrail} />
         {/* 1.2：说明行常显（不是点过之后才出现）。URL 里带着未接通维度时，
             额外点明「本页仍显示全部待办」——不静默假装筛选。 */}
-        <p className="apr5-trail__note" data-testid="apr5-trail-note">
-          {trail === "all"
-            ? "这一维度还没接读口：「我发起的」「配置发布」接线后才会按此过滤，本页显示全部待办。"
-            : "这一维度还没接读口：本页仍显示全部待办（不是筛选结果），接线后才会按此过滤。"}
-        </p>
+        {/* 首层只说「现在能不能按这个维度筛」；哪两个维度没接通、接线后如何生效放进展开。 */}
+        <div className="apr5-trail__note" data-testid="apr5-trail-note">
+          <span>{trail === "all" ? "筛选暂不可用：本页显示全部待办。" : "筛选暂不可用：本页仍显示全部待办。"}</span>
+          <details className="apr5-trail__why">
+            <summary>原因</summary>
+            <span>
+              {trail === "all"
+                ? "「我发起的」「配置发布」两个维度尚未接通，接通后才按此过滤。"
+                : "本页仍显示全部待办（不是筛选结果），接通后才按此过滤。"}
+            </span>
+          </details>
+        </div>
         {/* 1.3：队列读口报错/不可用时，分组入口保留，并在此点名「失败原因与重试在队列区」，
             不让 chips 随队列一起消失（消失会让人以为分组功能没了）。 */}
         {list.phase === "error" || list.phase === "denied" ? (
@@ -1157,10 +1164,16 @@ export function ApprovalsPendingModulePage(): ReactNode {
           {/* 卡底：左＝缺读口与口径（11px），右＝分页与分母诚实句。 */}
           <div className="apr5-foot">
             <div className="apr5-foot__note">
-              <span data-testid="apr5-missing-read">
-                范围：队列只读待处理，条数按已加载行计，读口不给总数；页头指标与右栏另取审批统计与
-                无状态列表，两个读口没答话时该指标整项不显示。条目来自同一读口的待处理腿，读到多少列多少。
-              </span>
+              <div data-testid="apr5-missing-read">
+                范围：仅待处理；条数按已加载行计。
+                <details className="apr5-foot__why">
+                  <summary>详情</summary>
+                  <span>
+                    页头指标与右栏另取审批统计与无状态列表，两个数据源没答话时该指标整项不显示。
+                    条目来自同一数据源的待处理腿，读到多少列多少。
+                  </span>
+                </details>
+              </div>
               {list.phase === "ready" && list.total === null && readout.note ? (
                 <span className="apr5-foot__caliber" data-testid="apv-denominator-note" title={readout.reason}>
                   {readout.note}
