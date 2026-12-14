@@ -127,7 +127,7 @@ describe("knowledge space-detail error-state guards (R187, gap-only)", () => {
     await render(DETAIL);
     const unw = q("kn3-docs-unwired");
     expect(unw).toBeTruthy();
-    expect(txt(unw)).toContain("空间不存在或未授权"); // SPACE_DOC_UNWIRED_HEAD 实测句——
+    expect(txt(unw)).toContain("这个库打不开"); // SPACE_DOC_UNWIRED_HEAD 实测句——
     // 「不存在」与「无权限/已过期」在产品里就是同一句（反枚举设计，非缺陷）
     expect(document.body.textContent ?? "").toContain("请求编号：rid-r187-gone");
     expect(container.textContent ?? "").not.toMatch(/\b(404|500)\b/);

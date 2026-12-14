@@ -147,7 +147,7 @@ describe("knowledge empty states & filter-exit guards (R138, tests only)", () =>
       expect(btn?.getAttribute("title"), label).toBe(
         label === "error"
           ? "这次没有读到文档列表，没有可复制的内容。"
-          : "文档列表没读到（读口未接入或没有权限），没有可复制的内容。",
+          : "文档列表没读到（还没有接通或没有权限），没有可复制的内容。",
       );
       const before = urls().length;
       await click("knF-copy"); // disabled 原生吞点击：不进剪贴板、不发请求

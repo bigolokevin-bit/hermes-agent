@@ -1769,7 +1769,7 @@ function knmSummaryLine(rows: KnmRow[]): string {
   const named: [string, number][] = [
     ["正常", count("ok")],
     ["降级", count("degraded")],
-    ["读口未接入", count("unwired")],
+    ["还没有接通", count("unwired")],
     [failureCopy("label").headline, count("failed")],
     ["还没读取", count("idle") + count("loading")],
   ];
@@ -2065,7 +2065,7 @@ function DocPreviewDrawer({
                   {surface.state.kind === "loading"
                     ? "正在读这份文档的来源。"
                     : surface.state.kind === "unwired"
-                      ? "详情读口没接上，来源读不到。"
+                      ? "这项详情还没有接通，来源读不到。"
                       : "这次没读到来源。"}
                 </span>
               ) : null}
@@ -2720,7 +2720,7 @@ function SpaceDetailSurface({
   const spaceLabel = knownSpace?.name ?? (spaceCode ? `空间 · ${spaceCode}` : "空间");
   const spaceTitle = knownSpace
     ? "名字取自空间读口"
-    : `${spaceId}｜空间名没读到（读口未接入、无权限，或这个标识不在已加载的空间里），这里只显示标识尾段。`;
+    : `${spaceId}｜空间名没读到（还没有接通、没有权限，或这个标识不在已加载的库列表里），这里只显示标识尾段。`;
   const surface = useSurface<DocRow>(
     () => {
       const path = documentsUrl(spaceId);
@@ -3164,7 +3164,7 @@ function SpaceDetailSurface({
             surface.state.kind === "loading"
               ? "空间文档列表还在读取，行读到了才能排。"
               : surface.state.kind === "unwired"
-                ? "这份列表没读到（读口未接入或没有权限），现在不能排序。"
+                ? "这份列表没读到（还没有接通或没有权限），现在不能排序。"
                 : surface.state.kind === "login"
                   ? "登录状态已经失效，重新登录后才能排序。"
                   : surface.state.kind === "error"

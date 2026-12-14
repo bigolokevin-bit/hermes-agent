@@ -127,7 +127,7 @@ describe("knowledge detail error-state guards (R183, gap-only)", () => {
     await render(DRAWER);
     expect(q("kn7-preview-unwired")).toBeTruthy();
     expect(q("kn7-preview-error")).toBeNull();
-    expect(txt(q("kn7-preview-unwired"))).toContain("文档详情未接入");
+    expect(txt(q("kn7-preview-unwired"))).toContain("文档详情还没有接通");
     expect(visibleRows()).toBe(2);
     expect(q("kn3-page-cap")).toBeTruthy();
     expect(q("knN-empty-text-space-docs")).toBeNull();

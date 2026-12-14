@@ -70,7 +70,7 @@ describe("知识空间四块常驻块位（1.1）", () => {
     expect(attr("knw5-block-memory", "data-state")).toBe("unwired");
     expect(attr("knw5-block-port-memory", "data-port")).toBe("/api/memory/entries");
     expect(text("knw5-block-body-memory")).toContain("记忆条目");
-    expect(text("knw5-block-status-memory")).toBe("缺读口");
+    expect(text("knw5-block-status-memory")).toBe("还没有接通");
   });
 
   it("读口 404：块位仍在、写缺读口，原文只进 title；另一块照常已接入", () => {
@@ -81,12 +81,12 @@ describe("知识空间四块常驻块位（1.1）", () => {
     draw();
 
     expect(attr("knw5-block-spaces", "data-state")).toBe("unwired");
-    expect(text("knw5-block-status-spaces")).toBe("缺读口");
+    expect(text("knw5-block-status-spaces")).toBe("还没有接通");
     expect(text("knw5-block-body-spaces")).toContain("不拿 0 或样例顶替");
     expect(container.querySelector('[data-testid="knw5-block-retry-spaces"]')).toBeNull();
 
     expect(attr("knw5-block-docs", "data-state")).toBe("ok");
-    expect(text("knw5-block-body-docs")).toContain("读口已接通");
+    expect(text("knw5-block-body-docs")).toContain("数据已接通");
   });
 
   it("5xx：写故障并保留四块，不冒充缺读口也不冒充真零", () => {
@@ -122,14 +122,14 @@ describe("知识空间 1.2 三态互不冒充 + 故障可重试", () => {
     expect(attr("knw5-block-spaces", "data-state")).toBe("empty");
     expect(text("knw5-block-status-spaces")).toBe("真空集");
     expect(text("knw5-block-body-spaces")).toContain("回包 0 条");
-    expect(text("knw5-block-body-spaces")).toContain("不是缺读口，也不是故障");
+    expect(text("knw5-block-body-spaces")).toContain("不是没有接通，也不是故障");
 
     expect(attr("knw5-block-docs", "data-state")).toBe("error");
     expect(text("knw5-block-status-docs")).toBe("故障");
     expect(text("knw5-block-body-docs")).not.toContain("真空集");
 
     expect(attr("knw5-block-grants", "data-state")).toBe("unwired");
-    expect(text("knw5-block-status-grants")).toBe("缺读口");
+    expect(text("knw5-block-status-grants")).toBe("还没有接通");
     expect(text("knw5-block-body-grants")).not.toContain("真空集");
     expect(text("knw5-block-body-grants")).not.toContain("故障");
   });
@@ -353,9 +353,9 @@ describe("知识空间 2.3 权限边界（逐空间列主体，缺读口不写�
     expect(attr("knw5-grant-table", "data-auth")).toBe("unwired");
     expect(attr("knw5-grant-row-1", "data-auth")).toBe("unwired");
     expect(text("knw5-grant-space-1")).toBe("产品空间");
-    expect(text("knw5-grant-read-1")).toBe("未接入");
-    expect(text("knw5-grant-write-1")).toBe("未接入");
-    expect(text("knw5-grant-at-1")).toBe("未接入");
+    expect(text("knw5-grant-read-1")).toBe("未知");
+    expect(text("knw5-grant-write-1")).toBe("未知");
+    expect(text("knw5-grant-at-1")).toBe("未知");
     expect(attr("knw5-grant-row-2", "data-auth")).toBe("unwired");
 
     const head = container.querySelector('[data-testid="knw5-grant-table"] thead') as HTMLElement;
@@ -418,7 +418,7 @@ describe("知识空间 2.4 记忆条目（四列表头 · 按空间过滤 · 缺
 
     // 表体只有一行「未接入」说明，没有编出来的条目行
     expect(table.querySelectorAll("tbody tr").length).toBe(1);
-    expect(text("knw5-memory-unwired")).toContain("未接入");
+    expect(text("knw5-memory-unwired")).toContain("未知");
     expect(text("knw5-memory-unwired")).toContain("不列任何条目");
 
     // 过滤是按钮 chips（本页零写入口契约禁 select/textarea）
@@ -456,7 +456,7 @@ describe("知识空间 2.4 记忆条目（四列表头 · 按空间过滤 · 缺
     expect(text("knw5-memory-nospaces")).toContain("不凭想象补");
     expect(text("knw5-memory-scope")).toBe("当前范围：全部空间");
     expect(container.querySelector('[data-testid="knw5-memory-table"]')).not.toBeNull();
-    expect(text("knw5-memory-count")).toContain("未接入");
+    expect(text("knw5-memory-count")).toContain("未知");
   });
 });
 

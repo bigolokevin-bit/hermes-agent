@@ -218,7 +218,7 @@ describe("knowledge preview/detail same-frame parity (R217)", () => {
     wire(goneDetail);
     await render(`${DETAIL}&doc=d_full1`);
     expect(q("kn7-preview-unwired")).toBeTruthy();
-    expect(txt(q("kn7-preview-unwired"))).toContain("文档详情未接入");
+    expect(txt(q("kn7-preview-unwired"))).toContain("文档详情还没有接通");
     expect(document.body.textContent ?? "").toContain(`请求编号：${RID_404}`);
     const ridBtn = q("kn7-preview-unwired")?.querySelector('button[aria-label="复制请求编号"]');
     expect(ridBtn).toBeTruthy();

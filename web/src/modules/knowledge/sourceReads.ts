@@ -46,7 +46,7 @@ export const KNM_STATUS_LABEL: Record<KnmStatus, string> = {
   loading: "读取中",
   ok: "正常",
   degraded: "降级",
-  unwired: "读口未接入",
+  unwired: "还没有接通",
   "needs-auth": "需重新登录",
   failed: failureCopy("label").headline,
 };

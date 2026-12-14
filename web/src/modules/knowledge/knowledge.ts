@@ -46,26 +46,12 @@ export const KNOWLEDGE_GAP = "GAP-03";
  * service code, and says what changes when the read is wired.
  */
 export const UNWIRED_HUMAN =
-  "知识服务的读取口现在没有给出数据：接口尚未接入本控制台，或当前账号没有查看它的权限。接入或开通后，这里会自动显示真实数据；在此之前不展示样例，也不把缺失值写成 0。";
+  "这里显示不出数据：要么这项还没有接通，要么当前账号没有权限。两种情况给同一段说明；接上或开通后会自动显示真实数据，在此之前不显示样例，也不把缺失写成 0。";
 
 /**
  * The spaces surface names its own read, so a reviewer can tell which read is
  * missing. A 403 and a 404 still draw this same pair — only the request id differs.
  */
-/**
- * 两个关键词框共用的那半句骨架：「某读口今天不接受关键词参数（实测…），所以这里不叫
- * 全库搜索…」。括号里的实测与结尾的补充只由调用方填词，骨架与标点归这一处。
- */
-function scopeClause(subject: string, probe = "", tail = ""): string {
-  return `${subject}今天不接受关键词参数${probe === "" ? "" : `（${probe}）`}，所以这里不叫全库搜索${tail}。`;
-}
-
-const SPACE_SCOPE_SUBJECT = "空间读口";
-const SPACE_SCOPE_PROBE = "实测带 q 与不带 q 回答一致";
-const SPACE_SCOPE_TAIL = "，键入也不会再请求一次";
-const DOC_SCOPE_SUBJECT = "这份文档读口";
-const DOC_SCOPE_PROBE = "实测 q 与 query 回答一致";
-const DOC_SCOPE_TAIL = "；换关键词不会再请求一次";
 
 /**
  * Scope sentences for the two keyword boxes. A loaded count is only stated when the
@@ -73,19 +59,15 @@ const DOC_SCOPE_TAIL = "；换关键词不会再请求一次";
  * zero this page refuses everywhere else.
  */
 export function spaceScopeNote(loaded: number | null): string {
-  return loaded === null
-    ? `只在已加载的空间里搜索：${scopeClause(SPACE_SCOPE_SUBJECT)}`
-    : loaded > 0
-      ? `仅在当前已加载 ${loaded} 个空间内搜索：${scopeClause(SPACE_SCOPE_SUBJECT, SPACE_SCOPE_PROBE, SPACE_SCOPE_TAIL)}`
-      : `这一份空间回答里没有可筛的空间：${scopeClause(SPACE_SCOPE_SUBJECT, SPACE_SCOPE_PROBE, SPACE_SCOPE_TAIL)}`;
+  if (loaded === null) return "只在已经读到的空间里搜索：输入即筛选，不会再请求一次服务器。";
+  if (loaded > 0) return `在已经读到的 ${loaded} 个空间里搜索：输入即筛选，不会再请求一次服务器。`;
+  return "这份空间清单是空的，没有可筛的空间。";
 }
 
 export function docScopeNote(loaded: number | null): string {
-  return loaded === null
-    ? `只在已加载的文档里搜索：${scopeClause(DOC_SCOPE_SUBJECT)}`
-    : loaded > 0
-      ? `仅在当前已加载 ${loaded} 条内搜索：${scopeClause(DOC_SCOPE_SUBJECT, DOC_SCOPE_PROBE, DOC_SCOPE_TAIL)}`
-      : `这一份文档回答里没有可筛的文档：${scopeClause(DOC_SCOPE_SUBJECT, DOC_SCOPE_PROBE)}`;
+  if (loaded === null) return "只在已经读到的文档里搜索：输入即筛选，不会再请求一次服务器。";
+  if (loaded > 0) return `在已经读到的 ${loaded} 条文档里搜索：输入即筛选，不会再请求一次服务器。`;
+  return "这份文档清单是空的，没有可筛的文档。";
 }
 
 /**
@@ -115,46 +97,46 @@ export function respondedEmptyNote({
  * One paragraph for every way this space can be unreadable — 403, 404 and a missing
  * space id all draw it, because the page must not guess which answer the service gave.
  */
-export const SPACE_DOC_UNWIRED_HEAD = "空间不存在或未授权";
+export const SPACE_DOC_UNWIRED_HEAD = "这个库打不开";
 export const SPACE_DOC_UNWIRED_HUMAN =
-  "这个空间可能不存在，当前账号可能没有查看它的权限，或者文档读口本身尚未接入本控制台。这三种情况这里给同一段说明：页面不靠回答的差别去猜服务给了哪一个。读口接上或权限开通后，这里会列出这个空间里的真实文档；在此之前不编文档、不放样例、也不给数量。";
+  "这个库可能不存在，也可能当前账号没有权限，或者文档清单这一项还没有接通——三种情况给同一段说明。接上或开通后，这里会列出库里的真实文档。";
 
-export const SPACES_UNWIRED_HEAD = "知识空间未接入";
+export const SPACES_UNWIRED_HEAD = "知识库还没有接通";
 export const SPACES_UNWIRED_HUMAN =
-  "知识空间接口尚未接入本控制台，或当前账号没有查看它的权限。现在这里列不出任何空间：不编空间、不放样例，也不给数量。想先看在用知识的内容，可以打开「运行事件引用」看会话里留下的引用；要开通这枚读口，去审批中心提交申请。接入或开通后，这页会自动列出真实空间、各自的来源、文档数、最近同步时间与状态。";
+  "知识库列表这一项还没有接通，或者当前账号没有权限，两种情况给同一段说明。接上或开通后，这页会自动列出真实的知识库。想先看已经在用的内容，可以打开「引用记录」。";
 
 /**
  * The ingest tab reads two things, and the BFF answers them with two different
  * fail-closed codes — so each body names the read that is actually missing.
  * A 403 and a 404 for the same read still draw the same words.
  */
-export const TASKS_UNWIRED_HEAD = "数据源接入读口未接入";
+export const TASKS_UNWIRED_HEAD = "数据源还没有接通";
 export const TASKS_UNWIRED_HUMAN =
-  "数据源的接入状态接口尚未接入本控制台，或当前账号没有查看它的权限。接入或开通后，这里会按源逐行列出最近同步、同步状态与条目数；在此之前不展示样例，也不写「0 个源」。";
+  "数据源的同步记录还没有接通，或者当前账号没有权限。接上后这里会按数据源列出最近同步与条目数。";
 
-export const INGEST_STATUS_UNWIRED_HEAD = "入库状态未接入";
+export const INGEST_STATUS_UNWIRED_HEAD = "入库状态还没有接通";
 export const INGEST_STATUS_UNWIRED_HUMAN =
-  "知识内容的入库状态接口尚未接入本控制台，或当前账号没有查看它的权限。接入后这里会按来源逐行列出最近同步、进行或完成的状态、失败原因与条目数；在此之前不展示样例，也不写「0 个源」。";
+  "入库状态还没有接通，或者当前账号没有权限。接上后这里会按来源列出同步进度、失败原因与条目数。";
 
 /**
  * The search read: this page is where an operator asks the knowledge base a
  * question, so its body says what to do instead of looking at a blank box.
  */
-export const SEARCH_UNWIRED_HEAD = "检索未接入";
+export const SEARCH_UNWIRED_HEAD = "检索还没有接通";
 export const SEARCH_UNWIRED_HUMAN =
-  "知识库的检索接口尚未接入本控制台，或当前账号没有查看它的权限。现在这里搜不出结果：接口没通时不编命中、不给命中数、不放样例。要读已被引用的内容，可看「运行事件引用」里会话留下的引用；要开通这枚读口，去审批中心提交申请。";
+  "检索还没有接通，或者当前账号没有权限。现在这里搜不出结果；已经被引用的内容可以在「引用记录」里看到。";
 
 /**
  * The document drawer's own honest body: the list read may have given this row, but
  * its source and read state come from a detail port that is not wired.
  */
-export const DOC_DETAIL_UNWIRED_HEAD = "文档详情未接入";
+export const DOC_DETAIL_UNWIRED_HEAD = "文档详情还没有接通";
 export const DOC_DETAIL_UNWIRED_HUMAN =
-  "单份文档的详情接口尚未接入本控制台，或当前账号没有查看它的权限。这里只列出读口真正给过的字段：文档名、类型、大小与更新时间来自已经加载的文档列表，来源与读取状态要等详情口接上才会出现。抽屉不编正文、不编摘要，也不猜读取状态。";
+  "文档详情还没有接通，或者当前账号没有权限。这里只列已经读到的字段：文档名、类型、大小与更新时间。";
 
-export const DOCUMENTS_UNWIRED_HEAD = "文档登记读口未接入";
+export const DOCUMENTS_UNWIRED_HEAD = "文档清单还没有接通";
 export const DOCUMENTS_UNWIRED_HUMAN =
-  "文档登记接口尚未接入本控制台，或当前账号没有查看它的权限。接入或开通后，这里会列出真实登记的文档与其数量、更新时间和状态；在此之前不展示样例，也不写「0 篇」。";
+  "文档清单还没有接通，或者当前账号没有权限。接上后这里会列出真实文档与更新时间。";
 
 export type KnowledgeTab = "spaces" | "ingest" | "retrieval" | "evidence";
 

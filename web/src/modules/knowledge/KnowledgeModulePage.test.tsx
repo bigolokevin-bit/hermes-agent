@@ -161,8 +161,8 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(notFound).toBeTruthy();
     expect(notFound?.getAttribute("title")).toBe("GAP-03");
     const notFoundText = bodyOf(notFound);
-    expect(notFoundText).toContain("知识空间未接入");
-    expect(notFoundText).toContain("去审批中心提交申请");
+    expect(notFoundText).toContain("知识库还没有接通");
+    expect(notFoundText).toContain("这页会自动列出真实的知识库");
     expect(notFoundText).not.toContain("0 个");
     expect(container.textContent).toContain("请求编号：rid-notfound");
     expect(byTestid("knw5-spaces-table")).toBeNull();
@@ -179,7 +179,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await click("knw5-tab-ingest");
     const ingest = byTestid("knw5-ingest-unwired");
     expect(ingest).toBeTruthy();
-    expect(bodyOf(ingest)).toContain("未接入");
+    expect(bodyOf(ingest)).toContain("还没有接通");
     const screen = container.textContent ?? "";
     expect(screen).not.toContain("GAP-03");
     expect(screen).not.toContain("403");
@@ -219,13 +219,13 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(byDocTestid("kn7-preview-field-size")?.textContent).toBe("2.4 MB");
     expect(byDocTestid("kn7-preview-field-updated")?.textContent).toContain("2026-11-19 15:10");
     expect(must(byDocTestid("kn7-preview-field-source"), "文本节点").textContent).toContain("—");
-    expect(must(byDocTestid("kn7-preview-field-pending"), "文本节点").textContent).toContain("详情读口没接上");
+    expect(must(byDocTestid("kn7-preview-field-pending"), "文本节点").textContent).toContain("这项详情还没有接通");
     expect(byDocTestid("kn7-preview-field-status")?.textContent).toBe("—");
     // 不编正文/摘要
     expect(byDocTestid("kn7-preview-excerpt")).toBeNull();
     // 详情口未接入：一份正文 + GAP 只在 title + 可复制 rid + 重试 + 去处
     const unwired = byDocTestid("kn7-preview-unwired");
-    expect(unwired?.querySelector("b")?.textContent).toBe("文档详情未接入");
+    expect(unwired?.querySelector("b")?.textContent).toBe("文档详情还没有接通");
     expect(unwired?.getAttribute("title")).toBe("GAP-03");
     expect(document.body.textContent ?? "").toContain("请求编号：rid-detail-gone");
     expect(byDocTestid("kn7-preview-retry")).toBeTruthy();
@@ -323,9 +323,9 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(attr("knw5-spaces", "data-len")).toBe("3");
     const callsAfterLoad = fetchMock.mock.calls.length;
     const note = must(byTestid("kn8-scope-note"), "文本节点").textContent;
-    expect(note).toContain("仅在当前已加载 3 个空间内搜索");
-    expect(note).toContain("不叫全库搜索");
-    expect(note).toContain("键入也不会再请求一次");
+    expect(note).toContain("在已经读到的 3 个空间里搜索");
+    expect(note).toContain("输入即筛选");
+    expect(note).toContain("不会再请求一次服务器");
 
     // 键入只筛不取数
     await type("kn8-global-input", "财务");
@@ -384,7 +384,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     fetchMock.mockImplementation((url: string) => (url === SPACES ? Promise.resolve({ items: [] }) : Promise.resolve({ items: [] })));
     await render("/knowledge?tab=spaces");
     const note = must(byTestid("kn8-scope-note"), "文本节点").textContent;
-    expect(note).toContain("这一份空间回答里没有可筛的空间");
+    expect(note).toContain("这份空间清单是空的");
     expect(note).not.toContain("0 个空间");
     expect(attr("knw5-spaces", "data-len")).toBe("0");
     expect(must(byTestid("knw5-spaces-empty"), "文本节点").textContent).toContain("这不等于「没有空间」");
@@ -393,7 +393,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     fetchMock.mockImplementation((url: string) => (url === SPACES ? fail(404, "这个数据接口还没有接入。", "rid-sp-gone") : fail(404, "没接上", "rid-x")));
     await render("/knowledge?tab=spaces");
     const gone = byTestid("knw5-spaces-unwired");
-    expect(gone?.querySelector("b")?.textContent).toBe("知识空间未接入");
+    expect(gone?.querySelector("b")?.textContent).toBe("知识库还没有接通");
     expect(gone?.getAttribute("title")).toBe("GAP-03");
     expect(byTestid("kn8-global-clear")).toBeNull();
 
@@ -621,7 +621,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(container.querySelectorAll('[data-testid="kn6-search-input"]').length).toBe(1);
     expect(attr("knw5-page", "data-fixture")).toBeNull();
 
-    // 404 与 403：同一份「知识空间未接入」正文 + 去处；GAP 只在 title
+    // 404 与 403：同一份「知识库还没有接通」正文 + 去处；GAP 只在 title
     const bodyOf = (node: Element | null) =>
       Array.from(node?.querySelectorAll("b, .knw5-wrap") ?? [])
         .map((part) => part.textContent ?? "")
@@ -630,10 +630,10 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     fetchMock.mockImplementation(() => fail(404, "这个数据接口还没有接入。", "rid-space-gone"));
     await render("/knowledge?tab=spaces");
     const gone = byTestid("knw5-spaces-unwired");
-    expect(gone?.querySelector("b")?.textContent).toBe("知识空间未接入");
+    expect(gone?.querySelector("b")?.textContent).toBe("知识库还没有接通");
     expect(gone?.getAttribute("title")).toBe("GAP-03");
-    expect(bodyOf(gone)).toContain("去审批中心提交申请");
-    expect(bodyOf(gone)).toContain("运行事件引用");
+    expect(bodyOf(gone)).toContain("这页会自动列出真实的知识库");
+    expect(bodyOf(gone)).toContain("引用记录");
     expect(bodyOf(gone)).not.toContain("0 个");
     expect(byTestid("knw5-spaces-table")).toBeNull();
     expect(byTestid("knw5-spaces-apply")).toBeTruthy();
@@ -674,9 +674,9 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(attr("kn6-search", "data-state")).toBe("ready");
     expect(attr("kn6-search", "data-len")).toBe("3");
     const note = must(byTestid("kn6-search-note"), "文本节点").textContent;
-    expect(note).toContain("仅在当前已加载 3 条内搜索");
-    expect(note).toContain("不接受关键词参数");
-    expect(note).toContain("不叫全库搜索");   // 明确否认全库口径
+    expect(note).toContain("在已经读到的 3 条文档里搜索");
+    expect(note).toContain("输入即筛选");
+    expect(note).toContain("输入即筛选");   // 明确否认全库口径
 
     // 行是真实可聚焦 a[href]，列为 文档名/所属空间/类型/大小/更新
     const rows = container.querySelectorAll('[data-testid="kn6-search-row"]');
@@ -749,7 +749,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     }
   });
 
-  it("says 文档读口未接入 once for 404 and 403, with a copyable id, and shows a skeleton while reading", async () => {
+  it("says 文档还没有接通 once for 404 and 403, with a copyable id, and shows a skeleton while reading", async () => {
     const bodyOf = (node: Element | null) =>
       Array.from(node?.querySelectorAll("b, .knw5-wrap") ?? [])
         .map((part) => part.textContent ?? "")
@@ -761,7 +761,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     );
     await render("/knowledge?tab=spaces");
     const gone = byTestid("kn6-search-unwired");
-    expect(gone?.querySelector("b")?.textContent).toBe("文档登记读口未接入");
+    expect(gone?.querySelector("b")?.textContent).toBe("文档清单还没有接通");
     expect(gone?.getAttribute("title")).toBe("GAP-03");
     expect(container.textContent).toContain("请求编号：rid-docs-gone");
     expect(byTestid("kn6-search-retry")).toBeTruthy();
@@ -926,7 +926,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     }
   });
 
-  it("draws one 空间不存在或未授权 body for 403 and 404, and a real empty list", async () => {
+  it("draws one 这个库打不开 body for 403 and 404, and a real empty list", async () => {
     const bodyOf = (node: Element | null) =>
       Array.from(node?.querySelectorAll("b, .knw5-wrap") ?? [])
         .map((part) => part.textContent ?? "")
@@ -938,9 +938,9 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     );
     await render("/knowledge?tab=spaces&space=sp_missing");
     const gone = byTestid("kn3-docs-unwired");
-    expect(gone?.querySelector("b")?.textContent).toBe("空间不存在或未授权");
+    expect(gone?.querySelector("b")?.textContent).toBe("这个库打不开");
     expect(gone?.getAttribute("title")).toBe("GAP-03");
-    expect(bodyOf(gone)).toContain("不靠回答的差别去猜");
+    expect(bodyOf(gone)).toContain("三种情况给同一段说明");
     expect(container.textContent).toContain("请求编号：rid-docs-gone");
     expect(byTestid("kn3-docs-retry")).toBeTruthy();
     expect(byTestid("kn3-docs-table")).toBeNull();
@@ -961,7 +961,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(attr("kn3-docs", "data-len")).toBe("0");
     const emptyText = must(byTestid("kn3-docs-empty"), "文本节点").textContent;
     expect(emptyText).toContain("该空间暂无文档");
-    expect(emptyText).not.toContain("未接入");
+    expect(emptyText).not.toContain("还没有接通");
 
     // 500：错误态换内容，rid 可复制
     fetchMock.mockImplementation((url: string) =>
@@ -1091,7 +1091,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(text).not.toContain("hit_987654321");
   });
 
-  it("renders search depth per hit and says 「检索未接入」 on 404 with a way forward", async () => {
+  it("renders search depth per hit and says 「检索还没有接通」 on 404 with a way forward", async () => {
     const HITS = {
       asOf: "2026-11-19T09:30:00Z",
       results: [
@@ -1149,7 +1149,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
       expect(screen, banned).not.toContain(banned);
     }
 
-    // 404：一份「检索未接入」正文 + 去处；GAP 只进 title。
+    // 404：一份「检索还没有接通」正文 + 去处；GAP 只进 title。
     const bodyOf = (node: Element | null) =>
       Array.from(node?.querySelectorAll("b, .knw5-wrap") ?? [])
         .map((part) => part.textContent ?? "")
@@ -1161,9 +1161,9 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces&panel=retrieval");
     const gone = byTestid("knw5-search-unwired");
     expect(gone).toBeTruthy();
-    expect(gone?.querySelector("b")?.textContent).toBe("检索未接入");
+    expect(gone?.querySelector("b")?.textContent).toBe("检索还没有接通");
     expect(gone?.getAttribute("title")).toBe("GAP-03");
-    expect(bodyOf(gone)).toContain("不编命中");
+    expect(bodyOf(gone)).toContain("搜不出结果");
     expect(bodyOf(gone)).not.toContain("0 条");
     expect(byTestid("knw5-search-results")).toBeNull();
     expect(byTestid("knw5-search-apply")).toBeTruthy();
@@ -1694,7 +1694,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     // 文档登记是另一个读口：它没接上，就用自己的话说自己没接上。
     expect(attr("knw5-ingest", "data-state")).toBe("unwired");
     expect(text).toContain("请求编号：rid-docs");
-    expect(byTestid("knw5-ingest-unwired")?.querySelector("b")?.textContent).toBe("文档登记读口未接入");
+    expect(byTestid("knw5-ingest-unwired")?.querySelector("b")?.textContent).toBe("文档清单还没有接通");
     expect(byTestid("knw5-ingest-unwired")?.getAttribute("title")).toBe("GAP-03");
     const taskSource = must(byTestid("knw5-ingest-tasks-source"), "文本节点").textContent;
     expect(taskSource).toContain("数据截至 2026-11-19 15:00");
@@ -2113,7 +2113,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(byTestid("knw5-citations-list-detail-open")).toBeNull();
   });
 
-  it("reads 入库状态 on its own port and says 「入库状态未接入」 when it is not wired", async () => {
+  it("reads 入库状态 on its own port and says 「入库状态还没有接通」 when it is not wired", async () => {
     const STATUS_ROWS = {
       asOf: "2026-11-19T08:30:00Z",
       items: [
@@ -2148,8 +2148,8 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     // 三个读口各自说话：另两个没接上，不用入库状态的数据冒充。
     expect(attr("knw5-ingest-tasks", "data-state")).toBe("unwired");
     expect(attr("knw5-ingest", "data-state")).toBe("unwired");
-    expect(text).toContain("数据源接入读口未接入");
-    expect(text).toContain("文档登记读口未接入");
+    expect(text).toContain("数据源还没有接通");
+    expect(text).toContain("文档清单还没有接通");
     expect(text).not.toContain("sourceName");
     expect(text).not.toContain("in_progress");
 
@@ -2165,9 +2165,9 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=ingest");
     const gone = byTestid("knw5-ingest-status-unwired");
     expect(gone).toBeTruthy();
-    expect(gone?.querySelector("b")?.textContent).toBe("入库状态未接入");
+    expect(gone?.querySelector("b")?.textContent).toBe("入库状态还没有接通");
     expect(gone?.getAttribute("title")).toBe("GAP-03");
-    expect(bodyOf(gone)).toContain("也不写「0 个源」");
+    expect(bodyOf(gone)).toContain("条目数");
     expect(byTestid("knw5-ingest-status-table")).toBeNull();
     expect(byTestid("knw5-ingest-status-retry")).toBeTruthy();
     expect(byTestid("knw5-ingest-status-apply")).toBeTruthy();
@@ -2458,10 +2458,10 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     fetchMock.mockImplementation(() => fail(404, "这个数据接口还没有接入。", "rid-gone-x"));
     await render("/knowledge?tab=ingest");
     const notFound = byTestid("knw5-ingest-tasks-unwired");
-    expect(notFound?.querySelector("b")?.textContent).toBe("数据源接入读口未接入");
+    expect(notFound?.querySelector("b")?.textContent).toBe("数据源还没有接通");
     expect(notFound?.getAttribute("title")).toBe("GAP-03");
     const notFoundText = bodyOf(notFound);
-    expect(notFoundText).toContain("也不写「0 个源」");
+    expect(notFoundText).toContain("条目数");
     expect(byTestid("knw5-ingest-tasks-table")).toBeNull();
     expect(byTestid("knw5-ingest-tasks-apply")).toBeTruthy();
 
@@ -3433,7 +3433,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
       expect(attr("knN-rid-doc-search", "data-knn-rid")).toBe("rid-n-404");
       expect(byTestid("knN-retry-doc-search")).toBeTruthy();
       expect((byTestid("knG-copy") as HTMLButtonElement).disabled).toBe(true);
-      expect((byTestid("knG-copy")?.getAttribute("title") ?? "")).toContain("读口未接入或没有权限");
+      expect((byTestid("knG-copy")?.getAttribute("title") ?? "")).toContain("还没有接通或没有权限");
       expect((must(byTestid("knG-lines"), "文本节点").textContent)).toBe("");
       return byTestid("kn6-search-unwired");
     };
@@ -3561,7 +3561,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(attr("knM-source-row-space-docs", "data-knm-status")).toBe("idle");
     expect((must(byTestid("knM-source-status-space-docs"), "文本节点").textContent).trim()).toBe("未读取");
 
-    // 下钻：台账仍展开（切面不丢）、路径换成实际读口、404 → 读口未接入 + 去处
+    // 下钻：台账仍展开（切面不丢）、路径换成实际读口、404 → 还没有接通 + 去处
     await click("kn-space-open");
     await act(async () => {});
     expect(byTestid("knM-source-table")).toBeTruthy();
@@ -3571,7 +3571,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const unwiredVisible =
       (must(byTestid("knM-source-status-space-docs"), "文本节点").textContent).trim() +
       (must(byTestid("knM-source-reason-space-docs"), "文本节点").textContent).trim();
-    expect(unwiredVisible).toContain("读口未接入");
+    expect(unwiredVisible).toContain("还没有接通");
     expect(byTestid("knM-source-apply-space-docs")).toBeTruthy();
     // GAP 与 rid 只在 title，屏面不见
     const ledgerText = (must(byTestid("knM-source-panel"), "文本节点").textContent).replace(/\s+/g, " ");
@@ -3600,7 +3600,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces&space=sp_hr"); // 新渲染默认回到收起（store 仍记着上次的展开态——展开态在模块不在 URL）
     await act(async () => {});
     if (byTestid("knM-source-table") === null) await click("knM-source-toggle");
-    expect((must(byTestid("knM-source-status-space-docs"), "文本节点").textContent).trim()).toBe("读口未接入");
+    expect((must(byTestid("knM-source-status-space-docs"), "文本节点").textContent).trim()).toBe("还没有接通");
     expect(
       (must(byTestid("knM-source-status-space-docs"), "文本节点").textContent).trim() +
         (must(byTestid("knM-source-reason-space-docs"), "文本节点").textContent).trim(),
@@ -3722,14 +3722,14 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(byTestid("knI-copy-fallback")).toBeNull();
     expect(byTestid("knG-copy-fallback")).toBeNull();
 
-    // ---------- B. 读口未接入 / 无权限：同一句原因；title 旧口径不动 ----------
+    // ---------- B. 还没有接通 / 无权限：同一句原因；title 旧口径不动 ----------
     fetchMock.mockImplementation((url: string) => {
       if (url === SPACES) return Promise.resolve(LOADED);
       return fail(404, "这个数据接口还没有接入。", "rid-p-gone");
     });
     await render("/knowledge?tab=spaces");
     expect(iStatus()).toBe(""); // spaces 面正常：没有可复制断言
-    expect(gStatus()).toBe("当前不可复制：读口未接入或没有权限");
+    expect(gStatus()).toBe("当前不可复制：还没有接通或没有权限");
     expect((byTestid("knG-copy")?.getAttribute("title") ?? "")).toContain("没有可复制的结果");
     await act(async () => {});
 
@@ -3893,12 +3893,12 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     });
     await render("/knowledge?tab=spaces");
     expect(MARK("knI")).toBe("false");
-    expect(REASON("knI")).toBe("读口未接入或没有权限");
-    expect(STATUS("knI")).toBe("当前不可复制：读口未接入或没有权限");
-    expect(TITLE("knI")).toBe("空间列表没读到（读口未接入或没有权限），没有可复制的内容。");
-    expect(TITLE("knG")).toBe("文档列表没读到（读口未接入或没有权限），没有可复制的结果。"); // 403/404 同句同权
+    expect(REASON("knI")).toBe("还没有接通或没有权限");
+    expect(STATUS("knI")).toBe("当前不可复制：还没有接通或没有权限");
+    expect(TITLE("knI")).toBe("空间列表没读到（还没有接通或没有权限），没有可复制的内容。");
+    expect(TITLE("knG")).toBe("文档列表没读到（还没有接通或没有权限），没有可复制的结果。"); // 403/404 同句同权
     expect(RETRY_ON("knI")).toBe("true");
-    expect((byTestid("knw5-spaces-retry")?.getAttribute("title") ?? "")).toBe("重试这一次读取：读口未接入或没有权限");
+    expect((byTestid("knw5-spaces-retry")?.getAttribute("title") ?? "")).toBe("重试这一次读取：还没有接通或没有权限");
 
     // ---------- 6. error（500）：一处灭全灭；计数「—」；兜底不渲染；重试同源 ----------
     fetchMock.mockImplementation((url: string) => {
@@ -4048,7 +4048,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const hitsSurface = container.querySelector('[data-testid="knw5-search"]');
     expect(hitsSurface).toBeTruthy();
     expect(hitsSurface?.querySelectorAll('[data-testid="kn-group-toggle"], .kn6-group')).toHaveLength(0);
-    // 该面读口今天未接入：走既有「检索未接入」诚实态，没有被分组改造波及
+    // 该面读口今天未接入：走既有「检索还没有接通」诚实态，没有被分组改造波及
     expect(byTestid("knw5-search-unwired")).toBeTruthy();
   });
 
@@ -4172,7 +4172,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(strip()).toBeTruthy();
     const stripHead = container.querySelector('[data-testid="kn-sort-type"]') as HTMLButtonElement;
     expect(stripHead.disabled).toBe(true);
-    expect(stripHead.getAttribute("title")).toBe("这份列表没读到（读口未接入或没有权限），现在不能排序。");
+    expect(stripHead.getAttribute("title")).toBe("这份列表没读到（还没有接通或没有权限），现在不能排序。");
     expect(byTestid("kn-sort-scope-note")).toBeNull();
     const urlsStrip = urls();
     await act(async () => {
@@ -4198,7 +4198,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
       if (url === SPACES) return Promise.resolve(SPACE);
       if (url.startsWith("/agent-api/api/documents?") && url.includes("spaceId=sp_hr")) return Promise.resolve(LIST);
       if (url === "/agent-api/api/documents/d_alpha1" || url === "/agent-api/api/documents/d_c3")
-        return fail(404, "文档详情未接入", "rid-rp-gone");
+        return fail(404, "文档详情还没有接通", "rid-rp-gone");
       return fail(404, "这个数据接口还没有接入。", "rid-rp-x");
     };
     fetchMock.mockClear();

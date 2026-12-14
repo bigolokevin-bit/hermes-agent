@@ -44,7 +44,7 @@ const STATUS_LABEL: Record<BlockState["kind"], string> = {
   loading: "读取中",
   ok: "已接入",
   empty: "真空集",
-  unwired: "缺读口",
+  unwired: "还没有接通",
   auth: "需重新登录",
   error: "故障",
 };
@@ -63,13 +63,13 @@ function stateOf(row: KnmRow | undefined): BlockState {
       if (row.rowCount === 0) return { kind: "empty", asOf: row.asOf };
       return { kind: "ok", asOf: row.asOf, count: row.rowCount };
     case "unwired":
-      return { kind: "unwired", reason: "这条读口没有接通：页面不拿 0 或样例顶替。" };
+      return { kind: "unwired", reason: "这条还没有接通：页面不拿 0 或样例顶替。" };
     case "needs-auth":
       return {
         kind: "auth",
         reason:
           row.statusReason ??
-          "知识服务的登录态已失效：重新登录后刷新即可读取，不需要等研发补读口。",
+          "知识服务的登录态已失效：重新登录后刷新即可读取，不需要等研发补上。",
       };
     case "failed":
       return {
@@ -86,13 +86,13 @@ const STATIC_UNWIRED: Record<"grants" | "memory", { label: string; port: string;
     label: "空间授权",
     port: "/api/knowledge/grants",
     reason:
-      "控制台没有空间授权读口（这条读口尚未接入）。接入前本块只声明缺读口，不写「全员可见」之类的默认结论。",
+      "这条还没有接通：这页没有空间授权的数据来源。没有数据就不猜，也不写「全员可见」之类的默认结论。",
   },
   memory: {
     label: "记忆条目",
     port: "/api/memory/entries",
     reason:
-      "控制台没有记忆条目读口（这条读口尚未接入）。接入前本块只声明缺读口，不列任何条目。",
+      "这条还没有接通：这页没有记忆条目的数据来源，因而不列任何条目。",
   },
 };
 
@@ -140,9 +140,9 @@ function Block({
         className="knw5-block-port"
         data-testid={`knw5-block-port-${blockKey}`}
         data-port={port}
-        title={`读口：GET ${port}`}
+        title={`数据来源：GET ${port}`}
       >
-        读口：{portLabel}
+        数据来源：{portLabel}
       </div>
       <div className="knw5-block-body" data-testid={`knw5-block-body-${blockKey}`}>
         {children}
@@ -173,14 +173,14 @@ function bodyOf(state: BlockState, idleNote: string): ReactNode {
     case "loading":
       return "正在读取…";
     case "ok": {
-      const head = state.asOf ? `读口已接通，数据截至 ${state.asOf}。` : "读口已接通（回答没有给出采集时刻）。";
+      const head = state.asOf ? `数据已接通，数据截至 ${state.asOf}。` : "数据已接通（回答没有给出采集时刻）。";
       if (state.count === null) return head;
       return `${head} 本次回包 ${state.count} 条。`;
     }
     case "empty":
       return state.asOf
-        ? `读口已接通，本次回包 0 条——真空集（不是缺读口，也不是故障），数据截至 ${state.asOf}。`
-        : "读口已接通，本次回包 0 条——真空集（不是缺读口，也不是故障）。";
+        ? `数据已接通，本次回包 0 条——真空集（不是没有接通，也不是故障），数据截至 ${state.asOf}。`
+        : "数据已接通，本次回包 0 条——真空集（不是没有接通，也不是故障）。";
     case "unwired":
       return state.reason;
     case "auth":
@@ -411,14 +411,14 @@ function PermissionBoundary({ tiles }: { tiles: SpaceTile[] | null }): ReactNode
           return (
             <tr key={key} data-testid={`knw5-grant-row-${key}`} data-auth="unwired">
               <td data-testid={`knw5-grant-space-${key}`}>{tile.name}</td>
-              <td data-testid={`knw5-grant-read-${key}`} title="授权读口未接入：不知道谁能读，不等于所有人能读。">
-                未接入
+              <td data-testid={`knw5-grant-read-${key}`} title="授权数据还没有接通：不知道谁能读，不等于所有人能读。">
+                未知
               </td>
-              <td data-testid={`knw5-grant-write-${key}`} title="授权读口未接入：不知道谁能写，不等于所有人能写。">
-                未接入
+              <td data-testid={`knw5-grant-write-${key}`} title="授权数据还没有接通：不知道谁能写，不等于所有人能写。">
+                未知
               </td>
-              <td data-testid={`knw5-grant-at-${key}`} title="授权读口未接入：没有读取时刻可取。">
-                未接入
+              <td data-testid={`knw5-grant-at-${key}`} title="授权数据还没有接通：没有读取时刻可取。">
+                未知
               </td>
             </tr>
           );
@@ -467,7 +467,7 @@ function MemoryEntries({ tiles }: { tiles: SpaceTile[] | null }): ReactNode {
               data-testid={`knw5-memory-space-${key}`}
               aria-pressed={scope === tile.id}
               onClick={() => setScope(tile.id)}
-              title="记忆条目读口未接入：筛选项只枚举已登记空间，不代表这些空间下就有记忆。"
+              title="记忆条目还没有接通：筛选项只枚举已登记空间，不代表这些空间下就有记忆。"
             >
               {tile.name}
             </button>
@@ -494,9 +494,9 @@ function MemoryEntries({ tiles }: { tiles: SpaceTile[] | null }): ReactNode {
           <tr data-testid="knw5-memory-unwired">
             <td
               colSpan={MEMORY_COLUMNS.length}
-              title="记忆条目读口未接入：不知道有哪些条目，不等于零条。"
+              title="记忆条目还没有接通：不知道有哪些条目，不等于零条。"
             >
-              未接入：控制台没有记忆条目读口，本块不列任何条目，也不写零计数。
+              未知：这页没有记忆条目的数据来源，本块不列任何条目，也不写零计数。
             </td>
           </tr>
         </tbody>
@@ -506,7 +506,7 @@ function MemoryEntries({ tiles }: { tiles: SpaceTile[] | null }): ReactNode {
         data-testid="knw5-memory-count"
         title="计数口径与回包一致：没有回包就没有计数，不拿零顶。接入后这里只给条数，正文不在本页展开。"
       >
-        条目计数：未接入（没有回包就没有计数，不拿零顶；接入后只给条数，正文不在本页展开）
+        条目计数：未知（没有回包就没有计数，不拿零顶；接入后只给条数，正文不在本页展开）
       </p>
     </>
   );

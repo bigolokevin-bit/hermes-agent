@@ -63,7 +63,7 @@ function blockedReasonByState(state: GateSurfaceState): string | null {
       return "列表还在读取";
     case "unwired":
     case "denied":
-      return "读口未接入或没有权限";
+      return "还没有接通或没有权限";
     case "error":
       return "这次读取没有成功";
     case "login":
@@ -159,7 +159,7 @@ function blockedTitle(table: (typeof FACE_TABLE)[GateFace], state: GateSurfaceSt
       return `${table.listName}还在读取，还没有可复制的${table.tail}。`;
     case "unwired":
     case "denied":
-      return `${table.listName}没读到（读口未接入或没有权限），没有可复制的${table.tail}。`;
+      return `${table.listName}没读到（还没有接通或没有权限），没有可复制的${table.tail}。`;
     case "error":
       return `这次没有读到${table.listName}，没有可复制的${table.tail}。`;
     case "login":
