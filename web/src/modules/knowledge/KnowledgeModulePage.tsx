@@ -2908,15 +2908,18 @@ function SpaceDetailSurface({
     <>
       <p className="knw5-hint">
         <Link className="knw5-link" data-testid="kn3-docs-back" to={backLink}>
-          返回空间列表
+          返回知识库列表
         </Link>
         <span className="kn3-docs-title" title={spaceTitle}>
-          {spaceLabel}的文档列表
+          {spaceLabel}
         </span>
-        <span className="knw5-sub">空间名取自指定空间读口；读不到就只显示标识尾段，不替空间编名字。</span>
       </p>
 
-      <div className="kn3-docs-filter" data-testid="kn3-docs-filter">
+      {/* 进入一个库，第一件事通常是往里加文档：上传区放在筛选与文档表之前。 */}
+      <KnowledgeUploadPanel spaceId={spaceId} onReload={surface.retry} />
+
+      {/* 一个工具条：左边按名字找，右边按类型筛，两件事在同一行，不再各占一块。 */}
+      <div className="kn3-docs-toolbar" data-testid="kn3-docs-toolbar">
         <label className="knw5-field">
           <span className="knw5-sr-only">按文档名筛选</span>
           <input
@@ -2930,10 +2933,6 @@ function SpaceDetailSurface({
             data-testid="kn3-docs-filter-input"
           />
         </label>
-        <span className="knw5-sub" data-testid="kn3-docs-filter-note">
-          本地筛选：只在接口已经返回的这份列表里按名字挑，不再问一次服务，也不改变数量口径。
-        </span>
-      </div>
 
       {/* R73 — 类型桶：真 button、aria-pressed 选中态、计数同源；非 ready 整排 disabled，
           原因句读自 copyGates 同表（不造第二套措辞），计数不显示 0。 */}
@@ -2963,11 +2962,10 @@ function SpaceDetailSurface({
           );
         })}
       </div>
-
-      {/* 上传/解析/失败删除：写口与文件级读口（/knowledge/files）都已接 BFF。文件行只来自
-          文件级读口重拉，这里不乐观插行；解析状态与删除钮都挂在上传过的文件对上号的那一行。 */}
-      <KnowledgeUploadPanel spaceId={spaceId} onReload={surface.retry} />
-
+          <span className="knw5-sub" data-testid="kn3-docs-filter-note">
+            本地筛选：只筛已经读到的这份列表，不再问一次服务，也不改变数量口径。
+          </span>
+      </div>
       <Surface
         testid="kn3-docs"
         source="space-docs"

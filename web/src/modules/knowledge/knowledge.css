@@ -1154,6 +1154,22 @@
   gap: 6px 8px;
   margin: 8px 0 2px;
 }
+/* 库内工具条：搜索框与类型桶同一行（窄屏自动换行），不再是两块叠着各占一行。 */
+.kn3-docs-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  gap: 8px var(--space-2);
+  margin: 8px 0;
+}
+.kn3-docs-toolbar .knw5-field {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.kn3-docs-toolbar .kn-type-row {
+  margin: 0;
+}
 .kn-type-bucket {
   display: inline-flex;
   align-items: center;
