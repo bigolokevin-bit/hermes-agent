@@ -1794,7 +1794,11 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(container.querySelectorAll('[role="tab"]')).toHaveLength(0);
     const seg = container.querySelector('.knw5-seg');
     expect(seg?.getAttribute("role")).toBeNull();
-    expect(seg?.querySelectorAll("button")).toHaveLength(4);
+    // 主两面（知识库 / 检索）与「更多」两面（数据接入 / 引用记录）分成两行：
+    // 四个入口都还在（testid 不变），但只有主两面是一级入口。
+    expect(container.querySelectorAll(".knw5-seg--main button")).toHaveLength(2);
+    expect(container.querySelectorAll(".knw5-seg--sub button")).toHaveLength(2);
+    expect(container.querySelectorAll(".knw5-seg button")).toHaveLength(4);
   });
 
   it("keeps the selected panel and keyword in the URL and restores both on re-render", async () => {

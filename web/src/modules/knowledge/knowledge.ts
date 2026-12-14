@@ -164,13 +164,25 @@ export type KnowledgeTab = "spaces" | "ingest" | "retrieval" | "evidence";
 // spaces→panel=spaces、ingest→panel=ingest(或 sources)、retrieval→panel=retrieval(或 search)、
 // evidence→panel=evidence(或 citations)。见 manifest.ts KNOWLEDGE_PANELS。
 export const TAB_LABEL: Record<KnowledgeTab, string> = {
-  spaces: "空间台账",
+  spaces: "知识库",
   ingest: "数据接入",
   retrieval: "检索",
-  evidence: "运行事件引用",
+  evidence: "引用记录",
 };
 
-export const TAB_ORDER: KnowledgeTab[] = ["spaces", "ingest", "retrieval", "evidence"];
+/** 一行为什么要看这一面：管理员第一次进来也要知道点哪个。 */
+export const TAB_HINT: Record<KnowledgeTab, string> = {
+  spaces: "新建知识库、往库里传文档、看文档解析到哪一步",
+  ingest: "外部数据源接进来以后在这里看队列；目前还没接通",
+  retrieval: "用一句话检索已入库的文档，看命中的原文片段",
+  evidence: "某次对话或任务引用了哪些文档",
+};
+
+/** 主操作两面（建库/导入、检索）与次要两面（未接的接入面、只读的引用记录）。 */
+export const TAB_PRIMARY: KnowledgeTab[] = ["spaces", "retrieval"];
+export const TAB_SECONDARY: KnowledgeTab[] = ["ingest", "evidence"];
+
+export const TAB_ORDER: KnowledgeTab[] = [...TAB_PRIMARY, ...TAB_SECONDARY];
 
 /** Read URLs — one per surface, so every body can say where it came from. */
 export const SPACES_URL = "/agent-api/api/knowledge/spaces?limit=20";

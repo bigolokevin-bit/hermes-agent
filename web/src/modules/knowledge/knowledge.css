@@ -77,6 +77,35 @@
   font-weight: 600;
 }
 
+/* 主两面（知识库 / 检索）是这一页真正要做的事，比其它文字链接大一号。 */
+.knw5-seg--main button {
+  font-size: var(--font-size-ls-3);
+  padding: 6px 0 4px;
+}
+
+/* 「更多」那一行：接入面与引用记录是次要入口，缩一号、灰一档。 */
+.knw5-seg--sub {
+  align-items: baseline;
+}
+
+.knw5-seg--sub .knw5-seg-label {
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-ls-2);
+  opacity: 0.75;
+}
+
+.knw5-seg--sub button {
+  font-size: var(--font-size-ls-2);
+}
+
+/* 一行为什么看这一面：换页签即换一句话，管理员不必猜。 */
+.knw5-tabhint {
+  margin: 0;
+  flex-basis: 100%;
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-ls-2);
+}
+
 .knw5-body {
   padding: 0;
 }

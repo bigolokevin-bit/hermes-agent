@@ -75,8 +75,10 @@ import {
   TASKS_UNWIRED_HUMAN,
   SPACES_URL,
   SURFACE_SOURCE,
+  TAB_HINT,
   TAB_LABEL,
-  TAB_ORDER,
+  TAB_PRIMARY,
+  TAB_SECONDARY,
   TASKS_URL,
   tasksUrl,
   UNWIRED_HUMAN,
@@ -4611,8 +4613,25 @@ function containerQuery(key: string): HTMLElement | null {
       {/* 页头归外壳（唯一 h1 / 面包屑在 TopBar）。这里只留一行操作位：
           右端「刷新」+ 分组导航；不再画第二套标题。 */}
       <div className="knw5-head knw5-toolbar">
-        <nav className="knw5-seg" aria-label="知识分组">
-          {TAB_ORDER.map((key) => (
+        <nav className="knw5-seg knw5-seg--main" aria-label="知识分组">
+          {TAB_PRIMARY.map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-current={tab === key ? "page" : undefined}
+              data-testid={`knw5-tab-${key}`}
+              onClick={() => selectTab(key)}
+            >
+              {TAB_LABEL[key]}
+            </button>
+          ))}
+        </nav>
+        <p className="knw5-tabhint" data-testid="knw5-tab-hint">
+          {TAB_HINT[tab]}
+        </p>
+        <nav className="knw5-seg knw5-seg--sub" aria-label="更多工作区">
+          <span className="knw5-seg-label">更多</span>
+          {TAB_SECONDARY.map((key) => (
             <button
               key={key}
               type="button"
