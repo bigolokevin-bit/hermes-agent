@@ -2504,13 +2504,21 @@
   cursor: pointer;
 }
 
+/* hover 必须成对写背景与文字色：只写 background 会盖掉主按钮的
+   primary-foreground（本主题它是浅色），浅字落在浅底上等于按钮隐形。 */
 .kn-form-btn:hover:not(:disabled) {
   background: var(--color-muted);
+  color: var(--color-foreground);
 }
 
 .kn-form-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.kn-form-btn:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
 }
 
 .kn-form-btn--primary {
@@ -2520,8 +2528,22 @@
   color: var(--color-primary-foreground);
 }
 
+/* 主按钮的 hover 不能被上面那条通用 hover 的 muted 底接管：保住主色底与
+   可读文字，只用亮度变化表示可以被点。 */
+.kn-form-btn--primary:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  filter: brightness(0.92);
+}
+
 .kn-form-btn--danger {
   border-color: var(--color-destructive);
+  color: var(--color-destructive);
+}
+
+.kn-form-btn--danger:hover:not(:disabled) {
+  background: var(--color-muted);
   color: var(--color-destructive);
 }
 
