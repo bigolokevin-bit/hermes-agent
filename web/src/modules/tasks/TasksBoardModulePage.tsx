@@ -866,25 +866,29 @@ export function TasksBoardModulePage() {
         data-missing="candidates,budget,schedule"
       >
         <p className="tsk4-plan-gap__title" data-testid="tsk4-plan-gap-title">
-          本视图不提供派人建议：上游任务读口没有候选人与预算字段，只有截止时间与计划开始时间。周期请建定时任务。
+          本视图不提供派人建议：只有截止时间与计划开始时间。
         </p>
-        <p className="tsk4-plan-gap__detail" data-testid="tsk4-plan-gap-detail">
-          任务读口现有字段：标题、指派对象、来源、状态、优先级、截止时间、计划开始时间、进度备注；没有候选人、预算与排期时刻，所以这一栏不画建议人选。
-        </p>
+        {/* 字段清单是排障用的证据，不是首屏该读的段落：收进一行可展开的详情。 */}
+        <details className="tsk4-plan-gap__detail" data-testid="tsk4-plan-gap-detail">
+          <summary>详情</summary>
+          <p>
+            任务读口现有字段：标题、指派对象、来源、状态、优先级、截止时间、计划开始时间、进度备注；没有候选人、预算与排期时刻，所以这一栏不画建议人选。
+          </p>
+        </details>
         {/* 周期诉求的出口：这里建不了，点名去定时任务页。 */}
         <p className="tsk4-plan-gap__detail" data-testid="tsk4-plan-gap-cron">
           {PERIODIC_ONESHOT_COPY}——
           <Link to={CRON_PATH} className="underline underline-offset-2" data-testid="tsk4-board-cron-link">
             定时任务页
           </Link>
-          才能设每天或每周重复。
+          设置每天或每周重复。
         </p>
       </section>
 
       {/* 看板顶部常显声明：写口是真的，执行体还没接入。这句是用户唯一能读到
           真相的地方，不随筛选、空集或读失败消失。 */}
       <p className="console-sub" data-testid="tasks-summary-caveat">
-        任务是指派台账：改派与取消会写回服务端；已指派的任务由派发器认领（计划时间到点或未设计划时间）后才进入运行
+        任务是指派台账：改派与取消会写回服务端；已指派的任务由派发器认领后进入运行。
       </p>
 
       {createOpen ? (

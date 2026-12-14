@@ -66,7 +66,7 @@ describe("看板派人/排期能力边界 1.2", () => {
     expect(block?.getAttribute("data-capability")).toBe("assignee-schedule");
     expect(block?.getAttribute("data-missing")).toBe("candidates,budget,schedule");
     expect(text("tsk4-plan-gap-title")).toBe(
-      "本视图不提供派人建议：上游任务读口没有候选人与预算字段，只有截止时间与计划开始时间。周期请建定时任务。",
+      "本视图不提供派人建议：只有截止时间与计划开始时间。",
     );
     expect(text("tsk4-plan-gap-detail")).toContain("没有候选人、预算与排期时刻");
     // 有任务也不许冒出「建议人选」这类编造：整页不含建议句式。
