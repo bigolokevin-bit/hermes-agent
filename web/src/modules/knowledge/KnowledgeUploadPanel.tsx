@@ -155,7 +155,7 @@ export function KnowledgeUploadPanel({
     setDeleting(deleteKey);
     setNotice(null);
     try {
-      await deleteKnowledgeFile(String(row.fileId));
+      await deleteKnowledgeFile(String(row.fileId), spaceId);
       // 只重拉读口：行什么时候消失由服务端这次回答决定，不本地删。
       void loadFiles();
       onReload();
