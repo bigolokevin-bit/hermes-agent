@@ -491,13 +491,18 @@ export function readRosterCounts(body: unknown): RosterCounts | null {
   const total = pickNumber(body.total);
   const by = isRecord(body.byLifecycle) ? body.byLifecycle : null;
   if (total === null || by === null) return null;
-  const at = (key: string) => pickNumber(by[key]) ?? 0;
+  // 七个分桶一个都不能缺：缺一个就不能相加。用 `?? 0` 补零会让缺桶读成
+  // 「这一桶确实是 0 人」，三桶相加也随之变成部分和冒充合计（禁假 0）。
+  const keys = ["active", "paused", "offboarding", "draft", "onboarding", "suspended", "archived"];
+  const buckets = keys.map((key) => pickNumber(by[key]));
+  if (buckets.some((n) => n === null)) return null;
+  const [active, paused, offboarding, draft, onboarding, suspended, archived] = buckets as number[];
   // 受限＝已暂停/离职中/草稿/入职中：四者都在派工之外，并起来才与名册总数对得上。
   return {
     total,
-    active: at("active"),
-    limited: at("paused") + at("offboarding") + at("draft") + at("onboarding"),
-    stopped: at("suspended") + at("archived"),
+    active,
+    limited: paused + offboarding + draft + onboarding,
+    stopped: suspended + archived,
   };
 }
 

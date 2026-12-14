@@ -155,6 +155,18 @@ describe("运行构成卡 3.1：五条口径", () => {
     expect(text("run6-mix-rate")).toBe("上游未提供样本数");
   });
 
+  it("缺运行总数时不画条形比例，也不说「窗口内没有运行」", async () => {
+    serve({ omit: ["runs"] });
+    await render();
+    expect(text("run6-mix-total-missing")).toContain("上游没有提供运行总数");
+    expect(document.querySelector('[data-testid="run6-mix-empty"]')).toBeNull();
+    expect(text("run6-mix-count-succeeded")).toBe("84");
+    const widths = Array.from(document.querySelectorAll(".console-bar i")).map(
+      (el) => (el as HTMLElement).style.width,
+    );
+    expect(widths.every((w) => w === "0%")).toBe(true);
+  });
+
   it("全部时间窗口按读口上限收窄到 90 天，并在卡内说明", async () => {
     serve(totalsOf({}));
     await render("/runs?window=all");

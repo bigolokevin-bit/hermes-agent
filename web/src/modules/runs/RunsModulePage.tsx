@@ -1115,8 +1115,10 @@ function RunMixCard({
         { key: "interrupted", label: "已中断", value: totals.interrupted, tone: "mut" },
       ]
     : [];
-  const total = totals?.runs ?? 0;
+  // 运行总数缺字段时不能补 0：`?? 0` 会让条形全画成 0 宽，读成「窗口内没有运行」。
+  const total = totals?.runs ?? null;
   const emptyWindow = totals !== null && totals.runs === 0;
+  const totalMissing = totals !== null && totals.runs === null;
   // 3.3：失败主因不再由前端「按失败行文案聚类」推出——上游统计没有失败分类字段，
   // 前端自行归类等于编类目（同一个原因换个措辞就被算成两类，读者还以为那是读数）。
   // 这里只陈述能力边界，逐行失败原因仍在列表里按行给出。
@@ -1168,6 +1170,11 @@ function RunMixCard({
               窗口内没有运行记录。
             </p>
           ) : null}
+          {totalMissing ? (
+            <p className="console-sub" data-testid="run6-mix-total-missing">
+              上游没有提供运行总数：下面只列各状态的计数，条形不按比例绘制。
+            </p>
+          ) : null}
           <div className="console-bars">
             {counts.map((row) => (
               <div className="console-bar" key={row.key}>
@@ -1175,7 +1182,7 @@ function RunMixCard({
                 <span className="console-bar__track">
                   <i
                     className={`tone-${row.tone}`}
-                    style={{ width: `${total > 0 && row.value !== null ? (row.value / total) * 100 : 0}%` }}
+                    style={{ width: `${total !== null && total > 0 && row.value !== null ? (row.value / total) * 100 : 0}%` }}
                   />
                 </span>
                 <span className="console-bar__value" data-testid={`run6-mix-count-${row.key}`}>
