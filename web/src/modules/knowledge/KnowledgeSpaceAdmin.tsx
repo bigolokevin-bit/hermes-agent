@@ -11,7 +11,7 @@
  * 版式：一律用 knowledge.css 里的 `kn-form*` 原生形状（输入框定宽、可聚焦、
  * 不会把旁边表格挤歪）。不借别的模块的 class——那些 CSS 只在各自模块里加载。
  */
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { NOT_LOGGED_IN_COPY } from "@/lib/csrf";
 import { failureCopy } from "@/components/console/failureCopy";
 import {
@@ -58,7 +58,7 @@ function NoticeLine({ notice }: { notice: Notice }): ReactNode {
   );
 }
 
-/** 列表面：只放「新建知识库」。 */
+/** 列表面：只放「新建知识库」——点开是独立的对话框，列表不跟着挪位。 */
 export function KnowledgeSpaceCreate({
   onCreated,
 }: {
@@ -69,6 +69,31 @@ export function KnowledgeSpaceCreate({
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  const close = () => {
+    if (busy) return;
+    setOpen(false);
+    setNotice(null);
+    triggerRef.current?.focus();
+  };
+
+  // 打开就把焦点送进库名；Esc 关闭并归还焦点（对话框不抢键盘，也不留在屏后）。
+  useEffect(() => {
+    if (!open) return;
+    nameRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setOpen(false);
+        setNotice(null);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -78,10 +103,17 @@ export function KnowledgeSpaceCreate({
     setNotice(null);
     try {
       const { spaceId } = await createKnowledgeSpace(trimmed, description.trim());
-      setNotice({ tone: "ok", text: `已创建「${trimmed}」，正在进入这个库。` });
       setName("");
       setDescription("");
-      onCreated(spaceId);
+      setOpen(false);
+      if (spaceId) {
+        setNotice({ tone: "ok", text: `已创建「${trimmed}」，正在进入这个库。` });
+        onCreated(spaceId);
+      } else {
+        // 上游没给新库标识：不能假装已经进去了，留在列表重新读取。
+        setNotice({ tone: "ok", text: `已创建「${trimmed}」，正在重新读取知识库列表。` });
+        onCreated(null);
+      }
     } catch (err) {
       setNotice(describe(err));
     } finally {
@@ -90,80 +122,94 @@ export function KnowledgeSpaceCreate({
   };
 
   return (
-    <section className="kn-form-card" data-testid="kn-space-create" aria-label="新建知识库">
-      <div className="kn-form-head">
-        <button
-          type="button"
-          className="kn-form-btn kn-form-btn--primary"
-          data-testid="kn-space-create-open"
-          aria-expanded={open}
-          onClick={() => {
-            setOpen(!open);
-            setNotice(null);
-          }}
-          disabled={busy}
-        >
-          {open ? "收起" : "新建知识库"}
-        </button>
-        <span className="kn-form-hint">
-          建完直接进库，再在库里上传文件；解析状态在文件行上如实显示。
-        </span>
-      </div>
-      {open ? (
-        <form className="kn-form" onSubmit={submit} data-testid="kn-space-create-form">
-          <div className="kn-form-grid">
-            <label className="kn-form-field">
-              <span className="kn-form-label">库名（必填，最多 {NAME_MAX} 字）</span>
-              <input
-                id="kn-space-create-name"
-                className="kn-form-input"
-                data-testid="kn-space-create-name"
-                value={name}
-                maxLength={NAME_MAX}
-                required
-                autoComplete="off"
-                disabled={busy}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </label>
-            <label className="kn-form-field">
-              <span className="kn-form-label">说明（可选）</span>
-              <input
-                id="kn-space-create-desc"
-                className="kn-form-input"
-                data-testid="kn-space-create-desc"
-                value={description}
-                disabled={busy}
-                autoComplete="off"
-                onChange={(event) => setDescription(event.target.value)}
-              />
-            </label>
-          </div>
-          <div className="kn-form-actions">
-            <button
-              type="submit"
-              className="kn-form-btn kn-form-btn--primary"
-              data-testid="kn-space-create-submit"
-              disabled={busy || name.trim() === ""}
-            >
-              {busy ? "正在创建…" : "创建"}
-            </button>
-            <button
-              type="button"
-              className="kn-form-btn"
-              data-testid="kn-space-create-cancel"
-              disabled={busy}
-              onClick={() => {
-                setOpen(false);
-                setNotice(null);
-              }}
-            >
-              取消
-            </button>
-          </div>
-        </form>
-      ) : null}
+    <section className="kn-space-bar" data-testid="kn-space-create" aria-label="新建知识库">
+      <button
+        ref={triggerRef}
+        type="button"
+        className="kn-form-btn kn-form-btn--primary"
+        data-testid="kn-space-create-open"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setOpen(true);
+          setNotice(null);
+        }}
+        disabled={busy}
+      >
+        新建知识库
+      </button>
       {notice ? <NoticeLine notice={notice} /> : null}
+
+      {open ? (
+        <div
+          className="kn-modal-veil"
+          data-testid="kn-space-create-veil"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) close();
+          }}
+        >
+          <div
+            className="kn-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="kn-space-create-title"
+          >
+            <div className="kn-modal-head">
+              <h2 className="kn-form-title" id="kn-space-create-title">
+                新建知识库
+              </h2>
+              <p className="kn-form-hint">建完直接进这个库，再往里上传文档。</p>
+            </div>
+            <form className="kn-form" onSubmit={submit} data-testid="kn-space-create-form">
+              <label className="kn-form-field">
+                <span className="kn-form-label">库名（必填，最多 {NAME_MAX} 字）</span>
+                <input
+                  ref={nameRef}
+                  id="kn-space-create-name"
+                  className="kn-form-input"
+                  data-testid="kn-space-create-name"
+                  value={name}
+                  maxLength={NAME_MAX}
+                  required
+                  autoComplete="off"
+                  disabled={busy}
+                  onChange={(event) => setName(event.target.value)}
+                />
+              </label>
+              <label className="kn-form-field">
+                <span className="kn-form-label">说明（可选）</span>
+                <input
+                  id="kn-space-create-desc"
+                  className="kn-form-input"
+                  data-testid="kn-space-create-desc"
+                  value={description}
+                  disabled={busy}
+                  autoComplete="off"
+                  onChange={(event) => setDescription(event.target.value)}
+                />
+              </label>
+              <div className="kn-form-actions">
+                <button
+                  type="submit"
+                  className="kn-form-btn kn-form-btn--primary"
+                  data-testid="kn-space-create-submit"
+                  disabled={busy || name.trim() === ""}
+                >
+                  {busy ? "正在创建…" : "创建"}
+                </button>
+                <button
+                  type="button"
+                  className="kn-form-btn"
+                  data-testid="kn-space-create-cancel"
+                  disabled={busy}
+                  onClick={close}
+                >
+                  取消
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -302,7 +348,7 @@ export function KnowledgeSpaceManage({
       {mode === "delete" ? (
         <form className="kn-form" onSubmit={submitDelete} data-testid="kn-space-delete-form">
           <p className="kn-form-warn" data-testid="kn-space-delete-confirm">
-            删除「{label}」会连同库里的文档一起消失，无法撤销。要删请输入库名确认。
+            删除「{label}」前要先删光库里的文档——服务端不接受带文档的删除。删掉之后无法撤销。要删请输入库名确认。
           </p>
           <label className="kn-form-field">
             <span className="kn-form-label">输入「{label}」确认</span>

@@ -137,6 +137,51 @@ describe("建库", () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(q("kn-space-admin-error")?.textContent ?? "").toContain("登录");
   });
+
+  it("建库是一个对话框：打开后焦点落在库名上，打开按钮还在原位", async () => {
+    const created = vi.fn();
+    await mount(createElement(KnowledgeSpaceCreate, { onCreated: created }));
+
+    await click("kn-space-create-open");
+
+    const dialog = document.querySelector('[role="dialog"]') as HTMLElement | null;
+    expect(dialog).toBeTruthy();
+    expect(dialog?.getAttribute("aria-modal")).toBe("true");
+    expect(document.activeElement).toBe(q("kn-space-create-name"));
+    expect(q("kn-space-create-open")).toBeTruthy();
+  });
+
+  it("按 Esc 关掉对话框，并把焦点还给打开它的按钮", async () => {
+    const created = vi.fn();
+    await mount(createElement(KnowledgeSpaceCreate, { onCreated: created }));
+
+    await click("kn-space-create-open");
+    expect(q("kn-space-create-form")).toBeTruthy();
+
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    await flush();
+
+    expect(q("kn-space-create-form")).toBeNull();
+    expect(document.activeElement).toBe(q("kn-space-create-open"));
+  });
+
+  it("上游没给库 id 时留在列表重新读取，不假装已经进库", async () => {
+    fetchMock.mockResolvedValue(answer(200, { status_code: 200, data: { name: "无编号库" } }));
+    const created = vi.fn();
+    await mount(createElement(KnowledgeSpaceCreate, { onCreated: created }));
+
+    await click("kn-space-create-open");
+    await typeIn("kn-space-create-name", "无编号库");
+    await typeIn("kn-space-create-name", "无编号库", true);
+
+    expect(created).toHaveBeenCalledWith(null);
+    const text = q("kn-space-admin-ok")?.textContent ?? "";
+    expect(text).toContain("正在重新读取");
+    expect(text).not.toContain("正在进入");
+    expect(q("kn-space-create-form")).toBeNull();
+  });
 });
 
 describe("改名与删库", () => {

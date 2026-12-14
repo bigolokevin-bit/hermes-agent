@@ -2545,3 +2545,32 @@
   color: var(--color-foreground);
   font-size: var(--font-size-ls-0);
 }
+
+/* 「新建知识库」工具栏：整行只放一个主按钮，列表位置不随表单一开一合跳动。 */
+.kn-space-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+
+/* 对话框：盖住整屏，表单不再挤动下面的列表；窄屏留出可点的空白边。 */
+.kn-modal-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 10vh var(--space-4) var(--space-4);
+  background: rgb(0 0 0 / 55%);
+  overflow-y: auto;
+}
+.kn-modal {
+  width: min(560px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 45%);
+}
+.kn-modal-head { display: flex; flex-direction: column; gap: 2px; }
