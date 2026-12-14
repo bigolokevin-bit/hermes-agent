@@ -458,3 +458,19 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   判「无需改」复核：员工列表长句全在 `title`；employee-detail `ed8-*` 口径在 `title`；`duty/aggregate.ts` 与 `settings/settings.ts` 的长句是表内单句原因；`metrics` 屏上一句口径（测试逐字锁定 `metrics.caliber.test.ts:397`）；`approvals/views.tsx` 长句在单据抽屉内且每条配状态标签。
   遗留：任务看板 plan-gap 的 cron 行仍是 `PERIODIC_ONESHOT_COPY` 长句（收益低，未改）；功能缺口 5 条仍只在台账，未写进 `openspec/`（需上游能力或产品裁定）。
   功能缺口 5 条的本日复核（写进台账，不写进 `openspec/` 承诺）：① 知识库外部连接器管理——现有 `openspec/specs/knowledge-connectors/spec.md` 已把「写口未接通时禁用并写明原因」写成 Requirement，新增管理能力无上游实体，维持现状即合规；② 员工列表按行读主模型——有 spec 要求四列真实读口，缺的是 BFF 批量接口（产品/上游裁定）；③ 提案详情前后值对照——`capabilities-gates` 现有 Requirement 明确「详情读口不可用时不给空对照」，上游无详情端点，**不能**写成承诺；④ `employee.config_proposal.*` 审计动作码映射——**已交付**（`modules/audit/model.ts` L272 `ACTION_LABEL` + L380-382 中文标签 + L430-431 LIVE_ACTION_CODES，`model.live-actions.test.ts` 锁定）；⑤ 运行重试入口——`overview-runs` 受只读边界与 `/api/run-retry` 无写口阻塞，维持禁用 + 说明即合规。⇒ 无一条具备「可直接写进 Spec 且不构成空承诺」的条件，故本日不新增 spec 文件。
+- [x] 2026-12-14 · 知识「检索」页真接上游 + 三个 change 归档（bff `dea98b35f7`，SB2 `e5e7e7d314`）：
+  **检索缺口是缺路由，不是缺能力**：前端 `knowledge.ts` 的 `searchUrl()` 一直打 `GET /api/knowledge/search`，
+  BFF 从来没有这条路由 ⇒ 检索页恒落「未接通」。上游真契约是 `POST /api/v1/knowledge/space/retrieve`
+  （`WorkRetrievalRequest{query, space_ids}`，`knowledge/domain/services/work_retrieval.py`，回 `data.chunks[]`）。
+  BFF 新增 `_knowledge_search()`：`q` 必填、`limit` 夹 1..50、`spaceId` 可选（缺省用 `/space/managed`∪`/space/uploadable`
+  发现）、管理写带 `X-Management-Tenant`；chunk 归行 `{id,title,kind:"knowledge",summary,spaceId,documentId,chunkIndex}`；
+  失败态一句话（嵌入模型鉴权失败/管理租户/上游不可达/http-biz），上游原文进 `[bff] kb-search` 日志不上屏。
+  实测：直连 7860 retrieve 回 `status_code=500 model=text-embedding-v4 … invalid_api_key` ⇒ **语义检索要真跑，
+  必须在引擎侧换有效嵌入模型密钥**（`llm_model` 只有一行 embedding，表名 `llm_model`/`llm_server`）；BFF 已经把真因说出来
+  （`/api/knowledge/search?q=制度` → 502 + 「嵌入模型鉴权失败…换成有效的模型密钥」）。测试 5 例；bff 全量 `failed=0 passed=3346`。
+  **openspec 收口**：`console-shell-navigation`、`console-capabilities-data`、`console-employee-config-write` 三个 change
+  只差「归档」一条，`openspec validate --strict` 三条均 valid ⇒ 已归档为 `2026-12-14-*`，`openspec validate --all --strict`
+  = **16 passed / 0 failed**；`shell-navigation` 的「面包屑可点段 0」为旧包读数（`TopBar.tsx` 对 `crumb.to` 渲染 `<Link>`，
+  三例 30 tests 全绿），已在 tasks 留证。
+  仍阻塞（属产品/上游裁定，不硬写）：`console-release-rollback` 0/7（缺对外回滚写口与「上一生效版本」指针）、
+  `console-connector-ports` 1/11（上游无连接器实体）。
