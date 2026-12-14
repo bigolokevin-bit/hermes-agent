@@ -2516,7 +2516,8 @@
 .kn-form-btn--primary {
   border-color: var(--color-primary);
   background: var(--color-primary);
-  color: var(--color-card-foreground);
+  /* primary 与 midground 在本主题同色，用 card-foreground 会让按钮彻底隐形。 */
+  color: var(--color-primary-foreground);
 }
 
 .kn-form-btn--danger {

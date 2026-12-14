@@ -387,7 +387,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(note).toContain("这份空间清单是空的");
     expect(note).not.toContain("0 个空间");
     expect(attr("knw5-spaces", "data-len")).toBe("0");
-    expect(must(byTestid("knw5-spaces-empty"), "文本节点").textContent).toContain("这不等于「没有空间」");
+    expect(must(byTestid("knw5-spaces-empty"), "文本节点").textContent).toContain("还没有知识库");
 
     // 未接入
     fetchMock.mockImplementation((url: string) => (url === SPACES ? fail(404, "这个数据接口还没有接入。", "rid-sp-gone") : fail(404, "没接上", "rid-x")));
@@ -649,7 +649,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces");
     expect(attr("knw5-spaces", "data-state")).toBe("ready");
     expect(attr("knw5-spaces", "data-len")).toBe("0");
-    expect(must(byTestid("knw5-spaces-empty"), "文本节点").textContent).toContain("这不等于「没有空间」");
+    expect(must(byTestid("knw5-spaces-empty"), "文本节点").textContent).toContain("还没有知识库");
     expect(container.querySelectorAll('[data-testid="knw5-spaces-row"]')).toHaveLength(0);
   });
 
@@ -1032,8 +1032,8 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(attr("knw5-spaces", "data-state")).toBe("ready");
     expect(attr("knw5-spaces", "data-len")).toBe("0");
     const text = container.textContent ?? "";
-    expect(text).toContain("接口已响应，但列表为空");
-    expect(text).toContain("这不等于「没有空间」");
+    expect(text).toContain("还没有知识库");
+    expect(text).toContain("还没有知识库");
     expect(text).not.toContain("0 个空间");
     expect(text).not.toContain("共 0");
     // 这一份回答没带采集时间：时间那行要如实说未知并给原因。
@@ -1284,7 +1284,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces");
     // 没关键词：不高亮，计数说“全部列出”
     expect(container.querySelectorAll('[data-testid="kn9-mark-space"]')).toHaveLength(0);
-    expect(must(byTestid("kn9-count"), "文本节点").textContent).toContain("当前已加载 3 项，全部列出");
+    expect(must(byTestid("kn9-count"), "文本节点").textContent).toContain("共 3 项，已全部列出");
 
     // 键入只筛不取数，并只包住宿命的那一段
     await type("kn8-global-input", "空间");
@@ -1297,14 +1297,14 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const link0 = rows[0]?.querySelector('[data-testid="kn-space-open"]');
     expect((must(link0, "文本节点").textContent).replace(/\s+/g, "")).toBe("人事制度空间");
     const count = must(byTestid("kn9-count"), "文本节点").textContent;
-    expect(count).toContain("当前已加载 3 项内命中 3 项");
-    expect(count).toContain("同一份筛选结果");
+    expect(count).toContain("共 3 项，筛出 3 项");
+    expect(count).toContain("按当前筛选结果统计");
     // 命中数与列表同源
     expect(count).toContain(`${(byTestid("knw5-spaces")?.getAttribute("data-len") ?? "")}`);
 
     await type("kn8-global-input", "财务");
     expect(container.querySelectorAll('[data-testid="kn9-mark-space"]')).toHaveLength(1);
-    expect(must(byTestid("kn9-count"), "文本节点").textContent).toContain("当前已加载 3 项内命中 1 项");
+    expect(must(byTestid("kn9-count"), "文本节点").textContent).toContain("共 3 项，筛出 1 项");
 
     // 键盘：↓ 从输入框进入第一行，再 ↓ 移动，↑ 回来，Esc 交还焦点
     const input = byTestid("kn8-global-input") as HTMLInputElement;
@@ -1383,7 +1383,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const docMarks = container.querySelectorAll('[data-testid="kn9-mark-doc"]');
     expect(docMarks).toHaveLength(2);
     expect(docMarks[0]?.textContent).toBe("员工");
-    expect(must(byTestid("kn9-count-docs"), "文本节点").textContent).toContain("当前已加载 2 项内命中 2 项");
+    expect(must(byTestid("kn9-count-docs"), "文本节点").textContent).toContain("共 2 项，筛出 2 项");
     const docList = byTestid("kn9-doc-list") as HTMLElement;
     const docLinks = [...container.querySelectorAll('a[data-testid="kn6-search-name"]')] as HTMLAnchorElement[];
     expect(docLinks).toHaveLength(2);
@@ -3403,7 +3403,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces");
     expect(state("spaces")).toBe("empty");
     expect(attr("knN-empty-text-spaces", "data-knn-empty")).toBe("empty");
-    expect((must(byTestid("knN-empty-text-spaces"), "文本节点").textContent)).toContain("这不等于");
+    expect((must(byTestid("knN-empty-text-spaces"), "文本节点").textContent)).toContain("还没有知识库");
     expect(byTestid("kn8-global-empty-clear")).toBeNull(); // 真 0 没有「清空」出口（没东西可清）
     expect((byTestid("knI-copy") as HTMLButtonElement).disabled).toBe(true);
     expect((byTestid("knI-copy")?.getAttribute("title") ?? "")).toBe("当前没有可复制的空间");

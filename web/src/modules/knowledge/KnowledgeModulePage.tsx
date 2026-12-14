@@ -886,10 +886,16 @@ function Highlight({ text, needle, testid }: { text: string; needle: string; tes
  * 本地模式明写“当前已加载 N 项内命中”。
  */
 function HitCount({ testid, loaded, shown, active }: { testid: string; loaded: number; shown: number; active: boolean }): ReactNode {
+  // 一条都没读到时不写「共 0 项」：0 会被读成「全库没有」，而这里只是这份清单为空。
+  const head =
+    loaded === 0
+      ? "这份清单是空的"
+      : active
+        ? `共 ${loaded} 项，筛出 ${shown} 项`
+        : `共 ${loaded} 项，已全部列出`;
   return (
     <p className="knw5-sub" data-testid={testid}>
-      {active ? `当前已加载 ${loaded} 项内命中 ${shown} 项` : `当前已加载 ${loaded} 项，全部列出（还没输入关键词）`}
-      ：命中的行与这个数取自同一份筛选结果。
+      {head}（按当前筛选结果统计）
     </p>
   );
 }
@@ -1586,11 +1592,11 @@ function SpacesSurface({
   const headText =
     surface.state.kind === "ready"
       ? loaded.length === 0
-        ? "空间读口已响应 · 没读到可列出的空间"
+        ? "服务已回应 · 现在还没有知识库"
         : `${loaded.length} 个空间 · 可读 ${readableRows.length} 个${
             docsTotal !== null && docsTotal > 0 ? ` · 文档 ${docsTotal.toLocaleString("zh-CN")} 篇` : ""
           }${blockedRows > 0 ? ` · 未核实 ${blockedRows} 个` : ""}`
-      : "空间读口正在读取";
+      : "正在读取知识库…";
   const headRight =
     surface.state.kind === "ready" && surface.state.value.stamp
       ? `读取于 ${updatedText(surface.state.value.stamp).value}`
@@ -1660,14 +1666,10 @@ function SpacesSurface({
         empty={(value) =>
           needle === "" ? (
             <EmptyNote testid="knN-empty-text-spaces" knn="empty">
-              {respondedEmptyNote({
-                lead: "当前没有读到知识空间。",
-                read: "但列表为空",
-                aside: "这不等于「没有空间」",
-                also: "也不写 0 个。",
-              })}
+              还没有知识库。用上面的「新建知识库」建一个，再往里传文档：
+              解析完成后，文档就能被检索和引用。
               {value.emptyReason ? (
-                <span data-testid="knN-empty-why-spaces">上游给出的原因：{value.emptyReason}</span>
+                <span data-testid="knN-empty-why-spaces">服务端说明：{value.emptyReason}</span>
               ) : null}
             </EmptyNote>
           ) : (
@@ -4667,7 +4669,6 @@ function containerQuery(key: string): HTMLElement | null {
                   {spaceId === "" ? (
                     <>
                       <KnowledgeSpaceCreate onCreated={openNewSpace} />
-                      <KnowledgeSpaceBlocks />
                       <SpacesSurface
                         nonce={nonce}
                         spaceLink={spaceLink}
@@ -4677,6 +4678,12 @@ function containerQuery(key: string): HTMLElement | null {
                         sdocOpen={openSearchDoc !== ""}
                         onCloseSdoc={closeSdocQuietly}
                       />
+                      <details className="knv-details" data-testid="kn-system-status">
+                        <summary>系统状态 · 四条数据来源各自读到什么</summary>
+                        <div className="knv-details-bd">
+                          <KnowledgeSpaceBlocks />
+                        </div>
+                      </details>
                     </>
                   ) : (
                     <>

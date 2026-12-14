@@ -135,7 +135,7 @@ describe("knowledge counts parity across the two lists (R169, gap-only)", () => 
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     wire();
     await render("/knowledge?tab=spaces");
-    expect(txt(q("kn9-count-docs"))).toContain("当前已加载 3 项，全部列出（还没输入关键词）"); // 尾句「命中的行与这个数取自同一份筛选结果」为 HitCount 自带
+    expect(txt(q("kn9-count-docs"))).toContain("共 3 项，已全部列出"); // 尾句「命中的行与这个数取自同一份筛选结果」为 HitCount 自带
     expect(searchRows()).toBe(3);
     expect(searchBtns().map((b) => b.getAttribute("data-testid"))).toEqual([
       "kn-row-copy-0",
@@ -181,7 +181,7 @@ describe("knowledge counts parity across the two lists (R169, gap-only)", () => 
     const detailBefore = { cap: txt(q("kn3-page-cap")), rows: spaceRowsCount() };
     const c0 = urls().length;
     await type("kn6-search-input", "手册"); // q=手册 命中 A、C（人事手册/运维手册）
-    expect(txt(q("kn9-count-docs"))).toContain("当前已加载 3 项内命中 2 项");
+    expect(txt(q("kn9-count-docs"))).toContain("共 3 项，筛出 2 项");
     expect(searchRows()).toBe(2);
     expect(searchBtns().map((b) => b.getAttribute("data-testid"))).toEqual(["kn-row-copy-0", "kn-row-copy-1"]);
     expect(await dataLinesOf("knG-copy", writeText)).toBe(2);
@@ -199,7 +199,7 @@ describe("knowledge counts parity across the two lists (R169, gap-only)", () => 
     await render("/knowledge?tab=spaces");
     // 态 A：本地筛后真 0（读口成功、命中为零——与「读口失败」分开说）
     await type("kn6-search-input", "查无此名");
-    expect(txt(q("kn9-count-docs"))).toContain("命中 0 项");
+    expect(txt(q("kn9-count-docs"))).toContain("筛出 0 项");
     expect(searchRows()).toBe(0);
     expect(searchBtns()).toHaveLength(0);
     expect(txt(q("kn6-search-empty"))).toContain("没有匹配的文档"); // 现有空态口径句

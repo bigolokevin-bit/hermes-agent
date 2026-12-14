@@ -145,15 +145,15 @@ describe("knowledge filter counts same-source guards (R218)", () => {
     await render("/knowledge?tab=spaces");
     await typeInput("kn6-search-input", "手册"); // q 命中 A、C
     const countText = txt(q("kn9-count-docs"));
-    expect(countText).toContain("当前已加载 3 项内命中 2 项");
-    const hitNum = Number(countText.match(/命中 (\d+) 项/)?.[1] ?? -1);
+    expect(countText).toContain("共 3 项，筛出 2 项");
+    const hitNum = Number(countText.match(/筛出 (\d+) 项/)?.[1] ?? -1);
     const visible = document.querySelectorAll('[data-testid="kn6-search-row"]').length;
     expect(hitNum).toBe(visible);
     expect(hitNum).toBe(Number(q("kn6-search")?.getAttribute("data-len")));
     expect(hitNum).toBe(hitBtnCount());
     // no-match 态：三值同 0、可读句、禁裸「0 项/0 条/0 篇」
     await typeInput("kn6-search-input", "查无此名");
-    expect(txt(q("kn9-count-docs"))).toContain("命中 0 项");
+    expect(txt(q("kn9-count-docs"))).toContain("筛出 0 项");
     expect(document.querySelectorAll('[data-testid="kn6-search-row"]').length).toBe(0);
     expect(Number(q("kn6-search")?.getAttribute("data-len"))).toBe(0);
     expect(hitBtnCount()).toBe(0);
