@@ -180,13 +180,17 @@ export function EmptyPanel({
           {filtered ? "这个筛选条件下没有委托" : "读取成功，这个租户目前没有委托记录"}
         </p>
         <p className="max-w-prose break-words text-xs text-muted-foreground">
-          {filtered
-            ? "这是读取成功后的空清单，不代表委托丢了。换一个筛选条件，或清除筛选后重新读取。"
-            : "这是读取成功后的空清单，不代表接口坏了。新的委托要由发起方在任务上指派受托员工后才会出现在这里。"}
+          {filtered ? "换一个筛选条件，或清除筛选后重新读取。" : "新委托要到任务详情里指派受托员工后才会出现。"}
         </p>
-        <p className="max-w-prose break-words text-xs text-muted-foreground">
-          {"要发起一份委托，请到任务详情里指派受托员工（本页只读，不提供发起入口）。"}
-        </p>
+        <details className="max-w-prose break-words text-xs text-muted-foreground" data-testid="col5-empty-why">
+          <summary>详情</summary>
+          <p className="mt-1">
+            {filtered
+              ? "这是读取成功后的空清单，不代表委托丢了。换一个筛选条件，或清除筛选后重新读取。"
+              : "这是读取成功后的空清单，不代表接口坏了。新的委托要由发起方在任务上指派受托员工后才会出现在这里。"}
+          </p>
+          <p className="mt-1">{"要发起一份委托，请到任务详情里指派受托员工（本页只读，不提供发起入口）。"}</p>
+        </details>
         <Button
           size="sm"
           onClick={onRetry}

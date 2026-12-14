@@ -524,12 +524,16 @@ export function IdentityRolesPage() {
               <IdCard
                 title="最近提权"
                 count={
-                  <a className="id-link" href="#/audit">
+                  <a
+                    className="id-link"
+                    href="#/audit"
+                    title="提权记录走审计读口（/api/audit?action=grant.created），本页还没接这张卡。"
+                  >
                     去审计 →
                   </a>
                 }
                 testId="identity-role-escalation-card"
-                note="提权记录走审计读口（/api/audit?action=grant.created），本页还没接这张卡，故不列日期与操作人，也不补示例条目。"
+                note="提权记录尚未接通，本页不列条目。"
               />
 
               <IdCard
@@ -539,7 +543,7 @@ export function IdentityRolesPage() {
                 note="建议由成员台账现算，不引入外部规则。"
               >
                 {advice.length === 0 ? (
-                  <p className="id-decl">暂无基于现有读口的建议。</p>
+                  <p className="id-decl">暂无建议。</p>
                 ) : (
                   <div className="id-notices">
                     {advice.map((item) => (

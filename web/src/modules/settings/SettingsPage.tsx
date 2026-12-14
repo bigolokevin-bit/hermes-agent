@@ -211,14 +211,19 @@ export function SettingsPage() {
           <Button size="sm" outlined disabled aria-disabled="true" title={READONLY_TITLE} data-testid="set5-reset">
             重置
           </Button>
-          <span className="set5-micro">只读环境：本版本写入口未开放，保存与重置不生效</span>
+          {/* 首层只说「只读」；为什么不能写已在两个按钮的 title 里，不再重复一句。 */}
+          <span className="set5-micro">只读环境</span>
         </div>
       </header>
 
-      <p className="set5-caliber set5-micro" data-testid="set5-caliber">
-        范围 本环境只读事实 · 更新 {updated} · 对象 运行时摘要 + 服务探测 ·
-        口径 缺值按缺口标注，不补 0、不估算
-      </p>
+      {/* 首层留「更新时刻 + 对象」；缺值口径进详情，不再是首屏一整行。 */}
+      <div className="set5-caliber set5-micro" data-testid="set5-caliber">
+        <span>更新 {updated} · 运行时摘要 + 服务探测</span>
+        <details>
+          <summary>详情</summary>
+          <span>范围 本环境只读事实 · 口径 缺值按缺口标注，不补 0、不估算</span>
+        </details>
+      </div>
 
       <div className="set5-stack" data-testid="set5-content">
         {blocks.map((block) => (
