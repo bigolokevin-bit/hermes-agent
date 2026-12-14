@@ -474,3 +474,17 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   三例 30 tests 全绿），已在 tasks 留证。
   仍阻塞（属产品/上游裁定，不硬写）：`console-release-rollback` 0/7（缺对外回滚写口与「上一生效版本」指针）、
   `console-connector-ports` 1/11（上游无连接器实体）。
+- [x] 2026-12-15 · 取消「数字员工发布版本」+ 两个 change 以产品裁定关闭（本机 `5b1d6230c8`，SB2 `43788c66c4`）：
+  ① **版本概念下线**：员工详情删「历史版本与对比」节、rail「版本发布」指标、授权卡「生效版本」行；
+  预算与知识范围保存从 `POST /api/employee-versions` 改为 `PATCH /api/employee?id=`（带 `If-Match`），
+  body 只带本次改的字段（`budget` / `knowledgeScopes`），域侧 `LIVE_FIELDS` 立即生效、不产生新版本；
+  成功后文案「已保存，立即生效。进行中的会话是否改用新值，后台没有回传依据：生效时机未知。」；
+  `<EffectNote>` 由 `versioned` 改 `archive-write`。缺 `revision` 时如实拒绝（「会被服务端 428 拒」）。
+  测试：预算契约重写为 PATCH+If-Match、删版本回滚用例；employee-detail 18 files / 285 tests 全绿。
+  ② **连接器不实现**：上游无 connector/probe/sync 实体 ⇒ 数据接入首行改「本控制台不提供连接器：
+  外部资料请走知识库的空间导入（上传文档或贴网页链接）」，不再暗示将来会有连接器。
+  ③ **openspec 收口**：`console-release-rollback`、`console-connector-ports` 均写入「产品裁定（2026-12-15）
+  不实现」并归档为 `2026-12-15-*`；`openspec validate --all --strict` = **14 passed / 0 failed**，
+  `openspec list` 已无活跃 change。
+  遗留（环境动作）：Bisheng 的 `text-embedding-v4` 密钥失效，语义检索会如实报「嵌入模型鉴权失败」，
+  需在引擎侧换有效密钥。

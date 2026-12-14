@@ -36,3 +36,15 @@
 
 - 不改 `console-release-surface` 已交付的部分（上线面四块、上线前检查、配置回滚）。
 - 不改其它 change 的写域。
+
+## 产品裁定（2026-12-15，取消本变更）
+产品侧决定：**取消「数字员工发布版本」概念**，员工的预算、知识范围、技能、授权等改为
+「拆成独立配置项、保存即写入档案并立即生效」；对外上线回滚（A3）因此**不实现**。
+
+- 依据：域侧 `PATCH /v1/employees/{id}` 的 `LIVE_FIELDS`（budget / knowledgeScopes /
+  skillRefs / grantIds / responsePolicy / memoryScope / jobDescription）走 live 覆盖，
+  立即生效、不产生新版本；BFF `PATCH /api/employee?id=` 已透传。
+- 已落地：员工详情删「历史版本与对比」节、「版本发布」rail 指标、「生效版本」行；
+  预算与知识范围保存改 PATCH 实时写，成功文案「已保存，立即生效」。
+- 结论：本 change 不再需要回滚写口与「上一生效版本」指针，关闭为「产品裁定：不实现」。
+  若将来重新引入发布/回滚语义，需以新 change 重新提交 delta。
