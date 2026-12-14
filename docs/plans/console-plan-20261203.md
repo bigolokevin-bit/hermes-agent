@@ -398,3 +398,20 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   门禁：bff `check-python-tests.sh` **failed=0 passed=3337**（注意：shell 里带 `NO_PROXY=…,[::1]` 会让 httpx 抛
   `InvalidURL: Invalid port: ':1]'`，出现 17 条假红——跑测试要 `env -u NO_PROXY -u no_proxy -u HTTP_PROXY …`）。
   遗留：工件刷新仍需账号密码（默认 `opsadmin/admin123` 在 SB2 不成立）；页面读已不依赖工件，后台任务若要刷新需补凭据。
+- [x] 2026-12-14 · 知识库「管理员自建/自管知识库」全链路打通（bff `f0ca0741`，hermes `134d7b08` + `a7c31cdb`）：
+  用户授权「拿一些来做测试，照 Agent 那边做」。查实旧结论有误：上游 Bisheng **有**完整知识空间 API（`POST/PUT/DELETE /api/v1/knowledge/space*`、
+  列表 `/mine|/managed|/uploadable|/joined`），只是裸 `GET /space` 才是 405；我们此前用「硬编码 id 扇出」绕的是一个错路径。
+  **两个真 bug（都会造出删不掉的数据）**：
+  ① 旧上传链 `POST /knowledge/upload/{id}` + `POST /knowledge/process` 对 `type=3` 空间**不建权限投影**（`knowledge_service.py` L1784-1798 只对 type 0/1 投影）
+  ⇒ `DELETE /knowledge/file/{id}` 恒 `25008`，且孤儿文件会永久阻塞删库。改走空间原生：上传仍用 `/knowledge/upload/{sid}`，入库改
+  `POST /space/{sid}/files`（body 必须 `{"file_path":["<url>"],"parent_id":null}`，`file_path` 是 list[str]），删文件改 `DELETE /space/{sid}/files/{fid}`。
+  ② 所有 Bisheng 管理写必须带 `X-Management-Tenant`，否则全局管理员恒 `19703`。BFF 现从 env `CONSOLE_BISHENG_TENANT` 或 `/api/v1/admin/tenant-scope` 的 `scope_tenant_id` 取，读不到不加头。
+  新增写口：`POST /api/knowledge/spaces`（建库，name ≤200）、`PUT /api/knowledge/spaces/{id}`（改名）、`DELETE /api/knowledge/spaces/{id}`（删库），
+  均走 `_write_gates`（身份→CSRF）；`19703/25008/422` 翻成人话（`knowledge.upstream_rejected`）。空间读口空配置时改从 `/managed`∪`/uploadable` 发现，
+  显式 `CONSOLE_KB_SPACE_IDS` 仍优先（保住「本环境未接入」的 404 语义）。
+  真实 Bisheng E2E 全绿：建库→列表含新库→上传→入库→读文件（status 5）→**删文件 200（不再 25008）**→列表 0→删库 200→列表不含。
+  前端：新建知识库表单（库名/说明）、详情页改名与删库（删库须逐字输入库名，文案明写连文档一起删且不可撤销）、删文件带 `spaceId`。
+  验证：bff 五个知识测试文件 50 passed；knowledge vitest 87 文件/387 例全绿；`tsc -p tsconfig.app.json` 0 错；`vite build` 成功。
+  遗留：①`/api/knowledge/sources`（连接器/外部知识库）仍是唯一未接读口，上游也无连接器实体——「接外部知识库接口」未做；
+  ②删库/删文件依赖上游权限投影器，`bisheng-openfga` 周期 panic（策略 `unless-stopped` 自动拉起），崩窗内建库报 25009；
+  ③文件列表仍走 `file_list` 读口（实测对空间文件可读），未切 `/space/{sid}/search`。
