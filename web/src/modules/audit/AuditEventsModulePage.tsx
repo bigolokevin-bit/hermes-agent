@@ -290,11 +290,17 @@ export function AuditFilterBar({
               two instants itself (probed live: each window answers its own
               span, an inverted pair is refused with 400 request.invalid_query),
               so the note says 服务端整窗过滤 and NOT 「只在已加载的行里挑」. */}
-          <p className="min-w-0 basis-full break-words text-xs text-muted-foreground" data-testid="audB-scope-note">
+          <div className="min-w-0 basis-full break-words text-xs text-muted-foreground" data-testid="audB-scope-note">
             {customInvalid
-              ? "这一段还没应用：应用后由服务端按起止时间过滤整个时间窗，不是在本页已加载的行里挑。"
-              : "这一段由服务端按起止时间过滤（from/to 直接进请求），筛的是整个区间的账本，不是只在这页已加载的行里挑；输入框里的时间是北京时间，落到地址栏是 ISO 瞬间。"}
-          </p>
+              ? "还没应用：点「应用这个区间」才会去读。"
+              : "由服务端按起止时间整窗筛，不只筛本页已加载的行。"}
+            <details className="min-w-0 break-words">
+              <summary className="cursor-pointer">详情</summary>
+              {customInvalid
+                ? "这一段还没应用：应用后由服务端按起止时间过滤整个时间窗，不是在本页已加载的行里挑。"
+                : "这一段由服务端按起止时间过滤（from/to 直接进请求），筛的是整个区间的账本，不是只在这页已加载的行里挑；输入框里的时间是北京时间，落到地址栏是 ISO 瞬间。"}
+            </details>
+          </div>
         </div>
       ) : null}
 
@@ -389,14 +395,28 @@ function AuditFilterScope({
   matched: number;
 }): ReactNode {
   if (!actor && !resource) return null;
+  const scope = actor && resource
+    ? {
+      note: "操作者整窗筛；资源只筛已加载的行。",
+      detail: `操作者这一条由服务端在整个时间窗里筛（实测生效）；资源这一条只在本页已加载的 ${loaded} 条里本地匹配，筛出 ${matched} 条——服务端的资源筛选效果本环境没有单独实测过。`,
+    }
+    : actor
+      ? {
+        note: "操作者整窗筛；选项来自本页读到的操作者。",
+        detail: "操作者这一条由服务端在整个时间窗里筛（实测生效）；本环境没有真名操作者目录，下拉里的选项来自本页读到的操作者。",
+      }
+      : {
+        note: "资源只在已加载的行里本地匹配。",
+        detail: `资源这一条只在本页已加载的 ${loaded} 条里本地匹配，筛出 ${matched} 条——服务端的资源筛选效果本环境没有单独实测过，所以这里不做整窗保证。`,
+      };
   return (
-    <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="aud9-scope-note">
-      {actor && resource
-        ? `操作者这一条由服务端在整个时间窗里筛（实测生效）；资源这一条只在本页已加载的 ${loaded} 条里本地匹配，筛出 ${matched} 条——服务端的资源筛选效果本环境没有单独实测过。`
-        : actor
-          ? "操作者这一条由服务端在整个时间窗里筛（实测生效）；本环境没有真名操作者目录，下拉里的选项来自本页读到的操作者。"
-          : `资源这一条只在本页已加载的 ${loaded} 条里本地匹配，筛出 ${matched} 条——服务端的资源筛选效果本环境没有单独实测过，所以这里不做整窗保证。`}
-    </p>
+    <div className="min-w-0 break-words text-xs text-muted-foreground" data-testid="aud9-scope-note">
+      {scope.note}
+      <details className="min-w-0 break-words">
+        <summary className="cursor-pointer">详情</summary>
+        {scope.detail}
+      </details>
+    </div>
   );
 }
 
@@ -710,13 +730,17 @@ function AuditSortBar({
       <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="aud-sort-status">
         {reading}
       </p>
-      <p
+      <div
         className="min-w-0 break-words text-xs text-muted-foreground"
         data-testid="aud-sort-scope-note"
         title="为什么只做本地排序：本轮朝活体读口试过排序参数，服务端没有给出可以核对的生效回答（拿不到排序前后台账顺序变化的证据），所以这里只重排已经读到的行。原始探码记在交付文档的 audN 一节，不搬上屏——屏上出现路径或状态码会让人以为在读日志"
       >
-        仅在当前已加载的 {count} 条内排序，服务端没有可用的排序参数（本轮实测拿不到生效证据），清掉排序就回到服务给的回行顺序。
-      </p>
+        仅在当前已加载的 {count} 条内排序。
+        <details className="min-w-0 break-words">
+          <summary className="cursor-pointer">详情</summary>
+          仅在当前已加载的 {count} 条内排序，服务端没有可用的排序参数（本轮实测拿不到生效证据），清掉排序就回到服务给的回行顺序。
+        </details>
+      </div>
     </div>
   );
 }
@@ -801,7 +825,19 @@ function AuditPageSizeSelector({
       </label>
       {note ? (
         <span className="min-w-0 break-words text-xs text-warning" data-testid="audH-clamp-note">
-          {note}
+          {rejectedNote ? (
+            note
+          ) : (
+            <>
+              {clampedNote
+                ? "服务按生效值回显每页条数。"
+                : "只报实收数，不替服务认生效值。"}
+              <details className="min-w-0 break-words">
+                <summary className="cursor-pointer">详情</summary>
+                {note}
+              </details>
+            </>
+          )}
         </span>
       ) : null}
     </>
@@ -2018,7 +2054,7 @@ function AuditEventsSurface(): ReactNode {
                     ? "该时间段内无事件——这个起止区间里没有审计事件"
                     : "按现在的筛选条件，这个时间窗里没有审计事件"
                 }
-                nextStep="把时间窗放宽一格，或换一种事件类型再看。这个窗口确实没有记录，本身就是筛选后的真实答案——服务不接受不带任何筛选条件的全表扫描，所以这里始终有一个时间窗。"
+                nextStep="把时间窗放宽一格，或换一种事件类型再看。"
                 onRefresh={list.reload}
                 testId="aud01-empty"
                 // 单一主操作=清筛选：优先对应面板标题所述的那一维，处理函数
@@ -2032,6 +2068,10 @@ function AuditEventsSurface(): ReactNode {
                       : undefined
                 }
               />
+              <details className="max-w-prose break-words text-xs text-muted-foreground">
+                <summary className="cursor-pointer">详情</summary>
+                把时间窗放宽一格，或换一种事件类型再看。这个窗口确实没有记录，本身就是筛选后的真实答案——服务不接受不带任何筛选条件的全表扫描，所以这里始终有一个时间窗。
+              </details>
               {/* audB: the empty answer carries its own way out, named for the
                   window that produced it. 清空区间 drops the custom range and
                   re-reads the 7-day quick window (once). */}
