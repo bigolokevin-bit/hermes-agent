@@ -877,11 +877,11 @@ export function TasksBoardModulePage() {
         </details>
         {/* 周期诉求的出口：这里建不了，点名去定时任务页。 */}
         <p className="tsk4-plan-gap__detail" data-testid="tsk4-plan-gap-cron">
-          {PERIODIC_ONESHOT_COPY}——
+          {PERIODIC_ONESHOT_COPY}：
           <Link to={CRON_PATH} className="underline underline-offset-2" data-testid="tsk4-board-cron-link">
             定时任务页
           </Link>
-          设置每天或每周重复。
+          。
         </p>
       </section>
 
