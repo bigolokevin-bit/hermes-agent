@@ -1015,7 +1015,7 @@ export function ChangeDiffSection({ detail }: { detail: ApprovalDetail }): React
           服务带回了差异结构，其中没有字段级变更。
         </p>
       ) : (
-        <p
+        <div
           className="min-w-0 break-words text-xs text-muted-foreground"
           data-testid="apd10-diff-unwired"
           title={
@@ -1026,12 +1026,20 @@ export function ChangeDiffSection({ detail }: { detail: ApprovalDetail }): React
                 : "差异只从这条单据的服务端响应读取；这条单据没有写明变更类型，无法判定它有没有差异数据源，这条响应没有带回字段级前后值，前端不自行补齐。"
           }
         >
-          {branch.kind === "version"
-            ? "未接——差异明细未提供（这条单据的响应没有带回字段级前后值，也无法定位相邻版本），屏上不猜差异内容。"
-            : branch.kind === "no-source"
-              ? "未接——差异明细未提供（该变更类型无差异数据源），屏上不猜差异内容。"
-              : "未接——差异明细未提供（该单据没写明变更类型），屏上不猜差异内容。"}
-        </p>
+          {branch.kind === "version" ? (
+            <>
+              未接——差异明细未提供，屏上不猜差异内容。
+              <details className="mt-1">
+                <summary>详情</summary>
+                <p className="mt-1">未接——差异明细未提供（这条单据的响应没有带回字段级前后值，也无法定位相邻版本），屏上不猜差异内容。</p>
+              </details>
+            </>
+          ) : branch.kind === "no-source" ? (
+            "未接——差异明细未提供（该变更类型无差异数据源），屏上不猜差异内容。"
+          ) : (
+            "未接——差异明细未提供（该单据没写明变更类型），屏上不猜差异内容。"
+          )}
+        </div>
       )}
       {branch.kind === "version" && branch.state === "rows" ? <VersionChainLine detail={detail} /> : null}
       {/* AP-02 ④: 摘要值就在「详情」里，但它在差异段先说清楚自己不是什么。 */}
@@ -1329,10 +1337,16 @@ export function ApprovalDetailBody({
           * 定位链（响应真带回 eventId 时）——两条链形制不同、用途不同，必须
           * 在屏上说明白，不能让人 hover 才知道。禁 ?event= 编造的既有纪律不变：
           * 本链只有 resource=（服务端 resourceId 真过滤）。 */}
-        <p className="min-w-0 break-words text-muted-foreground" data-testid="apd9-audit-scope-note">
-          这条链接是按审批单号过滤该单的全部台账事件（服务端 resourceId 真过滤），不是定位到某一条事件行；
-          要定位具体事件，请用上方「处理记录」里各条在真带回事件标识时给出的定位链。
-        </p>
+        <div className="min-w-0 break-words text-muted-foreground" data-testid="apd9-audit-scope-note">
+          此链按单号过滤台账，不是事件行定位链。
+          <details className="mt-1">
+            <summary>详情</summary>
+            <p className="mt-1">
+              这条链接是按审批单号过滤该单的全部台账事件（服务端 resourceId 真过滤），不是定位到某一条事件行；
+              要定位具体事件，请用上方「处理记录」里各条在真带回事件标识时给出的定位链。
+            </p>
+          </details>
+        </div>
         <p className="min-w-0 break-words">
           <RequestIdCopyField requestId={detail.requestId} fallback={APPROVAL_RID_MISSING} />
           {" "}

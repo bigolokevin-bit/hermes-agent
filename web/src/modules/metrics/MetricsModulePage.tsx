@@ -2185,9 +2185,13 @@ export function MetricsModulePage() {
         </span>
       </div>
 
-      <p className="metAM-note" data-testid="metAM-matrix-note">
-        可用性一句话：整页都读不出来的时候，只留「刷新」可用，导出与复制一起停下；只有某一块读不出来的时候，用到它的导出与复制停下，单卡重试照常；时间窗没有明细行时，明细导出停下、摘要复制照常（分摊为空仍可导出只含表头的文件）；刷新进行中，除刷新本身外都不点，刷新也不会重复发请求。
-      </p>
+      <div className="metAM-note" data-testid="metAM-matrix-note">
+        可用性规则：故障或空窗时，导出与复制按受影响面停下。
+        <details className="metAM-note">
+          <summary>详情</summary>
+          <p className="mt-1">可用性一句话：整页都读不出来的时候，只留「刷新」可用，导出与复制一起停下；只有某一块读不出来的时候，用到它的导出与复制停下，单卡重试照常；时间窗没有明细行时，明细导出停下、摘要复制照常（分摊为空仍可导出只含表头的文件）；刷新进行中，除刷新本身外都不点，刷新也不会重复发请求。</p>
+        </details>
+      </div>
 
       {output ? (
         <div
@@ -2207,9 +2211,11 @@ export function MetricsModulePage() {
       {usageQuiet ? (
         <div className="metAN-guide" data-testid="metAN-empty-guide">
           <p className="metAN-title">本窗没有运行记录</p>
-          <p className="metAN-body">
-            这一段时间没有运行，也没有产生实扣。卡片上的数字保留「—」，不拿空当 0 求和，也不编一个零元汇总出来。
-          </p>
+          <p className="metAN-body">本窗没有运行，也没有实扣；数字保留「—」不补 0。</p>
+          <details className="metAN-body">
+            <summary>详情</summary>
+            <p className="mt-1">这一段时间没有运行，也没有产生实扣。卡片上的数字保留「—」，不拿空当 0 求和，也不编一个零元汇总出来。</p>
+          </details>
           <p className="metAN-body">
             想换个去处：去看 <Link to="/runs">运行列表</Link>，或者回 <Link to="/work">工作台</Link>；也可以点上面的时间窗，换一段再看看。
           </p>
@@ -2260,9 +2266,11 @@ export function MetricsModulePage() {
 
       {summaryStatus === 'failed' ? (
         <div className="metL-fallback" data-testid="metL-fallback">
-          <p>
-            这次没能写入剪贴板，可能是浏览器没有给权限。下面这段文字可以直接选中复制，内容与刚才要复制的一样。
-          </p>
+          <p>剪贴板写入失败，可在下方手动复制。</p>
+          <details className="met6-hint">
+            <summary>详情</summary>
+            <p className="mt-1">这次没能写入剪贴板，可能是浏览器没有给权限。下面这段文字可以直接选中复制，内容与刚才要复制的一样。</p>
+          </details>
           <textarea
             readOnly
             value={summaryText}
@@ -2285,9 +2293,11 @@ export function MetricsModulePage() {
         <section className="met6" data-testid="met6-section">
           <div className="met6-head">
             <h2>用量与成本</h2>
-            <p>
-              运行数与金额分属两本账：运行统计给次数与成功率，平台扣费账本给实际扣掉的钱，模型价目表给单价。三者各说各的，不互相换算。
-            </p>
+            <p>运行数与金额分属两本账，不互相换算。</p>
+            <details className="met6-hint">
+              <summary>详情</summary>
+              <p className="mt-1">运行数与金额分属两本账：运行统计给次数与成功率，平台扣费账本给实际扣掉的钱，模型价目表给单价。三者各说各的，不互相换算。</p>
+            </details>
           </div>
 
           <div className="met6-window" role="group" aria-label="统计时间窗">
@@ -2328,9 +2338,11 @@ export function MetricsModulePage() {
                       ? failureCopy('forbidden').headline
                       : failureCopy('read_failed').headline)}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  上面这句和「数据来源与新鲜度」里对应读口的那句是同一句，请求编号也是同一个——两处不各说一词。
-                </p>
+                <p className="text-xs text-muted-foreground">这句与「数据来源与新鲜度」同源，编号同一个。</p>
+                <details className="text-xs text-muted-foreground">
+                  <summary>详情</summary>
+                  <p className="mt-1">上面这句和「数据来源与新鲜度」里对应读口的那句是同一句，请求编号也是同一个——两处不各说一词。</p>
+                </details>
                 <div data-testid="metD-card-rid">
                   <RequestId id={usageLeadRid} />
                 </div>
@@ -2349,9 +2361,11 @@ export function MetricsModulePage() {
             <Card data-testid="met6-empty">
               <CardContent className="space-y-2 p-6">
                 <p className="font-medium">这个窗口还没有用量记录</p>
-                <p className="text-sm text-muted-foreground">
-                  运行统计没有返回这个窗口的运行，账本也没有今天的实扣行，因此这里既没有次数也没有金额——不补 0，也不拿别的时段顶替。
-                </p>
+                <p className="text-sm text-muted-foreground">本窗没有运行也没有实扣行，不补 0 顶替。</p>
+                <details className="text-sm text-muted-foreground">
+                  <summary>详情</summary>
+                  <p className="mt-1">运行统计没有返回这个窗口的运行，账本也没有今天的实扣行，因此这里既没有次数也没有金额——不补 0，也不拿别的时段顶替。</p>
+                </details>
                 {/* UI-B 空态组合：空窗口只有一个主操作——可换窗时「换到 7 天看看」抬起为实心
                     （工单口径：主操作=切时间窗）；已是 7 天窗口时没有可切的窗，
                     「重新读取」接任唯一主操作（runs/approvals 同型条件互斥姿势）。 */}
@@ -2516,13 +2530,17 @@ export function MetricsModulePage() {
                     >
                       {COST_CALIBER_TEXT}
                     </p>
-                    <p
+                    <div
                       className="met6-hint"
                       data-testid="metAH-cap-note-snapshot"
                       title="判据：monthSnapshot.rows 先按金额降序，只取前 8 行渲染；完整账本行在下方「导出明细 CSV」与员工分摊表里，本卡片不做分页。"
                     >
-                      这张快照只显示前 8 行（按金额从高到低）；完整数据用「导出明细 CSV」，或在下方分摊表按员工逐行看。
-                    </p>
+                      快照只显示前 8 行，完整数据走导出或分摊表。
+                      <details className="met6-hint">
+                        <summary>详情</summary>
+                        <p className="mt-1">这张快照只显示前 8 行（按金额从高到低）；完整数据用「导出明细 CSV」，或在下方分摊表按员工逐行看。</p>
+                      </details>
+                    </div>
                   </>
                 ) : null}
               </CardContent>
@@ -2714,7 +2732,11 @@ export function MetricsModulePage() {
                   导出文件名：明细 metrics-detail-…、分摊 metrics-share-…，含窗口、分组、排序与生成时刻。
                 </span>
                 <span className="metI-gap" data-testid="metV-export-total-note">
-                  两份导出都会在数据行之后、缺块注记之前附一条以「#」开头的合计注释行：它的数字与屏上合计行逐字相同，不计入「可导出 N 行」，也不进数据行。
+                  两份导出都附「#」合计注释行，不计入行数。
+                  <details className="metI-gap">
+                    <summary>详情</summary>
+                    <p className="mt-1">两份导出都会在数据行之后、缺块注记之前附一条以「#」开头的合计注释行：它的数字与屏上合计行逐字相同，不计入「可导出 N 行」，也不进数据行。</p>
+                  </details>
                 </span>
               </div>
             </div>
@@ -2882,12 +2904,20 @@ export function MetricsModulePage() {
                     切换分组后，明细排序已回到默认的成本降序；时间窗与分摊的排序、分组选择保持不变。
                   </p>
                 ) : null}
-                <p className="met6-hint" data-testid="metP-export-order-note">
-                  表头可以点着换排序：默认按支出从高到低；缺数据的行总是排在最后，真实的 0 照常参与排序。导出文件按屏上现在的顺序写，行数与这里列出的行数一致。
-                </p>
-                <p className="met6-hint" data-testid="metT-rounding-note-detail">
-                  占比逐行按一位小数四舍五入，合计按未舍入的原值相加，因此合计恰好是全部可读部分之和（占满时即 100%），不会因为逐行进位变成 99.9% 或 100.1%；合计行不参与排序。导出文件的行仍是逐行明细，合计不写进数据行。
-                </p>
+                <div className="met6-hint" data-testid="metP-export-order-note">
+                  表头点击换排序；导出按屏上顺序写。
+                  <details className="met6-hint">
+                    <summary>详情</summary>
+                    <p className="mt-1">表头可以点着换排序：默认按支出从高到低；缺数据的行总是排在最后，真实的 0 照常参与排序。导出文件按屏上现在的顺序写，行数与这里列出的行数一致。</p>
+                  </details>
+                </div>
+                <div className="met6-hint" data-testid="metT-rounding-note-detail">
+                  占比逐行舍入，合计按原值相加；合计行不排序。
+                  <details className="met6-hint">
+                    <summary>详情</summary>
+                    <p className="mt-1">占比逐行按一位小数四舍五入，合计按未舍入的原值相加，因此合计恰好是全部可读部分之和（占满时即 100%），不会因为逐行进位变成 99.9% 或 100.1%；合计行不参与排序。导出文件的行仍是逐行明细，合计不写进数据行。</p>
+                  </details>
+                </div>
                 <p className="met6-source" id="metY-after-detail" tabIndex={-1} data-testid="met6-cat-source">
                   来源：{breakdownView.source} · 截至{' '}
                   {breakdownView.asOf ? formatBeijing(breakdownView.asOf) : '—'}
@@ -3030,9 +3060,11 @@ export function MetricsModulePage() {
                     {formatUsd(budgetView.value.total)}
                   </span>
                 </p>
-                <p className="met6-hint">
-                  已用只认账本实扣；阈值：{BUDGET_THRESHOLDS}账本没有给出预算上限时，预算、剩余、使用率与超支结余都显示「—」，不按 0 记。
-                </p>
+                <p className="met6-hint">已用只认账本实扣；缺上限时相关项显示「—」。</p>
+                <details className="met6-hint">
+                  <summary>详情</summary>
+                  <p className="mt-1">已用只认账本实扣；阈值：{BUDGET_THRESHOLDS}账本没有给出预算上限时，预算、剩余、使用率与超支结余都显示「—」，不按 0 记。</p>
+                </details>
               </>
             ) : null}
           </div>
@@ -3134,9 +3166,11 @@ export function MetricsModulePage() {
                   <span className="met5-swatch is-missing" aria-hidden="true" />
                   <span>无数据</span>
                 </div>
-                <p className="met6-hint">
-                  色阶只表达返回过的运行密度；返回 0 的格子是「这一小时真的没跑」，接口没返回的格子标「无数据」，两者不混。成本没有小时粒度，tooltip 里统一显示「—」。左右滑动看 12–23 点。
-                </p>
+                <p className="met6-hint">色阶只表达运行密度；0 与「无数据」不混。</p>
+                <details className="met6-hint">
+                  <summary>详情</summary>
+                  <p className="mt-1">色阶只表达返回过的运行密度；返回 0 的格子是「这一小时真的没跑」，接口没返回的格子标「无数据」，两者不混。成本没有小时粒度，tooltip 里统一显示「—」。左右滑动看 12–23 点。</p>
+                </details>
               </>
             ) : null}
           </div>
@@ -3221,10 +3255,20 @@ export function MetricsModulePage() {
               <div>
                 <h3>成本分摊</h3>
                 <p className="met6-rowsub" data-testid="metA-scope-note">这里是聚合行；逐行明细用上方的「导出明细 CSV」。</p>
-                <p className="met6-rowsub" data-testid="metJ-export-order-note">
-                  两份导出逐行照屏上表体顺序写：屏上第一行就是文件第一行。分摊按当前排序（默认成本从高到低），明细照表体原序。
-                </p>
-                <p className="met6-rowsub" data-testid="metF-export-asof-note">两份导出末尾都带「采集时刻」与「时间窗」两列：采集时刻只取上游返回的值，上游没给就留空，不拿本机时间顶替；时间窗标出这份数据统计的是哪一段。行数与屏上一致。</p>
+                <div className="met6-rowsub" data-testid="metJ-export-order-note">
+                  两份导出逐行照屏上表体顺序写。
+                  <details className="met6-rowsub">
+                    <summary>详情</summary>
+                    <p className="mt-1">两份导出逐行照屏上表体顺序写：屏上第一行就是文件第一行。分摊按当前排序（默认成本从高到低），明细照表体原序。</p>
+                  </details>
+                </div>
+                <div className="met6-rowsub" data-testid="metF-export-asof-note">
+                  导出末尾带采集时刻与时间窗两列。
+                  <details className="met6-rowsub">
+                    <summary>详情</summary>
+                    <p className="mt-1">两份导出末尾都带「采集时刻」与「时间窗」两列：采集时刻只取上游返回的值，上游没给就留空，不拿本机时间顶替；时间窗标出这份数据统计的是哪一段。行数与屏上一致。</p>
+                  </details>
+                </div>
                 <p className="met6-rowsub">只认账本实扣；上游没给出金额的行显示「—」，不按 0 计，也不拿估算金额顶替。</p>
               </div>
             </div>
@@ -3297,9 +3341,11 @@ export function MetricsModulePage() {
                   <p className="font-medium">
                     {groupBy === 'employee' ? '这个窗口没有按员工的实扣记录' : '这个窗口没有按模型的实扣记录'}
                   </p>
-                  <p className="text-sm text-muted-foreground">
-                    上游没有返回任何{groupBy === 'employee' ? '员工的账本行' : '模型的用量'}，因此不画空表、不报 0 条，也不把「没有记录」当成「花费 0」。
-                  </p>
+                  <p className="text-sm text-muted-foreground">上游没有返回数据，不画空表、不报 0 条。</p>
+                  <details className="text-sm text-muted-foreground">
+                    <summary>详情</summary>
+                    <p className="mt-1">上游没有返回任何{groupBy === 'employee' ? '员工的账本行' : '模型的用量'}，因此不画空表、不报 0 条，也不把「没有记录」当成「花费 0」。</p>
+                  </details>
                 </CardContent>
               </Card>
             ) : null}
@@ -3437,19 +3483,37 @@ export function MetricsModulePage() {
                 >
                   宽表逐行全量渲染，共 {shareRows.length} 行；导出含同一批行。
                 </p>
-                <p className="met6-hint" data-testid={`${sharePrefix}-hint`}>
-                  占比按可读到的实扣金额归一，合计 100%；缺金额的行不参与分摊，显示「—」。排序写在地址里，刷新与前进后退都保留。
-                </p>
-                <p className="met6-hint" data-testid="metU-consistency-note">
-                  上面的「复制摘要」里的话，和这张表的合计行是同一处算出来的：
-                  {summaryTotalLine.replace(/^(已知部分合计（[^）]*）|合计)：/, '')}。缺失的格子写「—」；有行缺读数时，这一行会改称「已知部分合计」并点名缺了什么，整表没有可渲染的行时不造合计。
-                </p>
-                <p className="met6-hint" data-testid="metT-rounding-note">
-                  占比逐行按一位小数四舍五入，合计按未舍入的原值相加，因此合计恰好是全部可读部分之和（占满时即 100%），不会因为逐行进位变成 99.9% 或 100.1%；合计行不参与排序。导出文件的行仍是逐行明细，合计不写进数据行。
-                </p>
-                <p className="met6-hint" data-testid="metO-fmt-note">
-                  数字口径：计数与金额按千分位分组（如 1,234 与 $1,234.56），占比保留一位小数（如 12.3%）；金额只以美元（USD）记，次数只以次记，不再混用别的单位。缺失显示「—」，真实的零显示 0 或 $0.00。导出文件沿用同一套小数位，只去掉符号与千分位，方便程序读取。
-                </p>
+                <div className="met6-hint" data-testid={`${sharePrefix}-hint`}>
+                  占比按可读实扣归一；排序写在地址里。
+                  <details className="met6-hint">
+                    <summary>详情</summary>
+                    <p className="mt-1">占比按可读到的实扣金额归一，合计 100%；缺金额的行不参与分摊，显示「—」。排序写在地址里，刷新与前进后退都保留。</p>
+                  </details>
+                </div>
+                <div className="met6-hint" data-testid="metU-consistency-note">
+                  摘要与合计行同一处算出。
+                  <details className="met6-hint">
+                    <summary>详情</summary>
+                    <p className="mt-1">
+                      上面的「复制摘要」里的话，和这张表的合计行是同一处算出来的：
+                      {summaryTotalLine.replace(/^(已知部分合计（[^）]*）|合计)：/, '')}。缺失的格子写「—」；有行缺读数时，这一行会改称「已知部分合计」并点名缺了什么，整表没有可渲染的行时不造合计。
+                    </p>
+                  </details>
+                </div>
+                <div className="met6-hint" data-testid="metT-rounding-note">
+                  占比逐行舍入，合计按原值相加；合计行不排序。
+                  <details className="met6-hint">
+                    <summary>详情</summary>
+                    <p className="mt-1">占比逐行按一位小数四舍五入，合计按未舍入的原值相加，因此合计恰好是全部可读部分之和（占满时即 100%），不会因为逐行进位变成 99.9% 或 100.1%；合计行不参与排序。导出文件的行仍是逐行明细，合计不写进数据行。</p>
+                  </details>
+                </div>
+                <div className="met6-hint" data-testid="metO-fmt-note">
+                  数字口径：千分位、一位小数、美元与次。
+                  <details className="met6-hint">
+                    <summary>详情</summary>
+                    <p className="mt-1">数字口径：计数与金额按千分位分组（如 1,234 与 $1,234.56），占比保留一位小数（如 12.3%）；金额只以美元（USD）记，次数只以次记，不再混用别的单位。缺失显示「—」，真实的零显示 0 或 $0.00。导出文件沿用同一套小数位，只去掉符号与千分位，方便程序读取。</p>
+                  </details>
+                </div>
                 {groupBy === 'employee' ? (
                   <p className="met6-hint" data-testid="met9-note">
                     「查看运行」按这位员工筛选，并带上同一个时间窗；它只做导航，不改这一页的任何数字。
@@ -3576,9 +3640,13 @@ export function MetricsModulePage() {
         ))}
       </div>
       <p className="met5-note">这个读取口按整周汇总，24 小时窗口不单独提供；最近 30 天按 4 周展示。</p>
-      <p className="met6-hint" data-testid="metAA-heat-window">
-        热力窗口写在地址里：{activeWindow.label}（heat={weeks}）。刷新、前进后退和分享链接都会回到同一个窗口，其它卡片与筛选保持原样。
-      </p>
+      <div className="met6-hint" data-testid="metAA-heat-window">
+        热力窗口写在地址里，刷新与分享可复现。
+        <details className="met6-hint">
+          <summary>详情</summary>
+          <p className="mt-1">热力窗口写在地址里：{activeWindow.label}（heat={weeks}）。刷新、前进后退和分享链接都会回到同一个窗口，其它卡片与筛选保持原样。</p>
+        </details>
+      </div>
 
       <div className="metZ-heat-copy">
         <Button size="sm" outlined onClick={copyHeatSummary} data-testid="metZ-copy-heat">
@@ -3592,9 +3660,11 @@ export function MetricsModulePage() {
 
       {heatCopyStatus === 'failed' ? (
         <div className="metL-fallback" data-testid="metZ-copy-fallback">
-          <p>
-            这次没能写入剪贴板，可能是浏览器没有给权限。下面这段文字可以直接选中复制，内容与刚才要复制的一样。
-          </p>
+          <p>剪贴板写入失败，可在下方手动复制。</p>
+          <details className="met6-hint">
+            <summary>详情</summary>
+            <p className="mt-1">这次没能写入剪贴板，可能是浏览器没有给权限。下面这段文字可以直接选中复制，内容与刚才要复制的一样。</p>
+          </details>
           <textarea
             readOnly
             value={heatCopyBody}
@@ -3650,13 +3720,17 @@ export function MetricsModulePage() {
         </span>
       </p>
 
-      <p
+      <div
         className="met6-hint metAP-duty-note"
         data-testid="metAP-duty-note"
         title="值班台的今日运行读 workbench/summary?range=1d（BFF 聚合的一日运行数），这一页的运行数读 /api/run-stats 当前时间窗；两页各读自己的口，跨页数值以各自卡片为准，为了对上不改任何一侧的取数。"
       >
-        值班台的「今日运行」读的是 BFF 聚合的一日运行数，这一页读运行统计的当前时间窗；两页各读自己的口，跨页数值以各自卡片为准，为了对上不改任何一侧的取数。
-      </p>
+        值班台与本页各读自己的口，以各自卡片为准。
+        <details className="met6-hint">
+          <summary>详情</summary>
+          <p className="mt-1">值班台的「今日运行」读的是 BFF 聚合的一日运行数，这一页读运行统计的当前时间窗；两页各读自己的口，跨页数值以各自卡片为准，为了对上不改任何一侧的取数。</p>
+        </details>
+      </div>
 
       <p className="met6-hint metAS-line" data-testid="metAS-cost-caliber" title={costCaliberView.title}>
         <span className="metAS-face">
@@ -3883,9 +3957,11 @@ export function MetricsModulePage() {
                   <span className="text-muted-foreground">点一个格子，看它的计数与时间范围。</span>
                 )}
               </div>
-              <p className="met5-note">
-                颜色按本窗口内出现过的最大值分档；没出现的格子用斜纹标为「—」，不进入总数，也不参与峰值比较。
-              </p>
+              <p className="met5-note">颜色按窗口内最大值分档；缺失格标「—」。</p>
+              <details className="met5-note">
+                <summary>详情</summary>
+                <p className="mt-1">颜色按本窗口内出现过的最大值分档；没出现的格子用斜纹标为「—」，不进入总数，也不参与峰值比较。</p>
+              </details>
             </CardContent>
           </Card>
         </>
@@ -3925,9 +4001,11 @@ export function MetricsModulePage() {
 
             {sourceCopyStatus === 'failed' ? (
               <div className="metL-fallback" data-testid="metAG-copy-fallback">
-                <p>
-                  这次没能写入剪贴板，可能是浏览器没有给权限。下面这段文字可以直接选中复制，内容与刚才要复制的一样。
-                </p>
+                <p>剪贴板写入失败，可在下方手动复制。</p>
+                <details className="met6-hint">
+                  <summary>详情</summary>
+                  <p className="mt-1">这次没能写入剪贴板，可能是浏览器没有给权限。下面这段文字可以直接选中复制，内容与刚才要复制的一样。</p>
+                </details>
                 <textarea
                   readOnly
                   value={sourceCopyValue}
@@ -4050,9 +4128,11 @@ export function MetricsModulePage() {
                 </li>
               ))}
             </ul>
-            <p className="met6-hint">
-              采集时刻只取上游顶层返回的 ISO 时间；上游没给就是「—」，不拿本机时间顶替。两份导出沿用同一套处理：真 0 写 0 或 $0.00，缺失留空。
-            </p>
+            <p className="met6-hint">采集时刻只取上游返回值，不用本机时间。</p>
+            <details className="met6-hint">
+              <summary>详情</summary>
+              <p className="mt-1">采集时刻只取上游顶层返回的 ISO 时间；上游没给就是「—」，不拿本机时间顶替。两份导出沿用同一套处理：真 0 写 0 或 $0.00，缺失留空。</p>
+            </details>
           </div>
         ) : null}
       </section>
