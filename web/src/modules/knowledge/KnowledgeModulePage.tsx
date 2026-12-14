@@ -4189,6 +4189,12 @@ export default function KnowledgeModulePage() {
   const typeKey = sp.get("ktype") ?? sp.get("type") ?? "";
   const [nonce, setNonce] = useState("0");
   const [deepCrumb, setDeepCrumb] = useState<DeepCrumb | null>(null);
+  // 次要工作区收在「更多」里：默认收起，当前页签落在次要入口时自动展开，
+  // 否则用户看不到自己选中的是哪一项。
+  const [moreOpen, setMoreOpen] = useState<boolean>(TAB_SECONDARY.includes(tab));
+  useEffect(() => {
+    if (TAB_SECONDARY.includes(tab)) setMoreOpen(true);
+  }, [tab]);
   const reportCrumb = useCallback((next: DeepCrumb | null) => {
     setDeepCrumb((current) => {
       const same =
@@ -4413,29 +4419,43 @@ function containerQuery(key: string): HTMLElement | null {
               type="button"
               aria-current={tab === key ? "page" : undefined}
               data-testid={`knw5-tab-${key}`}
+              title={TAB_HINT[key]}
               onClick={() => selectTab(key)}
             >
               {TAB_LABEL[key]}
             </button>
           ))}
         </nav>
-        <p className="knw5-tabhint" data-testid="knw5-tab-hint">
-          {TAB_HINT[tab]}
-        </p>
-        <nav className="knw5-seg knw5-seg--sub" aria-label="更多工作区">
-          <span className="knw5-seg-label">更多</span>
-          {TAB_SECONDARY.map((key) => (
-            <button
-              key={key}
-              type="button"
-              aria-current={tab === key ? "page" : undefined}
-              data-testid={`knw5-tab-${key}`}
-              onClick={() => selectTab(key)}
-            >
-              {TAB_LABEL[key]}
-            </button>
-          ))}
-        </nav>
+        {/* 次要工作区收进「更多」：一行只留两个主要入口，次要入口点开才占位。
+         当前页签落在次要入口时自动展开（含粘链进入），不然看不到自己选中了哪一项。 */}
+        <details
+          className="knw5-more"
+          data-testid="knw5-more"
+          open={moreOpen}
+          onToggle={(event) => setMoreOpen(event.currentTarget.open)}
+        >
+          <summary className="knw5-more-summary">更多</summary>
+          <nav className="knw5-seg knw5-seg--sub" aria-label="更多工作区">
+            {TAB_SECONDARY.map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-current={tab === key ? "page" : undefined}
+                data-testid={`knw5-tab-${key}`}
+                title={TAB_HINT[key]}
+                onClick={() => selectTab(key)}
+              >
+                {TAB_LABEL[key]}
+              </button>
+            ))}
+          </nav>
+        </details>
+        {/* 说明只在次要页签出现：主入口的名字已经说明它是干什么的，常驻一行会挤掉列表。 */}
+        {TAB_SECONDARY.includes(tab) ? (
+          <p className="knw5-tabhint" data-testid="knw5-tab-hint">
+            {TAB_HINT[tab]}
+          </p>
+        ) : null}
         <Button size="sm" outlined onClick={refresh} prefix={<RefreshCw className="h-3.5 w-3.5" aria-hidden />}>
           刷新
         </Button>

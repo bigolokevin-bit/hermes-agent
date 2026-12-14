@@ -1800,6 +1800,21 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(container.querySelectorAll(".knw5-seg--main button")).toHaveLength(2);
     expect(container.querySelectorAll(".knw5-seg--sub button")).toHaveLength(2);
     expect(container.querySelectorAll(".knw5-seg button")).toHaveLength(4);
+    // 次要入口收在「更多」里：一级入口落在主面时它是收起的，说明行也不常驻占位。
+    const more = byTestid("knw5-more") as HTMLDetailsElement | null;
+    expect(more).toBeTruthy();
+    expect(more?.open).toBe(false);
+    expect(byTestid("knw5-tab-hint")).toBeNull();
+  });
+
+  it("opens 「更多」and shows its one-line hint only when a secondary panel is active", async () => {
+    fetchMock.mockResolvedValue({ items: [], results: [], events: [], sessions: [] });
+    await render("/knowledge?tab=spaces&panel=ingest");
+    const more = byTestid("knw5-more") as HTMLDetailsElement | null;
+    expect(more?.open).toBe(true);
+    const hint = byTestid("knw5-tab-hint");
+    expect(hint).toBeTruthy();
+    expect(must(hint, "文本节点").textContent?.trim()).not.toBe("");
   });
 
   it("keeps the selected panel and keyword in the URL and restores both on re-render", async () => {

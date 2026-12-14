@@ -88,10 +88,39 @@
   align-items: baseline;
 }
 
-.knw5-seg--sub .knw5-seg-label {
+/* 次要工作区挂在「更多」里：收起时只占一个词，展开才把两个入口摆出来。 */
+.knw5-more {
+  position: relative;
+}
+
+.knw5-more-summary {
+  cursor: pointer;
+  list-style: none;
   color: var(--color-muted-foreground);
   font-size: var(--font-size-ls-2);
-  opacity: 0.75;
+  padding: 6px 2px;
+}
+
+.knw5-more-summary::-webkit-details-marker {
+  display: none;
+}
+
+.knw5-more-summary::after {
+  content: " ▾";
+}
+
+.knw5-more[open] .knw5-more-summary {
+  color: var(--color-foreground);
+}
+
+.knw5-more nav {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.knw5-more-summary:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
 }
 
 .knw5-seg--sub button {
