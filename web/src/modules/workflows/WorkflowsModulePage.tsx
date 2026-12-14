@@ -610,10 +610,16 @@ export function WorkflowsModulePage() {
             {flowType === null ? "服务已响应，没有工作流" : EMPTY_FILTERED_LINE}
           </p>
           <p className="max-w-prose break-words text-xs text-muted-foreground">
-            {flowType === null
-              ? "这不是读取出错；上游清单为空时这里不展示样例行。"
-              : `这不是读取出错，也不代表上游没有工作流：${EMPTY_FILTERED_LINE}，换回「全部类型」可看未筛选的清单。`}
+            {flowType === null ? "这不是读取出错。" : "这不是读取出错，也不代表上游没有工作流。"}
           </p>
+          <details className="max-w-prose break-words text-xs text-muted-foreground">
+            <summary className="cursor-pointer">详情</summary>
+            <p className="mt-1">
+              {flowType === null
+                ? "上游清单为空时这里不展示样例行。"
+                : `${EMPTY_FILTERED_LINE}，换回「全部类型」可看未筛选的清单。`}
+            </p>
+          </details>
           <button
             type="button"
             onClick={reload}

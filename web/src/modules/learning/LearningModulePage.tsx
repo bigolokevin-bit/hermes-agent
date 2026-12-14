@@ -175,9 +175,16 @@ export function LearningModulePage() {
           <p className="min-w-0 break-words text-sm" data-testid="edlearn-empty-headline">
             {EMPTY_HEADLINE}
           </p>
-          <p className="max-w-prose break-words text-xs text-muted-foreground" data-testid="edlearn-empty-explain">
-            {EMPTY_EXPLAIN}
+          {/* 首层一句说清「空是什么」，统计口径收进详情：不把定义段铺在空态上。 */}
+          <p className="max-w-prose break-words text-xs text-muted-foreground">
+            列表为空表示当前没有这类信号，不代表页面出错。
           </p>
+          <details className="max-w-prose break-words text-xs text-muted-foreground">
+            <summary className="cursor-pointer">统计口径</summary>
+            <p className="mt-1" data-testid="edlearn-empty-explain">
+              {EMPTY_EXPLAIN}
+            </p>
+          </details>
           <button
             type="button"
             onClick={reload}

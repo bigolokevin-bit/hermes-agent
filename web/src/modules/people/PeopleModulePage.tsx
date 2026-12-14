@@ -613,7 +613,8 @@ export default function PeopleModulePage() {
           testid="ppl5-unwired"
           icon={<ShieldAlert className="h-4 w-4 text-amber-300/80" aria-hidden />}
           title="人员目录未接入"
-          body={people.message}
+          body="上游用户中心接口还没有对控制台开放。"
+          details={<p>{people.message}</p>}
           gapTitle={PEOPLE_GAP}
           onRetry={() => setReload((n) => n + 1)}
         >
@@ -631,7 +632,8 @@ export default function PeopleModulePage() {
           testid="ppl5-denied"
           icon={<ShieldAlert className="h-4 w-4 text-amber-300/80" aria-hidden />}
           title="人员目录暂不可见"
-          body={people.message}
+          body="这个数据源尚未开放，或你没有查看权限。"
+          details={<p>{people.message}</p>}
           onRetry={() => setReload((n) => n + 1)}
         >
           <RequestId id={people.requestId} />
