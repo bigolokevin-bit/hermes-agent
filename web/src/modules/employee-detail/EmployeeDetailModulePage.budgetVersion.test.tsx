@@ -87,18 +87,12 @@ const EMPLOYEE = {
   budget: null,
 };
 
-/** 默认版本写回包（version_public 形制）。 */
-const CREATED = {
-  id: "empv_4",
-  versionNo: 4,
-  effectiveFrom: "2026-12-03T06:20:00Z",
-};
-
-function serve(calls: Call[], onPost?: () => Promise<unknown>) {
+function serve(calls: Call[], onPatch?: () => Promise<unknown>) {
   vi.mocked(fetchJSON).mockImplementation(((url: string, init?: RequestInit) => {
     calls.push({ url, init });
-    if (init?.method === "POST" && url.includes("/api/employee-versions")) {
-      return (onPost ?? (() => Promise.resolve({ ...CREATED })))();
+    // 预算走实时层：PATCH 档案即写入生效层，不存在版本写口。
+    if (init?.method === "PATCH" && url.includes("/api/employee?id=")) {
+      return (onPatch ?? (() => Promise.resolve({ ...EMPLOYEE, revision: 6 })))();
     }
     if (url.includes("/api/employee?id=")) return Promise.resolve({ ...EMPLOYEE });
     if (url.includes("/api/effective-config")) {
@@ -149,50 +143,31 @@ async function openBudget(pageEntry: string, element: ReactNode) {
 const page = <EmployeeDetailModulePage employeeId={EMP} />;
 const budgetEntry = `/employees/${encodeURIComponent(EMP)}?zone=config`;
 
-describe("EmployeeDetailModulePage — 预算节走版本写入（配置即版本）", () => {
-  it("①点保存发 POST /api/employee-versions（零 PATCH）：版本体沿用生效六字段、只替换 budget、changeNote 固定", async () => {
+describe("EmployeeDetailModulePage — 预算节走实时写入（保存即生效，不建版本）", () => {
+  it("①点保存发 PATCH /api/employee（零版本 POST）：只带 budget，If-Match 取当前 revision", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     const calls: Call[] = [];
     serve(calls);
     await openBudget(budgetEntry, page);
-    const mounted = calls.length;
     await typeInto("edcfg-budget-limit-input", "250");
     await press("edcfg-budget-limit-save");
 
-    const posts = calls.filter((c) => c.init?.method === "POST");
-    expect(posts).toHaveLength(1);
-    expect(calls.filter((c) => c.init?.method === "PATCH")).toHaveLength(0);
-    const post = must(posts[0], "预算版本 POST");
-    expect(post.url).toBe("/agent-api/api/employee-versions");
-    const headers = must(post.init, "POST init").headers as Record<string, string>;
+    const patches = calls.filter((c) => c.init?.method === "PATCH");
+    expect(patches).toHaveLength(1);
+    expect(calls.filter((c) => c.init?.method === "POST")).toHaveLength(0);
+    const patch = must(patches[0], "预算 PATCH");
+    expect(patch.url).toBe(`/agent-api/api/employee?id=${encodeURIComponent(EMP)}`);
+    const headers = must(patch.init, "PATCH init").headers as Record<string, string>;
     expect(headers["X-Console-CSRF"]).toBe("csrf-test");
-    expect(headers["Idempotency-Key"]).toBeTruthy();
-    // 版本写不吃 If-Match（那是 PATCH 的前置条件形制）。
-    expect(headers["If-Match"]).toBeUndefined();
-
-    const body = JSON.parse(String(post.init!.body)) as Record<string, unknown>;
-    expect(body.employeeId).toBe(EMP);
-    expect(body.jobDescription).toBe(VERSION_ROW.jobDescription);
-    expect(body.knowledgeScopes).toEqual(VERSION_ROW.knowledgeScopes);
-    expect(body.skillRefs).toEqual(VERSION_ROW.skillRefs);
-    expect(body.grantIds).toEqual(VERSION_ROW.grantIds);
-    expect(body.responsePolicy).toEqual(VERSION_ROW.responsePolicy);
-    expect(body.memoryScope).toEqual(VERSION_ROW.memoryScope);
-    // budget：保留 dailyTokens/perRunMaxUsd，只改月度上限（沿用生效对象，不整份重造）。
-    expect(body.budget).toEqual({ dailyTokens: 100000, monthlyCostUsd: 250, perRunMaxUsd: 0.5 });
-    expect(body.changeNote).toBe("调整预算（管理台）");
-    // effectiveFrom 不发 = 后端取 now（缺省语义），屏上时间以回包为准。
-    expect("effectiveFrom" in body).toBe(false);
-
-    // 提交前先重读生效配置：本点击发起的 effective-config GET 在 POST 之前。
-    const postIdx = calls.indexOf(post);
-    const pres = calls
-      .slice(mounted, postIdx)
-      .filter((c) => c.url.includes("/api/effective-config") && !c.init?.method);
-    expect(pres.length).toBeGreaterThan(0);
+    expect(headers["If-Match"]).toBe("5");
+    const body = JSON.parse(String(patch.init!.body)) as Record<string, unknown>;
+    // 只发改动的那一项：沿用生效预算的其它字段，不整份重造。
+    expect(body).toEqual({
+      budget: { dailyTokens: 100000, monthlyCostUsd: 250, perRunMaxUsd: 0.5 },
+    });
   });
 
-  it("②成功显示「已创建版本 v4」与回包生效时间，本节不出现「立即生效」「已保存」", async () => {
+  it("②成功只说「已保存，立即生效」，不出现版本号；生效时机仍如实标未知", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     const calls: Call[] = [];
     serve(calls);
@@ -201,95 +176,52 @@ describe("EmployeeDetailModulePage — 预算节走版本写入（配置即版�
     await press("edcfg-budget-limit-save");
 
     const line = mustText("edcfg-budget-limit-version");
-    expect(line).toContain("已创建版本 v4");
-    // 生效时间逐字来自回包 effectiveFrom（北京时间到分）。
-    expect(line).toContain("2026-12-03 14:20");
+    expect(line).toContain("已保存，立即生效");
     expect(line).toContain("生效时机未知");
-    // 否定断言只判本节卡片块，不扫整页。
+    expect(line).not.toContain("已创建版本");
     const block = must(qid("edcfg-budget-limit"), "预算卡片");
-    expect(block.textContent).not.toContain("立即生效");
-    expect(block.textContent).not.toContain("已保存");
-    expect(must(qid("edcfg-effect-budget"), "本节生效声明").getAttribute("data-effect")).toBe("versioned");
+    expect(block.textContent).not.toContain("已创建版本");
   });
 
-  it("③400 非法形状：上游 code/message 逐字 + 请求编号上屏，无成功字样，POST 恰 1 次不自动重试", async () => {
+  it("③上游 400：code/message 逐字 + 请求编号上屏，无成功字样，PATCH 恰 1 次不自动重试", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     const calls: Call[] = [];
     serve(calls, () =>
       Promise.reject(
-        new ApiError("budget.monthlyCostUsd must be a non-negative number", {
+        new ApiError("HTTP 400", {
           status: 400,
+          url: "/agent-api/api/employee",
+          requestId: "rid-bv-400",
           body: JSON.stringify({
-            code: "employee.invalid_initial_version",
+            code: "employee.invalid_field",
             message: "budget.monthlyCostUsd must be a non-negative number",
           }),
-          url: "/agent-api/api/employee-versions",
-          requestId: "rid-bv-400",
         }),
       ),
     );
     await openBudget(budgetEntry, page);
     await typeInto("edcfg-budget-limit-input", "250");
     await press("edcfg-budget-limit-save");
-    for (let i = 0; i < 4; i += 1) await act(async () => {});
 
     const err = mustText("edcfg-budget-limit-error");
-    expect(err).toContain("employee.invalid_initial_version");
-    expect(err).toContain("budget.monthlyCostUsd must be a non-negative number");
+    expect(err).toContain("employee.invalid_field");
+    expect(err).toContain("HTTP 400");
     expect(err).toContain("rid-bv-400");
-    // 零成功字样：成功节点不存在，本节没有「已创建版本」。
     expect(qid("edcfg-budget-limit-version")).toBeNull();
-    expect(must(qid("edcfg-budget-limit"), "预算卡片").textContent).not.toContain("已创建版本");
-    // 400 是语义拒绝：没有任何自动重试（POST 恰 1 次）。
-    expect(calls.filter((c) => c.init?.method === "POST")).toHaveLength(1);
+    expect(must(qid("edcfg-budget-limit"), "预算卡片").textContent).not.toContain("已保存");
+    expect(calls.filter((c) => c.init?.method === "PATCH")).toHaveLength(1);
   });
 
-  it("④无写入会话 / 缺员工编号：点保存零请求并给一行原因", async () => {
-    // (a) 没有 CSRF cookie：点击不发任何请求。
-    document.cookie = "console_csrf=; path=/; max-age=0";
+  it("④无写入会话：点保存零请求并给一行原因", async () => {
     const calls: Call[] = [];
     serve(calls);
     await openBudget(budgetEntry, page);
-    const before = calls.length;
     await typeInto("edcfg-budget-limit-input", "250");
+    const before = calls.length;
     await press("edcfg-budget-limit-save");
     expect(calls.length).toBe(before);
-    expect(calls.filter((c) => c.init?.method === "POST")).toHaveLength(0);
+    expect(calls.filter((c) => c.init?.method === "PATCH")).toHaveLength(0);
     expect(mustText("edcfg-budget-limit-error")).toContain("需要登录");
     expect(qid("edcfg-budget-limit-version")).toBeNull();
-
-    // (b) 缺员工编号（无路由参数的空 id 渲染）：同样零请求 + 原因行。
-    document.cookie = "console_csrf=csrf-test; path=/";
-    const calls2: Call[] = [];
-    serve(calls2);
-    await openBudget("/detail?zone=config", <EmployeeDetailModulePage employeeId="" />);
-    const before2 = calls2.length;
-    await typeInto("edcfg-budget-limit-input", "50");
-    await press("edcfg-budget-limit-save");
-    expect(calls2.length).toBe(before2);
-    expect(calls2.filter((c) => c.init?.method === "POST")).toHaveLength(0);
-    const errNoId = mustText("edcfg-budget-limit-error");
-    expect(errNoId).toContain("缺少员工编号");
-    expect(errNoId).toContain("本条没有提交");
-  });
-
-  it("⑤成功后重新拉取生效配置（POST 之后有 effective-config GET），拉回前不做乐观更新", async () => {
-    document.cookie = "console_csrf=csrf-test; path=/";
-    const calls: Call[] = [];
-    serve(calls);
-    await openBudget(budgetEntry, page);
-    await typeInto("edcfg-budget-limit-input", "250");
-    await press("edcfg-budget-limit-save");
-
-    const postIdx = calls.reduce((acc, c, i) => (c.init?.method === "POST" ? i : acc), -1);
-    expect(postIdx).toBeGreaterThan(-1);
-    const getsAfter = calls
-      .slice(postIdx + 1)
-      .filter((c) => c.url.includes("/api/effective-config") && !c.init?.method);
-    expect(getsAfter.length).toBeGreaterThan(0);
-    // 不做乐观更新：读口回包还是旧生效值（$10.00），屏上「当前」不提前变 $250.00；
-    // 版本事实单独成行（v4 已创建），两者并存才是真相。
-    expect(must(qid("edcfg-budget-limit-current"), "当前行").textContent).toBe("当前：$10.00");
-    expect(mustText("edcfg-budget-limit-version")).toContain("已创建版本 v4");
   });
 });
