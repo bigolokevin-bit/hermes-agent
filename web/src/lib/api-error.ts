@@ -10,7 +10,7 @@
 
 /** The dashboard's own backend could not be reached at all (fetch rejected). */
 export const API_UNREACHABLE_MESSAGE =
-  "Hermes dashboard cannot reach the Hermes service. Is `hermes dashboard` still running?";
+  "连不上后端服务，请确认服务在运行后重试。";
 
 /**
  * 设计车道 ①（P0-① 收敛）：401 的页内句只留纯引导，不再复述状态。「会话已过期」
@@ -21,26 +21,27 @@ export const API_UNREACHABLE_MESSAGE =
  */
 export const SESSION_REQUIRED_GUIDANCE = "重新登录后回到这个页面，即可继续查看。";
 
-/** Status → plain sentence, used when the body carries no usable `detail`. */
+/** Status → plain sentence (Chinese admin copy; raw English never reaches the screen),
+ *  used when the body carries no usable `detail`. */
 const STATUS_COPY: Record<number, string> = {
   400: "这次提交里有服务端不接受的字段或取值。",
   // R5 item 1: 401 must read as plain Chinese on screen — every consumer
   // renders this sentence; the old English copy leaked raw text to users.
   401: SESSION_REQUIRED_GUIDANCE,
-  403: "You are not allowed to do that on this dashboard.",
-  404: "The server could not find what the dashboard asked for.",
-  409: "That change conflicts with the current state on the server.",
-  413: "That upload is too large for the server to accept.",
-  422: "Some of the entered values are not valid.",
-  429: "Too many requests. Wait a moment and try again.",
-  500: "The Hermes service hit an internal error.",
-  502: "The dashboard proxy could not reach the Hermes service.",
-  503: "The Hermes service is not ready yet. Try again in a moment.",
-  504: "The Hermes service took too long to respond.",
+  403: "当前账号没有这项操作的权限。",
+  404: "服务端没有找到这次请求的对象。",
+  409: "这项改动与服务端当前状态冲突，刷新后再试。",
+  413: "文件太大，服务端不接受。",
+  422: "有字段的取值不合法，请检查后重试。",
+  429: "请求过于频繁，稍等再试。",
+  500: "服务端内部错误。",
+  502: "网关没能连上后端服务。",
+  503: "后端服务还没就绪，稍后再试。",
+  504: "后端服务响应超时。",
 };
 
 export function humanizeStatus(status: number): string {
-  return STATUS_COPY[status] ?? `The Hermes service answered with an unexpected error (${status}).`;
+  return STATUS_COPY[status] ?? `服务端返回了未预期的错误（${status}）。`;
 }
 
 /** Pull a human sentence out of a FastAPI-style error body, or null. */
