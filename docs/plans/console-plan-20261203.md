@@ -423,3 +423,11 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   ④ **文案换管理员语言**：七个空态标题（知识库还没有接通 / 文档清单还没有接通 / 数据源还没有接通 / 入库状态还没有接通 / 检索还没有接通 / 文档详情还没有接通 / 这个库打不开）与八段正文压到两句内；`读口`→`数据来源`、`未接入`→`还没有接通`、`缺读口`→`还没有接通`、`真空集（不是缺读口）`→`（不是没有接通，也不是故障）`、授权/记忆表三格 `未接入`→`未知`；删掉 `scopeClause` 与六个 SCOPE 常量（「不接受关键词参数」这类实现叙述），搜索说明改为「在已经读到的 N 个空间里搜索：输入即筛选，不会再请求一次服务器」。
   语义红线未破：**未接通 / 故障 / 确实没有数据（真空集）三态仍各有一句自己的话**，仍不拿 0 或样例顶替。
   门禁：`cd web && node_modules/.bin/vitest run src/modules/knowledge` = 87 files / 387 tests 全绿；`tsc -p tsconfig.app.json` = 0 错；公网分块实读含「还没有接通」×30、「数据来源」×7、「这个库打不开」×1。
+- [x] 2026-12-14 · 知识页整改第 2 步（Oracle 方案）：库列表只留任务所需（hermes `f14532135c`，SB2 `49ea6d61e1`，公网 entry `index-BnM3ZCzp.js`）：
+  ① 列由四列砍到三列 **知识库 / 文档 / 最近更新**——「操作」列与其行内预览（`kn-space-toggle-*`、`kn-space-preview-row-*`、`previewKey/handlePreview/反向互斥`）整块下桌，库名链接是唯一进库入口。
+  ② 删掉挂在面上的「索引状态」诊断读数（`ingest-status` 这条读不再发），`IndexStatusCard` 组件与其 `IngestTaskRow/readTasks` 依赖一并移除。
+  ③ 真空态不摆筛选框、不摆统计（`kn8-global-form` / `kn8-scope-note` / `kn9-count` 均不渲染），只留一句「还没有知识库。用上面的「新建知识库」建一个，再往里传文档…」+ 上游原因句。
+  ④ 部分读取（有行读不到）不报合计：副行改「部分知识库未能读取 · 这次读到 N 个」；全量可读时才写「N 个知识库 · 文档 M 篇」。
+  测试同步：列头两处断言改三列；行内预览用例整族删除，改一条「列表不含任何行内预览控件，库名链接是唯一入口」；`零额外请求`与导出闭环两处读账本去掉 `ingest-status`（3→2、+2→+1）。
+  门禁：`vitest run src/modules/knowledge` = 87 files / **389 passed**；`tsc -p tsconfig.app.json` = 0 错。
+  部署坑（记下来）：大文件走 `tar -cf - | ssh 'tar -xf -'` 会被截断——远端文件只剩 3215/4590 行，而 `git add`/commit 看不出（只报 1 file changed）。改用 `gzip -c <file> | ssh 'cat > /tmp/f.gz'` + 两端 `md5sum` 比对，再 `gunzip -c > 目标`，核 `wc -l` 与 md5 后才 commit。
