@@ -98,7 +98,6 @@ import {
   buildIdentityPatch,
   buildGrantBody,
   buildBudgetPatch,
-  buildBudgetVersionBody,
 buildKnowledgeVersionBody,
   createGrant,
   currentBudget,
@@ -635,8 +634,6 @@ const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boole
   { id: "capability", label: "能力与技能", writable: true },
   { id: "tools", label: "工具与 MCP", writable: true },
   { id: "budget", label: "预算与成本", writable: true },
-  // 版本节有写口：回滚（POST /api/employee-versions 用旧版新建版本），故「可改」。
-  { id: "versions", label: "历史版本与对比", writable: true },
  // 提案只是意图：批准由服务端走版本写口新建版本，本节有写口（提交/批/驳）。
  { id: "proposals", label: "配置变更提案", writable: true },
   { id: "knowledge", label: "知识与范围", writable: true },
@@ -1525,7 +1522,6 @@ function PermissionSection({ empId }: { empId: string }) {
       prefix="edcfg-perm"
       render={(cfg, at) => {
         const grants = itemsOf({ items: cfg.grants });
-        const version = isRecord(cfg.version) ? cfg.version : null;
         const snapshot = pickString(cfg.snapshotRef);
         const resolvedAt = pickString(cfg.resolvedAt);
         const evidenceKeys = isRecord(cfg.evidence) ? Object.keys(cfg.evidence).length : null;
@@ -1581,7 +1577,6 @@ function PermissionSection({ empId }: { empId: string }) {
                 <SectionKv
                   prefix="edcfg-perm-field"
                   rows={[
-                    { id: "version", label: "生效版本", value: version && pickString(version.versionNo) ? `v${pickString(version.versionNo)}` : "—", title: version ? undefined : "有效配置没有回传版本行" },
                     { id: "snapshot", label: "策略快照", value: snapshot ? shortCode(snapshot) : "—", title: snapshot ?? "有效配置没有回传 snapshotRef" },
                     { id: "resolved", label: "解析时刻", num: true, value: resolvedAt ? beijing(resolvedAt) : "—", title: resolvedAt ? "payload resolvedAt，北京时间到分" : "有效配置没有回传 resolvedAt" },
                     { id: "evidence", label: "判定证据", value: evidenceKeys === null ? "—" : `${evidenceKeys} 项`, title: evidenceKeys === null ? "有效配置没有回传 evidence 对象" : undefined },
@@ -2662,9 +2657,9 @@ function BudgetLimitCard({ empId }: { empId: string }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [state, setState] = useState<SaveState>({ k: "idle" });
   const [readOnly, setReadOnly] = useState(false);
-  // 成功依据 = 版本写回包（version_public）：版本号与生效时间逐字取自回包，
-  // 不拿本机时钟或请求体凑数；回包缺字段就在屏上写「未回传」。
-  const [published, setPublished] = useState<PublishedVersion | null>(null);
+  // 成功依据 = 写口回包本身：预算走域侧实时层（LIVE_FIELDS 含 budget），
+  // 保存即生效，因此这里只说「已保存，立即生效」，不再造版本号。
+  const [saved, setSaved] = useState(false);
 
   const empReady = emp.phase === "ready";
   const live: EffectiveView | null = liveRes.phase === "ready" ? liveRes.data : null;
@@ -2687,14 +2682,12 @@ function BudgetLimitCard({ empId }: { empId: string }) {
 
   const fill = (value: string) => {
     setDraft(value);
-    setPublished(null);
+    setSaved(false);
     if (state.k === "failed") setState({ k: "idle" });
   };
 
-  const versionLine = published
-    ? `已创建版本 ${published.versionNo === null ? "（版本编号未回传）" : `v${published.versionNo}`}，` +
-      `生效时间 ${published.effectiveFrom ? beijing(published.effectiveFrom) : "未回传"}。` +
-      "进行中的会话是否改用新预算，后台没有回传依据：生效时机未知。"
+  const versionLine = saved
+    ? "已保存，立即生效。进行中的会话是否改用新预算，后台没有回传依据：生效时机未知。"
     : null;
 
   async function submit() {
@@ -2719,25 +2712,35 @@ function BudgetLimitCard({ empId }: { empId: string }) {
       return;
     }
     setState({ k: "saving" });
-    // 提交前重读生效配置：版本体里除 budget 外一律沿用当前生效值，不缓存
-    // 屏上的旧读数；这一步读失败只说读取失败，不发写。
+    // 预算属域侧实时层（LIVE_FIELDS 含 budget）：PATCH 档案即写入生效层，
+    // 不创建版本。缺 revision 就不发——没有 If-Match 会被服务端 428 拒。
+    const rev = empReady && typeof emp.data.revision === "number" ? emp.data.revision : null;
+    if (rev === null) {
+      setState({
+        k: "failed",
+        text: "档案没有回传 revision，无法安全保存（缺 If-Match 会被服务端 428 拒）。请重读后再试。",
+        requestId: null,
+      });
+      return;
+    }
+    // 提交前重读生效配置：预算对象整份替换，缺字段会抹掉日额度/单次上限，
+    // 所以不能只拿屏上草稿拼。这一步读失败只说读取失败，不发写。
     let versionRow: Rec | null;
     try {
       versionRow = readEffectiveVersionRow(await fetchJSON<unknown>(liveUrl));
     } catch (err: unknown) {
-      const e = writeErrorText(err, "读取当前生效配置失败，预算版本没有提交：");
-      setState({ k: "failed", text: e.text, requestId: e.requestId });
+      const re = writeErrorText(err, "读取当前生效配置失败，预算没有提交：");
+      setState({ k: "failed", text: re.text, requestId: re.requestId });
       return;
     }
     const nextBudget = buildBudgetPatch(readBudgetObject(versionRow), parsed.value);
-    const pre = buildBudgetVersionBody(empId, versionRow, nextBudget);
-    if (!pre.ok) {
-      setState({ k: "failed", text: pre.reason, requestId: null });
-      return;
-    }
     try {
-      const pub = await postEmployeeVersion(pre.body);
-      setPublished(pub);
+      await fetchJSON<unknown>(`/agent-api/api/employee?id=${enc}`, {
+        method: "PATCH",
+        headers: { ...(csrfWriteHeaders() ?? {}), "If-Match": String(rev) },
+        body: JSON.stringify({ budget: nextBudget }),
+      });
+      setSaved(true);
       setDraft(null);
       setState({ k: "idle" });
       // 不做乐观更新：屏上「当前」以重读为准（生效配置与员工档案各拉一次）。
@@ -2745,9 +2748,9 @@ function BudgetLimitCard({ empId }: { empId: string }) {
       reloadEmp();
     } catch (err: unknown) {
       // 400 是语义拒绝：原文上屏，不自动重试；404/405 老实降级只读。
-      const e = writeErrorText(err, "预算版本没有创建成功：");
-      if (e.readOnly) setReadOnly(true);
-      setState({ k: "failed", text: e.text, requestId: e.requestId });
+      const we = writeErrorText(err, "预算没有保存成功：");
+      if (we.readOnly) setReadOnly(true);
+      setState({ k: "failed", text: we.text, requestId: we.requestId });
     }
   }
 
@@ -2766,7 +2769,7 @@ function BudgetLimitCard({ empId }: { empId: string }) {
             {emp.phase === "loading" ? "读取中…" : `当前：${budgetLimitText(remote.limit)}`}
           </span>
         </div>
-        <EffectNote id="budget" effect="versioned" />
+        <EffectNote id="budget" effect="archive-write" />
         {readFailure ? (
           <div className="edw-write-note" data-testid="edcfg-budget-limit-read-error">
             <span>
@@ -2815,7 +2818,7 @@ function BudgetLimitCard({ empId }: { empId: string }) {
                 aria-disabled={saving || readOnly || !empReady || !dirty || parsed.error !== null ? "true" : undefined}
                 data-testid="edcfg-budget-limit-save"
               >
-                {saving ? "创建中…" : "保存为新版本"}
+                {saving ? "保存中…" : "保存"}
               </Button>
               {dirty && !saving ? (
                 <span className="text-[11px] text-white/60" data-testid="edcfg-budget-limit-dirty">未提交改动</span>
@@ -2836,7 +2839,7 @@ function BudgetLimitCard({ empId }: { empId: string }) {
                 className="edw-write-ok"
                 role="status"
                 data-testid="edcfg-budget-limit-version"
-                title={`POST /api/employee-versions · ${published?.id ?? "id 未回传"} · effectiveFrom=${published?.effectiveFrom ?? "未回传"}`}
+                title="PATCH /api/employee · 实时写入档案，立即生效"
               >
                 {versionLine}
               </p>

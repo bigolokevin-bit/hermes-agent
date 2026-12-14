@@ -529,7 +529,6 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
   const gateCreated = gate("employee.created");
   const gateMoves = gate("employee.lifecycle.transitioned");
   const gateDenied = gate("employee.lifecycle.denied");
-  const gateVersions = gate("employee.version.created");
 
   /** 每张卡的卡头：11px 微标签 + 右端 meta / 真链接。 */
   const card = (
@@ -623,7 +622,6 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
               ["建卡", gateCreated.count ? `${gateCreated.count} 次 · ${fmtWhen(gateCreated.at)}` : DASH],
               ["生命周期迁移", gateMoves.count ? `${gateMoves.count} 次 · ${fmtWhen(gateMoves.at)}` : DASH],
               ["迁移被拒", gateDenied.count ? `${gateDenied.count} 次 · ${fmtWhen(gateDenied.at)}` : DASH],
-              ["版本发布", gateVersions.count ? `${gateVersions.count} 次 · ${fmtWhen(gateVersions.at)}` : DASH],
             ]}
           />
         </>,
