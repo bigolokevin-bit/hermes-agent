@@ -488,3 +488,11 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   `openspec list` 已无活跃 change。
   遗留（环境动作）：Bisheng 的 `text-embedding-v4` 密钥失效，语义检索会如实报「嵌入模型鉴权失败」，
   需在引擎侧换有效密钥。
+- [x] 2026-12-15 · 「保存即生效」端到端打通（含域服务回植）：用户拍板取消「数字员工发布版本」，配置项独立、保存立即生效。查实域侧 `PATCH /v1/employees/{id}` 的 `LIVE_FIELDS`（knowledgeScopes/skillRefs/grantIds/budget/responsePolicy/memoryScope/jobDescription）本就写 `employee.live_config` 覆盖、不产生新版本；卡点在三处载体陈旧：
+  ① SB2 生产 `cn.seakoi.domain-8101` 实际导入 `/root/seakoi/bff-v4-serve/services/domain`（不是 l7-ops），那份是没有 live 层的旧分叉；
+  ② BFF `field_allowlist.py` 对 `/api/employee` 只放行头字段，live 字段会在 BFF 侧 400；
+  ③ l7-ops 副本同样陈旧（本机 8101 曾走它）。
+  已做：bff 的 `effective_config.py` 整文件换 l2 版；`versions.py` 加 `*LIVE_FIELDS`、`_validate_live_updates`、`live_config` 合并写回、live 变更降形并入同一条 `employee.updated` 审计；`repository.ensure_live_config_schema` + `create_app` 启动守卫（老 SQLite 库幂等补列）；`sqlite_schema.sql` 加 `live_config TEXT`；migrations 030/030b；拷并适配 `tests/test_live_config.py`（门禁 1252 passed / 57 skipped）。白名单放行七个 live 字段（bff `7c47f3d5fe`、域 `f0408ad0f0`）。
+  生产验证：SB2 域服务 `GET /v1/employees/<id>/effective-config` 回包已含 `liveConfig` 键；真 `PATCH`（`X-Tenant-Id: t_seakoi_pilot` + `If-Match` + `Idempotency-Key`）→ 200，`liveConfig={'budget':{'monthlyUsd':42}}`、`currentVersionId` 不变；清理后回原值。注意租户头是 `t_seakoi_pilot` 而非 `1`（后者回 200 空集）；读域库须用可写连接（`mode=ro` 在 WAL 上读不到表）。
+  前端：预算与知识范围改 `PATCH /api/employee` 实时写，文案「已保存，立即生效」，生效声明 `archive-write`；删历史版本节、「版本发布」指标、「生效版本」行。
+  归档任务表：`2026-12-04-employee-live-config` 的 2.1/3.1/3.4/4.2 按本裁定打勾并附证据。

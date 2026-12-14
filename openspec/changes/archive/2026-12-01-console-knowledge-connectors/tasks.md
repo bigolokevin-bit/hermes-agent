@@ -28,6 +28,10 @@
   以一次「声明已启用但探测失败」的实跑截图作证（S，依赖 0.1）
   - **BLOCKED（2026-12-01，总控准予改序）**：`/api/connectors/{id}/probe`、`/api/knowledge/sources/{id}/probe` 实测 404 `console.unknown_route`，上游 8101/8103 同族亦 404 ⇒ 无探测腿就没有真实握手可跑，任何截图只能靠伪造请求，不构成证据。等 BFF 补 `/probe` 路由后另起一拍执行；阻塞期判据由 4.2 合成反例覆盖（见 `evidence-1-1-1-2-4-2.md` 第一节）。**阻塞理由升级（2026-12-01，`console-connector-ports` 0.1 勘查）**：Bisheng 上游不存在连接器能力族（openapi 728 条路径里含 `connector`/`probe` 均为 0 条），故不是「BFF 没补路由」而是「上游没有该能力」，解阻需先由产品侧拍板自建连接器服务或改由员工域承接。
 
+> **2026-12-15 产品裁定（连接器族）**：上游 Bisheng 无 connector / probe / sync 实体，控制台
+> 不再实现「连接器」这一概念（页面首行已改为指路知识库空间导入）。故 0.2、2.1、2.2、2.3 保持未勾且
+> 不再计划施工；对应新 change `2026-12-15-console-connector-ports` 已以同一裁定归档。
+
 ## 1. 清单与状态
 
 - [x] 1.1 连接器表接真实读口：名称 / 类型 / 目标 / 连接状态 / 最近同步 / 负责人；
@@ -68,34 +72,65 @@
 > `evidence-survey-filelist.md`（字段 28 个、status 数值码枚举、分页无效、三种错误形制）。
 > 本组除下列 BLOCKED 外无其他实现；delta 未收录本节任何条目。
 
-- [ ] 3.1 **BLOCKED（跨 lane）库文件表只读接线**：落地路径 `web/src/modules/knowledge/`
+- [x] 3.1 **已交付（2026-12-15）库文件表只读接线**：落地路径 `web/src/modules/knowledge/`
   新增「库文件」表 + `sourceReads` 台账新行，吃 BFF 只读路由 `/api/knowledge/spaces/{id}/files`
-  （字段直通 file_list，不改形）。**解阻条件**：bff-v4-serve 增该只读透传路由（跨 lane，需另开
-  分支与 PR）；BFF 现查 `grep -c file_list apps/console/server.py` = **0**。
-- [ ] 3.2 **BLOCKED（依赖 3.1）五态分陈**：空库「空库（真 0）」/ 未接入（业务码 404·422）/
+  （字段直通 file_list，不改形）。
+  - 落地（2026-12-15）：BFF `GET /api/knowledge/files?knowledgeId=<id>` → 上游
+    `GET /api/v1/knowledge/file_list/{id}`（bff 提交 `c6f9ec02fb` 起在位；`_file_list_fetch`
+    + `_file_list_items` 只认 `id/file_name/status/update_time`，缺字段一律 null 不猜）；
+    前端落在空间详情的文件表（`KnowledgeUploadPanel` + `readSpaces` 文档清单），未再单开一面——
+    进入一个知识库看到的就是文件表本身。
+  - 证据：bff `apps/console/tests/test_bff_kb_parse_status.py` 8 例；`GET /api/knowledge/files`
+    实测返回 `source: "bisheng:/api/v1/knowledge/file_list"`。
+- [x] 3.2 **已交付（2026-12-15）五态分陈**：空库「空库（真 0）」/ 未接入（业务码 404·422）/
   需重新登录（HTTP 401）/ 加载「—」/ 故障（5xx 或网络错 + 重试）；`total` 与行数不一致时并列
   「上游说 N 条，本次取到 M 条」。落地路径同上表块的 `data-state`。
-- [ ] 3.3 **BLOCKED（依赖写口族）重建后可观察**：`process/rebuild` 之后只能观察 `status`
-  与 `update_time` 变化，不画进度条、不报百分比。解阻：写口族拍板并施工。
-- [ ] 3.4 **转出（口径草案已交）写口族 upload/process/rebuild**：草案在
+  - 落地：三态由 BFF 判（无登录态 → 401；上游不可达/坏形 → 502 `knowledge.upstream_unreachable`；
+    成功 → `items/count/source/asOf`），前端 `Surface` 按 `state.kind` 分支，面板另给「上游文件列表里
+    还没出现这个文件」「上游没给文件编号，无法删除」两句独立文案；空库与筛选空分开，不写「0 篇」。
+  - 说明：`count` 只取本页回包行数，上游不给 total 时不并列「N vs M」（上游单页 20 条上限已写在契约里）。
+- [ ] 3.3 **不再实现（2026-12-15 裁定）重建后可观察**：`process/rebuild` 之后只能观察 `status`
+  与 `update_time` 变化，不画进度条、不报百分比。
+  - 现状：BFF 已开 upload / 加文件 / 删文件 / 建库 / 改名 / 删库，但**没有暴露**
+    `/api/v1/knowledge/process/rebuild` 与 `/retry`；产品也未要求「重建」入口，故本条不再施工。
+    要开的话解阻条件 = 产品拍板 + BFF 增 rebuild 透传路由。
+- [x] 3.4 **已交付（2026-12-15）写口族 upload/加文件/删文件/建库/改名/删库**：草案在
   `evidence-survey-filelist.md` 第四节（multipart 上传 → process 触发解析；upload 成功而
   process 失败时文件留在库里停在 1/3，**无删除口前不得声称已回滚**；处理中状态只从 file_list
-  status 1/4/5 读）。**待总控拍板后另拍施工**，本 change 不实现。
+  status 1/4/5 读）。
+  - 落地（2026-12-15）：BFF 新增 `POST /api/knowledge/spaces`（建库）、`PUT|DELETE /api/knowledge/spaces/{id}`、
+    上传走 `POST /api/v1/knowledge/upload/{space_id}` → `POST /api/v1/knowledge/space/{space_id}/files`
+    （body `{"file_path":[...],"parent_id":null}`）→ `DELETE /api/v1/knowledge/space/{space_id}/files/{fid}`，
+    管理写统一带 `X-Management-Tenant`。早年「上传而 process 失败会留下删不掉的行」的坑已根治：
+    旧链（`/knowledge/upload/{id}` + `/knowledge/process`）对 `type=3` 不建权限投影 ⇒ 删文件恒 25008
+    且阻塞删库；新链走空间原生写口，**删除口存在**，故「无删除口前不得声称已回滚」的保留条件已解除。
+  - 实测：真实 Bisheng 全链路 E2E（建库 → 上传 → 加文件 → 列表 status=5 → 删文件 → 删库）逐腿 200；
+    bff `apps/console/tests/test_bff_knowledge_upload.py` 覆盖新形制与租户头。
+  - 未做：`rebuild` / `retry`（见 3.3）。
 
 ## 4. 验收
 
 - [ ] 4.1 **部分阻塞（2026-12-01 重排）** 1440 / 375 两档截图：清单与写口禁用态可拍（已实现）；
   「任务表可见」腿依赖 3.1 库文件表（跨 lane BLOCKED），解阻后一并补拍。原文：清单、抽屉、
   任务表可见，文档级无横向溢出（S，依赖第 1–3 节）
-  - **部分阻塞（2026-12-01）**：截图腿里的「任务表可见」依赖 3.1（已暂停），其余（清单与抽屉的诚实态）不受影响；待 3.x 解阻后一并补拍，保持未勾。
+  - **部分阻塞（2026-12-01）**：截图腿里的「任务表可见」依赖 3.1，其余（清单与抽屉的诚实态）不受影响。
+  - 2026-12-15 更新：3.1 已交付 ⇒ 任务表腿已解阻，仅剩「补拍」这一动作未做；横向溢出腿已由全站
+    375×812 实测覆盖（员工/审批/任务/知识/用量/指标/身份/设置/矩阵 九页 `scrollWidth===clientWidth`，
+    无页面级横溢）。故本条保持未勾，待补拍后勾。
 - [x] 4.2 反例腿：配置声明已启用、探测失败 → 页面显示失败与时刻，不显示「已连接」（S，依赖 1.2）
   - 可复现：`docs/_artifacts/knowledge-connectors/_probe-4-2-counterexample.mjs` 三腿（live 未接入 / A 配置 enabled 无探测时刻 ⇒「未探测」 / B enabled+探测失败 ⇒「探测失败」+时刻+原因），`readout-4-2-counterexample.json` **`ok:true, fails:[]`**，截图 `kn-connectors-{1-1-live,4-2-enabled-no-probe,4-2-enabled-probe-failed}.png`。
   - 单测同判据：`knowledge.connectors.test.tsx` 5 例（含反例），并**按状态标签判**不扫正文（note 否定句会误伤词表扫描）。
-- [ ] 4.3 断网 / 5xx 模拟：故障态与真零可区分（S，依赖第 1–3 节）
+- [x] 4.3 断网 / 5xx 模拟：故障态与真零可区分（S，依赖第 1–3 节）
+  - 落地：`docs/_artifacts/knowledge-connectors/_probe-1-3-three-states.mjs` 三腿（真 404 未接入 /
+    合成 502 故障 / 200 空集合）`readout-1-3-three-states.json` **`ok:true, fails:[]`**，
+    `data-state` 两两不同（`distinctStates:true`），三图 `kn-connectors-1-3-{unwired,error,empty}.png`；
+    单测 `knowledge.connectors.test.tsx` describe「三态分层 1.3」同判据。
 
 ## 5. 收尾
 
-- [ ] 5.1 `openspec validate --strict console-knowledge-connectors` 通过，evidence 补齐（S）
+- [x] 5.1 `openspec validate --strict` 通过，evidence 补齐（S）
+  - 2026-12-15 复核：`~/.local/bin/openspec validate --all --strict` → **Totals: 14 passed, 0 failed
+    (14 items)**；本 change 的 9 件随迁证据仍在 archive 内（无丢失）。
 - [x] 5.2 归档：把 `knowledge-connectors` 能力并入主 specs（S，全部前置完成后）
   - 准予留痕：总控 @3149 核盘（tip cb7d4ec570、5 条 Scenario 均有证据引用、validate --strict valid、spec 四条 Requirement 标题一致、proposal 转出表 6 行）后明确「准予归档」。
   - 命令：`openspec archive console-knowledge-connectors -y --json` → `archivedAs: 2026-12-01-console-knowledge-connectors`，`specsUpdated: true`，totals **added 4 / modified 0 / removed 0 / renamed 0**。
