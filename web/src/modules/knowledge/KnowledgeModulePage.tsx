@@ -1519,10 +1519,13 @@ function SpacesSurface({
         empty={(value) =>
           needle === "" ? (
             <EmptyNote testid="knN-empty-text-spaces" knn="empty">
-              还没有知识库。用上面的「新建知识库」建一个，再往里传文档：
-              解析完成后，文档就能被检索和引用。
+              <strong>还没有知识库</strong>
+              <span>新建一个，再往库里传文档；解析完成后即可检索和引用。</span>
               {value.emptyReason ? (
-                <span data-testid="knN-empty-why-spaces">服务端说明：{value.emptyReason}</span>
+                <details className="knv-details" data-testid="knN-empty-why-spaces-details">
+                  <summary>为什么是空的</summary>
+                  <span data-testid="knN-empty-why-spaces">{value.emptyReason}</span>
+                </details>
               ) : null}
             </EmptyNote>
           ) : (
@@ -4523,14 +4526,22 @@ function containerQuery(key: string): HTMLElement | null {
 
       </DocsReadProvider>
 
-      <p className="knw5-note">
-        本页的写动作只有建库、改名、删库与库内文件的上传/解析/删除，其余一律只读：数量、更新时间与状态都以真实接口为准；读不到时照实说明原因，不以 0 或样例冒充。
-        检索与引用只展示上游给出的原文位置，打不开时直接说明原因。
-      </p>
-      <Link className="knw5-link" to="/knowledge?tab=spaces&panel=evidence" data-testid="knw5-goto-evidence">
-        看运行事件引用
-        <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-      </Link>
+      <div className="knw5-foot">
+        <span className="knw5-note knw5-note--inline">
+          写动作仅限建库、改名、删库与库内文件的上传/解析/删除，其余只读。
+        </span>
+        <details className="knv-details" data-testid="knw5-scope-details">
+          <summary>数据口径</summary>
+          <p className="knw5-note">
+            数量、更新时间与状态都以真实接口为准；读不到时照实说明原因，不以 0 或样例冒充。
+            检索与引用只展示上游给出的原文位置，打不开时直接说明原因。
+          </p>
+        </details>
+        <Link className="knw5-link" to="/knowledge?tab=spaces&panel=evidence" data-testid="knw5-goto-evidence">
+          引用记录
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+        </Link>
+      </div>
     </div>
   );
 }

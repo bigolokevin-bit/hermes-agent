@@ -2625,3 +2625,16 @@
   box-shadow: 0 18px 48px rgb(0 0 0 / 45%);
 }
 .kn-modal-head { display: flex; flex-direction: column; gap: 2px; }
+
+/* 页脚：一句写动作边界 + 「数据口径」折叠 + 引用记录入口，同一行（窄屏换行），
+   不再把整段免责声明铺在屏上。 */
+.knw5-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px var(--space-2);
+}
+.knw5-note--inline {
+  font-size: var(--font-size-ls-2);
+  color: var(--color-muted-foreground);
+}
