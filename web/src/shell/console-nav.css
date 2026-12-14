@@ -108,12 +108,14 @@
 
 .console-nav-link:hover {
   color: var(--fg);
-  background: rgba(255, 230, 203, 0.045);
+  /* 悬停底色跟着前景色走：写死暖白 rgba 只在当前深色主题成立，
+     亮色主题上线后会变成一层看不见（或发脏）的底。 */
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
 }
 
 .console-nav-link[aria-current="page"] {
   color: var(--fg);
-  background: rgba(255, 230, 203, 0.075);
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
   border-left-color: var(--fg);
 }
 
