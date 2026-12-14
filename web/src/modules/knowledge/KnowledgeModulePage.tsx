@@ -3943,7 +3943,7 @@ function SearchSurface({ nonce, query, onSearch }: SearchSurfaceProps): ReactNod
                   lead: "没有匹配结果。",
                   read: "这份回答里没有条目",
                   aside: "这不等于知识库是空的",
-                  also: "也不给命中数。",
+                  also: "",
                 })
               : `没有匹配结果：关键词「${query.trim()}」在已接入的知识空间里没有条目。接口已响应，不展示样例。`}
             <Link
