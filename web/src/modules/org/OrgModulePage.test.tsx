@@ -169,7 +169,7 @@ describe("OrgModulePage — 组织与部门 (org5)", () => {
     mockApi(() => Promise.resolve({ items: [] }));
     await renderPage();
     const empty = container.querySelector('[data-testid="org5-empty"]');
-    expect(empty?.textContent).toContain("后台还没有建立任何部门");
+    expect(empty?.textContent).toContain("还没有部门");
     expect(empty?.textContent).toContain("不显示 0 个部门");
   });
 

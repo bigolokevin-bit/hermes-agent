@@ -680,7 +680,7 @@ export default function OrgModulePage() {
         testid="org5-empty"
         icon={<Inbox className="h-4 w-4 text-white/30" aria-hidden />}
         title="部门树暂时是空的"
-        body="后台还没有建立任何部门。建档完成后这里会自动长出树形结构，不显示 0 个部门。"
+        body="还没有部门。建立后会按层级列出；不显示 0 个部门。"
       />,
     );
   }
@@ -781,7 +781,7 @@ export default function OrgModulePage() {
         testid="org5-empty"
         icon={<Inbox className="h-4 w-4 text-white/30" aria-hidden />}
         title="部门树暂时是空的"
-        body="后台还没有建立任何部门。建档完成后这里会自动长出树形结构，不显示 0 个部门。"
+        body="还没有部门。建立后会按层级列出；不显示 0 个部门。"
       />,
     );
   }
