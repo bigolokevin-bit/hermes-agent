@@ -256,10 +256,16 @@ export async function fetchKnowledgeFiles(spaceId: string): Promise<FileRow[]> {
 }
 
 /** 删单个文件。404（已不存在）算「已经没有这个文件」，由调用方当成可消失。 */
-export async function deleteKnowledgeFile(fileId: string): Promise<{ alreadyGone: boolean }> {
+export async function deleteKnowledgeFile(
+  fileId: string,
+  spaceId = "",
+): Promise<{ alreadyGone: boolean }> {
   const csrf = csrfOrThrow();
+  // 空间原生的删除口长在库里（/space/{id}/files/{fid}）：不带 spaceId 只会打到旧的
+  // 库级删除口，对空间文件恒 25008（权限投影未就绪），所以调用方必须把库标识带上。
+  const q = spaceId ? `?spaceId=${encodeURIComponent(spaceId)}` : "";
   try {
-    await writeFetch(`/agent-api/api/knowledge/file/${encodeURIComponent(fileId)}`, {
+    await writeFetch(`/agent-api/api/knowledge/file/${encodeURIComponent(fileId)}${q}`, {
       method: "DELETE",
       headers: csrf,
     });
@@ -289,4 +295,50 @@ export function parseStatusText(code: number | null): string {
   if (code === null) return "列表未返回解析状态";
   const known = PARSE_STATUS_COPY[code];
   return known ?? `${code} · 未识别的状态码`;
+}
+
+/** 库级写口（BFF `/api/knowledge/spaces`）：建库回新 id，改名/删库按 id 打。 */
+function spaceIdOf(body: unknown): string | null {
+  const rec = recordOf(body);
+  const data = rec?.data;
+  if (!data || typeof data !== "object") return null;
+  const raw = (data as Record<string, unknown>).id;
+  if (typeof raw === "number" && Number.isFinite(raw)) return String(raw);
+  return typeof raw === "string" && raw.trim() !== "" ? raw.trim() : null;
+}
+
+export async function createKnowledgeSpace(
+  name: string,
+  description: string,
+): Promise<{ spaceId: string | null }> {
+  const csrf = csrfOrThrow();
+  const answer = await writeFetch("/agent-api/api/knowledge/spaces", {
+    method: "POST",
+    headers: { ...csrf, "Content-Type": "application/json" },
+    body: JSON.stringify({ name, description }),
+  });
+  return { spaceId: spaceIdOf(parseJson(answer.text)) };
+}
+
+export async function renameKnowledgeSpace(spaceId: string, name: string): Promise<void> {
+  const csrf = csrfOrThrow();
+  await writeFetch(`/agent-api/api/knowledge/spaces/${encodeURIComponent(spaceId)}`, {
+    method: "PUT",
+    headers: { ...csrf, "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+}
+
+export async function deleteKnowledgeSpace(spaceId: string): Promise<{ alreadyGone: boolean }> {
+  const csrf = csrfOrThrow();
+  try {
+    await writeFetch(`/agent-api/api/knowledge/spaces/${encodeURIComponent(spaceId)}`, {
+      method: "DELETE",
+      headers: csrf,
+    });
+    return { alreadyGone: false };
+  } catch (err) {
+    if (err instanceof KnowledgeWriteError && err.status === 404) return { alreadyGone: true };
+    throw err;
+  }
 }

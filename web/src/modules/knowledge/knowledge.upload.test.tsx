@@ -298,7 +298,9 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
     await clickNode(del, "delete-by-file-id");
     const deletes = writeCalls("/knowledge/file/");
     expect(deletes).toHaveLength(1);
-    expect(String(deletes[0][0])).toBe("/agent-api/api/knowledge/file/5");
+    // 空间文件的删除口长在库里：必须把库标识带上，否则打到旧的库级删除口
+    // 会被上游判 25008（权限投影未就绪），文件永远删不掉。
+    expect(String(deletes[0][0])).toBe("/agent-api/api/knowledge/file/5?spaceId=sp_1");
     expect(deletes[0][1]).toMatchObject({ method: "DELETE" });
   });
 

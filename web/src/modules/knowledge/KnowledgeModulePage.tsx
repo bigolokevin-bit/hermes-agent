@@ -127,6 +127,7 @@ import {
 import { KnowledgeSpaceBlocks } from "./KnowledgeSpaceBlocks";
 import { KnowledgeAuthBanner } from "./KnowledgeAuthBanner";
 import { KnowledgeUploadPanel } from "./KnowledgeUploadPanel";
+import { KnowledgeSpaceCreate, KnowledgeSpaceManage } from "./KnowledgeSpaceAdmin";
 import "./knowledge.css";
 
 const SESSION_SCAN_LIMIT = 10;
@@ -4386,7 +4387,7 @@ export default function KnowledgeModulePage() {
   // 写只写 ktype，清除时 ktype/type 一并删——q/ksort/kdir/space/doc 全程不动。
   const typeKey = sp.get("ktype") ?? sp.get("type") ?? "";
   const [nonce, setNonce] = useState("0");
-  const [, setDeepCrumb] = useState<DeepCrumb | null>(null);
+  const [deepCrumb, setDeepCrumb] = useState<DeepCrumb | null>(null);
   const reportCrumb = useCallback((next: DeepCrumb | null) => {
     setDeepCrumb((current) => {
       const same =
@@ -4583,6 +4584,28 @@ function containerQuery(key: string): HTMLElement | null {
 
   const refresh = () => setNonce((value) => String(Number(value) + 1));
 
+  // 建库成功就进新库、删库成功就回列表：都以地址里的 space 参数为准，
+  // 页面不另存一份「当前库」，刷新与前进后退因此都能复现。
+  const openNewSpace = (id: string | null) => {
+    refresh();
+    if (!id) return;
+    const next = new URLSearchParams(sp);
+    next.set("space", id);
+    next.delete("doc");
+    next.delete("sdoc");
+    next.delete("ref");
+    setSp(next);
+  };
+  const leaveSpace = () => {
+    refresh();
+    const next = new URLSearchParams(sp);
+    next.delete("space");
+    next.delete("doc");
+    next.delete("sdoc");
+    next.delete("ref");
+    setSp(next);
+  };
+
   return (
     <div className="knw5-page" data-testid="knw5-page" >
       {/* 页头归外壳（唯一 h1 / 面包屑在 TopBar）。这里只留一行操作位：
@@ -4681,6 +4704,7 @@ function containerQuery(key: string): HTMLElement | null {
                 <>
                   {spaceId === "" ? (
                     <>
+                      <KnowledgeSpaceCreate onCreated={openNewSpace} />
                       <KnowledgeSpaceBlocks />
                       <SpacesSurface
                         nonce={nonce}
@@ -4693,6 +4717,13 @@ function containerQuery(key: string): HTMLElement | null {
                       />
                     </>
                   ) : (
+                    <>
+                    <KnowledgeSpaceManage
+                      spaceId={spaceId}
+                      spaceName={deepCrumb?.space?.label ?? ""}
+                      onChanged={refresh}
+                      onDeleted={leaveSpace}
+                    />
                     <SpaceDetailSurface
                       nonce={nonce}
                       spaceId={spaceId}
@@ -4709,6 +4740,7 @@ function containerQuery(key: string): HTMLElement | null {
                       typeKey={typeKey}
                       onCommitType={commitType}
                     />
+                  </>
                   )}
                   <SourceFreshness />
                 </>
@@ -4731,7 +4763,7 @@ function containerQuery(key: string): HTMLElement | null {
       </DocsReadProvider>
 
       <p className="knw5-note">
-        本页只读：数量、更新时间与状态都以真实接口为准；读不到时照实说明原因，不以 0 或样例冒充。
+        本页的写动作只有建库、改名、删库与库内文件的上传/解析/删除，其余一律只读：数量、更新时间与状态都以真实接口为准；读不到时照实说明原因，不以 0 或样例冒充。
         检索与引用只展示上游给出的原文位置，打不开时直接说明原因。
       </p>
       <Link className="knw5-link" to="/knowledge?tab=spaces&panel=evidence" data-testid="knw5-goto-evidence">
