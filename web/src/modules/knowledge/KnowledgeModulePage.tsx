@@ -1627,9 +1627,10 @@ function knmSummaryLine(rows: KnmRow[]): string {
     [failureCopy("label").headline, count("failed")],
     ["还没读取", count("idle") + count("loading")],
   ];
-  if (rows.length === 0) return "这份台账是空的：本页还没有发出过读取。";
+  if (rows.length === 0) return "还没有发出过读取";
+  // 一行状态读数：来源总数 + 非零状态，用「 · 」分隔；工程口径与采集时刻都在展开里。
   const parts = named.filter(([, value]) => value > 0).map(([label, value]) => `${label} ${value}`);
-  return `共 ${rows.length} 个读口${parts.length > 0 ? `：${parts.join("、")}` : ""}。逐个采集时刻与状态在展开里。`;
+  return [`数据来源 ${rows.length}`, ...parts].join(" · ");
 }
 
 function SourceFreshness(): ReactNode {
@@ -1648,8 +1649,7 @@ function SourceFreshness(): ReactNode {
       </button>
       {expanded ? (
         <p className="knw5-sub" data-testid="knM-source-note">
-          台账只复用本页已经发过的读取：展开、收起、切面都不新增请求；采集时刻只取响应顶层的 ISO 时间，
-          不使用本机时钟，缺就「—」。
+          只复用本页已发出的读取；采集时刻取响应顶层时间，缺失显示「—」。
         </p>
       ) : (
         /* wave-128 第四改·次要字段收敛 — 收起态只留一行读数，不再在主读口下面再摊一套
