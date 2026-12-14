@@ -1001,12 +1001,9 @@ function SpaceTable({
         <thead>
           <tr>
             <th scope="col">知识库</th>
-            <th scope="col">可见范围</th>
             <th scope="col" className="num">文档</th>
-            <th scope="col" className="num">向量</th>
-            <th scope="col" className="num">命中率</th>
-            <th scope="col">索引</th>
             <th scope="col" className="num">最近更新</th>
+            <th scope="col">操作</th>
           </tr>
         </thead>
         <tbody>
@@ -1027,7 +1024,6 @@ function SpaceTable({
                   : `空间名：${row.nameReason}`;
             const nameLabel = row.nameReason === null ? row.name : "未命名空间";
             // 授权不可用的行：字段是「未核实」而不是「空」——一个词说清整行，不再逐格堆「—」。
-            const scopeCell = row.kind ?? (row.blocked ? "未核实" : "");
             const docsCell = row.docsReason !== null && row.blocked ? "未核实" : row.docs;
             const atCell = row.atReason !== null && row.blocked ? "未核实" : updatedText(row.atRaw).value;
             return (
@@ -1097,52 +1093,44 @@ function SpaceTable({
                         上游记的原因偏技术，这里不原样上屏；悬停可看原文。
                       </span>
                     ) : null}
-                    <button
-                      type="button"
-                      className="kn-space-toggle"
-                      data-testid={`kn-space-toggle-${index}`}
-                      aria-expanded={previewActive ? "true" : "false"}
-                      aria-controls={previewId}
-                      tabIndex={tabIndexFor(index)}
-                      onClick={() => onPreview(rowKey)}
-                      onKeyDown={(event) => {
-                        // 展开态 Esc=收起、焦点守本钮；收起态的 Esc 交还 roving 原语义（回搜索框）。
-                        if (!previewActive || event.key !== "Escape") return;
-                        event.preventDefault();
-                        event.stopPropagation();
-                        onPreview(rowKey);
-                      }}
-                      title={previewActive ? "收起这个空间的行内预览" : "行内预览这个空间已读到的字段：不会再发任何请求"}
-                    >
-                      {previewActive ? "收起预览" : "预览"}
-                    </button>
                   </td>
-                  <td data-label="可见范围">{scopeCell}</td>
                   <td data-label="文档" className="num">
                     <span data-testid="knw5-space-docs" title={row.docsReason ?? undefined}>
                       {docsCell}
                     </span>
                     {row.docsExtra ? <span className="knw5-sub" data-testid="knw5-space-docs-extra">{row.docsExtra}</span> : null}
                   </td>
-                  {/* 向量 / 命中率 / 索引三列今天没有读口：列头照骨架保留，格内留空（不铺「—」），
-                      缺口由卡底「数据可用性」一次点名；可见范围与文档仍按授权状态写「未核实」。 */}
-                  <td data-label="向量" className="num">
-                    <span data-testid="knw5-space-vectors" title="向量数没有读口：接上后逐格恢复" />
-                  </td>
-                  <td data-label="命中率" className="num">
-                    <span data-testid="knw5-space-hitrate" title="检索命中率没有读口：接上后逐格恢复" />
-                  </td>
-                  <td data-label="索引">
-                    <span data-testid="knw5-space-index" title="索引状态没有读口：接上后逐格恢复" />
-                  </td>
                   <td data-label="最近更新" className="num">
                     <span className="knv-mono" data-testid="knw5-space-time" title={updatedText(row.atRaw).title}>
                       {row.timeLabel && row.atReason === null ? `${row.timeLabel}：${atCell}` : atCell}
                     </span>
                   </td>
+                  <td data-label="操作">
+                    <span className="knw5-actions">
+                      <button
+                        type="button"
+                        className="kn-space-toggle"
+                        data-testid={`kn-space-toggle-${index}`}
+                        aria-expanded={previewActive ? "true" : "false"}
+                        aria-controls={previewId}
+                        tabIndex={tabIndexFor(index)}
+                        onClick={() => onPreview(rowKey)}
+                        onKeyDown={(event) => {
+                          // 展开态 Esc=收起、焦点守本钮；收起态的 Esc 交还 roving 原语义（回搜索框）。
+                          if (!previewActive || event.key !== "Escape") return;
+                          event.preventDefault();
+                          event.stopPropagation();
+                          onPreview(rowKey);
+                        }}
+                        title={previewActive ? "收起这个空间的行内预览" : "行内预览这个空间已读到的字段：不会再发任何请求"}
+                      >
+                        {previewActive ? "收起预览" : "预览"}
+                      </button>
+                    </span>
+                  </td>
                 </tr>
                 <tr className="kn-row-preview" data-open={previewActive ? "1" : "0"} data-testid={`kn-space-preview-row-${index}`}>
-                  <td colSpan={7}>
+                  <td colSpan={4}>
                     {/* 容器常在（收起=hidden 不卸载）：aria-controls 永远指得到真节点。 */}
                     <dl
                       id={previewId}
@@ -1322,47 +1310,6 @@ function SkeletonRows({
         <span className="knv-skelcell" key={index} />
       ))}
     </div>
-  );
-}
-
-/** 命中率条：按空间一行，0–100% 横条 + 数值。没有读口时整卡走骨架行，条槽位仍保留。 */
-function HitRateCard({ rows }: { rows: SpaceRow[] }): ReactNode {
-  return (
-    <CardBlock
-      label="命中率"
-      meta="按空间一行"
-      testid="knv-spaces-hitrate"
-      foot="未读到命中率：这条读口还没接上，卡里保留每行的比例条槽位，不画百分比。"
-    >
-      {rows.length > 0 ? (
-        <ul className="knv-hitlist" data-testid="knv-spaces-hitrate-list">
-          {rows.map((row, index) => {
-            const key = row.id !== "" ? row.id : `hit-${index}`;
-            const name =
-              row.nameReason === null
-                ? row.name
-                : row.id !== ""
-                  ? `空间 · ${shortId(row.id)}`
-                  : `第 ${index + 1} 个空间`;
-            return (
-              <li className="knv-hitrow" key={key}>
-                <span className="knv-hitname" title={row.nameReason ?? undefined}>
-                  {name}
-                </span>
-                <span className="knv-bar knv-hitbar" aria-hidden="true" />
-                <span className="knv-hitval">未读到</span>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <div className="knv-hitrow" data-testid="knv-spaces-hitrate-empty">
-          <span className="knv-hitname">命中率</span>
-          <span className="knv-bar knv-hitbar" aria-hidden="true" />
-          <span className="knv-hitval">未读到</span>
-        </div>
-      )}
-    </CardBlock>
   );
 }
 
@@ -1735,16 +1682,14 @@ function SpacesSurface({
         }
         render={(value) => (
           <div className="knv-pane">
-            <HitRateCard rows={value.rows} />
             <CardBlock
               label="库明细"
               meta={`可读 ${readableRows.length} 个 · 共 ${loaded.length} 个`}
               testid="knv-spaces-detail"
               flush
               availability={[
-                { label: "向量数", reason: "上游不返回向量条数：列头保留、格内留空" },
-                { label: "命中率", reason: "检索命中率没有读口：不画百分比、不补样例" },
-                { label: "索引状态", reason: "索引队列与重建进度没有读口：不写状态、不猜时间" },
+                { label: "向量数 · 命中率 · 索引状态",
+                  reason: "上游不返回这三项：列表不设这三列，也不补 0 或样例" },
                 { label: "空间状态", reason: "上游没有给出状态的行不占位：状态只写上游真值" },
               ]}
             >

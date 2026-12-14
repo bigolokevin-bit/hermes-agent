@@ -468,7 +468,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(attr("knw5-spaces", "data-len")).toBe("5");
     expect(container.querySelectorAll('[data-testid="knw5-spaces-row"]')).toHaveLength(5);
     const text = container.textContent ?? "";
-    for (const head of ["知识库", "可见范围", "文档", "索引", "最近更新"]) expect(text).toContain(head);
+    for (const head of ["知识库", "文档", "最近更新", "操作"]) expect(text).toContain(head);
     expect(text).toContain("产品知识");
     expect(text).toContain("团队空间");
     expect(text).toContain("128 篇");
@@ -529,12 +529,13 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(pills[1]).toBeNull();
     const card = container.querySelector('[data-testid="knv-spaces-detail"]');
     expect(must(card, "文本节点").textContent).toContain("空间状态");
-    // 空格子与列头：向量/命中率/索引三列保留列头，格内无「—」
-    const text = container.textContent ?? "";
-    for (const head of ["文档", "向量", "命中率", "索引", "最近更新"]) expect(text).toContain(head);
+    // 没有读口的三列（向量/命中率/索引）连同「可见范围」一起下桌：
+    // 不给没有数据的列留空壳，列表只剩管理员真要看的四列。
+    const heads = [...container.querySelectorAll('[data-testid="knw5-spaces-table"] thead th')]
+      .map((n) => (n.textContent ?? "").trim());
+    expect(heads).toEqual(["知识库", "文档", "最近更新", "操作"]);
     for (const id of ["knw5-space-vectors", "knw5-space-hitrate", "knw5-space-index"]) {
-      const cells = [...container.querySelectorAll(`[data-testid="${id}"]`)];
-      expect(cells.map((n) => (n.textContent ?? "").trim())).toEqual(["", ""]);
+      expect(container.querySelector(`[data-testid="${id}"]`)).toBeNull();
     }
   });
 
