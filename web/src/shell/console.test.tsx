@@ -160,25 +160,25 @@ describe("ConsoleModulePage pane contract", () => {
     );
   });
 
-  it("P0 n1 ①: knowledge 数据源 is a live slot, never the planned dead-end", () => {
+  it("P0 n1 ①: ?tab=sources is a legacy address — it lands on 知识库 with its live slot", () => {
     renderAt(
-      <ConsoleModulePage module="knowledge" live={{ sources: <div data-testid="kn-live" /> }} />,
+      <ConsoleModulePage module="knowledge" live={{ spaces: <div data-testid="kn-live" /> }} />,
       "/knowledge?tab=sources",
     );
     const pane = container.querySelector(".pane");
-    expect(pane?.getAttribute("data-tab")).toBe("sources");
+    expect(pane?.getAttribute("data-tab")).toBe("spaces");
     expect(pane?.getAttribute("data-state")).toBe("ready");
     expect(pane?.querySelector('[data-testid="kn-live"]')).not.toBeNull();
     expect(pane?.querySelector("[data-planned]")).toBeNull();
   });
 
-  it("P0 n1 ②: ?tab=retrieval resolves onto the knowledge module tab, not evidence", () => {
+  it("P0 n1 ②: ?tab=retrieval opens the 检索 tab itself, not evidence", () => {
     renderAt(
-      <ConsoleModulePage module="knowledge" live={{ spaces: <div data-testid="kn-spaces" /> }} />,
+      <ConsoleModulePage module="knowledge" live={{ retrieval: <div data-testid="kn-spaces" /> }} />,
       "/knowledge?tab=retrieval",
     );
     const pane = container.querySelector(".pane");
-    expect(pane?.getAttribute("data-tab")).toBe("spaces");
+    expect(pane?.getAttribute("data-tab")).toBe("retrieval");
     expect(pane?.getAttribute("data-state")).toBe("ready");
     expect(pane?.querySelector('[data-testid="kn-spaces"]')).not.toBeNull();
   });
@@ -194,7 +194,7 @@ describe("ConsoleModulePage pane contract", () => {
     const labels = Array.from(container.querySelectorAll("[role='tab']")).map(
       (n) => n.textContent,
     );
-    expect(labels).toContain("审计证据");
+    expect(labels).toContain("引用记录");
     expect(labels).not.toContain("证据与引用");
   });
 
@@ -325,7 +325,7 @@ describe("ConsoleModulePage pane contract", () => {
           `/knowledge?tab=spaces&panel=${panelKey}&state=${state}&rid=abc12345`,
         );
         const pane = container.querySelector(".pane");
-        expect(pane?.getAttribute("data-tab")).toBe("spaces");
+        expect(pane?.getAttribute("data-tab")).toBe(panelKey);
         expect(pane?.getAttribute("data-state")).toBe(state);
         if (state === "error") {
           // rid is only rendered on the error/denied legs
@@ -368,7 +368,7 @@ describe("ConsoleModulePage pane contract", () => {
       "/knowledge?tab=spaces&panel=ingest&state=error&rid=abc12345",
     );
     const pane = container.querySelector(".pane");
-    expect(pane?.getAttribute("data-tab")).toBe("sources");
+    expect(pane?.getAttribute("data-tab")).toBe("spaces");
     expect(pane?.getAttribute("data-state")).toBe("error");
     expect(pane?.querySelector("[data-testid='state-rid']")?.textContent).toBe(
       "abc12345",
@@ -378,8 +378,8 @@ describe("ConsoleModulePage pane contract", () => {
     expect(tabs.length).toBeGreaterThan(1);
     const selected = tabs.filter((t) => t.getAttribute("aria-selected") === "true");
     expect(selected.length).toBe(1);
-    expect(selected[0]?.getAttribute("data-tab")).toBe("sources");
-    expect(selected[0]?.textContent).toContain("数据源");
+    expect(selected[0]?.getAttribute("data-tab")).toBe("spaces");
+    expect(selected[0]?.textContent).toContain("知识库");
     expect(selected[0]?.getAttribute("href") ?? "").toContain("panel=ingest");
     expect(selected[0]?.getAttribute("href") ?? "").toContain("state=error");
 
@@ -395,7 +395,7 @@ describe("ConsoleModulePage pane contract", () => {
     // alignment does not degenerate into "always follow panel".
     remountAt(
       <ConsoleModulePage module="knowledge" />,
-      "/knowledge?tab=spaces&panel=retrieval&state=error",
+      "/knowledge?tab=spaces&panel=ingest&state=error",
     );
     expect(container.querySelector(".pane")?.getAttribute("data-tab")).toBe("spaces");
   });
@@ -423,7 +423,7 @@ describe("ConsoleModulePage pane contract", () => {
           remountAt(<ConsoleModulePage module="knowledge" />, `/knowledge?${query}`);
           urls += 1;
           const pane = container.querySelector(".pane");
-          expect(pane?.getAttribute("data-tab")).toBe("spaces");
+          expect(pane?.getAttribute("data-tab")).toBe(panelKey);
           expect(pane?.getAttribute("data-state")).toBe(state);
           if (state === "error" && rid !== null) {
             // rid only reaches the screen on the error/denied legs

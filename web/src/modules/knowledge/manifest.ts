@@ -7,14 +7,10 @@
 import type { ModuleManifest } from '../../shell/registry';
 
 /**
- * R22: the shell bridge rewrites `?tab=retrieval|citations|evidence` to its
- * legacy evidence tab (and `sources` to a planned pane), so a cold deep link
- * never reaches this module's panels. The shell files are outside this lane's
- * write domain, so the knowledge deep-link query is normalised here instead,
- * before the App renders: the rewrite pins the outer tab that owns the requested
- * panel (`tab=` for the highlight, `panel=` for the face), which the module treats
- * as its source of truth. `?tab=evidence` is deliberately NOT touched — that
- * address belongs to the shell's 审计证据 tab in another module.
+ * 深层链接归一：外壳的一排页签就是唯一一排（知识库 / 检索 / 引用记录），每个面板
+ * 由它自己的外层 Tab 承载。归一在 App 渲染前把地址钉成 `tab=<归属>&panel=<面板>`，
+ * 高亮与内容才不会各说各话。`?tab=evidence` 现在就是本模块「引用记录」的地址，
+ * 不再需要避让别的模块。
  *
  * Two spellings arrive: the path form `/knowledge?tab=…` and the hash form
  * `#/knowledge?tab=…` (what the crawl and the console rail use). The hash form is
@@ -35,23 +31,20 @@ const KNOWLEDGE_PANELS: Record<string, KnowledgePanel> = {
 type KnowledgePanel = 'spaces' | 'ingest' | 'retrieval' | 'evidence';
 
 /** The outer knowledge tabs this module's panels are allowed to pin. */
-type KnowledgeTabId = 'spaces' | 'sources';
+type KnowledgeTabId = 'spaces' | 'sources' | 'retrieval' | 'evidence';
 
 /**
- * UX r7 判词①：外层高亮只读 `?tab=`（shell/console.tsx 取 `sp.get('tab')`），所以归一
- * 结果不能把四个面板一律压成 `tab=spaces` —— 那会让高亮落在「知识空间」而内容开在另一面。
- * 每个面板因此钉住它自己的外层 Tab，与壳侧 compat 条目同配（routes.ts：`ingest` → `sources`，
- * `retrieval`/`citations` → `spaces`）。
+ * 外层高亮只读 `?tab=`（shell/console.tsx 取 `sp.get('tab')`），所以归一结果不能把四个
+ * 面板一律压成 `tab=spaces` —— 那会让高亮落在「知识库」而内容开在另一面。每个面板钉住
+ * 它自己的外层 Tab，与 routes.ts 的可见/兼容条目同配：知识库承载空间与数据接入，
+ * 检索自己一面，引用记录自己一面。
  */
 const KNOWLEDGE_PANEL_TO_TAB: Record<KnowledgePanel, KnowledgeTabId> = {
   spaces: 'spaces',
-  ingest: 'sources',
-  retrieval: 'spaces',
-  evidence: 'spaces',
+  ingest: 'spaces',
+  retrieval: 'retrieval',
+  evidence: 'evidence',
 };
-
-/** `?tab=evidence`（审计证据）是壳侧另一个模块的地址，没有显式 panel 时不归本模块改写。 */
-const FOREIGN_TAB = 'evidence';
 
 /**
  * 只读访问器（L0 裁定：壳侧需要同一张表时从本模块取，不再复制 KNOWLEDGE_PANELS 与
@@ -93,7 +86,6 @@ function applyKnowledgeDeepLink(params: URLSearchParams): boolean {
   const rawTab = (params.get('tab') ?? '').toLowerCase();
   const panel = panelOf(params.get('panel'), params.get('tab'));
   if (panel === null) return false;
-  if (rawTab === FOREIGN_TAB && !params.has('panel')) return false;
   const owningTab = KNOWLEDGE_PANEL_TO_TAB[panel];
   if (rawTab === owningTab && params.get('panel') === panel) return false;
   params.set('tab', owningTab);
@@ -108,7 +100,7 @@ function normaliseKnowledgeDeepLink(): void {
   const pathMatch = /\/knowledge\/?$/.test(window.location.pathname);
   if (!hashMatch && !pathMatch) return;
 
-  if (pathMatch) {
+  if (pathMatch && !hashMatch) {
     const params = new URLSearchParams(window.location.search);
     if (!applyKnowledgeDeepLink(params)) return;
     replaceKnowledgeUrl(`${window.location.pathname}?${params.toString()}${hash}`);
@@ -129,7 +121,7 @@ const manifest: ModuleManifest = {
   tabs: [
     {
       id: 'spaces',
-      label: '知识空间',
+      label: '知识库',
       route: '#/knowledge',
       kind: 'planned',
       group: 'knowledge',
@@ -146,8 +138,17 @@ const manifest: ModuleManifest = {
       dataSource: '文档与数据接入登记（读取接口未开放，显示诚实未接入）',
     },
     {
+      id: 'retrieval',
+      label: '检索',
+      route: '#/knowledge?tab=retrieval',
+      kind: 'planned',
+      group: 'knowledge',
+      icon: 'Search',
+      dataSource: '文档检索（在已加载的文档里筛选）',
+    },
+    {
       id: 'evidence',
-      label: '证据与引用',
+      label: '引用记录',
       route: '#/knowledge?tab=evidence',
       kind: 'reuse',
       group: 'knowledge',

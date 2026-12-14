@@ -42,14 +42,11 @@ describe("console hash bridge arbitration (stage 2)", () => {
 
   it("normalizes tab-level compat rows onto canonical targets", () => {
     expect(target("#/knowledge?tab=scope")).toBe("/knowledge");
-    // n7 (UX r7 判词①, secondary landing): this row now names the panel it
-    // lands on. Same pane as before — knowledge's initialTab reads ?panel= first
-    // and panel=ingest resolves to the very tab `tab=sources` already reached.
-    expect(target("#/knowledge?tab=ingest")).toBe("/knowledge?tab=sources&panel=ingest");
-    // P0 n1: retrieval/citations address the knowledge module's own panels
-    // through ?panel=; they are no longer aliased onto the outer evidence tab.
-    expect(target("#/knowledge?tab=retrieval")).toBe("/knowledge?tab=spaces&panel=retrieval");
-    expect(target("#/knowledge?tab=citations")).toBe("/knowledge?tab=spaces&panel=evidence");
+    // 数据接入不再是可见页签：兼容地址落到「知识库」页签 + 显式 panel。
+    expect(target("#/knowledge?tab=ingest")).toBe("/knowledge?tab=spaces&panel=ingest");
+    // 检索与引用记录现在各自是可见页签，兼容地址直接落在自己的 Tab 上。
+    expect(target("#/knowledge?tab=retrieval")).toBe("/knowledge?tab=retrieval");
+    expect(target("#/knowledge?tab=citations")).toBe("/knowledge?tab=evidence&panel=evidence");
     expect(target("#/identity?tab=tenant")).toBe("/identity");
     expect(target("#/identity?tab=admins")).toBe("/identity?tab=people&view=admins");
     expect(target("#/approvals?tab=mine")).toBe("/approvals?tab=pending&view=mine");

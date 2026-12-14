@@ -19,7 +19,7 @@
  *
  * 钩 C 内层旧同名标签消失 — r7① 杀掉的撞名对：知识内层 seg 的旧名
  * 「证据与引用」（现名「运行事件引用」）与外层知识审计行的旧名（现名
- * 「审计证据」）。两枚现名各自成立，死名不得回到任何一处**上屏面名**上；
+ * 「引用记录」）。两枚现名各自成立，死名不得回到任何一处**上屏面名**上；
  * compat 别名行（visible:false，不进 role="tab"）只约束其别名可解析、
  * 落点面板存活、属主外层 tab 可见，不约束别名元数据字符串。
  *
@@ -132,12 +132,12 @@ describe("E1 钩 C: 内层旧同名标签消失 — the r7① name pair stays de
     );
   });
 
-  it("the outer knowledge audit row is named 审计证据, not the stale label", () => {
+  it("the outer knowledge audit row is named 引用记录, not the stale label", () => {
     const row = CONSOLE_TABS.find(
       (t) => t.module === "knowledge" && t.kind === "tab" && t.tabId === "evidence",
     );
     expect(row).toBeDefined();
-    expect(row?.label).toBe("审计证据");
+    expect(row?.label).toBe("引用记录");
     expect(row?.label).not.toBe(STALE);
   });
 

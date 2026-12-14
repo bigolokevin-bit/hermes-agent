@@ -1279,7 +1279,7 @@ export default function App() {
                           element={
                             <ConsoleModulePage
                               module="knowledge"
-                              live={{ evidence: <EvidenceConsolePage />, spaces: <KnowledgeConsolePage />, sources: <KnowledgeConsolePage /> }}
+                              live={{ evidence: <EvidenceConsolePage />, spaces: <KnowledgeConsolePage />, sources: <KnowledgeConsolePage />, retrieval: <KnowledgeConsolePage /> }}
                             />
                           }
                         />

@@ -140,7 +140,7 @@ export function validateRegistry(): string[] {
   }
   if (visibleTabCount() !== 22) issues.push(`visibleTabCount=${visibleTabCount()} want 22`);
   if (consoleModuleCount() !== 8) issues.push(`consoleModuleCount=${consoleModuleCount()} want 8`);
-  if (tabnameCount() !== 23) issues.push(`tabnameCount=${tabnameCount()} want 23`);
+  if (tabnameCount() !== 24) issues.push(`tabnameCount=${tabnameCount()} want 24`);
   return issues;
 }
 

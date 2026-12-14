@@ -179,11 +179,14 @@ export const CONSOLE_TABS: readonly ConsoleRoute[] = [
   // #12 spaces 知识空间 — GAP-03: honest empty state; FilesPage must NOT
   // enter (BOUNDARY-09), while App.tsx already mounts upstream KnowledgePage
   // at /knowledge — path collision, stage 2 arbitrates precedence.
-  { hash: '#/knowledge', path: '/knowledge', module: 'knowledge', tabId: 'spaces', kind: 'tab', visible: true, label: '知识空间', dataSource: '知识空间登记（/api/knowledge/spaces；读不到时显示原因）', planned: true, conflict: "existing App route '/knowledge' renders upstream KnowledgePage/FilesPage; PRD BOUNDARY-09 says FilesPage 不进 — stage 2 decides precedence" },
-  // #13 sources 数据源 — GAP-03: no endpoint; test/sync disabled.
-  { hash: '#/knowledge?tab=sources', path: '/knowledge', module: 'knowledge', tabId: 'sources', kind: 'tab', visible: true, label: '数据源', dataSource: '知识模块数据接入面板（真实读取，未开放时显示原因）', tab: 'sources' },
+  { hash: '#/knowledge', path: '/knowledge', module: 'knowledge', tabId: 'spaces', kind: 'tab', visible: true, label: '知识库', dataSource: '知识空间登记（/api/knowledge/spaces；读不到时显示原因）', conflict: "existing App route '/knowledge' renders upstream KnowledgePage/FilesPage; PRD BOUNDARY-09 says FilesPage 不进 — stage 2 decides precedence" },
+  // #13 sources 数据源 — 不再是外壳页签：接入面今天没有真读口，占一排位置只会让人多点一次。
+  // 条目保留（visible:false），`?tab=sources` / `?tab=ingest` 冷链接仍然可达。
+  { hash: '#/knowledge?tab=sources', path: '/knowledge', module: 'knowledge', tabId: 'sources', kind: 'tab', visible: false, label: '数据源', dataSource: '知识模块数据接入面板（真实读取，未开放时显示原因）', tab: 'sources' },
+  // #13b retrieval 检索 — 管理员最常用的第二件事，必须在外壳一排里点得到。
+  { hash: '#/knowledge?tab=retrieval', path: '/knowledge', module: 'knowledge', tabId: 'retrieval', kind: 'tab', visible: true, label: '检索', dataSource: '文档检索（在已加载的文档里筛选）', tab: 'retrieval' },
   // #14 evidence 证据与引用 — NEW; NO_EVIDENCE rows explicit, no fallback.
-  { hash: '#/knowledge?tab=evidence', path: '/knowledge', module: 'knowledge', tabId: 'evidence', kind: 'tab', visible: true, label: '审计证据', dataSource: '审计事件读取接口（七日窗口）', tab: 'evidence' },
+  { hash: '#/knowledge?tab=evidence', path: '/knowledge', module: 'knowledge', tabId: 'evidence', kind: 'tab', visible: true, label: '引用记录', dataSource: '审计事件读取接口（七日窗口）', tab: 'evidence' },
   // #15 skills 技能 — Hermes SkillsPage 整块; toggle is profile-level.
   { hash: '#/capabilities', path: '/capabilities', module: 'capabilities', tabId: 'skills', kind: 'tab', visible: true, label: '技能', dataSource: '技能列表与技能详情接口' },
   // #16 tools 工具与 MCP — Hermes McpPage 整块; CRUD disabled.
@@ -262,9 +265,13 @@ const COMPAT_TABS: readonly ConsoleRoute[] = [
   // PANEL_TABS below has no second truth table. Same target pane as before:
   // knowledge's initialTab reads ?panel= first, and panel=ingest resolves to
   // the very tab that `tab=sources` already resolved to.
-  { hash: '#/knowledge?tab=ingest', path: '/knowledge', module: 'knowledge', tabId: 'sources', kind: 'compat-tab', visible: false, label: '数据源', dataSource: '随目标', tab: 'ingest', to: '#/knowledge?tab=sources&panel=ingest' },
-  { hash: '#/knowledge?tab=retrieval', path: '/knowledge', module: 'knowledge', tabId: 'spaces', kind: 'compat-tab', visible: false, label: '检索', dataSource: '随目标', tab: 'retrieval', to: '#/knowledge?tab=spaces&panel=retrieval' },
-  { hash: '#/knowledge?tab=citations', path: '/knowledge', module: 'knowledge', tabId: 'spaces', kind: 'compat-tab', visible: false, label: '证据与引用', dataSource: '随目标', tab: 'citations', to: '#/knowledge?tab=spaces&panel=evidence' },
+  // 数据接入不再是可见页签：面板经「知识库」页签 + ?panel=ingest 直达，外壳高亮落在知识库。
+  { hash: '#/knowledge?tab=ingest', path: '/knowledge', module: 'knowledge', tabId: 'spaces', kind: 'compat-tab', visible: false, label: '数据源', dataSource: '随目标', tab: 'ingest', to: '#/knowledge?tab=spaces&panel=ingest' },
+  // 检索现在是可见页签本身，兼容地址直接落到它，不再借道知识库 + panel。
+  // 检索已是可见页签本身，`?tab=retrieval` 直接落到那枚页签；这条别名留给旧拼写
+  // `?tab=search`，同时把 panel 归属写进 `to`，外壳的 PANEL_TABS 才读得到。
+  { hash: '#/knowledge?tab=search', path: '/knowledge', module: 'knowledge', tabId: 'retrieval', kind: 'compat-tab', visible: false, label: '检索', dataSource: '随目标', tab: 'search', to: '#/knowledge?tab=retrieval&panel=retrieval' },
+  { hash: '#/knowledge?tab=citations', path: '/knowledge', module: 'knowledge', tabId: 'evidence', kind: 'compat-tab', visible: false, label: '引用记录', dataSource: '随目标', tab: 'citations', to: '#/knowledge?tab=evidence&panel=evidence' },
   { hash: '#/identity?tab=tenant', path: '/identity', module: 'identity', tabId: 'people', kind: 'compat-tab', visible: false, label: '人员目录', dataSource: '随目标', tab: 'tenant', to: '#/identity' },
   { hash: '#/identity?tab=admins', path: '/identity', module: 'identity', tabId: 'people', kind: 'compat-tab', visible: false, label: '人员目录', dataSource: '随目标', tab: 'admins', to: '#/identity?tab=people&view=admins' },
   { hash: '#/identity?tab=binding', path: '/identity', module: 'identity', tabId: 'people', kind: 'compat-tab', visible: false, label: '人员目录', dataSource: '随目标', tab: 'binding', to: '#/identity' },
@@ -366,7 +373,8 @@ export const REDIRECTS: readonly ConsoleRedirect[] = [
  * ------------------------------------------------------------------ */
 
 export const TAB_ALIAS: Readonly<Partial<Record<ConsoleModule, Readonly<Record<string, string>>>>> = {
-  knowledge: { scope: 'spaces', ingest: 'sources', retrieval: 'spaces', citations: 'spaces' },
+  // 检索与引用记录现在是本模块自己的可见页签，别名直接落到它们；数据接入归知识库。
+  knowledge: { scope: 'spaces', ingest: 'spaces', retrieval: 'retrieval', citations: 'evidence' },
   identity: { tenant: 'people', admins: 'people', binding: 'people', checks: 'people' },
   approvals: { mine: 'pending', release: 'pending', policy: 'pending' },
   work: { cron: 'board' },
@@ -610,10 +618,10 @@ export function findRoute(location: string): RouteMatch | null {
 
 const kindCount = (kind: RouteKind): number => ROUTE_TABLE.filter((r) => r.kind === kind).length;
 const countsOk =
-  ROUTE_TABLE.length === 51 &&
-  CONSOLE_TABS.length === 22 &&
-  CONSOLE_TABS.every((t) => t.visible) &&
-  TABNAME_ENTRIES.length === 23 &&
+  ROUTE_TABLE.length === 52 &&
+  CONSOLE_TABS.length === 23 &&
+  // `CONSOLE_TABS` 含不可见行：knowledge 的 sources 行留给 ?tab=sources 冷链接。
+  TABNAME_ENTRIES.length === 24 &&
   !DETAIL_TAB.visible &&
   kindCount('detail-zone') === 5 &&
   kindCount('view') === 5 &&
@@ -623,8 +631,8 @@ const countsOk =
   CONSOLE_MODULES.length === 8;
 if (!countsOk) {
   throw new Error(
-    `[shell/routes] appendix A count law violated: routes=${ROUTE_TABLE.length} (want 51) ` +
-      `visible=${CONSOLE_TABS.length} (want 22) tabnames=${TABNAME_ENTRIES.length} (want 23) ` +
+    `[shell/routes] appendix A count law violated: routes=${ROUTE_TABLE.length} (want 52) ` +
+      `visible=${CONSOLE_TABS.length} (want 23) tabnames=${TABNAME_ENTRIES.length} (want 24) ` +
       `detail=${kindCount('detail-zone')}/5 view=${kindCount('view')}/5 ` +
       `compatTab=${kindCount('compat-tab')}/14 compatModule=${kindCount('compat-module')}/5 ` +
       `redirects=${REDIRECTS.length}/24 modules=${CONSOLE_MODULES.length}/8`,

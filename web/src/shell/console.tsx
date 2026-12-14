@@ -462,8 +462,10 @@ function ConsoleTabStrip({
   module: ConsoleModule;
   activeTabId: string;
 }) {
+  // 只画可见页签：`visible: false` 的条目是给冷链接兜底的兼容地址（如知识页的
+  // 「数据源」），它们没有自己的页签位置；画出来会让高亮与真实内容各说各话。
   const tabs = useMemo(
-    () => CONSOLE_TABS.filter((t) => t.module === module),
+    () => CONSOLE_TABS.filter((t) => t.module === module && t.visible),
     [module],
   );
   const [sp] = useSearchParams();
@@ -533,7 +535,13 @@ export function ConsoleModulePage({ module, live }: ConsoleModulePageProps) {
   // the pane keep sharing this single `active` value by construction.
   const panelReq = sp.get("panel");
   const panelOwner = panelReq ? PANEL_TABS[module]?.[panelReq] : undefined;
-  const active = tabs.find((t) => t.tabId === (panelOwner ?? resolved.tab)) ?? tabs[0];
+  const pick = tabs.find((t) => t.tabId === (panelOwner ?? resolved.tab));
+  // 兼容地址（`visible: false` 的旧页签，如知识页「数据源」）只用来兜底旧链接：
+  // 它没有自己的页签位置，条上高亮与 pane 必须落到第一个可见页签，否则高亮是空的、
+  // 内容却已经渲染，「打字进」与「点页签进」的读数就会各说各话。
+  const active = pick?.visible === true
+    ? pick
+    : (tabs.find((t) => t.visible) ?? pick ?? tabs[0]);
   const meta = CONSOLE_MODULES.find((m) => m.module === module);
   const forced = usePaneForced();
   const rid = usePaneRid();

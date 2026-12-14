@@ -199,20 +199,13 @@ describe("n6 route contract: no same-name different-content labels", () => {
     expect(new Set(labels).size).toBe(labels.length);
   });
 
-  it("no outer label collides with an inner knowledge panel label", () => {
-    const outer = new Map(
-      CONSOLE_TABS.filter((t) => t.visible).map((t) => [t.label, t.hash]),
-    );
-    const innerKeys = Object.keys(TAB_LABEL);
-    expect(innerKeys.length).toBeGreaterThan(0);
-    for (const key of innerKeys) {
-      const label = TAB_LABEL[key as keyof typeof TAB_LABEL];
-      const hit = outer.get(label);
-      expect(
-        hit,
-        `outer ${hit} and inner panel ${key} both read 「${label}」`,
-      ).toBeUndefined();
-    }
+  it("the shell strip is the only knowledge tab row: 知识库 / 检索 / 引用记录", () => {
+    // 模块不再自带第二排页签（KnowledgeModulePage 的断言守住 DOM），所以外层
+    // 即使与内层面板同名也不构成「同名不同内容」——这里只钉住对外可见的三个名字。
+    const labels = CONSOLE_TABS.filter(
+      (t) => t.visible && t.module === "knowledge",
+    ).map((t) => t.label);
+    expect(labels).toEqual(["知识库", "检索", "引用记录"]);
   });
 
   it("the audit evidence row keeps its own name apart from the inner 证据与引用 panel", () => {
@@ -220,15 +213,13 @@ describe("n6 route contract: no same-name different-content labels", () => {
       (r) => r.kind === "tab" && r.module === "knowledge" && r.tabId === "evidence",
     );
     expect(outerEvidence, "knowledge outer evidence row is missing").toBeDefined();
-    // P0 n1 renamed this row; the inner panel of the knowledge module reads
-    // run-events on this page while the outer pane reads the audit window.
-    expect(outerEvidence?.label).not.toBe(TAB_LABEL.evidence);
-    expect(outerEvidence?.label).toBe("审计证据");
+    // 引用记录就是那一面自己的名字：外层页签与内层面板同 README，不再分两套内容。
+    expect(outerEvidence?.label).toBe("引用记录");
     // The compat spelling that addresses the inner panel is allowed to carry
     // the inner surface's own name, because it lands on that very surface.
     const citations = ROUTE_TABLE.find((r) => r.tab === "citations");
     expect(citations, "citations compat row is missing").toBeDefined();
-    expect(citations?.to).toBe("#/knowledge?tab=spaces&panel=evidence");
+    expect(citations?.to).toBe("#/knowledge?tab=evidence&panel=evidence");
     // The compat spelling carries the evidence surface's own name; the pane it
     // names must be that surface, otherwise the shared name splits again.
     const evidencePane = allTabs().find(
@@ -287,6 +278,7 @@ describe("n8 cold chain: outer highlight equals the panel surface", () => {
   const LIVE = {
     spaces: probe("live-spaces"),
     sources: probe("live-sources"),
+    retrieval: probe("live-retrieval"),
     evidence: probe("live-evidence"),
   };
   const page = () =>
@@ -308,7 +300,7 @@ describe("n8 cold chain: outer highlight equals the panel surface", () => {
   function readings() {
     const sel = container.querySelector('[role="tab"][aria-selected="true"]');
     const pane = container.querySelector(".pane");
-    const liveId = ["spaces", "sources", "evidence"].find(
+    const liveId = ["spaces", "sources", "retrieval", "evidence"].find(
       (t) => container.querySelector(`[data-testid="live-${t}"]`) !== null,
     );
     return {
@@ -343,12 +335,13 @@ describe("n8 cold chain: outer highlight equals the panel surface", () => {
   });
 
   const ADDRESSES = [
-    "/knowledge?tab=sources", // cold spelling, 数据源
-    "/knowledge?tab=ingest", // cold spelling, aliased onto sources
-    "/knowledge?tab=retrieval", // cold spelling, aliased onto spaces
-    "/knowledge?tab=sources&panel=ingest", // normaliser output for sources/ingest
-    "/knowledge?tab=spaces&panel=retrieval", // normaliser output for retrieval
-    "/knowledge?tab=spaces&panel=ingest", // the OLD collapse form r7① killed
+    "/knowledge?tab=sources", // cold spelling: 数据接入面板，归到知识库页签
+    "/knowledge?tab=ingest", // cold spelling, same panel
+    "/knowledge?tab=retrieval", // 检索自己一面
+    "/knowledge?tab=evidence", // 引用记录自己一面
+    "/knowledge?tab=spaces&panel=ingest", // normaliser output for ingest
+    "/knowledge?tab=retrieval&panel=retrieval", // normaliser output for retrieval
+    "/knowledge?tab=evidence&panel=evidence", // normaliser output for citations
   ];
 
   it("n8: every cold-chain spelling highlights the panel's owner, pane and live slot alike", () => {

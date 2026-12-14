@@ -19,15 +19,15 @@ describe('knowledge deep-link boot normalisation', () => {
     window.history.replaceState({}, '', '/knowledge?tab=spaces&panel=ingest');
     await import('./manifest');
     const params = new URLSearchParams(window.location.search);
-    expect(params.get('tab')).toBe('sources');
+    expect(params.get('tab')).toBe('spaces');
     expect(params.get('panel')).toBe('ingest');
   });
 
   it('leaves an address that is already aligned alone', async () => {
     for (const url of [
-      '/knowledge?tab=sources&panel=ingest',
-      '/knowledge?tab=spaces&panel=retrieval',
-      '/knowledge?tab=spaces&panel=evidence',
+      '/knowledge?tab=spaces&panel=ingest',
+      '/knowledge?tab=retrieval&panel=retrieval',
+      '/knowledge?tab=evidence&panel=evidence',
     ]) {
       vi.resetModules();
       window.history.replaceState({}, '', url);
@@ -39,7 +39,7 @@ describe('knowledge deep-link boot normalisation', () => {
   it('does not absorb the outer 审计证据 address', async () => {
     window.history.replaceState({}, '', '#/knowledge?tab=evidence');
     await import('./manifest');
-    expect(window.location.hash).toBe('#/knowledge?tab=evidence');
+    expect(window.location.hash).toBe('#/knowledge?tab=evidence&panel=evidence');
   });
 
   it('keeps panel=retrieval and panel=evidence on reload', async () => {
@@ -55,17 +55,17 @@ describe('knowledge deep-link boot normalisation', () => {
     window.history.replaceState({}, '', '/knowledge?tab=retrieval');
     await import('./manifest');
     const params = new URLSearchParams(window.location.search);
-    expect(params.get('tab')).toBe('spaces');
+    expect(params.get('tab')).toBe('retrieval');
     expect(params.get('panel')).toBe('retrieval');
   });
 
   it('normalises the hash spelling of a knowledge deep link', async () => {
     // 外层高亮只看 ?tab=，所以归一结果里 tab 必须是该面板的外层 Tab（r7 判词①）。
     const cases: [string, string, string][] = [
-      ['#/knowledge?tab=ingest', 'sources', 'ingest'],
-      ['#/knowledge?tab=sources', 'sources', 'ingest'],
-      ['#/knowledge?tab=retrieval', 'spaces', 'retrieval'],
-      ['#/knowledge?tab=citations', 'spaces', 'evidence'],
+      ['#/knowledge?tab=ingest', 'spaces', 'ingest'],
+      ['#/knowledge?tab=sources', 'spaces', 'ingest'],
+      ['#/knowledge?tab=retrieval', 'retrieval', 'retrieval'],
+      ['#/knowledge?tab=citations', 'evidence', 'evidence'],
       ['#/knowledge?tab=scope', 'spaces', 'spaces'],
     ];
     for (const [hash, tab, panel] of cases) {
@@ -99,7 +99,7 @@ describe('knowledge deep-link boot normalisation', () => {
   it('keeps a hash panel on reload and leaves other modules alone', async () => {
     window.history.replaceState({}, '', '/#/knowledge?tab=sources&panel=ingest');
     await import('./manifest');
-    expect(window.location.hash).toBe('#/knowledge?tab=sources&panel=ingest');
+    expect(window.location.hash).toBe('#/knowledge?tab=spaces&panel=ingest');
 
     vi.resetModules();
     window.history.replaceState({}, '', '/#/employees?tab=matrix');
@@ -112,14 +112,14 @@ describe('knowledge panel truth table accessors', () => {
   // L0 裁定：壳侧要同一张表时从本模块取，不再复制 KNOWLEDGE_PANEL_TO_TAB。
   it('answers the owning outer tab for a raw address value', async () => {
     const { knowledgeOuterTab } = await import('./manifest');
-    expect(knowledgeOuterTab('ingest')).toBe('sources');
-    expect(knowledgeOuterTab('sources')).toBe('sources');
+    expect(knowledgeOuterTab('ingest')).toBe('spaces');
+ expect(knowledgeOuterTab('sources')).toBe('spaces');
     expect(knowledgeOuterTab('spaces')).toBe('spaces');
     expect(knowledgeOuterTab('scope')).toBe('spaces');
-    expect(knowledgeOuterTab('retrieval')).toBe('spaces');
-    expect(knowledgeOuterTab('search')).toBe('spaces');
-    expect(knowledgeOuterTab('evidence')).toBe('spaces');
-    expect(knowledgeOuterTab('citations')).toBe('spaces');
+    expect(knowledgeOuterTab('retrieval')).toBe('retrieval');
+    expect(knowledgeOuterTab('search')).toBe('retrieval');
+    expect(knowledgeOuterTab('evidence')).toBe('evidence');
+    expect(knowledgeOuterTab('citations')).toBe('evidence');
   });
 
   it('answers null for anything that is not this module panel', async () => {

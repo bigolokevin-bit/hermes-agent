@@ -34,6 +34,22 @@ function LocationProbe() {
   return <div data-testid="loc">{loc.search}</div>;
 }
 
+function PanelJumpProbe() {
+  const navigate = useNavigate();
+  return (
+    <>
+      {(["spaces", "ingest", "retrieval", "evidence"] as const).map((key) => (
+        <button
+          key={key}
+          data-testid={`goto-${key}`}
+          onClick={() => navigate(`/knowledge?tab=spaces&panel=${key}`)}
+        >
+          {key}
+        </button>
+      ))}
+    </>
+  );
+}
 function JumpProbe() {
   const navigate = useNavigate();
   return (
@@ -82,6 +98,7 @@ async function render(path = "/knowledge") {
         <KnowledgeModulePage />
         <LocationProbe />
         <JumpProbe />
+        <PanelJumpProbe />
       </MemoryRouter>,
     );
   });
@@ -176,7 +193,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(container.textContent).toContain("请求编号：rid-denied");
 
     // 换面板后仍是一份诚实正文，并点名该面自己的读口。
-    await click("knw5-tab-ingest");
+    await click("goto-ingest");
     const ingest = byTestid("knw5-ingest-unwired");
     expect(ingest).toBeTruthy();
     expect(bodyOf(ingest)).toContain("还没有接通");
@@ -996,13 +1013,13 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(attr("knw5-page", "data-fixture")).toBeNull();
 
     // 切面板把详情位一起清掉，四 tab 仍 4/4
-    await click("knw5-tab-retrieval");
+    await click("goto-retrieval");
     const loc = (must(byTestid("loc"), "文本节点").textContent).replace(/^\?/, "");
     expect(loc).not.toContain("space=");
     expect(loc).not.toContain("doc=");
-    for (const key of ["spaces", "ingest", "retrieval", "evidence"]) {
-      expect(byTestid(`knw5-tab-${key}`)).toBeTruthy();
-    }
+    // 页签在外壳那一排；模块里不再有第二排，面板本身仍是四选一。
+    expect(container.querySelector(".knw5-seg")).toBeNull();
+    expect(byTestid("knw5-panel-retrieval")).toBeTruthy();
     await render(`/knowledge?${loc}&space=sp_hr&doc=doc_manual`);
     expect((must(byTestid("loc"), "文本节点").textContent)).toContain("panel=retrieval");
     expect(byTestid("kn3-docs")).toBeNull();
@@ -1241,7 +1258,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(text).toContain("上游没有给出原文位置，无法打开原文。");
     expect(byTestid("knw5-search-results-open")).toBeNull();
 
-    await click("knw5-tab-evidence");
+    await click("goto-evidence");
     expect(urlsCalled()).toContain(CITATIONS);
     expect(container.querySelectorAll('[data-testid="knw5-citations-list-row"]')).toHaveLength(2);
     expect(container.querySelectorAll('[data-testid="knw5-citations-list-unreachable"]')).toHaveLength(2);
@@ -1713,8 +1730,8 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(container.textContent).toContain("请求编号：rid-tasks-denied");
     expect(byTestid("knw5-ingest-tasks-table")).toBeNull();
 
-    await click("knw5-tab-spaces");
-    await click("knw5-tab-ingest");
+    await click("goto-spaces");
+    await click("goto-ingest");
     const gone = byTestid("knw5-ingest-tasks-unwired");
     expect(gone).toBeTruthy();
     expect(container.textContent).toContain("请求编号：rid-tasks-gone");
@@ -1777,50 +1794,29 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     for (const [path, panel, urls] of cases) {
       fetchMock.mockClear();
       await render(path);
-      for (const key of ["spaces", "ingest", "retrieval", "evidence"]) {
-        expect(byTestid(`knw5-tab-${key}`), key).toBeTruthy();
-      }
-      const selected = container.querySelector('.knw5-seg [aria-current="page"]');
-      expect(selected?.getAttribute("data-testid")).toBe(`knw5-tab-${panel}`);
+    // 页签由外壳渲染，模块只负责把地址里的 tab/panel 落到自己的面板上。
+    expect(container.querySelector(".knw5-seg")).toBeNull();
       expect(attr("knw5-panel", "data-tab")).toBe(panel);
       expect(byTestid(`knw5-panel-${panel}`)).toBeTruthy();
       for (const url of urls) expect(urlsCalled(), url).toContain(url);
     }
   });
 
-  it("renders the group switcher as a secondary nav, not a second tablist", async () => {
+  it("leaves the page tabs to the shell — no second strip and no hint row inside the module", async () => {
     fetchMock.mockResolvedValue({ items: [], results: [], events: [], sessions: [] });
     await render("/knowledge?tab=spaces");
+    // 外壳已经有一排 tab（知识库 / 检索 / 引用记录）；模块再排一排就会出现两套页签。
     expect(container.querySelectorAll('[role="tablist"]')).toHaveLength(0);
     expect(container.querySelectorAll('[role="tab"]')).toHaveLength(0);
-    const seg = container.querySelector('.knw5-seg');
-    expect(seg?.getAttribute("role")).toBeNull();
-    // 主两面（知识库 / 检索）与「更多」两面（数据接入 / 引用记录）分成两行：
-    // 四个入口都还在（testid 不变），但只有主两面是一级入口。
-    expect(container.querySelectorAll(".knw5-seg--main button")).toHaveLength(2);
-    expect(container.querySelectorAll(".knw5-seg--sub button")).toHaveLength(2);
-    expect(container.querySelectorAll(".knw5-seg button")).toHaveLength(4);
-    // 次要入口收在「更多」里：一级入口落在主面时它是收起的，说明行也不常驻占位。
-    const more = byTestid("knw5-more") as HTMLDetailsElement | null;
-    expect(more).toBeTruthy();
-    expect(more?.open).toBe(false);
+    expect(container.querySelector(".knw5-seg")).toBeNull();
+    expect(byTestid("knw5-more")).toBeNull();
     expect(byTestid("knw5-tab-hint")).toBeNull();
-  });
-
-  it("opens 「更多」and shows its one-line hint only when a secondary panel is active", async () => {
-    fetchMock.mockResolvedValue({ items: [], results: [], events: [], sessions: [] });
-    await render("/knowledge?tab=spaces&panel=ingest");
-    const more = byTestid("knw5-more") as HTMLDetailsElement | null;
-    expect(more?.open).toBe(true);
-    const hint = byTestid("knw5-tab-hint");
-    expect(hint).toBeTruthy();
-    expect(must(hint, "文本节点").textContent?.trim()).not.toBe("");
   });
 
   it("keeps the selected panel and keyword in the URL and restores both on re-render", async () => {
     fetchMock.mockResolvedValue({ items: [], results: [], events: [], sessions: [] });
     await render("/knowledge?tab=spaces");
-    await click("knw5-tab-retrieval");
+    await click("goto-retrieval");
     await type("knw5-search-input", "员工");
     await submitForm("knw5-search-form");
     const search = (must(byTestid("loc"), "文本节点").textContent).replace(/^\?/, "");
@@ -1838,8 +1834,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
   it("switches panels when only the URL changes, without a stale copy of it", async () => {
     fetchMock.mockResolvedValue({ items: [] });
     await render("/knowledge?tab=sources");
-    const initial = container.querySelector('.knw5-seg [aria-current="page"]');
-    expect(initial?.getAttribute("data-testid")).toBe("knw5-tab-ingest");
+    expect(attr("knw5-panel", "data-tab")).toBe("ingest");
     await click("jump-search");
     expect(attr("knw5-panel", "data-tab")).toBe("retrieval");
     expect(urlsCalled()).toContain(SEARCH_NO_QUERY);
@@ -1942,12 +1937,12 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     await click("knw5-citations-list-drill");
     expect(byTestid("knw5-citations-list-detail")).toBeTruthy();
-    await click("knw5-tab-spaces");
+    await click("goto-spaces");
     expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("ref=");
     expect(byTestid("knw5-citations-list-detail")).toBeNull();
 
     // 会话引用同一套下钻。
-    await click("knw5-tab-evidence");
+    await click("goto-evidence");
     expect(attr("knw5-session-cites", "data-len")).toBe("1");
     await click("knw5-session-cites-list-drill");
     expect(attr("knw5-session-cites-list-detail-open", "href")).toBe("/documents/d1");
@@ -2102,12 +2097,12 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     });
 
     await render("/knowledge");
-    await click("knw5-tab-evidence");
+    await click("goto-evidence");
     await click("knw5-citations-list-drill");
     expect((must(byTestid("loc"), "文本节点").textContent)).toContain("ref=cit_a");
     expect(byTestid("knw5-citations-list-detail")).toBeTruthy();
 
-    await click("knw5-tab-spaces");
+    await click("goto-spaces");
     expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("ref=");
     expect(byTestid("knw5-citations-list-detail")).toBeNull();
 
@@ -2504,21 +2499,19 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     fetchMock.mockResolvedValue({ items: [], results: [], events: [], sessions: [] });
     await render();
     for (const key of ["spaces", "ingest", "retrieval", "evidence"]) {
-      await click(`knw5-tab-${key}`);
+      await click(`goto-${key}`);
       expect(attr("knw5-panel", "data-tab")).toBe(key);
       expect(byTestid(`knw5-panel-${key}`)).toBeTruthy();
-      const selected = container.querySelector('.knw5-seg [aria-current="page"]');
-      expect(selected?.getAttribute("data-testid")).toBe(`knw5-tab-${key}`);
     }
     const lastSearch = must(byTestid("loc"), "文本节点").textContent;
 
-    await click("knw5-tab-spaces");
-    await click("knw5-tab-ingest");
+    await click("goto-spaces");
+    await click("goto-ingest");
     await click("go-back");
     expect(attr("knw5-panel", "data-tab")).toBe("spaces");
 
-    await click("knw5-tab-retrieval");
-    await click("knw5-tab-evidence");
+    await click("goto-retrieval");
+    await click("goto-evidence");
     await click("go-back");
     expect(attr("knw5-panel", "data-tab")).toBe("retrieval");
     const restored = must(byTestid("loc"), "文本节点").textContent;

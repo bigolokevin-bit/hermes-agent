@@ -75,10 +75,6 @@ import {
   TASKS_UNWIRED_HUMAN,
   SPACES_URL,
   SURFACE_SOURCE,
-  TAB_HINT,
-  TAB_LABEL,
-  TAB_PRIMARY,
-  TAB_SECONDARY,
   TASKS_URL,
   tasksUrl,
   UNWIRED_HUMAN,
@@ -119,7 +115,6 @@ import {
   type DocSortDir,
   type IngestTaskRow,
   type KnowledgeRow,
-  type KnowledgeTab,
   type RetrievalRow,
   type SessionSummary,
   type SpaceRow,
@@ -4189,12 +4184,6 @@ export default function KnowledgeModulePage() {
   const typeKey = sp.get("ktype") ?? sp.get("type") ?? "";
   const [nonce, setNonce] = useState("0");
   const [deepCrumb, setDeepCrumb] = useState<DeepCrumb | null>(null);
-  // 次要工作区收在「更多」里：默认收起，当前页签落在次要入口时自动展开，
-  // 否则用户看不到自己选中的是哪一项。
-  const [moreOpen, setMoreOpen] = useState<boolean>(TAB_SECONDARY.includes(tab));
-  useEffect(() => {
-    if (TAB_SECONDARY.includes(tab)) setMoreOpen(true);
-  }, [tab]);
   const reportCrumb = useCallback((next: DeepCrumb | null) => {
     setDeepCrumb((current) => {
       const same =
@@ -4218,27 +4207,6 @@ export default function KnowledgeModulePage() {
   // 错误态 rid 复制入口的数据源：预览夹具用 URL rid 参数模拟「上游带了编号」。
   const forcedRid = (sp.get("rid") ?? "").trim() || null;
 
-  const selectTab = (key: KnowledgeTab) => {
-    const next = new URLSearchParams(sp);
-    // Keep `tab` on a shell-known value so the module stays mounted; `panel` carries
-    // the internal panel, which is what refresh and back/forward must restore.
-    if (!next.get("tab")) next.set("tab", "spaces");
-    next.set("panel", key);
-    // A drill, an open space and an open document row all belong to the panel they
-    // came from; carrying them across would show nothing and read like a stuck row.
-    next.delete("ref");
-    next.delete("space");
-    next.delete("doc");
-    next.delete("sdoc");
-    // 排序只属于某个空间的文档列表；换页签就清掉，避免地址里残留用不上的排序参数。
-    next.delete("sort");
-    next.delete("dir");
-    next.delete("ksort");
-    next.delete("kdir");
-    next.delete("type"); // R73：类型桶同属文档列表，换页签一并清掉
-    next.delete("ktype"); // R74：新键同上
-    setSp(next);
-  };
 
   /** The row the drawer was opened from, so closing puts focus back on it. */
 function containerQuery(key: string): HTMLElement | null {
@@ -4412,50 +4380,8 @@ function containerQuery(key: string): HTMLElement | null {
       {/* 页头归外壳（唯一 h1 / 面包屑在 TopBar）。这里只留一行操作位：
           右端「刷新」+ 分组导航；不再画第二套标题。 */}
       <div className="knw5-head knw5-toolbar">
-        <nav className="knw5-seg knw5-seg--main" aria-label="知识分组">
-          {TAB_PRIMARY.map((key) => (
-            <button
-              key={key}
-              type="button"
-              aria-current={tab === key ? "page" : undefined}
-              data-testid={`knw5-tab-${key}`}
-              title={TAB_HINT[key]}
-              onClick={() => selectTab(key)}
-            >
-              {TAB_LABEL[key]}
-            </button>
-          ))}
-        </nav>
-        {/* 次要工作区收进「更多」：一行只留两个主要入口，次要入口点开才占位。
-         当前页签落在次要入口时自动展开（含粘链进入），不然看不到自己选中了哪一项。 */}
-        <details
-          className="knw5-more"
-          data-testid="knw5-more"
-          open={moreOpen}
-          onToggle={(event) => setMoreOpen(event.currentTarget.open)}
-        >
-          <summary className="knw5-more-summary">更多</summary>
-          <nav className="knw5-seg knw5-seg--sub" aria-label="更多工作区">
-            {TAB_SECONDARY.map((key) => (
-              <button
-                key={key}
-                type="button"
-                aria-current={tab === key ? "page" : undefined}
-                data-testid={`knw5-tab-${key}`}
-                title={TAB_HINT[key]}
-                onClick={() => selectTab(key)}
-              >
-                {TAB_LABEL[key]}
-              </button>
-            ))}
-          </nav>
-        </details>
-        {/* 说明只在次要页签出现：主入口的名字已经说明它是干什么的，常驻一行会挤掉列表。 */}
-        {TAB_SECONDARY.includes(tab) ? (
-          <p className="knw5-tabhint" data-testid="knw5-tab-hint">
-            {TAB_HINT[tab]}
-          </p>
-        ) : null}
+        {/* 页头只留一个操作位：页签已交给外壳那一排（知识库 / 检索 / 引用记录），
+            模块里再排一排会出现两套页签，用户分不清点哪个。 */}
         <Button size="sm" outlined onClick={refresh} prefix={<RefreshCw className="h-3.5 w-3.5" aria-hidden />}>
           刷新
         </Button>
