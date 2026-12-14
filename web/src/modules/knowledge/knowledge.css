@@ -2353,3 +2353,149 @@
 .knv-pane--tight {
   gap: 6px;
 }
+
+/* ---- 库级管理表单（新建 / 改名 / 删除）--------------------------------
+ * 原生形状，不借别的模块的 class：`edw-*` 的 CSS 只在员工详情模块加载。
+ * 固定写法：输入框 width:100% + box-sizing:border-box + min-width:0，
+ * 窄屏只换行，不把相邻表格挤歪（这是「点开新建，整片输入框错位」的根因）。
+ */
+.kn-form-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 6px;
+  background: var(--color-surface-ls);
+}
+
+.kn-form-head {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kn-form-title {
+  color: var(--color-foreground);
+  font-size: var(--font-size-1);
+  font-weight: 600;
+}
+
+.kn-form-hint {
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-ls-0);
+}
+
+.kn-form {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.kn-form-grid {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+@media (min-width: 720px) {
+  .kn-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.kn-form-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kn-form-label {
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-ls-0);
+}
+
+.kn-form-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-foreground);
+  font-size: var(--font-size-1);
+}
+
+.kn-form-input:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 1px;
+}
+
+.kn-form-input:disabled {
+  opacity: 0.6;
+}
+
+.kn-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.kn-form-btn {
+  padding: 5px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-foreground);
+  font-size: var(--font-size-1);
+  cursor: pointer;
+}
+
+.kn-form-btn:hover:not(:disabled) {
+  background: var(--color-muted);
+}
+
+.kn-form-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.kn-form-btn--primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-card-foreground);
+}
+
+.kn-form-btn--danger {
+  border-color: var(--color-destructive);
+  color: var(--color-destructive);
+}
+
+.kn-form-note {
+  margin: 0;
+  color: var(--color-foreground);
+  font-size: var(--font-size-ls-0);
+}
+
+.kn-form-error {
+  margin: 0;
+  color: var(--color-destructive);
+  font-size: var(--font-size-ls-0);
+}
+
+.kn-form-warn {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-warning);
+  border-radius: 4px;
+  color: var(--color-foreground);
+  font-size: var(--font-size-ls-0);
+}

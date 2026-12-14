@@ -7,6 +7,9 @@
  *   3. 失败照实说失败在哪一步、附上游错误码与请求号；401 说「需要登录」；
  *   4. 删除是破坏性动作：确认文案必须写明「库里的文档一起消失、无法撤销」，
  *      不把 200 当唯一证据——删除后由父级重新读取列表来证明它真的没了。
+ *
+ * 版式：一律用 knowledge.css 里的 `kn-form*` 原生形状（输入框定宽、可聚焦、
+ * 不会把旁边表格挤歪）。不借别的模块的 class——那些 CSS 只在各自模块里加载。
  */
 import { useState, type FormEvent, type ReactNode } from "react";
 import { NOT_LOGGED_IN_COPY } from "@/lib/csrf";
@@ -42,15 +45,15 @@ function describe(err: unknown): Notice {
 function NoticeLine({ notice }: { notice: Notice }): ReactNode {
   if (notice.tone === "ok") {
     return (
-      <p className="knw5-sub" role="status" data-testid="kn-space-admin-ok">
+      <p className="kn-form-note" role="status" data-testid="kn-space-admin-ok">
         {notice.text}
       </p>
     );
   }
   return (
-    <p className="knw5-error" role="alert" data-testid="kn-space-admin-error">
+    <p className="kn-form-error" role="alert" data-testid="kn-space-admin-error">
       {notice.text}
-      {notice.requestId ? <span className="knw5-sub"> 请求号 {notice.requestId}</span> : null}
+      {notice.requestId ? <span className="kn-form-hint"> 请求号 {notice.requestId}</span> : null}
     </p>
   );
 }
@@ -70,7 +73,7 @@ export function KnowledgeSpaceCreate({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const trimmed = name.trim();
-    if (trimmed === "" || busy) return;
+    if (!trimmed || busy) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -87,15 +90,11 @@ export function KnowledgeSpaceCreate({
   };
 
   return (
-    <section
-      className="kn-upload-panel"
-      data-testid="kn-space-create"
-      aria-label="新建知识库"
-    >
-      <div className="kn-upload-bar">
+    <section className="kn-form-card" data-testid="kn-space-create" aria-label="新建知识库">
+      <div className="kn-form-head">
         <button
           type="button"
-          className="knw5-drill"
+          className="kn-form-btn kn-form-btn--primary"
           data-testid="kn-space-create-open"
           aria-expanded={open}
           onClick={() => {
@@ -104,41 +103,46 @@ export function KnowledgeSpaceCreate({
           }}
           disabled={busy}
         >
-          {open ? "收起新建表单" : "新建知识库"}
+          {open ? "收起" : "新建知识库"}
         </button>
-        <span className="knw5-sub">
-          建完直接进库，然后在库里选文件上传；解析状态在文件行上如实显示。
+        <span className="kn-form-hint">
+          建完直接进库，再在库里上传文件；解析状态在文件行上如实显示。
         </span>
       </div>
       {open ? (
-        <form onSubmit={submit} data-testid="kn-space-create-form">
-          <label className="knw5-sub" htmlFor="kn-space-create-name">
-            库名（必填，最多 {NAME_MAX} 字）
-          </label>
-          <input
-            id="kn-space-create-name"
-            data-testid="kn-space-create-name"
-            value={name}
-            maxLength={NAME_MAX}
-            required
-            disabled={busy}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <label className="knw5-sub" htmlFor="kn-space-create-desc">
-            说明（可选）
-          </label>
-          <textarea
-            id="kn-space-create-desc"
-            data-testid="kn-space-create-desc"
-            value={description}
-            rows={2}
-            disabled={busy}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-          <div className="knw5-actions">
+        <form className="kn-form" onSubmit={submit} data-testid="kn-space-create-form">
+          <div className="kn-form-grid">
+            <label className="kn-form-field">
+              <span className="kn-form-label">库名（必填，最多 {NAME_MAX} 字）</span>
+              <input
+                id="kn-space-create-name"
+                className="kn-form-input"
+                data-testid="kn-space-create-name"
+                value={name}
+                maxLength={NAME_MAX}
+                required
+                autoComplete="off"
+                disabled={busy}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+            <label className="kn-form-field">
+              <span className="kn-form-label">说明（可选）</span>
+              <input
+                id="kn-space-create-desc"
+                className="kn-form-input"
+                data-testid="kn-space-create-desc"
+                value={description}
+                disabled={busy}
+                autoComplete="off"
+                onChange={(event) => setDescription(event.target.value)}
+              />
+            </label>
+          </div>
+          <div className="kn-form-actions">
             <button
               type="submit"
-              className="knw5-drill"
+              className="kn-form-btn kn-form-btn--primary"
               data-testid="kn-space-create-submit"
               disabled={busy || name.trim() === ""}
             >
@@ -146,7 +150,7 @@ export function KnowledgeSpaceCreate({
             </button>
             <button
               type="button"
-              className="knw5-drill"
+              className="kn-form-btn"
               data-testid="kn-space-create-cancel"
               disabled={busy}
               onClick={() => {
@@ -164,7 +168,7 @@ export function KnowledgeSpaceCreate({
   );
 }
 
-/** 详情面：改名 / 删库。 */
+/** 详情面：当前库的改名与删除。 */
 export function KnowledgeSpaceManage({
   spaceId,
   spaceName,
@@ -172,23 +176,21 @@ export function KnowledgeSpaceManage({
   onDeleted,
 }: {
   spaceId: string;
-  /** 屏上已有的库名；没有就退回标识，绝不编一个名字出来。 */
   spaceName: string;
   onChanged: () => void;
   onDeleted: () => void;
 }): ReactNode {
   const [mode, setMode] = useState<"idle" | "rename" | "delete">("idle");
-  const [name, setName] = useState(spaceName);
-  const [confirmText, setConfirmText] = useState("");
+  const [name, setName] = useState("");
+  const [confirmName, setConfirmName] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-
-  const label = spaceName !== "" ? spaceName : `空间 ${spaceId}`;
+  const label = spaceName || `空间 ${spaceId}`;
 
   const submitRename = async (event: FormEvent) => {
     event.preventDefault();
     const trimmed = name.trim();
-    if (trimmed === "" || busy) return;
+    if (!trimmed || trimmed === label || busy) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -203,17 +205,18 @@ export function KnowledgeSpaceManage({
     }
   };
 
-  const submitDelete = async () => {
-    if (busy) return;
+  const submitDelete = async (event: FormEvent) => {
+    event.preventDefault();
+    if (confirmName.trim() !== label || busy) return;
     setBusy(true);
     setNotice(null);
     try {
-      const { alreadyGone } = await deleteKnowledgeSpace(spaceId);
+      const result = await deleteKnowledgeSpace(spaceId);
       setNotice({
         tone: "ok",
-        text: alreadyGone
-          ? `「${label}」在上游已不存在，列表会按上游重新读。`
-          : `已删除「${label}」，正在回到空间列表。`,
+        text: result.alreadyGone
+          ? `「${label}」在上游已不存在，正在回到知识库列表。`
+          : `已删除「${label}」，正在回到知识库列表。`,
       });
       setMode("idle");
       onDeleted();
@@ -225,21 +228,17 @@ export function KnowledgeSpaceManage({
   };
 
   return (
-    <section
-      className="kn-upload-panel"
-      data-testid="kn-space-manage"
-      aria-label="管理这个知识库"
-    >
-      <div className="kn-upload-bar">
-        <span className="knw5-sub">当前库：{label}</span>
+    <section className="kn-form-card" data-testid="kn-space-manage" aria-label="管理这个知识库">
+      <div className="kn-form-head">
+        <span className="kn-form-title">管理「{label}」</span>
         <button
           type="button"
-          className="knw5-drill"
+          className="kn-form-btn"
           data-testid="kn-space-rename-open"
           disabled={busy}
           onClick={() => {
-            setName(spaceName);
             setMode(mode === "rename" ? "idle" : "rename");
+            setName(label);
             setNotice(null);
           }}
         >
@@ -247,90 +246,102 @@ export function KnowledgeSpaceManage({
         </button>
         <button
           type="button"
-          className="knw5-drill"
+          className="kn-form-btn kn-form-btn--danger"
           data-testid="kn-space-delete-open"
           disabled={busy}
           onClick={() => {
-            setConfirmText("");
             setMode(mode === "delete" ? "idle" : "delete");
+            setConfirmName("");
             setNotice(null);
           }}
         >
           删除这个库
         </button>
       </div>
+
       {mode === "rename" ? (
-        <form onSubmit={submitRename} data-testid="kn-space-rename-form">
-          <label className="knw5-sub" htmlFor="kn-space-rename-name">
-            新库名（必填，最多 {NAME_MAX} 字）
+        <form className="kn-form" onSubmit={submitRename} data-testid="kn-space-rename-form">
+          <label className="kn-form-field">
+            <span className="kn-form-label">新的库名（最多 {NAME_MAX} 字）</span>
+            <input
+              id="kn-space-rename-name"
+              className="kn-form-input"
+              data-testid="kn-space-rename-name"
+              value={name}
+              maxLength={NAME_MAX}
+              autoComplete="off"
+              disabled={busy}
+              onChange={(event) => setName(event.target.value)}
+            />
           </label>
-          <input
-            id="kn-space-rename-name"
-            data-testid="kn-space-rename-name"
-            value={name}
-            maxLength={NAME_MAX}
-            required
-            disabled={busy}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <div className="knw5-actions">
+          <div className="kn-form-actions">
             <button
               type="submit"
-              className="knw5-drill"
+              className="kn-form-btn kn-form-btn--primary"
               data-testid="kn-space-rename-submit"
-              disabled={busy || name.trim() === "" || name.trim() === spaceName}
+              disabled={busy || name.trim() === "" || name.trim() === label}
             >
-              {busy ? "正在改名…" : "保存新名字"}
+              {busy ? "正在保存…" : "保存新名字"}
             </button>
             <button
               type="button"
-              className="knw5-drill"
+              className="kn-form-btn"
               data-testid="kn-space-rename-cancel"
               disabled={busy}
-              onClick={() => setMode("idle")}
+              onClick={() => {
+                setMode("idle");
+                setNotice(null);
+              }}
             >
               取消
             </button>
           </div>
         </form>
       ) : null}
+
       {mode === "delete" ? (
-        <div data-testid="kn-space-delete-confirm">
-          <p className="knw5-error">
+        <form className="kn-form" onSubmit={submitDelete} data-testid="kn-space-delete-form">
+          <p className="kn-form-warn" data-testid="kn-space-delete-confirm">
             删除「{label}」会连同库里的文档一起消失，无法撤销。要删请输入库名确认。
           </p>
-          <label className="knw5-sub" htmlFor="kn-space-delete-name">
-            输入库名确认
+          <label className="kn-form-field">
+            <span className="kn-form-label">输入「{label}」确认</span>
+            <input
+              id="kn-space-delete-name"
+              className="kn-form-input"
+              data-testid="kn-space-delete-name"
+              value={confirmName}
+              autoComplete="off"
+              disabled={busy}
+              onChange={(event) => setConfirmName(event.target.value)}
+            />
           </label>
-          <input
-            id="kn-space-delete-name"
-            data-testid="kn-space-delete-name"
-            value={confirmText}
-            disabled={busy}
-            onChange={(event) => setConfirmText(event.target.value)}
-          />
-          <div className="knw5-actions">
+          <div className="kn-form-actions">
             <button
-              type="button"
-              className="knw5-drill"
+              type="submit"
+              className="kn-form-btn kn-form-btn--danger"
               data-testid="kn-space-delete-submit"
-              disabled={busy || confirmText.trim() !== label}
-              onClick={submitDelete}
+              disabled={busy || confirmName.trim() !== label}
             >
               {busy ? "正在删除…" : "确认删除"}
             </button>
             <button
               type="button"
-              className="knw5-drill"
+              className="kn-form-btn"
               data-testid="kn-space-delete-cancel"
               disabled={busy}
-              onClick={() => setMode("idle")}
+              onClick={() => {
+                setMode("idle");
+                setConfirmName("");
+                setNotice(null);
+              }}
             >
               取消
             </button>
           </div>
-        </div>
+        </form>
       ) : null}
+
       {notice ? <NoticeLine notice={notice} /> : null}
     </section>
   );
