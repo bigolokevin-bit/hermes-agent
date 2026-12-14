@@ -254,9 +254,24 @@ function GapBlock({ gap }: { gap: Gap }) {
           {gap.state === "loading" ? "读取中" : STATE_TAG[gap.state]}
         </span>
       </div>
-      <p className="set5-gap-detail set5-micro" data-testid={`set5-gap-detail-${gap.id}`}>
-        {gap.detail}
-      </p>
+      {/* 首层只留标题 + 状态徽标；「缺什么 / 需要什么 / 缺的读口」收进详情，
+          三项仍逐条保留，不与失败态或真 0 合并。 */}
+      <details className="set5-gap-more" data-testid={`set5-gap-more-${gap.id}`}>
+        <summary className="set5-micro">详情</summary>
+        <p className="set5-gap-detail set5-micro" data-testid={`set5-gap-detail-${gap.id}`}>
+          {gap.detail}
+        </p>
+        {gap.state !== "provided" ? (
+          <>
+            <p className="set5-gap-port set5-micro" data-testid={`set5-gap-port-${gap.id}`}>
+              需要的读口：{gap.port}
+            </p>
+            <p className="set5-gap-needs set5-micro" data-testid={`set5-gap-needs-${gap.id}`}>
+              需要什么才能接：{gap.needs}
+            </p>
+          </>
+        ) : null}
+      </details>
       {gap.state === "provided" ? (
         <ul className="set5-gap-rows" data-testid={`set5-gap-rows-${gap.id}`}>
           {gap.rows.map((row, index) => (
@@ -267,16 +282,7 @@ function GapBlock({ gap }: { gap: Gap }) {
           ))}
         </ul>
       ) : null}
-      {gap.state !== "provided" ? (
-        <>
-          <p className="set5-gap-port set5-micro" data-testid={`set5-gap-port-${gap.id}`}>
-            需要的读口：{gap.port}
-          </p>
-          <p className="set5-gap-needs set5-micro" data-testid={`set5-gap-needs-${gap.id}`}>
-            需要什么才能接：{gap.needs}
-          </p>
-        </>
-      ) : null}
+
     </section>
   );
 }
