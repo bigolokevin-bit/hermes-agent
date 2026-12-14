@@ -478,7 +478,7 @@ describe("the detail pane", () => {
     expect(entry.getAttribute("data-endpoint-http")).toBe("405");
     expect(entry.getAttribute("title")).toContain("405");
     expect(entry.getAttribute("title")).toContain("console.read_only");
-    expect(entry.textContent).toContain("当前环境只读");
+    expect(text()).toContain("当前环境只读");
     expect(text()).toContain("重试的语义是新建一次运行并生成新编号");
     await act(async () => {
       entry.click();

@@ -2060,12 +2060,18 @@ export function RunsModulePage() {
                 className="min-w-0 cursor-not-allowed rounded-[var(--radius-1)] border border-border px-3 py-1 text-left text-xs text-muted-foreground opacity-60"
                 title="这个环境的控制台只读：实测写请求一律被拒（POST /api/run-retry → HTTP 405 console.read_only），读路径上也没有这条路由（GET → 404 console.unknown_route）。所以这里只说明语义，点它不会发起任何请求。"
               >
-                重试 · 新建一次运行（当前环境只读，不能在这里修改）
+                重试 · 新建一次运行
               </button>
               <p className="max-w-prose min-w-0 break-words text-xs text-muted-foreground">
-                重试的语义是新建一次运行并生成新编号，新编号会出现在详情页顶部的运行编号里；原运行不会被改写、复用或取消。实测本环境的控制台只接受 GET/HEAD（POST 一律 405），
-                端点 /api/run-retry 也没有读路由，所以这个入口以禁用态出现，不假装成功、也不复用旧编号。
+                当前环境只读：这个入口不会发起请求。
               </p>
+              <details className="max-w-prose min-w-0 break-words text-xs text-muted-foreground">
+                <summary className="cursor-pointer">详情</summary>
+                <p className="mt-1">
+                  重试的语义是新建一次运行并生成新编号，新编号会出现在详情页顶部的运行编号里；原运行不会被改写、复用或取消。实测本环境的控制台只接受 GET/HEAD（POST 一律 405），
+                  端点 /api/run-retry 也没有读路由，所以这个入口以禁用态出现，不假装成功、也不复用旧编号。
+                </p>
+              </details>
             </div>
 
             <TechnicalDisclosure
