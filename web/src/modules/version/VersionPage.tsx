@@ -285,7 +285,7 @@ export function VersionPage() {
         label="变更记录"
         action={<span className="ver5-card-action">近 5 个版本</span>}
         availability={CHANGELOG_COLUMNS.map((column) => ({ label: `列「${column}」` }))}
-        note="口径：变更记录只记录已发布版本；本页不按提交号拼时间线，不列假行。"
+        note="只列已发布版本，不按提交号拼时间线。"
       >
         <p className="ver5-dash" data-testid="ver5-changelog">—</p>
       </ConsoleCard>
