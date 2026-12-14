@@ -3754,7 +3754,7 @@ function SourcesPane({ nonce }: { nonce: string }): ReactNode {
     ? `${scopeWord} ${rows.length} 个连接器 · ${okCount} 正常 · ${warnRows.length} 需重新授权 · ${writeOnly} 只写${
         capped ? " · 还有更多未取" : ""
       }`
-    : failureCopy("not_wired", { port: "连接器读口" }).headline;
+    : "本控制台不提供连接器：外部资料请走知识库的空间导入（上传文档或贴网页链接）。";
   return (
     <div className="knv-pane">
       <PaneSubline
