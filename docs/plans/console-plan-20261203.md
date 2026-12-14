@@ -448,3 +448,12 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   4. `employee.config_proposal.*` 审计动作码映射 → `openspec/specs/capabilities-gates/spec.md`（需先核是否已交付）。
   5. 运行重试入口 → `openspec/specs/overview-runs/spec.md`；受只读边界与 `/api/run-retry` 无写口阻塞（BFF `grep '"/api/run-retry"'` 零命中）。
   施工纪律：每个 change 最多一个主 Spec；缺上游能力的条目先落本台账，不得写成 Requirement 承诺。
+- [x] 2026-12-14 · 全站「去口语段落」收尾批次 + 375 实拍验收（hermes `d20b6dede1`/`e8aa76b15e`/`215fd878e1`/`7388b0f5b0`/`b77eccc731`/`1fac1b34d3`，SB2 `fdd02cefb4`，公网 entry `index-B_2Td3Qi.js`）：
+  ① 人员目录/学习/工作流空态改「一句 + 详情」（`ppl5-error-details`、`edlearn-empty-explain` 折叠保留）；
+  ② 设置页缺口卡只留标题 + 状态徽标，`set5-gap-detail/-port/-needs` 进 `set5-gap-more-<id>` 折叠（真 0 与失败仍各自一句，不合并）；
+  ③ 员工详情成本区空态：`ZoneEmpty` 新增 `detail` prop，首层一句 + 详情；
+  ④ 会话列表八处与版本页四处「口径」长句下沉（strata 千问4 车道 session `ses_d8aec80abffeKV9nI4FOc2b75P`，模型 `strata-tailnet/qwen4-35b-a3b-ud-q4_k_xl`，串行、一次一条）；版本变更记录卡 note 同步收短；
+  ⑤ **真 bug**：`web/src/lib/api-error.ts` 全表是英文（`Hermes dashboard cannot reach the Hermes service...`），375 截图里员工列表错误态整句英文上屏。已全表中文化（403/404/409/413/422/429/500/502/503/504 + 兜底），`session-mutations.test.ts` 断言同步；公网分块 `api-error-BYzUrgdy.js` 实数「连不上后端服务」、英文串 0 命中。
+  375 实拍（本机 Playwright `channel:'chrome'`，dev 5199）：`/employees`、`/approvals`、`/tasks`、`/knowledge`、`/duty/usage`、`/metrics`、`/identity`、`/settings`、`/matrix` 九页 `scrollWidth===clientWidth===375`，无横向溢出（矩阵 `.mtx-tw` 是自身滚动容器）。⇒ Oracle 质感批次 ④（看板列宽硬切）、⑤（员工/审批行高）**实测无证据，判无需改**；③ 次要说明色 `--color-text-muted-ls`≈7:1 亦无需提档（`--color-text-faint-ls` 全仓 143 处不做全局提档）。
+  判「无需改」复核：员工列表长句全在 `title`；employee-detail `ed8-*` 口径在 `title`；`duty/aggregate.ts` 与 `settings/settings.ts` 的长句是表内单句原因；`metrics` 屏上一句口径（测试逐字锁定 `metrics.caliber.test.ts:397`）；`approvals/views.tsx` 长句在单据抽屉内且每条配状态标签。
+  遗留：任务看板 plan-gap 的 cron 行仍是 `PERIODIC_ONESHOT_COPY` 长句（收益低，未改）；功能缺口 5 条仍只在台账，未写进 `openspec/`（需上游能力或产品裁定）。
