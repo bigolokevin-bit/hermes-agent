@@ -59,10 +59,9 @@
 - [x] 5.1 左栏「可改/只读」标签同步写口现状（已随 `d768b066c9` 落地：能力/工具/模型改「可改」）：模型/工具/技能节已接写口后，
   对应分类标签仍停留 `f49449bdba` 时点的「只读」——按本规格「标签与控件一致」
   条款属过期台账，需改为「可改」（含 `capability`、`tools`、`model` 三类现状核对）
-- [ ] 5.2 归档本 change（`openspec archive console-employee-config-write`），
+- [x] 5.2 归档本 change（`openspec archive console-employee-config-write`），
   把 `employee-config` 能力并入主 specs
-  - **未打勾**：P5 明确不执行 archive。3.2 已于 2026-12-10 补齐（`evidence-3.2.md`），4.1/4.2 于 12-08/12-10 补齐；
-    归档由总控在请示后执行（本条不再是事实缺口，只等放行）。
+  - **已归档（2026-12-15 复核）**：3.2 已于 2026-12-10 补齐（`evidence-3.2.md`）；change 已在 archive，employee-config 已并入主 specs。
 
 ## 6. Scenario 证据台账（P5 收口）
 

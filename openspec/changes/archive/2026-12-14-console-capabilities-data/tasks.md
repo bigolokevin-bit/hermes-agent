@@ -77,10 +77,9 @@
 
 ## 5. 收尾
 
-- [ ] 5.1 归档本 change（`openspec archive console-capabilities-data`），
+- [x] 5.1 归档本 change（`openspec archive console-capabilities-data`），
   把 `capabilities-data` 能力并入主 specs（可在提案链路接通后）
-  - **未打勾**：P5 明确不执行 archive。4.2 已于 2026-12-10 补齐（往返读数见上），
-    归档由总控在请示后执行（本条只等放行）。
+  - **已归档（2026-12-15 复核）**：4.2 已于 2026-12-10 补齐；change 已在 archive，capabilities-data 已并入主 specs。
 
 ## 6. Scenario 证据台账（P5 收口）
 

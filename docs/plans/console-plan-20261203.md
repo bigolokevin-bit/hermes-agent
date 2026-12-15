@@ -506,3 +506,9 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   ③ 真 bug：v2 的 `knowledge_base_ids` 是 int 数组，provider 原样发字符串 `"1"` → 上游 400 `int_parsing`；已改为纯数字转 int（非数字原样），
   补 `test_numeric_scope_ids_are_sent_as_ints`；`services/knowledge + services/runtime` = **1035 passed / 22 skipped**。
   ④ 遗留：A 的 v8 `grant_ids` 追加了 `gr_DCC955C3…`（knowledge/search，长期生效）；对照员工 B 与它的 grant 可删；两员工当日 `budget_ledger` 行保留。
+- [x] 2026-12-15 · BFF 读口两态分开 + 归档 change 台账清理：
+  ① `bff-v4-serve` `4720b26073`（SB2 `958b3b450b` 已部署、`cn.seakoi.console-bff` active）：`/api/documents` 与 `/api/knowledge/citations`
+  上游不可达/行形漂移从 404 `*.read_not_wired` 分出 → **502 `knowledge.upstream_unreachable`** 点名 Bisheng（登录态缺仍 404 未接入），
+  前端 `settleKnwFail` 据此分得清「未接入」与「故障」；单测 `test_bff_r51_envelopes` 11 passed（含 citations 同故障断言）；全量 bff 754 passed / 2 个既有环境相关失败（pricing 502、skill-proposals csrf boot 502，与本改无关）。
+  ② openspec 归档 change 清理：5 个正常归档 change（agent-config-parity/employee-soul/capabilities-data/employee-config-write/shell-navigation）勾上「归档本 change」并入 specs；
+  BLOCKED/未实施条目（capabilities-gates/overview-runs/release-rollback/connector-ports 等）保留原样作为不实施记录；`openspec validate --all --strict` 14 passed / 0 failed。

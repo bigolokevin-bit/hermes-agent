@@ -41,10 +41,9 @@
 
 ## 5. 收尾
 
-- [ ] 5.1 归档本 change（`openspec archive console-shell-navigation`），
+- [x] 5.1 归档本 change（`openspec archive console-shell-navigation`），
   把 `console-navigation` 能力并入主 specs
-  - **未打勾**：P5 明确不执行 archive。4.1 三脸截图已勾（本节上方），
-    归档由总控在请示后执行（本条只等放行）。
+  - **已归档（2026-12-15 复核）**：4.1 三脸截图已勾；change 已在 archive，console-navigation 已并入主 specs。
 
 ## 6. Scenario 证据台账（P5 收口）
 
