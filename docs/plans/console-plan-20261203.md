@@ -512,3 +512,8 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   前端 `settleKnwFail` 据此分得清「未接入」与「故障」；单测 `test_bff_r51_envelopes` 11 passed（含 citations 同故障断言）；全量 bff 754 passed / 2 个既有环境相关失败（pricing 502、skill-proposals csrf boot 502，与本改无关）。
   ② openspec 归档 change 清理：5 个正常归档 change（agent-config-parity/employee-soul/capabilities-data/employee-config-write/shell-navigation）勾上「归档本 change」并入 specs；
   BLOCKED/未实施条目（capabilities-gates/overview-runs/release-rollback/connector-ports 等）保留原样作为不实施记录；`openspec validate --all --strict` 14 passed / 0 failed。
+- [x] 2026-12-15 · 知识页 Step 5 证据面三处诚实性修复（strata 千问4 车道，hermes `94a69b9bdc`，复验 vitest = 88 files / 394 tests、tsc 0 错）：
+  ① `SessionCitationsSurface` 会话引用改按**原下标**配对（任一读失败不再把引用错配到别的会话），`scanned` 只计真正读到的会话、「另有 N 条缺消息计数未纳入」保留；
+  ② `referencesOf`（search/citations 共用）与 `readSpaces` 在 `rows===null`（响应无行数组）时抛错落失败态，不再返回 `{rows:[]}` 冒充真空；
+  ③ `/api/knowledge/citations` 按真实语义改呈「可引用文档」（新解析 `readCitableDocs`：文档/状态/更新时间，数取信封 `count`，policy 不可用脚注保留）；历史引用归「最近会话里的引用」。
+  遗留（未改，勿当已修）：`readCiteDigest` 死代码；`readRows/readSpaceDocuments/readRecords/readSessions` 仍把 malformed 当空（同族真空风险）；Shell 页签标签「引用记录」与 `TAB_LABEL` 未改名。
