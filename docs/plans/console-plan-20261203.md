@@ -523,3 +523,15 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   ③ `sourceReads` 台账去掉 `space-docs` 幽灵行（只剩 `spaces`/`doc-search`）。
   ④ 69 个钉死被删详情表的专用测试文件删除，测试基线从 656/5003 收敛为 588/4796；新增 `knowledge.space-detail.single-table.test.tsx` 契约测试（单表/真空/失败三态、删除与读口同源、上传 attempt 行）。
   遗留：SB2 前端尚未同步部署（本地 hermes tip 已超过 SB2 部署 sha）；全站其余【去口语段】/Step 5 均已在此前提交。
+- [x] 2026-12-15 · Oracle 盘点收口 P4/P5（BFF dashboard 只读透传，bff `2473d54f35`+`61a95e621f`，SB2 `bb7c184f94`/`2f636af7e8` 已部署）：
+  新增 `_DASHBOARD_GET_ROUTES` 八口（cron/jobs、messaging/platforms、model/options、credentials/pool、local-models/{status,hardware,catalog}、env GET），
+  上游 200 逐字透传、非 200/不可达/非 JSON 一律 502 `console.upstream_unavailable` 点名路径+状态；新测 `test_bff_dashboard_gets.py` 7 例全过，
+  bff 全量 760 passed（2 个基线既有失败经 stash 在 `4720b26073` 原样复现，与本改无关）。SB2 复测：cron 200 `[]`、messaging 200、credentials 200、
+  local-models 三腿 200、env 200（上游自带 redacted_value，无密钥泄出）；model/options 502 诚实信封——SB2 dashboard 进程跑旧代码 `7d808e1e87`
+  （盘上 `a350cb59b4`）自拒 503，重启 dashboard 服务属独立部署操作未做。矩阵写口经核为假缺口：全仓 `/api/matrix` 调用全是 GET，前端从未写矩阵，不造写口。
+  `/api/env` 的 PUT/DELETE/reveal 写口未接（仍待 dashboard-write 闸门裁定）。
+- [x] 2026-12-15 · Oracle P1 路由/契约收口（hermes `6416ca3322`，strata 执行、主控复验 18 文件/153 测试 + tsc 0）：
+  routes.ts 去 4 枚过时 planned（值班台/人员目录/组织部门/角色权限均有真挂载+真读口，证据行号见 commit）；`/calendar`、`/integrations`、`/forms`
+  补 invisible `not-wired` 注册行（App 路由原样未动，hash 形不再静默落 overview）；`/org` 注册行对齐 App 的 `/identity?tab=departments`。
+  保留待裁：`#/identity?tab=admins` hash 形落 people 面 vs path 形落 roles 面；App 有 Navigate 但注册表无行的 /tasks、/settings、/events（REDIRECTS 计数法锁 24）。
+  `assert-ia.mjs` 基线改前已红（routes=52≠51），门值更新归 L0/A，未动。
