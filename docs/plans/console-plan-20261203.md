@@ -517,3 +517,9 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   ② `referencesOf`（search/citations 共用）与 `readSpaces` 在 `rows===null`（响应无行数组）时抛错落失败态，不再返回 `{rows:[]}` 冒充真空；
   ③ `/api/knowledge/citations` 按真实语义改呈「可引用文档」（新解析 `readCitableDocs`：文档/状态/更新时间，数取信封 `count`，policy 不可用脚注保留）；历史引用归「最近会话里的引用」。
   遗留（未改，勿当已修）：`readCiteDigest` 死代码；`readRows/readSpaceDocuments/readRecords/readSessions` 仍把 malformed 当空（同族真空风险）；Shell 页签标签「引用记录」与 `TAB_LABEL` 未改名。
+- [x] 2026-12-15 · 知识页 Step 3 单库详情只留一张文件表（hermes `f34a2e8743`，strata 端点 502 改由 fixer 执行；复验全仓 `vitest run src` = 588 files / 4796 tests 全绿、`tsc` 0 错）：
+  ① `SpaceDetailSurface` 删掉读 `/api/documents?spaceId=`（BFF 实际打 `/api/v1/knowledge` 库级行且忽略 spaceId）的整套第二张表：DocTable、DocHeadStrip、类型桶、按名筛选、游标分页、单页上限句、复制清单、固定链接、排序说明、`DocPreviewDrawer` 打开链路；`?doc/?type/?ksort/?kdir` 僵硬参数同步移除，保留 `kn3-docs-back`、库名标题、`?space`、`?sdoc`。
+  ② `KnowledgeUploadPanel` 三张表合并为一张 `kn-upload-list`（文件名/解析状态/操作；行=文件读口全部文件+本次上传尚未出现于读口的 attempt 行，`FILES_NOT_YET` 保留；解析失败行在同一表删除；读口失败落错误态不画空表；成功 0 文件给真空句 `kn-upload-empty`）。
+  ③ `sourceReads` 台账去掉 `space-docs` 幽灵行（只剩 `spaces`/`doc-search`）。
+  ④ 69 个钉死被删详情表的专用测试文件删除，测试基线从 656/5003 收敛为 588/4796；新增 `knowledge.space-detail.single-table.test.tsx` 契约测试（单表/真空/失败三态、删除与读口同源、上传 attempt 行）。
+  遗留：SB2 前端尚未同步部署（本地 hermes tip 已超过 SB2 部署 sha）；全站其余【去口语段】/Step 5 均已在此前提交。
