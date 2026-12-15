@@ -2,15 +2,16 @@
  * 人员与访问 · 组织与部门（`/identity?tab=departments`）。
  *
  * 真读口：成员台账 /api/employees + 数字员工矩阵 /api/matrix + 部门名册
- * /api/departments（2026-12-04 实测 200，解析见 model.ts 的 departmentsFrom）。
- * 名册行只有 id / 名称 / 父子 / 排序，没有负责人字段也没有预算字段 ⇒ 那两列整列不渲染
- * （不画一整列 `—`）；层级字段（parent_id / path）本轮还没用上，树仍按成员部门字段拼
- * 一层。缺失只在卡底「数据可用性」按实际接线状态声明一次，不把「接线了但没用上」写成
- * 「没有读口」。
+ * /api/departments（2026-12-15 SB2 实测 200，解析见 model.ts 的 departmentsFrom）。
+ * 名册行带 id / 名称 / parent_id / path / 排序（2026-12-15 实测字段），组织树按名册
+ * 父子链建真层级：根 = 无父或父不在名册内，成环节点提根保留计数，零成员部门照常出现。
+ * 名册未接线时回退「按成员部门拼一层」，缺口文案随实际接线状态说。
+ * 成员 department 匹配名册先 id 后 name，对不上的落「未归属」并计数；人数读名册
+ * memberCount 真值，响应没有该字段才按台账现算并在缺口区说清口径。
+ * 名册行没有负责人字段也没有预算字段（实测确认）⇒ 那两列整列不渲染。
  *
- * 有真值的部分做成真密度：部门由台账部门字段归组，员工数 / 在职 / 待激活按行现算，
- * 员工月费合计取矩阵的 monthlyCostUsd 相加，占月费总额的分母是全租户员工月费合计。
- * 副行只写算得出的段，预算那段直接省略（不写 0）。
+ * 有真值的部分做成真密度：员工数 / 在职 / 待激活按行现算，员工月费合计取矩阵的
+ * monthlyCostUsd 相加，占月费总额的分母是全租户员工月费合计。副行只写算得出的段。
  */
 import { useMemo } from "react";
 import { Link } from "react-router";
@@ -20,6 +21,7 @@ import { Pill, type PillTone } from "@/components/console/Pill";
 
 import { DASH, DeclRow, IdCard, IdentityHead, KvList, PlannedButton } from "./bits";
 import {
+  deptForest,
   deptStats,
   indexMatrix,
   ledgerTotals,
@@ -27,6 +29,7 @@ import {
   money,
   thousands,
   type DeptStat,
+  type DeptTreeNode,
 } from "./model";
 import { useIdentity } from "./useIdentity";
 import "./identity.css";
@@ -45,6 +48,46 @@ function groupState(group: DeptStat): { tone: PillTone; label: string } {
   return { tone: "ok", label: "全员在职" };
 }
 
+/**
+ * 组织树的一支：部门行（人数 + 名册 id 进 title）+ 直属成员逐行 + 子部门递归。
+ * 人数读名册 memberCount 真值；字段缺才按台账现算（只数直接挂靠成员）。
+ */
+function DeptBranch({ node }: { node: DeptTreeNode }) {
+  const count = node.declared ?? node.members.length;
+  return (
+    <li className="id-tree__leaf">
+      <span className="id-tree__row">
+        <span className="id-tree__name" title={node.id ? `名册 id ${node.id}` : undefined}>
+          {node.name}
+        </span>
+        <span className="id-tree__n id-mono">{count}</span>
+      </span>
+      {node.children.length > 0 ? (
+        <ul className="id-tree">
+          {node.children.map((child) => (
+            <DeptBranch key={child.key} node={child} />
+          ))}
+        </ul>
+      ) : null}
+      {node.members.length > 0 ? (
+        <span className="id-tree__kids">
+          {node.members.map((member) => {
+            const pill = lifecyclePill(member.lifecycle);
+            return (
+              <span className="id-tree__kid" key={member.id}>
+                <Link className="id-rowlink id-tree__kid-name" to={`/employees/${encodeURIComponent(member.id)}`}>
+                  {member.name}
+                </Link>
+                <span className="id-tree__kid-st">{pill.label}</span>
+              </span>
+            );
+          })}
+        </span>
+      ) : null}
+    </li>
+  );
+}
+
 export function IdentityDepartmentsPage() {
   const { phase, data, message, denied, requestId, reload } = useIdentity();
 
@@ -52,8 +95,13 @@ export function IdentityDepartmentsPage() {
   const matrixIndex = useMemo(() => indexMatrix(data?.matrix ?? []), [data]);
   const groups = useMemo(() => deptStats(members, matrixIndex), [members, matrixIndex]);
   const totals = useMemo(() => ledgerTotals(data?.matrix ?? []), [data]);
+  const roster = data?.departments ?? [];
+  const rosterWired = data?.departmentsWired === true;
+  const forest = useMemo(() => deptForest(roster, members), [roster, members]);
 
   const named = groups.filter((group) => !group.unassigned);
+  /** 部门数：名册接线后以名册为准（零成员部门也算），未接线才从成员反推。 */
+  const deptCount = rosterWired ? roster.length : named.length;
   const active = members.filter((row) => row.lifecycle === "active").length;
   const pending = members.filter((row) => row.lifecycle === "draft").length;
 
@@ -68,7 +116,7 @@ export function IdentityDepartmentsPage() {
   const sub =
     phase === "ready" ? (
       <>
-        <b className="id-num">{named.length}</b> 个部门
+        <b className="id-num">{deptCount}</b> 个部门
         <span className="id-sep" aria-hidden="true">
           ·
         </span>
@@ -86,25 +134,39 @@ export function IdentityDepartmentsPage() {
       "部门与成员读取中…"
     );
 
-  /** 每块缺失只声明一次：树讲层级，表讲负责人与预算，构成卡讲消耗。
-   * 名册接线与否决定说法：接线了就点名「行里没有这个字段」，没接线才说「没有读口」。 */
-  const roster = data?.departments ?? [];
-  const rosterWired = data?.departmentsWired === true;
+  /** 每块缺失只声明一次：树讲层级与人数的口径，表讲负责人与预算，构成卡讲消耗。
+   * 名册接线后层级与空部门已按父子链解决，不再列为缺口；只点名还剩的真口径缺口。
+   * 未接线才说「没有读口」，三态不合并、不假 0。 */
   const noRoster = "部门名册没有读口，故整列不渲染";
-  const treeGaps = [
-    {
-      label: "部门层级与上下级",
-      reason: rosterWired
-        ? `名册读口已接线（/api/departments，${roster.length} 个部门），但本树仍按成员部门字段拼一层；名册的 parent_id / path 还没用上`
-        : "部门名册没有读口，树只按成员部门字段拼一层",
-    },
-    {
-      label: "空部门",
-      reason: rosterWired
-        ? "名册已接线，但本树只从成员反推部门，零成员的部门不显示"
-        : failureCopy("read_failed").headline,
-    },
-  ];
+  const treeGaps = rosterWired
+    ? [
+        ...(roster.length > 0 && roster.every((row) => row.members === null)
+          ? [
+              {
+                label: "部门人数",
+                reason: "名册行没有 memberCount 字段，人数按本轮台账现算（只数直接挂靠该部门的成员）",
+              },
+            ]
+          : []),
+        ...(forest.unmatched > 0
+          ? [
+              {
+                label: "成员未匹配名册",
+                reason: `${forest.unmatched} 名成员的部门字段对不上名册里的任何部门，已归入「未归属」`,
+              },
+            ]
+          : []),
+      ]
+    : [
+        {
+          label: "部门层级与上下级",
+          reason: "部门名册没有读口，树只按成员部门字段拼一层",
+        },
+        {
+          label: "空部门",
+          reason: failureCopy("read_failed").headline,
+        },
+      ];
   const tableGaps = [
     {
       label: "部门负责人",
@@ -152,9 +214,13 @@ export function IdentityDepartmentsPage() {
           <div className="console-split">
             <IdCard
               title="组织树"
-              count={`${named.length} 个部门`}
+              count={`${deptCount} 个部门`}
               testId="identity-dept-tree-card"
-              note="每一支都来自本轮台账的部门字段；没有写部门的行单独归为未归属，不给它编一个部门名。"
+              note={
+                rosterWired
+                  ? "每一支来自名册的父子关系；成员按部门字段对名册（先 id 后 name）挂靠，对不上的和没写部门的归入未归属，不给它编一个部门名。"
+                  : "每一支都来自本轮台账的部门字段；没有写部门的行单独归为未归属，不给它编一个部门名。"
+              }
               availability={treeGaps}
             >
               <ul className="id-tree">
@@ -162,26 +228,8 @@ export function IdentityDepartmentsPage() {
                   <span className="id-tree__name">全部成员</span>
                   <span className="id-tree__n id-mono">{members.length}</span>
                 </li>
-                {groups.map((group) => (
-                  <li key={group.name} className="id-tree__leaf">
-                    <span className="id-tree__row">
-                      <span className="id-tree__name">{group.name}</span>
-                      <span className="id-tree__n id-mono">{group.members.length}</span>
-                    </span>
-                    <span className="id-tree__kids">
-                      {group.members.map((member) => {
-                        const pill = lifecyclePill(member.lifecycle);
-                        return (
-                          <span className="id-tree__kid" key={member.id}>
-                            <Link className="id-rowlink id-tree__kid-name" to={`/employees/${encodeURIComponent(member.id)}`}>
-                              {member.name}
-                            </Link>
-                            <span className="id-tree__kid-st">{pill.label}</span>
-                          </span>
-                        );
-                      })}
-                    </span>
-                  </li>
+                {forest.roots.map((node) => (
+                  <DeptBranch key={node.key} node={node} />
                 ))}
               </ul>
             </IdCard>
@@ -222,7 +270,7 @@ export function IdentityDepartmentsPage() {
               <IdCard title="全租户合计" count="口径" testId="identity-dept-total-card">
                 <KvList
                   rows={[
-                    { k: "部门", v: <span className="id-hnum">{named.length}</span> },
+                    { k: "部门", v: <span className="id-hnum">{deptCount}</span> },
                     { k: "成员", v: <span className="id-hnum">{members.length}</span> },
                     { k: "在职", v: <span className="id-hnum">{active}</span> },
                     { k: "待激活", v: <span className="id-hnum">{pending}</span> },

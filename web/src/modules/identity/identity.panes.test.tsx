@@ -361,7 +361,7 @@ describe("人员与访问 · 组织与部门", () => {
     expect((host.textContent ?? "").match(/—/g) ?? []).toHaveLength(0);
   });
 
-  it("组织树按台账部门字段拼一层，组内成员逐行；每块缺失各自只声明一次", async () => {
+  it("名册未接线回退：组织树按台账部门字段拼一层，组内成员逐行；每块缺失各自只声明一次", async () => {
     await mount(<IdentityDepartmentsPage />);
 
     const branches = [...host.querySelectorAll('[data-testid="identity-dept-tree-card"] .id-tree__leaf')].map((li) =>
@@ -377,15 +377,16 @@ describe("人员与访问 · 组织与部门", () => {
     expect(host.querySelectorAll('[role="tablist"]')).toHaveLength(0);
   });
 
-  it("名册接线后不许再说「没有读口」：点名字段缺失，并报出名册部门数", async () => {
+  it("名册接线后树按父子链建层级：零成员部门出现、成员挂靠、缺口改口不再说「没有读口」", async () => {
 mocked.mockImplementation(((url: unknown) => {
 const path = String(url);
 if (path.includes("/departments")) {
 return Promise.resolve({
 source: "bisheng:/api/v1/departments/children",
 items: [
-{ deptId: "BS@root", name: "默认组织", parent_id: null, path: "/1/" },
+{ deptId: "BS@root", name: "默认组织", parent_id: null, path: "/1/", has_children: true },
 { deptId: "BS@guest", name: "临时访客", parent_id: "BS@root", path: "/1/2/" },
+{ deptId: "BS@qa", name: "客服中心", parent_id: "BS@root", path: "/1/3/" },
 ],
 });
 }
@@ -394,13 +395,39 @@ return route(url);
 
 await mount(<IdentityDepartmentsPage />);
 
+const treeCard = must(host.querySelector('[data-testid="identity-dept-tree-card"]'), "组织树卡");
+// 层级是真的：默认组织下嵌着临时访客与客服中心（SB2 实测字段 parent_id / path）。
+const treeUl = must(treeCard.querySelector(".id-tree"), "组织树列表");
+const topLeaves = [...treeUl.querySelectorAll(":scope > li.id-tree__leaf")];
+expect(topLeaves.map((li) => (li.querySelector(":scope > .id-tree__row .id-tree__name")?.textContent ?? "").trim())).toEqual([
+"默认组织",
+"未归属",
+]);
+const rootLi = topLeaves[0];
+const nestedUl = must(rootLi.querySelector(":scope > .id-tree"), "默认组织的子树");
+const nested = [...nestedUl.querySelectorAll(":scope > li > .id-tree__row .id-tree__name")].map((el) =>
+(el.textContent ?? "").trim(),
+);
+expect(nested).toEqual(["临时访客", "客服中心"]);
+// 成员 department 对名册按 name 匹配挂进客服中心；对不上的产品助理落未归属并计数。
+const qaKid = rootLi.querySelector(".id-tree__kid-name");
+expect(qaKid?.getAttribute("href")).toBe("/employees/emp_217A91BA995044DFBB3E2E940B");
+const unassignedLi = topLeaves[1];
+expect((unassignedLi.textContent ?? "").replace(/\s+/g, "")).toContain("未归属2");
+// 零成员部门照常出现且人数现算（行里没有 memberCount）：临时访客计数 0。
+expect((rootLi.textContent ?? "").replace(/\s+/g, "")).toContain("临时访客0");
+// 部门数以名册为准（3 个），不再从成员反推。
+expect(flat('[data-testid="identity-departments-sub"]')).toBe("3个部门·3名成员·员工月费合计$120.00");
+
+// 缺口改口：层级已用上父子链，不再说「parent_id / path 还没用上」，也不再说没有读口。
 const tree = text('[data-testid="identity-dept-tree-card"]');
-const table = text('[data-testid="identity-dept-table-card"]');
-// 读口在（200）⇒ 说法必须改成「行里没有这个字段」，不能再说没有读口。
-expect(tree).toContain("名册读口已接线（/api/departments，2 个部门）");
-expect(tree).toContain("零成员的部门不显示");
-expect(table).toContain("没有负责人字段");
-expect(table).toContain("没有预算字段");
+expect(tree).not.toContain("parent_id / path 还没用上");
+expect(tree).not.toContain("零成员的部门不显示");
+expect(tree).not.toContain("部门名册没有读口");
+expect(gaps("identity-dept-tree-card")).toEqual(["部门人数", "成员未匹配名册"]);
+// 表侧缺口不变：名册行确实没有负责人/预算字段（SB2 实测确认）。
+expect(text('[data-testid="identity-dept-table-card"]')).toContain("没有负责人字段");
+expect(text('[data-testid="identity-dept-table-card"]')).toContain("没有预算字段");
 expect(host.textContent).not.toContain("部门名册没有读口");
 });
 

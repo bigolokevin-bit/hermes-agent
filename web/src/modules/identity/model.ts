@@ -80,7 +80,12 @@ export interface DeptRow {
   members: number | null;
   monthlyBudget: number | null;
   monthlyFee: number | null;
-  parent: string | null;
+  /** 父引用（id 形，名册的 parent_id / parentId）；根行为 null。 */
+  parentId: string | null;
+  /** 父名称：仅当行没有父 id 时作回退匹配键，不与 parentId 混型。 */
+  parentName: string | null;
+  /** 名册 path（如 /1/2/）；响应没有该字段即 null。 */
+  path: string | null;
 }
 
 export interface IdentityData {
@@ -156,17 +161,19 @@ export function membersFrom(body: unknown): MemberRow[] {
 
 export function departmentsFrom(body: unknown): DeptRow[] {
   return itemsOf(body).flatMap((raw) => {
-    const name = pickString(raw.name, raw.departmentName);
+    const name = pickString(raw.name, raw.departmentName, raw.dept_name);
     if (!name) return [];
     return [
       {
-        id: pickString(raw.departmentId, raw.id),
+        id: pickString(raw.departmentId, raw.deptId, raw.dept_id, raw.id),
         name,
         owner: pickString(raw.ownerName, raw.owner, raw.managerName),
         members: pickNumber(raw.memberCount, raw.members),
         monthlyBudget: pickNumber(raw.monthlyBudgetUsd, raw.monthlyBudget),
         monthlyFee: pickNumber(raw.monthlyCostUsd, raw.monthlyCost),
-        parent: pickString(raw.parentName, raw.parentId),
+        parentId: pickString(raw.parentId, raw.parent_id),
+        parentName: pickString(raw.parentName, raw.parent_name),
+        path: pickString(raw.path),
       },
     ];
   });
@@ -555,6 +562,149 @@ export function deptStats(members: MemberRow[], matrixIndex: Map<string, MatrixR
 
 /** 未归属桶的固定名（不是真部门名）。 */
 export const UNASSIGNED = "未归属";
+
+export interface DeptTreeNode {
+  /** 本次构建内的稳定键（名册行序号）；行没有 id 或 id 重复也不撞。 */
+  key: string;
+  id: string | null;
+  name: string;
+  /** 名册行 memberCount 真值；null = 字段缺，人数按台账现算。 */
+  declared: number | null;
+  /** 台账里直接挂在本部门的成员（不含子孙部门）。 */
+  members: MemberRow[];
+  /** true = 没匹配上名册/没写部门的成员伪组，不是真部门。 */
+  unassigned: boolean;
+  children: DeptTreeNode[];
+}
+
+export interface DeptForest {
+  roots: DeptTreeNode[];
+  /** 部门字段对不上名册任何一行的成员数（落「未归属」并计数，不静默丢弃）。 */
+  unmatched: number;
+}
+
+/**
+ * 按名册父子链建层级树（名册未接线时不走这里，页面回退按成员部门拼一层）。
+ *
+ * - 根 = 无父引用，或父引用悬空（父不在名册内）。
+ * - 成环节点整体提到根层并保留计数；父链再长也不死循环、不丢行。
+ * - 成员按 department 字段匹配名册：先 id 后 name；对不上的落「未归属」伪组。
+ * - 零成员的名册部门照常成节点（人数读 memberCount 真值，缺字段才按台账现算）。
+ */
+export function deptForest(roster: DeptRow[], members: MemberRow[]): DeptForest {
+  // 名册未接线（没有行）：回退按成员部门字段拼一层，形制同 departmentBuckets（多→少，未归属殿后）。
+  if (roster.length === 0) {
+    const buckets = new Map<string, MemberRow[]>();
+    const stray: MemberRow[] = [];
+    for (const member of members) {
+      const dept = member.department;
+      if (dept === null) {
+        stray.push(member);
+        continue;
+      }
+      const list = buckets.get(dept);
+      if (list) list.push(member);
+      else buckets.set(dept, [member]);
+    }
+    const roots = [...buckets.entries()]
+      .map(([name, list], index) => ({
+        key: `m${index}`,
+        id: null,
+        name,
+        declared: null,
+        members: list,
+        unassigned: false,
+        children: [],
+      }))
+      .sort((a, b) => b.members.length - a.members.length || a.name.localeCompare(b.name, "zh-Hans-CN"));
+    if (stray.length > 0) {
+      roots.push({
+        key: "unassigned",
+        id: null,
+        name: UNASSIGNED,
+        declared: null,
+        members: stray,
+        unassigned: true,
+        children: [],
+      });
+    }
+    return { roots, unmatched: 0 };
+  }
+
+  const nodes: DeptTreeNode[] = roster.map((row, index) => ({
+    key: `r${index}`,
+    id: row.id,
+    name: row.name,
+    declared: row.members,
+    members: [],
+    unassigned: false,
+    children: [],
+  }));
+  const byId = new Map<string, DeptTreeNode>();
+  const byName = new Map<string, DeptTreeNode>();
+  for (const node of nodes) {
+    if (node.id !== null && !byId.has(node.id)) byId.set(node.id, node);
+    if (!byName.has(node.name)) byName.set(node.name, node);
+  }
+
+  let unmatched = 0;
+  const stray: MemberRow[] = [];
+  for (const member of members) {
+    const dept = member.department;
+    const node = dept === null ? null : (byId.get(dept) ?? byName.get(dept) ?? null);
+    if (dept !== null && node === null) unmatched += 1;
+    if (node) node.members.push(member);
+    else stray.push(member);
+  }
+
+  // 父引用解析：有 parentId 先按 id 找，没有才按 parentName 回退；找不到即悬空（按根）。
+  const parentOf = new Map<DeptTreeNode, DeptTreeNode | null>();
+  nodes.forEach((node, index) => {
+    const row = roster[index];
+    const parent =
+      (row.parentId !== null ? byId.get(row.parentId) : undefined) ??
+      (row.parentName !== null ? byName.get(row.parentName) : undefined) ??
+      null;
+    parentOf.set(node, parent === node ? null : parent);
+  });
+
+  // 成环检测：沿父链走，走回链内已有节点 ⇒ 环上全部节点提根（保留计数）。
+  const inCycle = new Set<DeptTreeNode>();
+  for (const node of nodes) {
+    const chain: DeptTreeNode[] = [];
+    const seen = new Set<DeptTreeNode>();
+    let cur: DeptTreeNode | null = node;
+    while (cur !== null && !seen.has(cur)) {
+      seen.add(cur);
+      chain.push(cur);
+      cur = parentOf.get(cur) ?? null;
+    }
+    if (cur !== null) {
+      for (let i = chain.indexOf(cur); i < chain.length; i += 1) inCycle.add(chain[i]);
+    }
+  }
+
+  const attachTo = (node: DeptTreeNode): DeptTreeNode | null =>
+    inCycle.has(node) ? null : (parentOf.get(node) ?? null);
+  for (const node of nodes) {
+    const parent = attachTo(node);
+    if (parent) parent.children.push(node);
+  }
+
+  const roots = nodes.filter((node) => attachTo(node) === null);
+  if (stray.length > 0) {
+    roots.push({
+      key: "unassigned",
+      id: null,
+      name: UNASSIGNED,
+      declared: null,
+      members: stray,
+      unassigned: true,
+      children: [],
+    });
+  }
+  return { roots, unmatched };
+}
 
 /** 台账里最近变动的几行（按更新时刻倒序）；读不到时刻的行不进榜。 */
 export function recentChanges(rows: MemberRow[], limit = 3): MemberRow[] {
