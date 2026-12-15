@@ -545,3 +545,6 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
 - [x] 2026-12-16 · P7c 员工列表批量抽屉（hermes `c6e2df3dc8`，DeepSeek 执行；前任 strata `ses_d8427ec8…` 长时间只侦察零落地，主控已取消改派）：
   新增 `EmployeesBatchDrawer.tsx`（右侧抽屉，EditEmployeeDrawer 形制，375 全宽不横溢）：选中>0 可开，展示已选计数，承载六态流转/复制/导出，复用原 handler 一字不动；`employees-batch.ts` 与父提交 diff 为零（写逻辑未动）。「更多」面板保留非批量项，移走动作不再重复；关闭只卸载不清选择，清空/翻页/换筛选沿用 `clearSelection` 并关抽屉。
   主控复验：show --stat 仅 `modules/employees/**` 4 文件；batch 写逻辑 diff 0 行；employees **22 文件/164 测试**主控亲跑全绿；tsc exit 0；HEAD=ls-remote=`c6e2df3dc8`。P7 步仍不勾（待 P7d/P7e）。
+- [x] 2026-12-16 · P7d 员工详情配置目录 rail（hermes `fdc3f417f8`，DeepSeek 执行）：
+  现查纠偏：Oracle ③ 所称「十节整页堆叠」与现状不符——`ConfigZone` 早已用共享 `RailGrid` 渲染左侧 nav（十节页签切换、writable 标记、`aria-current` 齐全），`EvidenceZone` 三节同形分区不混排。本单实际收口仅 375px 形态：移动端 `ConsoleSelect` 下拉改为顶部横向滚动 rail（桌面 ≥768px 左栏 sticky 竖排不变），去掉移动端隐藏 nav；testid/`data-sub`/`aria-current` 全保留，未改任何 section 本体与测试。
+  主控复验：show --stat 仅 2 文件（tsx+css）；**285 测试亲跑全绿**、tsc exit 0、HEAD=ls-remote=`fdc3f417f8`。所谓「可改/只读双栏对照」经现查：各节内可写控件与只读说明本已分区呈现（`edw-write-note` 等），无整页堆叠问题，不另造形态。
