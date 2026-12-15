@@ -230,6 +230,11 @@ export const RECORDS_URL = "/agent-api/api/audit?action=kb.read&limit=50";
  * `{items,next_cursor}`), so list and detail now come from one family.
  */
 export const SESSIONS_URL = "/agent-api/api/console-sessions?limit=20";
+/**
+ * 这个读口给的是**可引用文档**（从已发布的毕升文档派生：document_id / name / kind /
+ * state / updated_at，信封带 count / total / policy），不是历史引用事件——历史引用
+ * 在会话扫描（SESSIONS_URL 一族）里。解析走 readCitableDocs，不借引用表的列。
+ */
 export const CITATIONS_URL = "/agent-api/api/knowledge/citations?limit=20";
 /**
  * 数据源接入任务. The BFF's fail-closed set (`_KNOWLEDGE_NOT_WIRED_ROUTES` in
@@ -301,7 +306,7 @@ export const SURFACE_SOURCE: Record<SurfaceKey, string> = {
   documents: "文档与数据接入登记",
   search: "知识库检索",
   records: "检索审计记录",
-  citations: "知识库引用登记",
+  citations: "可引用文档清单",
   "session-cites": "会话中的引用记录",
 };
 
@@ -1182,7 +1187,8 @@ export function citationOf(raw: unknown, session?: SessionSummary | null): Citat
 function referencesOf(body: unknown): SurfaceValue<CitationRow> {
   const envelope = stampOf(body);
   const rows = rowsOf(body);
-  if (rows === null) return { rows: [], ...envelope, scanned: null };
+  // 读不出行数组 = 形状不对，不是「真空」：抛错让读面落到失败态，不拿空列表冒充响应。
+  if (rows === null) throw new Error("references answer carries no readable rows array");
   // 逐个显式调用：`map(citationOf)` 会把数组下标当第二个参数（会话）漏进去。
   const mapped = rows.map((row) => citationOf(row));
   const newest = newestOf(
@@ -1245,6 +1251,75 @@ export function readCiteDigest(body: unknown): CiteDigest {
     },
   ];
   return { rows, ...envelope, scanned: null, citable, registered, policyWired };
+}
+
+/**
+ * 可引用文档（citations 读口给的行）：上游从已发布的毕升文档派生「可引用」清单，
+ * 行上只有 document_id / name / state / updated_at 这几个字段——这不是引用事件史，
+ * 屏上也就只列这几列，不借引用表的列去编引用自、员工或引用时间。
+ */
+export interface CitableDocRow {
+  id: string;
+  name: string;
+  nameReason: string | null;
+  /** 状态人话：认得的词给人话，认不出的落「待核实」，原词只进 title（同空间状态列口径）。 */
+  state: string;
+  stateRaw: string | null;
+  stateReason: string | null;
+  updated: string;
+  updatedRaw: string | null;
+  updatedReason: string | null;
+}
+
+export interface CitableDocs extends SurfaceValue<CitableDocRow> {
+  /** 回包信封自带的可引用数；null = 上游没给，屏面不拿行数顶。 */
+  count: number | null;
+}
+
+/** 可引用文档状态的人话；认不出的词不猜（「待核实」），原词留在 stateRaw 进 title。 */
+function citableStateLabel(raw: string | null): string {
+  if (!raw) return "—";
+  const lower = raw.toLowerCase().replace(/[-\s]/g, "_");
+  if (["released", "published", "release", "publish"].includes(lower)) return "已发布";
+  if (["unreleased", "unpublished", "draft"].includes(lower)) return "未发布";
+  return "待核实";
+}
+
+function citableDocOf(row: Rec): CitableDocRow {
+  const id = pickString(row.documentId, row.document_id, row.docId, row.doc_id, row.id) ?? "";
+  const name = pickString(row.name, row.documentName, row.document_name, row.fileName, row.file_name, row.title);
+  const stateRaw = pickString(row.state, row.status, row.releaseStatus, row.release_status);
+  const updatedRaw = pickString(row.updatedAt, row.updated_at, row.modifiedAt, row.modified_at);
+  const updated = updatedText(updatedRaw).value; // R75 单点
+  return {
+    id,
+    name: name ?? "—",
+    nameReason: name ? null : "上游没有给出这份文档叫什么",
+    state: citableStateLabel(stateRaw),
+    stateRaw,
+    stateReason: stateRaw ? null : "上游没有给出文档状态",
+    updated,
+    updatedRaw,
+    updatedReason:
+      updated !== "—" ? null : updatedRaw ? "上游给的时间读不出是哪一刻" : "上游没有给出更新时间",
+  };
+}
+
+/** Citable documents from the citations read — rows plus the envelope's own count. */
+export function readCitableDocs(body: unknown): CitableDocs {
+  const envelope = stampOf(body);
+  const rows = rowsOf(body);
+  // 读不出行数组 = 形状不对，不是「真空」：抛错让读面落到失败态，不拿空列表冒充响应。
+  if (rows === null) throw new Error("citable-documents answer carries no readable rows array");
+  const mapped = rows.map(citableDocOf);
+  const newest = newestOf(
+    mapped.map((row) => row.updatedRaw),
+    envelope,
+    "上游响应没有带采集时间，文档也没有给出可用时间，数据截至时间未知。",
+  );
+  const rawCount = (isRecord(body) ? body : null)?.count;
+  const count = typeof rawCount === "number" && Number.isFinite(rawCount) ? rawCount : null;
+  return { rows: mapped, ...newest, scanned: null, count };
 }
 
 /** Space / document rows from their own reads. */
@@ -2151,7 +2226,8 @@ export function sortDocs<T>(
 export function readSpaces(body: unknown): SurfaceValue<SpaceRow> {
   const envelope = stampOf(body);
   const rows = rowsOf(body);
-  if (rows === null) return { rows: [], ...envelope, scanned: null };
+  // 读不出行数组 = 形状不对，不是「真空」：抛错让读面落到失败态，不拿空列表冒充响应。
+  if (rows === null) throw new Error("spaces answer carries no readable rows array");
   const mapped = rows.map(spaceOf);
   const newest = newestOf(
     mapped.map((row) => row.atRaw),
@@ -2358,11 +2434,18 @@ export function citationsFromDetail(body: unknown, session: SessionSummary): Cit
   return out;
 }
 
-/** What the session scan read: how many sessions, and the citations they carried. */
+/**
+ * What the session scan read: how many sessions, and the citations they carried.
+ * `sessions` must be the sessions whose bodies were actually read — a session
+ * whose read failed never entered the scan, so it must not count in `scanned`.
+ * `skipped` is the caller's count of sessions left out for missing messageCount
+ * (computed over the full list); without it, missing counts are counted from `sessions`.
+ */
 export function sessionCitations(
   sessions: SessionSummary[],
   citations: CitationRow[],
   scope?: { limit: number; excluded: number | null },
+  skipped?: number,
 ): SurfaceValue<CitationRow> {
   const newest = newestOf(
     [...citations.map((row) => row.atRaw), ...sessions.map((row) => row.updatedAt)],
@@ -2371,7 +2454,7 @@ export function sessionCitations(
   );
   // 缺消息数的会话进不了扫描目标（没法证明它有话），这个数必须跟着读数上屏，
   // 否则「已扫描 N 条」看起来像扫过了全部会话。
-  const skippedSessions = sessions.filter((row) => row.messageCount === null).length;
+  const skippedSessions = skipped ?? sessions.filter((row) => row.messageCount === null).length;
   return {
     rows: citations,
     ...newest,

@@ -94,7 +94,7 @@ import {
   documentsUrl,
   documentsPageUrl,
   initialTab,
-  readCitations,
+  readCitableDocs,
   readDocDetail,
   readRecords,
   readRows,
@@ -107,6 +107,8 @@ import {
   searchUrl,
   sessionCitations,
   shortId,
+  type CitableDocRow,
+  type CitableDocs,
   type CitationRow,
   type DocDetailRow,
   type DocRow,
@@ -358,7 +360,7 @@ const SURFACE_FACE_TITLE: Record<SurfaceKey, string> = {
   tasks: "接入任务",
   search: "检索命中",
   records: "读取记录",
-  citations: "引用台账",
+  citations: "可引用文档",
   "session-cites": "会话引用",
   "space-docs": "文档清单",
   "doc-search": "文档命中",
@@ -1188,28 +1190,33 @@ function MissingCard({
   );
 }
 
-/** 引用记录表（骨架列：时间 | 文档 | 引用自 | 员工 | 结果）。 */
-function CitationTable({ rows }: { rows: CitationRow[] }): ReactNode {
+/** 可引用文档表：只列回包实际给的三列（文档 | 状态 | 更新时间），不借历史引用的列。 */
+function CitableDocTable({ rows }: { rows: CitableDocRow[] }): ReactNode {
   return (
     <div className="knw5-scroll">
-      <table className="knw5-table" data-testid="knv-citation-table">
+      <table className="knw5-table" data-testid="knv-citable-table">
         <thead>
           <tr>
-            <th scope="col">时间</th>
             <th scope="col">文档</th>
-            <th scope="col">引用自</th>
-            <th scope="col">员工</th>
-            <th scope="col">结果</th>
+            <th scope="col">状态</th>
+            <th scope="col">更新时间</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row, index) => (
-            <tr key={row.id || `cite-${index}`} data-testid="knv-citation-row">
-              <td className="num">{row.at}</td>
-              <td className="knw5-wrap">{row.title}</td>
-              <td className="knw5-wrap">{row.origin ?? "—"}</td>
-              <td>{row.employee}</td>
-              <td>{row.href ? "已引用" : "无引用返回"}</td>
+            <tr key={row.id || `citable-${index}`} data-testid="knv-citable-row" title={row.id || undefined}>
+              <td className="knw5-wrap">
+                {row.name}
+                <Reason>{row.nameReason}</Reason>
+              </td>
+              <td title={row.stateRaw ?? undefined}>
+                {row.state}
+                <Reason>{row.stateReason}</Reason>
+              </td>
+              <td className="num">
+                {row.updated}
+                <Reason>{row.updatedReason}</Reason>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -3989,23 +3996,26 @@ function RecordsSurface({ nonce }: { nonce: string }): ReactNode {
 
 /**
  * 证据与引用 pane（骨架 evidence 3 块）：检索诊断（4 个 KPI + 零命中问题 +
- * 检索参数）与引用记录。检索诊断读口未接入，KPI 一律「—」；引用记录真接，
- * 列名照骨架「时间 | 文档 | 引用自 | 员工 | 结果」。
+ * 检索参数）与可引用文档。检索诊断读口未接入，KPI 一律「—」；可引用文档真接——
+ * 这个读口给的是已发布文档的可引用清单（文档 | 状态 | 更新时间），不是引用事件史；
+ * 历史会话里的引用在下面的「最近会话里的引用」。
  */
 function EvidencePane({ nonce }: { nonce: string }): ReactNode {
-  const surface = useSurface<CitationRow>(
-    () => fetchJsonStrict(CITATIONS_URL).then(readCitations),
+  const surface = useSurface<CitableDocRow>(
+    () => fetchJsonStrict(CITATIONS_URL).then(readCitableDocs),
     `citations|${nonce}`,
   );
-  const rows = surface.state.kind === "ready" ? surface.state.value.rows : [];
-  const stamp = surface.state.kind === "ready" ? surface.state.value.stamp : null;
+  const value = surface.state.kind === "ready" ? (surface.state.value as CitableDocs) : null;
+  const stamp = value?.stamp ?? null;
   const ready = surface.state.kind === "ready";
+  // 卡头的数是回包信封自带的可引用数；没给就写「未返回」，不拿行数顶。
+  const count = value?.count ?? null;
 
   return (
     <div className="knv-pane">
       <PaneSubline
         testid="knv-evidence-sub"
-        text="用于解释某次回答为什么引用了 / 没引用：先看检索诊断，再看引用记录"
+        text="用于解释某次回答为什么引用了 / 没引用：先看检索诊断，再看可引用文档"
         right={stamp ? `读取于 ${updatedText(stamp).value}` : undefined}
       />
 
@@ -4041,10 +4051,10 @@ function EvidencePane({ nonce }: { nonce: string }): ReactNode {
         />
       </div>
 
-      <div className="knv-hr">引用记录</div>
+      <div className="knv-hr">可引用文档</div>
       <CardBlock
-        label="引用记录"
-        meta={ready ? `共 ${rows.length} 条` : "正在读取"}
+        label="可引用文档"
+        meta={ready ? (count !== null ? `共 ${count.toLocaleString("zh-CN")} 篇` : "可引用数未返回") : "正在读取"}
         testid="knv-evidence-citations"
         foot="缺读口：引用策略是否强制执行"
       >
@@ -4057,24 +4067,14 @@ function EvidencePane({ nonce }: { nonce: string }): ReactNode {
           empty={() => (
             <EmptyNote>
               {respondedEmptyNote({
-                lead: "暂无引用。",
-                read: "这一份引用登记里没有条目",
+                lead: "暂无可引用文档。",
+                read: "这一份可引用清单里没有条目",
                 aside: "不展示样例",
                 also: "也不写 0 条。",
               })}
             </EmptyNote>
           )}
-          render={(value) => (
-            <>
-              <CitationTable rows={value.rows} />
-              <details className="knv-details">
-                <summary>引用明细</summary>
-                <div className="knv-details-bd">
-                  <RefList rows={value.rows} testid="knw5-citations-list" />
-                </div>
-              </details>
-            </>
-          )}
+          render={(citable) => <CitableDocTable rows={citable.rows} />}
         />
       </CardBlock>
 
@@ -4120,23 +4120,29 @@ function SessionCitationsSurface({ nonce }: { nonce: string }): ReactNode {
     const targets = eligible.slice(0, SESSION_SCAN_LIMIT);
     const excluded = eligible.length - targets.length;
     const scope = excluded > 0 ? { limit: SESSION_SCAN_LIMIT, excluded } : undefined;
-    if (targets.length === 0) return sessionCitations(sessions, [], scope);
+    // 缺消息数、进不了扫描目标的会话条数：按完整清单数，跟着读数上屏（不补 0）。
+    const skipped = sessions.filter((row) => row.messageCount === null).length;
+    if (targets.length === 0) return sessionCitations([], [], scope, skipped);
     const settled = await Promise.allSettled(
       targets.map((row: SessionSummary) =>
         fetchJsonStrict(`/agent-api/api/console-sessions/${encodeURIComponent(row.sessionId)}`),
       ),
     );
-    const details = settled
-      .filter((item): item is PromiseFulfilledResult<unknown> => item.status === "fulfilled")
-      .map((item) => item.value);
-    if (details.length === 0) {
+    // 每条回包按**原始下标**挂回它自己的会话：先 filter 再 zip 会错位，
+    // 引用就会记到别的会话头上。读取失败的会话不进「已扫描」。
+    const read: { session: SessionSummary; body: unknown }[] = [];
+    settled.forEach((item, index) => {
+      if (item.status === "fulfilled") read.push({ session: targets[index], body: item.value });
+    });
+    if (read.length === 0) {
       const first = settled.find((item): item is PromiseRejectedResult => item.status === "rejected");
       throw first?.reason;
     }
     return sessionCitations(
-      sessions,
-      details.flatMap((body, index) => citationsFromDetail(body, targets[index])),
+      read.map((entry) => entry.session),
+      read.flatMap((entry) => citationsFromDetail(entry.body, entry.session)),
       scope,
+      skipped,
     );
   }, `session-cites|${nonce}`);
 

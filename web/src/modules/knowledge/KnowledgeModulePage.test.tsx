@@ -1260,9 +1260,11 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     await click("goto-evidence");
     expect(urlsCalled()).toContain(CITATIONS);
-    expect(container.querySelectorAll('[data-testid="knw5-citations-list-row"]')).toHaveLength(2);
-    expect(container.querySelectorAll('[data-testid="knw5-citations-list-unreachable"]')).toHaveLength(2);
-    expect(container.textContent).toContain("原文不可达");
+    // citations 读口给的是可引用文档清单：列只有文档/状态/更新时间，这里不再挂引用明细。
+    expect(container.querySelectorAll('[data-testid="knv-citable-row"]')).toHaveLength(2);
+    expect(container.textContent).toContain("外部镜像");
+    expect(container.textContent).toContain("可引用文档");
+    expect(byTestid("knw5-citations-list-row")).toBeNull();
   });
 
   it("shows a skeleton while a surface reads, then its rows", async () => {
@@ -1444,32 +1446,23 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(container.textContent).toContain("空间一");
   });
 
-  it("gives every citation row a human 来源、目标对象与可点原文，raw ids stay off screen", async () => {
+  it("lists citable documents with only the columns the read carries, raw ids stay off screen", async () => {
     fetchMock.mockImplementation((url: string) => {
       if (url === CITATIONS) {
         return Promise.resolve({
           asOf: "2026-11-19T09:00:00Z",
-          citations: [
+          count: 2,
+          total: 5,
+          policy: { wired: false },
+          documents: [
             {
-              citationId: "cit_doc",
-              title: "员工手册 · 考勤篇",
-              documentName: "员工手册.pdf",
-              documentId: "emp_DOC20261119",
-              sourceType: "pdf",
-              href: "/documents/doc_attendance",
-              citedAt: "2026-11-19T07:20:00Z",
-              actor: { type: "employee", id: "emp_86A81CE8FF6F42E1", name: "陈嘉禾" },
+              document_id: "doc_attendance",
+              name: "员工手册 · 考勤篇",
+              kind: "pdf",
+              state: "released",
+              updated_at: "2026-11-19T07:20:00Z",
             },
-            {
-              citationId: "cit_chunk",
-              doc: "薪酬口径说明",
-              chunkId: "humn_CHUNK000000991",
-              targetType: "chunk",
-              createdBy: { type: "human", id: "human:1" },
-              createdAt: "2026-11-19T06:10:00Z",
-              url: "https://files.example.invalid/x.pdf",
-            },
-            { citationId: "cit_bare" },
+            { document_id: "doc_bare" },
           ],
         });
       }
@@ -1479,49 +1472,36 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
 
     await render("/knowledge?tab=spaces&panel=evidence");
     expect(attr("knw5-citations", "data-state")).toBe("ready");
-    expect(attr("knw5-citations", "data-len")).toBe("3");
-    expect(container.querySelectorAll('[data-testid="knw5-citations-list-row"]')).toHaveLength(3);
+    expect(attr("knw5-citations", "data-len")).toBe("2");
 
-    // 第一行：来源人话 + 目标对象 + 北京时间到分 + 可点回原文
-    await click("knw5-citations-list-drill");
-    const detail = must(byTestid("knw5-citations-list-detail"), "文本节点").textContent;
-    const row1 = container.textContent ?? "";
-    expect(row1).toContain("指向：文档 · 20261119");
-    expect(detail).toContain("员工手册.pdf");
-    expect(detail).toContain("2026-11-19 15:20");
-    expect(attr("knw5-citations-list-detail-open", "href")).toBe("/documents/doc_attendance");
-    expect(attr("knw5-citations-list-detail-target", "title")).toBe("emp_DOC20261119");
+    // 块名叫「可引用文档」，不叫「引用记录」：这个读口给的是已发布文档清单，不是引用事件史。
+    const block = must(byTestid("knv-evidence-citations"), "可引用文档卡");
+    const blockText = (block.textContent ?? "").replace(/\s+/g, " ");
+    expect(blockText).toContain("可引用文档");
+    expect(blockText).toContain("共 2 篇"); // 数取回包信封的 count，不拿行数推
+    expect(blockText).toContain("缺读口：引用策略是否强制执行");
 
-    // 第二行：片段对象；真人账号不带 id 片段；站外原文不可达要说明原因
-    await clickNth("knw5-citations-list-drill", 1);
-    const second = must(byTestid("knw5-citations-list-detail"), "文本节点").textContent;
+    // 列只放响应实际携带的；历史引用的列（时间/引用自/员工/结果）不再复用。
+    const headers = [...container.querySelectorAll('[data-testid="knv-citable-table"] th')].map((th) => th.textContent ?? "");
+    expect(headers).toEqual(["文档", "状态", "更新时间"]);
+
+    const rows = container.querySelectorAll('[data-testid="knv-citable-row"]');
+    expect(rows).toHaveLength(2);
+    // 第一行：响应给的字段都在，状态给人话，时间北京时间到分。
+    const r0 = (rows[0]?.textContent ?? "").replace(/\s+/g, " ");
+    expect(r0).toContain("员工手册 · 考勤篇");
+    expect(r0).toContain("已发布");
+    expect(r0).toContain("2026-11-19 15:20");
+    // 裸行：逐项说缺什么，不借第一行的值。
+    const r1 = (rows[1]?.textContent ?? "").replace(/\s+/g, " ");
+    expect(r1).toContain("上游没有给出这份文档叫什么");
+    expect(r1).toContain("上游没有给出文档状态");
+    expect(r1).toContain("上游没有给出更新时间");
+
+    // 裸标识与字段名不上屏（文档标识只进 title）。
     const screen = container.textContent ?? "";
-    expect(screen).toContain("知识片段");
-    expect(screen).toContain("真人账号");
-    expect(second).toContain("原文不可达");
-    expect(second).toContain("不是站内地址");
-    expect(byTestid("knw5-citations-list-detail-open")).toBeNull();
-
-    // 第三行：全缺就逐项说缺什么，不编一个对象出来
-    await clickNth("knw5-citations-list-drill", 2);
-    const third = must(byTestid("knw5-citations-list-detail"), "文本节点").textContent;
-    expect(third).toContain("上游没有说明这段引用指向哪个对象");
-    expect(third).toContain("上游没有给出原文位置");
-    expect(third).toContain("上游记录没有给出标题或文档名");
-
-    // 裸标识、前缀与字段名一律不上屏
-    for (const banned of [
-      "emp_86A81CE8FF6F42E1",
-      "emp_DOC20261119",
-      "humn_CHUNK000000991",
-      "human:",
-      "HUMAN1",
-      "citationId",
-      "targetType",
-      "chunkId",
-      "/api/",
-    ]) {
-      expect(container.textContent ?? "", banned).not.toContain(banned);
+    for (const banned of ["doc_attendance", "doc_bare", "document_id", "updated_at", "policy", "/api/"]) {
+      expect(screen, banned).not.toContain(banned);
     }
 
     // 空集：诚实「暂无引用」，不写 0 条也不放样例
@@ -1529,7 +1509,6 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(screen).not.toContain("0 条引用");
     expect(container.querySelectorAll('[data-testid="knw5-session-cites-list-row"]')).toHaveLength(0);
   });
-
   it("reads citations from sessions when the citation read is not wired", async () => {
     fetchMock.mockImplementation((url: string) => {
       if (url === CITATIONS) return fail(404, "这个数据接口还没有接入。", "rid-cit");
@@ -1607,10 +1586,103 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces&panel=evidence");
     expect(attr("knw5-session-cites", "data-state")).toBe("ready");
     // 缺消息数的会话没有被当成「0 条消息」，扫描范围必须把它们的条数说出来，
-    // 否则「已扫描 N 条」看起来像扫过了全部会话。
+    // 否则「已扫描 N 条」看起来像扫过了全部会话。「已扫描」只数真正读到正文的会话：
+    // cs_unknown 没进扫描目标，不计入扫描条数，只进「另有…未纳入」。
     expect(fetched).toEqual(["/agent-api/api/console-sessions/cs_counted"]);
     const scope = must(byTestid("knw5-session-cites-scope"), "扫描范围读数").textContent ?? "";
-    expect(scope).toContain("已扫描 2 条（另有 1 条缺消息计数未纳入）");
+    expect(scope).toContain("已扫描 1 条（另有 1 条缺消息计数未纳入）");
+  });
+
+  it("pairs each session body with its own session when one read fails: no misattributed citation, no claimed scan", async () => {
+    const fetched: string[] = [];
+    fetchMock.mockImplementation((url: string) => {
+      if (url === CITATIONS) return fail(404, "这个数据接口还没有接入。", "rid-cit");
+      if (url === SESSIONS) {
+        return Promise.resolve({
+          items: [
+            { sessionId: "cs_aaaa1111222233334444", employeeId: "emp_aaaa111122223333", messageCount: 2, updatedAt: "2026-11-19T06:01:00Z" },
+            { sessionId: "cs_bbbb5555666677778888", employeeId: "emp_bbbb555566667777", messageCount: 3, updatedAt: "2026-11-19T06:02:00Z" },
+          ],
+        });
+      }
+      if (url === "/agent-api/api/console-sessions/cs_aaaa1111222233334444") {
+        fetched.push(url);
+        return fail(500, "数据服务暂时没有响应，请稍后重试。", "rid-a");
+      }
+      if (url === "/agent-api/api/console-sessions/cs_bbbb5555666677778888") {
+        fetched.push(url);
+        return Promise.resolve({
+          messages: [
+            { seq: 1, role: "user", content: "问", requestId: "req-b", createdAt: "2026-11-19T05:59:00Z" },
+            {
+              seq: 2,
+              role: "assistant",
+              content: "答",
+              requestId: "req-b",
+              createdAt: "2026-11-19T06:00:00Z",
+              citations: [{ doc: "季度报告.pdf" }],
+            },
+          ],
+        });
+      }
+      return fail(404, "这个数据接口还没有接入。");
+    });
+
+    await render("/knowledge?tab=spaces&panel=evidence");
+    expect(attr("knw5-session-cites", "data-state")).toBe("ready");
+    // 两条会话都试过读：一条被拒、一条给回了正文。
+    expect(fetched).toHaveLength(2);
+    const rows = container.querySelectorAll('[data-testid="knw5-session-cites-list-row"]');
+    expect(rows).toHaveLength(1);
+    const text = container.textContent ?? "";
+    // 唯一一条引用属于真正给回正文的会话（cs_bbbb… 尾段 77778888），不记到读取失败的会话头上。
+    expect(text).toContain("季度报告.pdf");
+    expect(text).toContain("员工 · 66667777");
+    expect(text).not.toContain("33334444");
+    expect(text).not.toContain("22223333");
+    // 展开明细：出处写的是真正给回正文的那个会话。
+    await click("knw5-session-cites-list-drill");
+    const detail = must(byTestid("knw5-session-cites-list-detail"), "文本节点").textContent;
+    expect(detail).toContain("会话 · 77778888 的第 2 条回答");
+    expect(detail).not.toContain("33334444");
+    // 扫描范围只数真正读到的会话：读取失败的一条不计入「已扫描」。
+    const scope = must(byTestid("knw5-session-cites-scope"), "扫描范围读数").textContent ?? "";
+    expect(scope).toContain("已扫描 1 条");
+    expect(scope).not.toContain("已扫描 2 条");
+  });
+
+  it("does not turn an unparseable answer into an empty success: a body without rows fails the read", async () => {
+    const NO_ROWS = { asOf: "2026-11-19T09:00:00Z", note: "没有行数组" };
+    fetchMock.mockImplementation((url: string) => {
+      if (url === SPACES || url === SEARCH_NO_QUERY || url === CITATIONS) return Promise.resolve(NO_ROWS);
+      if (url === SESSIONS || url === RECORDS) return Promise.resolve({ items: [], events: [] });
+      return fail(404, "这个数据接口还没有接入。");
+    });
+
+    // 空间读：形状不对 → 失败态，不是空列表。
+    await render("/knowledge?tab=spaces");
+    expect(attr("knw5-spaces", "data-state")).toBe("error");
+    expect(byTestid("knw5-spaces-empty")).toBeNull();
+    expect(container.textContent).toContain("这次没能读到知识数据");
+
+    // 检索读与引用读同判：读不出的回包不冒充「真空」。
+    await render("/knowledge?tab=spaces&panel=retrieval");
+    expect(attr("knw5-search", "data-state")).toBe("error");
+    expect(byTestid("knw5-search-empty")).toBeNull();
+
+    await render("/knowledge?tab=spaces&panel=evidence");
+    expect(attr("knw5-citations", "data-state")).toBe("error");
+    expect(byTestid("knw5-citations-empty")).toBeNull();
+
+    // 对照：真 0（给了空数组）仍是真 0，不被误伤进失败态。
+    fetchMock.mockImplementation((url: string) => {
+      if (url === SPACES || url === SEARCH_NO_QUERY || url === CITATIONS) return Promise.resolve({ items: [] });
+      if (url === SESSIONS || url === RECORDS) return Promise.resolve({ items: [], events: [] });
+      return fail(404, "这个数据接口还没有接入。");
+    });
+    await render("/knowledge?tab=spaces");
+    expect(attr("knw5-spaces", "data-state")).toBe("ready");
+    expect(byTestid("knw5-spaces-empty")).toBeTruthy();
   });
 
   it("renders one row per source: 来源名称 / 类型 / 最近同步 / 状态人话 / 条目数", async () => {
@@ -1865,153 +1937,179 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(byTestid("knw5-spaces-table")).toBeNull();
   });
 
-  it("drills a citation open to its 原文与摘要 and keeps that choice in the URL", async () => {
+  it("drills a session citation open to its 原文与摘要 and keeps that choice in the URL", async () => {
     const LONG_SUMMARY =
       "这一段的完整摘要：第三季度的毛利口径按区域拆分，退货冲销计入当月，华东口径自 11 月起与集团一致，因此同比数据需要按新口径重算后才能对比。";
     fetchMock.mockImplementation((url: string) => {
-      if (url === CITATIONS) {
+      if (url === CITATIONS) return fail(404, "这个数据接口还没有接入。", "rid-cit");
+      if (url === SESSIONS) {
         return Promise.resolve({
-          asOf: "2026-11-19T07:31:00Z",
-          citations: [
+          items: [{ sessionId: "cs_drill", employeeId: "emp_drill", messageCount: 1, updatedAt: "2026-11-19T06:00:00Z" }],
+        });
+      }
+      if (url === "/agent-api/api/console-sessions/cs_drill") {
+        return Promise.resolve({
+          messages: [
+            { role: "user", createdAt: "2026-11-19T05:59:00Z", content: "问" },
             {
-              citationId: "cit_long",
-              title: "季度经营复盘报告",
-              documentName: "季度经营复盘.docx",
-              sourceType: "docx",
-              href: "/runs/run_9",
-              createdAt: "2026-11-19T05:00:00Z",
-              summary: LONG_SUMMARY,
-              employeeName: "陈嘉禾",
-              employeeId: "emp_A1B2C3D4E5F60718",
-            },
-            {
-              citationId: "cit_ext",
-              title: "外部镜像：薪酬口径说明",
-              url: "https://files.example.invalid/comp.pdf",
-              createdAt: "2026-11-19T04:00:00Z",
+              role: "assistant",
+              createdAt: "2026-11-19T06:00:00Z",
+              citations: [
+                {
+                  id: "cit_long",
+                  title: "季度经营复盘报告",
+                  documentName: "季度经营复盘.docx",
+                  href: "/runs/run_9",
+                  createdAt: "2026-11-19T05:00:00Z",
+                  summary: LONG_SUMMARY,
+                },
+                {
+                  id: "cit_ext",
+                  title: "外部镜像：薪酬口径说明",
+                  url: "https://files.example.invalid/comp.pdf",
+                  createdAt: "2026-11-19T04:00:00Z",
+                },
+              ],
             },
           ],
         });
       }
+      return fail(404, "这个数据接口还没有接入。");
+    });
+
+    await render("/knowledge?tab=spaces&panel=evidence");
+    expect(attr("knw5-session-cites", "data-len")).toBe("2");
+    expect(byTestid("knw5-session-cites-list-detail")).toBeNull();
+
+    await click("knw5-session-cites-list-drill");
+    const detail = byTestid("knw5-session-cites-list-detail");
+    expect(detail).toBeTruthy();
+    expect(must(detail, "文本节点").textContent).toContain(LONG_SUMMARY);
+    expect(must(detail, "文本节点").textContent).toContain("原文位置");
+    expect(attr("knw5-session-cites-list-detail-open", "href")).toBe("/runs/run_9");
+    expect(attr("knw5-session-cites-list-detail", "title")).toBe("cit_long");
+    expect(attr("knw5-session-cites-list-row", "data-open")).toBe("1");
+    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("ref=cit_long");
+
+    // 刷新：还开在同一行。
+    await render("/knowledge?tab=spaces&panel=evidence&ref=cit_long");
+    expect(byTestid("knw5-session-cites-list-detail")).toBeTruthy();
+    expect(attr("knw5-session-cites-list-detail-summary", "data-testid")).toBe("knw5-session-cites-list-detail-summary");
+
+    // 第二行：原文不可达要把原因写清楚。
+    await clickNth("knw5-session-cites-list-drill", 1);
+    const second = byTestid("knw5-session-cites-list-detail");
+    expect(must(second, "文本节点").textContent).toContain("原文不可达");
+    expect(must(second, "文本节点").textContent).toContain("不是站内地址");
+    expect(byTestid("knw5-session-cites-list-detail-open")).toBeNull();
+
+    // 收回；换面板不带着上一面板的展开行跑。
+    await clickNth("knw5-session-cites-list-drill", 1);
+    expect(byTestid("knw5-session-cites-list-detail")).toBeNull();
+    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("ref=");
+
+    await click("knw5-session-cites-list-drill");
+    expect(byTestid("knw5-session-cites-list-detail")).toBeTruthy();
+    await click("goto-spaces");
+    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("ref=");
+    expect(byTestid("knw5-session-cites-list-detail")).toBeNull();
+  });
+
+  it("drills a session citation down to 定位、原话与出处，缺的那一项各自写明原因", async () => {
+    fetchMock.mockImplementation((url: string) => {
+      if (url === CITATIONS) return fail(404, "这个数据接口还没有接入。", "rid-cit");
       if (url === SESSIONS) {
-        return Promise.resolve({ items: [{ session_id: "cs_1", employee_id: "u_1", message_count: 1, updated_at: "2026-11-19T06:00:00Z" }] });
-      }
-      if (url === "/agent-api/api/console-sessions/cs_1") {
         return Promise.resolve({
-          messages: [{ role: "assistant", createdAt: "2026-11-19T06:00:00Z", citations: [{ id: "cit_s1", title: "会话里的引用", href: "/documents/d1" }] }],
+          items: [
+            { sessionId: "cs_01M7ABCDEF0123456789abcd", tenantId: "t_1", employeeId: "emp_86A81CE8FF6F42E1", createdAt: "2026-11-19T05:50:00Z", updatedAt: "2026-11-19T06:01:00Z", messageCount: 6 },
+          ],
+        });
+      }
+      if (url.startsWith("/agent-api/api/console-sessions/cs_01M7")) {
+        return Promise.resolve({
+          sessionId: "cs_01M7ABCDEF0123456789abcd",
+          messageCount: 6,
+          messages: [
+            { seq: 1, role: "user", content: "员工迟到怎么算？", requestId: "req-a", createdAt: "2026-11-19T05:55:00Z" },
+            {
+              seq: 2,
+              role: "assistant",
+              content: "按考勤制度执行。",
+              requestId: "req-a",
+              createdAt: "2026-11-19T05:56:00Z",
+              citations: [
+                {
+                  citationId: "cit_page",
+                  title: "员工手册 · 考勤篇",
+                  documentName: "员工手册.pdf",
+                  sourceType: "pdf",
+                  page: 12,
+                  quote: "迟到三十分钟以内记为弹性工时，超过三十分钟需事前报备。",
+                  summary: "这一段讲弹性工时与迟到报备的口径。",
+                  runId: "run_20261119abcd",
+                  citeCount: 4,
+                  href: "/documents/doc_attendance",
+                },
+              ],
+            },
+            { seq: 3, role: "user", content: "薪酬口径怎么算？", requestId: "req-b", createdAt: "2026-11-19T05:57:00Z" },
+            {
+              seq: 4,
+              role: "assistant",
+              content: "按薪酬口径表执行。",
+              requestId: "req-b",
+              createdAt: "2026-11-19T05:58:00Z",
+              citations: [{ citationId: "cit_lines", doc: "薪酬口径说明", lineStart: 40, lineEnd: 52 }],
+            },
+            { seq: 5, role: "user", content: "远程办公呢？", requestId: "req-c", createdAt: "2026-11-19T05:59:00Z" },
+            {
+              seq: 6,
+              role: "assistant",
+              content: "需要报备。",
+              requestId: "req-c",
+              createdAt: "2026-11-19T06:00:00Z",
+              citations: [{ citationId: "cit_doc_only", doc: "远程办公约定" }],
+            },
+          ],
         });
       }
       return fail(404, "这个数据接口还没有接入。");
     });
 
     await render("/knowledge?tab=spaces&panel=evidence");
-    expect(attr("knw5-citations", "data-len")).toBe("2");
-    expect(byTestid("knw5-citations-list-detail")).toBeNull();
+    expect(attr("knw5-session-cites", "data-state")).toBe("ready");
+    expect(attr("knw5-session-cites", "data-len")).toBe("3");
 
-    await click("knw5-citations-list-drill");
-    const detail = byTestid("knw5-citations-list-detail");
-    expect(detail).toBeTruthy();
-    expect(must(detail, "文本节点").textContent).toContain(LONG_SUMMARY);
-    expect(must(detail, "文本节点").textContent).toContain("原文位置");
-    expect(attr("knw5-citations-list-detail-open", "href")).toBe("/runs/run_9");
-    expect(attr("knw5-citations-list-detail", "title")).toBe("cit_long");
-    expect(attr("knw5-citations-list-row", "data-open")).toBe("1");
-    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("ref=cit_long");
-
-    // 刷新：还开在同一行。
-    await render("/knowledge?tab=spaces&panel=evidence&ref=cit_long");
-    expect(byTestid("knw5-citations-list-detail")).toBeTruthy();
-    expect(attr("knw5-citations-list-detail-summary", "data-testid")).toBe("knw5-citations-list-detail-summary");
-
-    // 第二行：原文不可达要把原因写清楚。
-    await clickNth("knw5-citations-list-drill", 1);
-    const second = byTestid("knw5-citations-list-detail");
-    expect(must(second, "文本节点").textContent).toContain("原文不可达");
-    expect(must(second, "文本节点").textContent).toContain("不是站内地址");
-    expect(byTestid("knw5-citations-list-detail-open")).toBeNull();
-
-    // 收回；换面板不带着上一面板的展开行跑。
-    await clickNth("knw5-citations-list-drill", 1);
-    expect(byTestid("knw5-citations-list-detail")).toBeNull();
-    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("ref=");
-
-    await click("knw5-citations-list-drill");
-    expect(byTestid("knw5-citations-list-detail")).toBeTruthy();
-    await click("goto-spaces");
-    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("ref=");
-    expect(byTestid("knw5-citations-list-detail")).toBeNull();
-
-    // 会话引用同一套下钻。
-    await click("goto-evidence");
-    expect(attr("knw5-session-cites", "data-len")).toBe("1");
     await click("knw5-session-cites-list-drill");
-    expect(attr("knw5-session-cites-list-detail-open", "href")).toBe("/documents/d1");
-  });
-
-  it("drills a citation down to 定位、原话与出处，缺的那一项各自写明原因", async () => {
-    const CITATION_ROWS = {
-      asOf: "2026-11-19T08:00:00Z",
-      citations: [
-        {
-          citationId: "cit_page",
-          title: "员工手册 · 考勤篇",
-          documentName: "员工手册.pdf",
-          sourceType: "pdf",
-          page: 12,
-          quote: "迟到三十分钟以内记为弹性工时，超过三十分钟需事前报备。",
-          summary: "这一段讲弹性工时与迟到报备的口径。",
-          query: "员工迟到怎么算？",
-          runId: "run_20261119abcd",
-          citeCount: 4,
-          href: "/documents/doc_attendance",
-          citedAt: "2026-11-19T07:20:00Z",
-        },
-        { citationId: "cit_lines", doc: "薪酬口径说明", lineStart: 40, lineEnd: 52 },
-        { citationId: "cit_doc_only", doc: "远程办公约定" },
-      ],
-    };
-    fetchMock.mockImplementation((url: string) => {
-      if (url === CITATIONS) return Promise.resolve(CITATION_ROWS);
-      if (url === SESSIONS) return Promise.resolve({ items: [] });
-      return fail(404, "这个数据接口还没有接入。");
-    });
-
-    await render("/knowledge?tab=spaces&panel=evidence");
-    expect(attr("knw5-citations", "data-state")).toBe("ready");
-    expect(attr("knw5-citations", "data-len")).toBe("3");
-
-    await click("knw5-citations-list-drill");
-    const detail = byTestid("knw5-citations-list-detail");
+    const detail = byTestid("knw5-session-cites-list-detail");
     const detailText = must(detail, "文本节点").textContent;
     expect(detailText).toContain("第 12 页");
     expect(detailText).toContain("迟到三十分钟以内记为弹性工时，超过三十分钟需事前报备。");
     expect(detailText).toContain("当时的提问：员工迟到怎么算？");
     expect(detailText).toContain("由一次运行引出");
     expect(detailText).toContain("被引用 4 次");
-    expect(detailText).toContain("2026-11-19 15:20");
-    expect(attr("knw5-citations-list-detail-open", "href")).toBe("/documents/doc_attendance");
-    expect(attr("knw5-citations-list-detail-origin-link", "href")).toBe("/runs/run_20261119abcd");
+    // 会话扫描的时间取消息自己的时刻（05:56Z → 北京 13:56），不借行里别的字段。
+    expect(detailText).toContain("2026-11-19 13:56");
+    expect(detailText).toContain("会话 · 6789ABCD 的第 2 条回答");
+    expect(attr("knw5-session-cites-list-detail-open", "href")).toBe("/documents/doc_attendance");
+    expect(attr("knw5-session-cites-list-detail-origin-link", "href")).toBe("/runs/run_20261119abcd");
     expect(detailText).not.toContain("cit_page");
     expect(detail?.getAttribute("title")).toBe("cit_page");
 
     // 只有行区间的一条：页码缺着就写缺，不借别条的数字。
-    await clickNth("knw5-citations-list-drill", 1);
-    const second = must(byTestid("knw5-citations-list-detail"), "文本节点").textContent;
+    await clickNth("knw5-session-cites-list-drill", 1);
+    const second = must(byTestid("knw5-session-cites-list-detail"), "文本节点").textContent;
     expect(second).toContain("行 40–52");
-    expect(second).toContain("上游没有说明这段内容是谁留下的");
     expect(second).not.toContain("第 12 页");
 
     // 契约里 citations 只有 {"doc":"…"}：其余全部如实缺省，不编造。
-    await clickNth("knw5-citations-list-drill", 2);
-    const third = must(byTestid("knw5-citations-list-detail"), "文本节点").textContent;
+    await clickNth("knw5-session-cites-list-drill", 2);
+    const third = must(byTestid("knw5-session-cites-list-detail"), "文本节点").textContent;
     expect(third).toContain("原文不可达");
     expect(third).toContain("上游没有给出原文位置");
     expect(third).toContain("上游没有给出这段内容在原文里的位置");
     expect(third).toContain("上游没有给出被引用的原话");
-    expect(third).toContain("上游没有说明这段引用是从哪儿产生的");
     expect(third).toContain("上游没有给出这段内容的摘要");
-    expect(third).toContain("上游记录没有给出时间");
-    expect(third).toContain("上游没有说明这段引用是从哪儿产生的");
     expect(third).not.toContain("被引用 0");
     expect(third).not.toContain("共 0");
   });
@@ -2082,45 +2180,56 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(screen).not.toContain("messageCount");
   });
 
-  it("keeps the drilled row through browser back and refresh, and drops it on another panel", async () => {
+  it("keeps the drilled session citation through browser back and refresh, and drops it on another panel", async () => {
     fetchMock.mockImplementation((url: string) => {
-      if (url === CITATIONS) {
+      if (url === CITATIONS) return fail(404, "这个数据接口还没有接入。", "rid-cit");
+      if (url === SESSIONS) {
         return Promise.resolve({
-          citations: [
-            { citationId: "cit_a", title: "第一条", doc: "第一条", href: "/documents/a", createdAt: "2026-11-19T06:00:00Z" },
-            { citationId: "cit_b", title: "第二条", doc: "第二条", url: "https://x.invalid/b.pdf", createdAt: "2026-11-19T06:05:00Z" },
+          items: [{ sessionId: "cs_drill2", employeeId: "emp_drill2", messageCount: 1, updatedAt: "2026-11-19T06:00:00Z" }],
+        });
+      }
+      if (url === "/agent-api/api/console-sessions/cs_drill2") {
+        return Promise.resolve({
+          messages: [
+            {
+              role: "assistant",
+              createdAt: "2026-11-19T06:00:00Z",
+              citations: [
+                { id: "cit_a", title: "第一条", doc: "第一条", href: "/documents/a", createdAt: "2026-11-19T06:00:00Z" },
+                { id: "cit_b", title: "第二条", doc: "第二条", url: "https://x.invalid/b.pdf", createdAt: "2026-11-19T06:05:00Z" },
+              ],
+            },
           ],
         });
       }
-      if (url === SESSIONS) return Promise.resolve({ items: [] });
       return Promise.resolve({ items: [] });
     });
 
     await render("/knowledge");
     await click("goto-evidence");
-    await click("knw5-citations-list-drill");
+    await click("knw5-session-cites-list-drill");
     expect((must(byTestid("loc"), "文本节点").textContent)).toContain("ref=cit_a");
-    expect(byTestid("knw5-citations-list-detail")).toBeTruthy();
+    expect(byTestid("knw5-session-cites-list-detail")).toBeTruthy();
 
     await click("goto-spaces");
     expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("ref=");
-    expect(byTestid("knw5-citations-list-detail")).toBeNull();
+    expect(byTestid("knw5-session-cites-list-detail")).toBeNull();
 
     // 后退 = 回到刚才那一面板与那一条展开行。
     await click("go-back");
     expect(attr("knw5-panel", "data-tab")).toBe("evidence");
     expect((must(byTestid("loc"), "文本节点").textContent)).toContain("ref=cit_a");
-    expect(byTestid("knw5-citations-list-detail")).toBeTruthy();
+    expect(byTestid("knw5-session-cites-list-detail")).toBeTruthy();
 
     const loc = must(byTestid("loc"), "文本节点").textContent;
     await render(`/knowledge${loc}`);
     expect(attr("knw5-panel", "data-tab")).toBe("evidence");
-    expect(byTestid("knw5-citations-list-detail")).toBeTruthy();
+    expect(byTestid("knw5-session-cites-list-detail")).toBeTruthy();
 
-    await clickNth("knw5-citations-list-drill", 1);
+    await clickNth("knw5-session-cites-list-drill", 1);
     expect((must(byTestid("loc"), "文本节点").textContent)).toContain("ref=cit_b");
-    expect(byTestid("knw5-citations-list-detail-unreachable")).toBeTruthy();
-    expect(byTestid("knw5-citations-list-detail-open")).toBeNull();
+    expect(byTestid("knw5-session-cites-list-detail-unreachable")).toBeTruthy();
+    expect(byTestid("knw5-session-cites-list-detail-open")).toBeNull();
   });
 
   it("reads 入库状态 on its own port and says 「入库状态还没有接通」 when it is not wired", async () => {
