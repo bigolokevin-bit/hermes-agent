@@ -371,6 +371,7 @@ export const REDIRECTS: readonly ConsoleRedirect[] = [
   // R4 fix-order item 3 (deviation from PRD A.2's 23 rows, recorded): QA
   // probed '/matrix' and found NOHOST — matrix is a tab of employees, so it
   // gets a redirect-only row of its own (redirect forms 23→24, total 75;
+  // 2026-12-16: +3 App.tsx parity rows → redirects 27, ROUTE_TABLE now 55);
   // ROUTE_TABLE stays 51, assert-ia routes count unaffected).
   { from: { hash: '#/matrix', path: '/matrix' }, to: { hash: '#/employees?tab=matrix', path: '/employees', tab: 'matrix' } },
   // 4 module roots. All four paths currently serve bare upstream pages in
@@ -403,6 +404,12 @@ export const REDIRECTS: readonly ConsoleRedirect[] = [
   { from: { hash: '#/channels?tab=send', path: '/channels', tab: 'send' }, to: { hash: '#/capabilities?tab=channels', path: '/capabilities', tab: 'channels' } },
   { from: { hash: '#/channels?tab=mapping', path: '/channels', tab: 'mapping' }, to: { hash: '#/capabilities?tab=channels', path: '/capabilities', tab: 'channels' } },
   { from: { hash: '#/channels?tab=failures', path: '/channels', tab: 'failures' }, to: { hash: '#/capabilities?tab=channels', path: '/capabilities', tab: 'channels' } },
+  // 2026-12-16 (App.tsx Navigate parity, R32): bare paths normalize onto
+  // real surfaces. /tasks/:taskId is deliberately absent — it renders
+  // TasksBoardConsolePage directly; it is not a redirect.
+  { from: { hash: '#/tasks', path: '/tasks' }, to: { hash: '#/work?tab=board', path: '/work', tab: 'board' } },
+  { from: { hash: '#/settings', path: '/settings' }, to: { hash: '#/system?tab=defaults', path: '/system', tab: 'defaults' } },
+  { from: { hash: '#/events', path: '/events' }, to: { hash: '#/system?tab=events', path: '/system', tab: 'events' } },
 ];
 
 /* ------------------------------------------------------------------ *
@@ -668,7 +675,8 @@ const countsOk =
   kindCount('compat-module') === 5 &&
   // Oracle P1：三条 NotWiredPage 注册行（非附录 A，偏差已记录在 NOT_WIRED_ROWS）。
   kindCount('not-wired') === 3 &&
-  REDIRECTS.length === 24 &&
+  // 2026-12-16: +3 App-parity rows above (/tasks, /settings, /events).
+  REDIRECTS.length === 27 &&
   CONSOLE_MODULES.length === 8;
 if (!countsOk) {
   throw new Error(
@@ -677,7 +685,7 @@ if (!countsOk) {
       `detail=${kindCount('detail-zone')}/5 view=${kindCount('view')}/5 ` +
       `compatTab=${kindCount('compat-tab')}/14 compatModule=${kindCount('compat-module')}/5 ` +
       `notWired=${kindCount('not-wired')}/3 ` +
-      `redirects=${REDIRECTS.length}/24 modules=${CONSOLE_MODULES.length}/8`,
+      `redirects=${REDIRECTS.length}/27 modules=${CONSOLE_MODULES.length}/8`,
   );
 }
 
