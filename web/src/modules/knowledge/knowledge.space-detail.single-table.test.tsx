@@ -94,6 +94,7 @@ async function render(path = "/knowledge?tab=spaces&panel=spaces&space=sp_1") {
   await flush();
 }
 const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
+const detailTables = () => must(q("knv-spaces-detail-pane"), "knv-spaces-detail-pane").querySelectorAll("table");
 const nodeText = (testid: string) => (must(q(testid), testid).textContent ?? "").replace(/\s+/g, " ").trim();
 const fileRow = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
   fileId: 11,
@@ -143,7 +144,7 @@ describe("knowledge space detail — single file table contract", () => {
     ];
     await render();
 
-    expect(container.querySelectorAll("table")).toHaveLength(1);
+    expect(detailTables()).toHaveLength(1);
     const table = must(q("kn-upload-list"), "kn-upload-list");
     expect(table.querySelectorAll("thead th").length).toBe(3);
     expect([...table.querySelectorAll("thead th")].map((th) => (th.textContent ?? "").trim())).toEqual([
@@ -172,7 +173,7 @@ describe("knowledge space detail — single file table contract", () => {
   it("① 真空：读口成功且 0 文件给一句真空态，不画表也不是错误", async () => {
     filesItems = [];
     await render();
-    expect(container.querySelectorAll("table")).toHaveLength(0);
+    expect(detailTables()).toHaveLength(0);
     expect(nodeText("kn-upload-empty")).toBe("这个库还没有文件。");
     expect(q("kn-upload-list")).toBeNull();
     expect(q("kn-upload-files-error")).toBeNull();
@@ -181,7 +182,7 @@ describe("knowledge space detail — single file table contract", () => {
   it("① 读口失败：502 落错误态，不画空表冒充「没有文件」", async () => {
     filesAnswer = () => Promise.resolve(answer(502, { code: "knowledge.upstream_unreachable" }));
     await render();
-    expect(container.querySelectorAll("table")).toHaveLength(0);
+    expect(detailTables()).toHaveLength(0);
     expect(q("kn-upload-list")).toBeNull();
     expect(q("kn-upload-empty")).toBeNull();
     expect(q("kn-upload-files-error")).not.toBeNull();
@@ -191,7 +192,7 @@ describe("knowledge space detail — single file table contract", () => {
   it("③ 读口 malformed：缺 items 数组也落错误态，不冒充空表", async () => {
     filesAnswer = () => Promise.resolve(answer(200, { items: "not-an-array" }));
     await render();
-    expect(container.querySelectorAll("table")).toHaveLength(0);
+    expect(detailTables()).toHaveLength(0);
     expect(q("kn-upload-empty")).toBeNull();
     expect(q("kn-upload-files-error")).not.toBeNull();
     expect(nodeText("kn-upload-files-error-copy")).toBe(READ_FAILED);
@@ -214,7 +215,7 @@ describe("knowledge space detail — single file table contract", () => {
       await new Promise((done) => setTimeout(done, 0));
     });
     await flush();
-    expect(container.querySelectorAll("table")).toHaveLength(1);
+    expect(detailTables()).toHaveLength(1);
     expect(q("kn-upload-row-0")).toBeTruthy();
     expect(nodeText("kn-upload-status-0")).toBe(FILES_NOT_YET);
     expect(q("kn-upload-delete-0")).toBeNull();

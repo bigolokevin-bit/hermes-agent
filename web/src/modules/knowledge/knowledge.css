@@ -1525,6 +1525,41 @@
   gap: 12px;
 }
 
+/* 知识库面同屏两栏：左空间列表（上限宽度），右选中库详情（自适应）；窄屏上下堆叠，列表在上。 */
+.knv-split {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.knv-split-list,
+.knv-split-detail {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.knv-pick-hint {
+  margin: 0;
+  padding: 24px 16px;
+  border: 1px dashed var(--color-border-subtle-ls);
+  border-radius: 6px;
+  color: var(--color-text-subtle-ls);
+  font-size: var(--font-size-ls-1);
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .knv-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .knv-subline {
   display: flex;
   min-width: 0;

@@ -326,12 +326,14 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces&space=sp_hr");
     expect(byTestid("kn-upload-panel")).toBeTruthy();
     expect(byTestid("kn6-search")).toBeTruthy();
-    // kn8-global 只在空间列表页顶部；进了某个空间的详情位就不该再挂着它
+    // 同屏两栏：进了某个空间的详情位，左栏空间列表与搜索框仍在场
     for (const id of ["kn8-global-input", "kn8-global-submit", "kn8-scope-note", "kn8-global-form"]) {
-      expect(byTestid(id), id).toBeNull();
+      expect(byTestid(id), id).toBeTruthy();
     }
     await click("kn3-docs-back");
     expect(byTestid("kn8-global-input")).toBeTruthy();
+    expect(byTestid("kn-upload-panel")).toBeNull();
+    expect(byTestid("knv-spaces-pick-hint")).toBeTruthy();
   });
 
   it("renders one row per space: 名称 / 文档数 / 最近同步 / 状态人话", async () => {

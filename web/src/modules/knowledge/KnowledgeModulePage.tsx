@@ -3171,9 +3171,9 @@ export default function KnowledgeModulePage() {
             <RefDrill.Provider value={{ open: drilled, toggle: toggleDrill }}>
               {tab === "spaces" ? (
                 <>
-                  {spaceId === "" ? (
-                    <>
-                      <KnowledgeSpaceCreate onCreated={openNewSpace} />
+                  {spaceId === "" ? <KnowledgeSpaceCreate onCreated={openNewSpace} /> : null}
+                  <div className="knv-split" data-testid="knv-spaces-split">
+                    <div className="knv-split-list">
                       <SpacesSurface
                         nonce={nonce}
                         spaceLink={spaceLink}
@@ -3181,24 +3181,33 @@ export default function KnowledgeModulePage() {
                         onCommitKeyword={commitKeyword}
                         onClearKeyword={clearKeyword}
                       />
-                      <details className="knv-details" data-testid="kn-system-status">
-                        <summary>系统状态 · 四条数据来源各自读到什么</summary>
-                        <div className="knv-details-bd">
-                          <KnowledgeSpaceBlocks />
-                        </div>
-                      </details>
-                    </>
-                  ) : (
-                    <>
-                    <KnowledgeSpaceManage
-                      spaceId={spaceId}
-                      spaceName={deepCrumb?.space?.label ?? ""}
-                      onChanged={refresh}
-                      onDeleted={leaveSpace}
-                    />
-                    <SpaceDetailSurface nonce={nonce} spaceId={spaceId} backLink={backLink} />
-                  </>
-                  )}
+                    </div>
+                    <div className="knv-split-detail" data-testid="knv-spaces-detail-pane">
+                      {spaceId === "" ? (
+                        <p className="knv-pick-hint" data-testid="knv-spaces-pick-hint">
+                          从左侧选择一个知识库查看文件
+                        </p>
+                      ) : (
+                        <>
+                          <KnowledgeSpaceManage
+                            spaceId={spaceId}
+                            spaceName={deepCrumb?.space?.label ?? ""}
+                            onChanged={refresh}
+                            onDeleted={leaveSpace}
+                          />
+                          <SpaceDetailSurface nonce={nonce} spaceId={spaceId} backLink={backLink} />
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  {spaceId === "" ? (
+                    <details className="knv-details" data-testid="kn-system-status">
+                      <summary>系统状态 · 四条数据来源各自读到什么</summary>
+                      <div className="knv-details-bd">
+                        <KnowledgeSpaceBlocks />
+                      </div>
+                    </details>
+                  ) : null}
                   <SourceFreshness />
                 </>
               ) : null}

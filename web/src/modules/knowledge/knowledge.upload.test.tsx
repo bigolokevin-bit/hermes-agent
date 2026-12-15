@@ -111,6 +111,7 @@ async function render() {
 }
 
 const q = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
+const detailTables = () => must(q("knv-spaces-detail-pane"), "knv-spaces-detail-pane").querySelectorAll("table");
 function nodeText(testid: string): string {
   const node = must(q(testid), testid);
   const text = node.textContent;
@@ -232,7 +233,7 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
     ];
     await render();
 
-    expect(container.querySelectorAll("table")).toHaveLength(1);
+    expect(detailTables()).toHaveLength(1);
     expect(q("kn-upload-list")).toBeTruthy();
     expect(q("kn-upload-files")).toBeNull();
     expect(q("kn-upload-failed-list")).toBeNull();
@@ -275,7 +276,7 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
 
     // 解析成功后才重拉文件级读口，行来自这次回答（不是乐观插行）。
     expect(filesCalls().length).toBe(before + 1);
-    expect(container.querySelectorAll("table")).toHaveLength(1);
+    expect(detailTables()).toHaveLength(1);
     expect(document.querySelectorAll('[data-testid^="kn-upload-row-"]')).toHaveLength(0);
     expect(document.querySelectorAll('[data-testid^="kn-upload-file-row-"]')).toHaveLength(1);
     expect(nodeText("kn-upload-file-status-0")).toBe("解析成功");
@@ -286,7 +287,7 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
     await render();
     await chooseFile("制度.pdf");
 
-    expect(container.querySelectorAll("table")).toHaveLength(1);
+    expect(detailTables()).toHaveLength(1);
     expect(nodeText("kn-upload-status-0")).toBe(FILES_NOT_YET);
     expect(nodeText("kn-upload-panel")).not.toContain("没有解析状态");
     expect(q("kn-upload-delete-0")).toBeNull();
@@ -296,7 +297,7 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
     files = [fileRow({ fileId: 5, fileName: "旧失败.pdf", parseStatus: 3 })];
     await render();
 
-    expect(container.querySelectorAll("table")).toHaveLength(1);
+    expect(detailTables()).toHaveLength(1);
     expect(nodeText("kn-upload-file-status-0")).toBe("解析失败");
     const del = must(q("kn-upload-file-delete-0"), "kn-upload-file-delete-0");
     expect(del.getAttribute("title")).toBe("解析失败：删除是唯一回滚手段，没有批量删除");
@@ -328,7 +329,7 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
 
     expect(q("kn-upload-files-error")).not.toBeNull();
     expect(nodeText("kn-upload-files-error-copy")).toBe(READ_FAILED);
-    expect(container.querySelectorAll("table")).toHaveLength(0);
+    expect(detailTables()).toHaveLength(0);
     expect(q("kn-upload-empty")).toBeNull();
     expect(document.body.textContent ?? "").not.toContain("共 0 个");
   });
@@ -384,7 +385,7 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
     files = [];
     await render();
     expect(nodeText("kn-upload-empty")).toBe("这个库还没有文件。");
-    expect(container.querySelectorAll("table")).toHaveLength(0);
+    expect(detailTables()).toHaveLength(0);
     expect(q("kn-upload-files-error")).toBeNull();
     expect(nodeText("kn-upload-panel")).not.toContain("读取文件列表失败");
   });
