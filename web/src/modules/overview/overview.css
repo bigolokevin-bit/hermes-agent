@@ -82,6 +82,20 @@
   white-space: nowrap;
 }
 
+/* ---------- P7b 分段带：指标 / 趋势 / 处置 / 活动四段，各一段一个 section ----------
+   带间用页面既有 gap（--space-ls-3）拉开层级；处置/活动两带内的卡片走两列网格。
+   带内组件顺序与 data-testid 不变；窄屏（≤1180）单列规则沿用 homegrid 既有断点。 */
+.ov5-band {
+  display: grid;
+  gap: var(--space-ls-3);
+  min-width: 0;
+}
+
+.ov5-band-action,
+.ov5-band-activity {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 /* ---------- 骨架栅格 ---------- */
 .ov5-homegrid {
   display: grid;
@@ -1881,7 +1895,9 @@ section.ov5-page > textarea[data-testid="ov6-summary-fallback"] {
 @media (max-width: 1180px) {
   .ov5-homegrid.r3,
   .ov5-homegrid.r2,
-  .ov5-chainstrip {
+  .ov5-chainstrip,
+  .ov5-band-action,
+  .ov5-band-activity {
     grid-template-columns: minmax(0, 1fr);
   }
 }

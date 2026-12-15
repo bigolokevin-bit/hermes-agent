@@ -399,43 +399,48 @@ export function OverviewView({
         />
       ) : null}
 
-      {/* 首读时不盖整页骨架：带内每段自带「读取中 / —」形制，页面不会先空一块再跳版。 */}
-      <KpiStrip
-        data={data}
-        matrix={matrix}
-        kpis={kpis}
-        monthActual={monthActual}
-        liveCostUsd={liveCostUsd}
-        dayStats={dayStats}
-        trend={trend}
-        busy={anyLoading}
-        onRetry={onRetry}
-      />
-
-      <ChainStrip
-        kpis={kpis}
-        matrix={matrix}
-        covered={costView.covered}
-        pending={approvalStats?.pending ?? null}
-        pendingLoading={data.approvalStats.k === 'loading'}
-        gateway={probeStatus}
-        gatewayLoading={probeState.k === 'loading'}
-        platformsOnline={platformsOnline}
-        platformsTotal={platformsTotal}
-        liveCostUsd={liveCostUsd}
-        costLoading={data.budgetDay.k === 'loading' || summary?.k === 'loading'}
-        employees={data.employees}
-      />
-
-      <div className="ov5-homegrid r2">
-        <Trend stats={data.stats14} trend={trend} label={range.label} days={range.days} onRetry={onRetry} />
-        <HourActivity
-          today={todayHours ?? { k: 'loading' }}
-          onRetry={onRetryToday ?? onRetry}
+      {/* P7b 分段带：指标 / 趋势 / 处置 / 活动四段，每段一个 section；
+          首读时不盖整页骨架：带内每段自带「读取中 / —」形制，页面不会先空一块再跳版。 */}
+      <section className="ov5-band ov5-band-metrics">
+        <KpiStrip
+          data={data}
+          matrix={matrix}
+          kpis={kpis}
+          monthActual={monthActual}
+          liveCostUsd={liveCostUsd}
+          dayStats={dayStats}
+          trend={trend}
+          busy={anyLoading}
+          onRetry={onRetry}
         />
-      </div>
 
-      <div className="ov5-homegrid r3">
+        <ChainStrip
+          kpis={kpis}
+          matrix={matrix}
+          covered={costView.covered}
+          pending={approvalStats?.pending ?? null}
+          pendingLoading={data.approvalStats.k === 'loading'}
+          gateway={probeStatus}
+          gatewayLoading={probeState.k === 'loading'}
+          platformsOnline={platformsOnline}
+          platformsTotal={platformsTotal}
+          liveCostUsd={liveCostUsd}
+          costLoading={data.budgetDay.k === 'loading' || summary?.k === 'loading'}
+          employees={data.employees}
+        />
+      </section>
+
+      <section className="ov5-band ov5-band-trend">
+        <div className="ov5-homegrid r2">
+          <Trend stats={data.stats14} trend={trend} label={range.label} days={range.days} onRetry={onRetry} />
+          <HourActivity
+            today={todayHours ?? { k: 'loading' }}
+            onRetry={onRetryToday ?? onRetry}
+          />
+        </div>
+      </section>
+
+      <section className="ov5-band ov5-band-action">
         <Blockers
           data={data}
           onRetry={onRetry}
@@ -446,10 +451,12 @@ export function OverviewView({
           queueLoading={data.approvalStats.k === 'loading'}
         />
         <PendingCard data={data} onRetry={onRetry} />
-        <RecentActivity data={data} onRetry={onRetry} />
-      </div>
+      </section>
 
-      <WeekTable trend={trend} />
+      <section className="ov5-band ov5-band-activity">
+        <RecentActivity data={data} onRetry={onRetry} />
+        <WeekTable trend={trend} />
+      </section>
 
       <footer className="ov5-pagefoot">
         <span>只展示已接通读口的数据，缺失显示「—」 · 采集 {summaryAsOf ?? '—'}（北京时间） · SEAKOI · 数字员工控制台</span>
