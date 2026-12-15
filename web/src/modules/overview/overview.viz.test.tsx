@@ -204,14 +204,21 @@ describe('OM-17 视觉层：火花／点阵／趋势／热力', () => {
 
   it('判据④：页内 + 曲线件内联 <svg> 站点 ≥ 20（视觉层真的在源码里）', () => {
     // jsdom 面下 import.meta.url 不是 file: 协议，按 vitest 的 cwd（web/）取路径。
-    // 趋势图搬到公共件 TrendCurve 后，源码站点按「页 + 件」合计：判据钉的是
+    // 趋势图搬到公共件 TrendCurve、页内组件再拆 OverviewPage_parts/_sections 后，
+    // 源码站点按「页三件 + 曲线件」合计：判据钉的是
     // 「视觉层是手写 SVG，不是图片/依赖」，不是「全挤在一个文件里」。
     const read = (relative: string) => readFileSync(resolve(process.cwd(), relative), 'utf8');
-    const page = read('src/modules/overview/OverviewPage.tsx');
+    const pageFiles = [
+      'src/modules/overview/OverviewPage.tsx',
+      'src/modules/overview/OverviewPage_parts.tsx',
+      'src/modules/overview/OverviewPage_sections.tsx',
+    ].map(read);
     const curve = read('src/components/charts/TrendCurve.tsx');
-    const svgSites = (page.match(/<svg/g) ?? []).length + (curve.match(/<svg/g) ?? []).length;
+    const countSvg = (src: string) => (src.match(/<svg/g) ?? []).length;
+    const pageSites = pageFiles.reduce((sum, src) => sum + countSvg(src), 0);
+    const svgSites = pageSites + countSvg(curve);
     expect(svgSites).toBeGreaterThanOrEqual(20);
     // 页内自己仍留有图标/热力等内联 svg（不为凑数把整页搬走）。
-    expect((page.match(/<svg/g) ?? []).length).toBeGreaterThanOrEqual(19);
+    expect(pageSites).toBeGreaterThanOrEqual(19);
   });
 });
