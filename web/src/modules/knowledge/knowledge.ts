@@ -110,13 +110,13 @@ export const SPACES_UNWIRED_HUMAN =
  * fail-closed codes — so each body names the read that is actually missing.
  * A 403 and a 404 for the same read still draw the same words.
  */
-export const TASKS_UNWIRED_HEAD = "数据源还没有接通";
+export const TASKS_UNWIRED_HEAD = "本控制台不提供连接器";
 export const TASKS_UNWIRED_HUMAN =
-  "数据源的同步记录还没有接通，或者当前账号没有权限。接上后这里会按数据源列出最近同步与条目数。";
+  "本环境尚未接入知识库，或者当前账号没有权限，两种情况给同一段说明；外部资料请走知识空间导入（上传文档或贴网页链接）。";
 
-export const INGEST_STATUS_UNWIRED_HEAD = "入库状态还没有接通";
+export const INGEST_STATUS_UNWIRED_HEAD = "入库状态尚未接入";
 export const INGEST_STATUS_UNWIRED_HUMAN =
-  "入库状态还没有接通，或者当前账号没有权限。接上后这里会按来源列出同步进度、失败原因与条目数。";
+  "知识入库状态尚未接入，或者当前账号没有权限，两种情况给同一段说明。接上后这里会按来源列出同步进度、失败原因与条目数。";
 
 /**
  * The search read: this page is where an operator asks the knowledge base a
@@ -1656,7 +1656,8 @@ function momentOf(row: Rec): { atRaw: string | null; timeLabel: string | null } 
 export function readTasks(body: unknown): SurfaceValue<IngestTaskRow> {
   const envelope = stampOf(body);
   const rows = rowsOf(body);
-  if (rows === null) return { rows: [], ...envelope, scanned: null, page: pageOf(body) };
+  // 读不出行数组 = 形状不对，不是「真空」：抛错让读面落到失败态，不拿空列表冒充响应。
+  if (rows === null) throw new Error("tasks answer carries no readable rows array");
   const mapped = rows.map(taskOf);
   const newest = newestOf(
     mapped.map((row) => row.atRaw),

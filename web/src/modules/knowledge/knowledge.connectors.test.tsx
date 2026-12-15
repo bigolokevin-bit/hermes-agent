@@ -164,11 +164,11 @@ describe("三态分层 1.3：真零 / 缺读口 / 故障", () => {
 
   it("读口 404 ⇒ 缺读口：点名读口 + 重试，不显示空表也不写 0 个源", async () => {
     await renderWith((url) =>
-      Promise.reject(new ApiError("数据源还没有接通", { status: 404, body: "knowledge.not_wired", url })),
+      Promise.reject(new ApiError("本控制台不提供连接器", { status: 404, body: "knowledge.not_wired", url })),
     );
     const card = node("knw5-ingest-tasks");
     expect(card?.getAttribute("data-state")).toBe("unwired");
-    expect(must(node("knw5-ingest-tasks-unwired"), "文本节点").textContent).toContain("数据源还没有接通");
+    expect(must(node("knw5-ingest-tasks-unwired"), "文本节点").textContent).toContain("本控制台不提供连接器");
     expect(node("knw5-ingest-tasks-retry")).not.toBeNull();
     expect(node("knw5-ingest-tasks-empty")).toBeNull();
     expect(node("knw5-ingest-tasks-error")).toBeNull();
@@ -220,7 +220,7 @@ describe("写操作 2.4：未接通就禁用并说明原因", () => {
 
   it("缺读口态也给出禁用的写操作按钮与原因，点击不产生任何请求", async () => {
     await renderWith((url) =>
-      Promise.reject(new ApiError("数据源还没有接通", { status: 404, body: "knowledge.not_wired", url })),
+      Promise.reject(new ApiError("本控制台不提供连接器", { status: 404, body: "knowledge.not_wired", url })),
     );
     const bar = node("knv-connector-actions");
     expect(bar).not.toBeNull();

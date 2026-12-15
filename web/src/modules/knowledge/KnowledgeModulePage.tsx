@@ -192,7 +192,7 @@ type Surf<T> =
   | { kind: "login" }
   | { kind: "error"; message: string; requestId: string | null };
 
-const GENERIC_FAILURE = "这次没能读到知识数据，请稍后重试。";
+const GENERIC_FAILURE = failureCopy("read_failed").headline;
 
 /**
  * 复制回执的同一句话只留一份字面：成功、剪贴板拒绝、链接复制成功/失败各一处，
@@ -2549,7 +2549,7 @@ function SourcesPane({ nonce }: { nonce: string }): ReactNode {
     ? `${scopeWord} ${rows.length} 个连接器 · ${okCount} 正常 · ${warnRows.length} 需重新授权 · ${writeOnly} 只写${
         capped ? " · 还有更多未取" : ""
       }`
-    : "本控制台不提供连接器：外部资料请走知识库的空间导入（上传文档或贴网页链接）。";
+    : "本控制台不提供连接器：外部资料请走知识空间导入（上传文档或贴网页链接）。本环境尚未接入知识库。";
   return (
     <div className="knv-pane">
       <PaneSubline

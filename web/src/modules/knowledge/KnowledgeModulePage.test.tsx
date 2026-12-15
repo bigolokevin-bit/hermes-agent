@@ -1931,7 +1931,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(byTestid("knw5-session-cites-list-detail-open")).toBeNull();
   });
 
-  it("reads 入库状态 on its own port and says 「入库状态还没有接通」 when it is not wired", async () => {
+  it("reads 入库状态 on its own port and says 「入库状态尚未接入」 when it is not wired", async () => {
     const STATUS_ROWS = {
       asOf: "2026-11-19T08:30:00Z",
       items: [
@@ -1966,7 +1966,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     // 三个读口各自说话：另两个没接上，不用入库状态的数据冒充。
     expect(attr("knw5-ingest-tasks", "data-state")).toBe("unwired");
     expect(attr("knw5-ingest", "data-state")).toBe("unwired");
-    expect(text).toContain("数据源还没有接通");
+    expect(text).toContain("本控制台不提供连接器");
     expect(text).toContain("文档清单还没有接通");
     expect(text).not.toContain("sourceName");
     expect(text).not.toContain("in_progress");
@@ -1983,7 +1983,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=ingest");
     const gone = byTestid("knw5-ingest-status-unwired");
     expect(gone).toBeTruthy();
-    expect(gone?.querySelector("b")?.textContent).toBe("入库状态还没有接通");
+    expect(gone?.querySelector("b")?.textContent).toBe("入库状态尚未接入");
     expect(gone?.getAttribute("title")).toBe("GAP-03");
     expect(bodyOf(gone)).toContain("条目数");
     expect(byTestid("knw5-ingest-status-table")).toBeNull();
@@ -2102,10 +2102,10 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     fetchMock.mockImplementation(() => fail(404, "这个数据接口还没有接入。", "rid-gone-x"));
     await render("/knowledge?tab=ingest");
     const notFound = byTestid("knw5-ingest-tasks-unwired");
-    expect(notFound?.querySelector("b")?.textContent).toBe("数据源还没有接通");
+    expect(notFound?.querySelector("b")?.textContent).toBe("本控制台不提供连接器");
     expect(notFound?.getAttribute("title")).toBe("GAP-03");
     const notFoundText = bodyOf(notFound);
-    expect(notFoundText).toContain("条目数");
+    expect(notFoundText).toContain("知识空间导入");
     expect(byTestid("knw5-ingest-tasks-table")).toBeNull();
     expect(byTestid("knw5-ingest-tasks-apply")).toBeTruthy();
 
