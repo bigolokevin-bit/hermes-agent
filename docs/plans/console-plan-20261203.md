@@ -555,3 +555,4 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   文档详情无命名读口（唯一读口 `/api/documents` 列表），不造假抽屉。
   主控复验：tsx diff 仅 @@3174/@@3184 两处装配区（两 Surface 本体零改动）；knowledge **190 测试亲跑全绿**；tsc exit 0。
   **P7a–e 全完，计划 P7 步可勾（6/7，余 P6 待用户裁定）。**
+- [~] 2026-12-16 · Oracle 夜审首跑结论为空：通读全仓爆上下文后自承「证据不足以形成 P0/P1/P2 清单」（报告 `oracle_night_report.md` L1050）。已收紧 prompt 重跑（只核指定问题+结论限长），回来后按清单拆单。
