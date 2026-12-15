@@ -16,6 +16,10 @@
  *     Redirect-only means: NEVER enters navigation.
  *   Total address forms: 51 + 24 = 75 (R4 item-3 matrix row; crawl baseline
  *   was 74 — lane D refreshes crawl-routes.mjs coverage).
+ *   Deviation (Oracle P1, 2026-12-15): +3 not-wired registration rows
+ *   (/calendar /integrations /forms — App.tsx NotWiredPage paths that were
+ *   absent from the table; see NOT_WIRED_ROWS). Appendix A's 51/22 law is
+ *   untouched; ROUTE_TABLE count law is now 55.
  *   - Section 3 (L27-55): the 22 visible tab labels (中文), routes, data
  *     sources; +1 hidden detail pane = 23 data-tabname entries.
  *   - Section 7 (L122-129) alignment contract notes:
@@ -58,7 +62,7 @@ export type ConsoleModule =
   | 'capabilities'
   | 'system';
 
-export type RouteKind = 'tab' | 'detail-zone' | 'view' | 'compat-tab' | 'compat-module';
+export type RouteKind = 'tab' | 'detail-zone' | 'view' | 'compat-tab' | 'compat-module' | 'not-wired';
 
 export interface ConsoleRoute {
   /** PRD appendix A literal hash form ('#/...'). */
@@ -152,9 +156,12 @@ export const ZONE_TITLE: Readonly<Record<DetailZone, string>> = {
  * ------------------------------------------------------------------ */
 
 export const CONSOLE_TABS: readonly ConsoleRoute[] = [
-  // #1 duty 值班台 — NEW (skeleton:1840-2035); GAP-01: four-gate aggregate
-  // endpoint does not exist; front-end aggregates, each gate labels source.
-  { hash: '#/overview', path: '/overview', module: 'overview', tabId: 'duty', kind: 'tab', visible: true, label: '值班台', dataSource: '员工、用量、预算与审批分项读取（今日成本兜底取聚合摘要）', planned: true },
+  // #1 duty 值班台 — NEW (skeleton:1840-2035)。Oracle P1（2026-12-15）去掉 planned：
+  // App.tsx L1256-1264 在 live.duty 直挂 modules/overview/OverviewPage；读口为
+  // overview/api.ts（hermes-summary / overview-summary / health-sources / runs /
+  // run-stats）+ duty/api.ts（load、fetchMatrix）。门级「未接」诚实由页内逐项
+  // 标注来源承接（ov6-*），不再需要路由行整行占位。
+  { hash: '#/overview', path: '/overview', module: 'overview', tabId: 'duty', kind: 'tab', visible: true, label: '值班台', dataSource: '员工、用量、预算与审批分项读取（今日成本兜底取聚合摘要）' },
   // #2 usage 用量与成本 — reuse Hermes AnalyticsPage; ledger is the only
   // money source; estimates must be labelled 预估.
   { hash: '#/overview?tab=usage', path: '/overview', module: 'overview', tabId: 'usage', kind: 'tab', visible: true, label: '用量与成本', dataSource: 'hermes-usage/budget-usage（ledger 唯一金额源）', tab: 'usage' },
@@ -170,12 +177,20 @@ export const CONSOLE_TABS: readonly ConsoleRoute[] = [
   { hash: '#/approvals', path: '/approvals', module: 'approvals', tabId: 'pending', kind: 'tab', visible: true, label: '待处理', dataSource: '待处理审批列表与审批详情接口' },
   // #8 history 历史决策 — NEW; same endpoint pure projection (8 states).
   { hash: '#/approvals?tab=history', path: '/approvals', module: 'approvals', tabId: 'history', kind: 'tab', visible: true, label: '历史决策', dataSource: '审批历史接口（八种状态）', tab: 'history' },
-  // #9 people 人员目录 — GAP-02: 毕升 endpoints unverified → 待核实.
-  { hash: '#/identity', path: '/identity', module: 'identity', tabId: 'people', kind: 'tab', visible: true, label: '人员目录', dataSource: '成员台账、生命周期计数、数字员工矩阵与本租户身份（真实读口）', planned: true },
-  // #10 departments 组织与部门 — GAP-02.
-  { hash: '#/identity?tab=departments', path: '/identity', module: 'identity', tabId: 'departments', kind: 'tab', visible: true, label: '组织与部门', dataSource: '成员部门字段与部门名册（/api/departments 试读）', tab: 'departments', planned: true },
-  // #11 roles 角色与权限 — GAP-02; write entry never renders (SET-01).
-  { hash: '#/identity?tab=roles', path: '/identity', module: 'identity', tabId: 'roles', kind: 'tab', visible: true, label: '角色与权限', dataSource: '平台角色定义与成员角色字段（逐动作权限无读数）', tab: 'roles', planned: true },
+  // #9 people 人员目录 — Oracle P1（2026-12-15）去掉 planned：App.tsx L1273-1276 →
+  // AdminsAwareIdentity L1740 挂 IdentityPeoplePage；读口 useIdentity → model.ts
+  // loadIdentity（/api/employees、/api/employee-stats、/api/matrix、/api/auth/me
+  // 及部门/角色腿）+ 本页 audit fetchList。GAP-02 的「待核实」已被实测接通取代。
+  { hash: '#/identity', path: '/identity', module: 'identity', tabId: 'people', kind: 'tab', visible: true, label: '人员目录', dataSource: '成员台账、生命周期计数、数字员工矩阵与本租户身份（真实读口）' },
+  // #10 departments 组织与部门 — Oracle P1（2026-12-15）去掉 planned：App.tsx
+  // L1740 挂 IdentityDepartmentsPage；读口 /api/departments（2026-12-04 实测 200，
+  // 见页头注）+ model.ts 的 /api/v1/departments 兼容腿。
+  { hash: '#/identity?tab=departments', path: '/identity', module: 'identity', tabId: 'departments', kind: 'tab', visible: true, label: '组织与部门', dataSource: '成员部门字段与部门名册（/api/departments 试读）', tab: 'departments' },
+  // #11 roles 角色与权限 — Oracle P1（2026-12-15）去掉 planned：App.tsx L1740 挂
+  // IdentityRolesPage；角色定义读口 /api/identity/roles 真实接通。逐动作权限仍无
+  // 读数——页内按「—」+ 缺读口声明诚实承接（dataSource 已写明），不再是整行占位。
+  // 写侧入口不渲染（SET-01）不变。
+  { hash: '#/identity?tab=roles', path: '/identity', module: 'identity', tabId: 'roles', kind: 'tab', visible: true, label: '角色与权限', dataSource: '平台角色定义与成员角色字段（逐动作权限无读数）', tab: 'roles' },
   // #12 spaces 知识空间 — GAP-03: honest empty state; FilesPage must NOT
   // enter (BOUNDARY-09), while App.tsx already mounts upstream KnowledgePage
   // at /knowledge — path collision, stage 2 arbitrates precedence.
@@ -294,24 +309,48 @@ const COMPAT_MODULES: readonly ConsoleRoute[] = [
   // 形式而不改行为；rail 可见性 A1/A2 仍是老板另批。routeContract 有三方一致断言。
   { hash: '#/metrics', path: '/metrics', module: 'overview', tabId: 'usage', kind: 'compat-module', visible: false, label: '用量与成本', dataSource: "App 直挂 MetricsModulePage（path '/metrics' 由 App 路由服务，页内 h1「运行分析」）；hash '#/metrics' 由 bridge 特例解析到 /analytics（App path 权威，同 '#/sessions' 规律）", to: '#/overview?tab=usage', conflict: "registered 2026-11-23 (backlog MT-06, option B): path '/metrics' is the App-mounted MetricsModulePage; the hash alias resolves to upstream /analytics via the bridge special-case (bridge.test pins it). Promoting /metrics to a visible rail tab (A1/A2) remains a separate owner decision." },
   { hash: '#/sessions', path: '/sessions', module: 'employees', tabId: 'list', kind: 'compat-module', visible: false, label: '列表', dataSource: '随目标', to: '#/employees', conflict: "path '/sessions' is an existing App route (upstream SessionsPage); the compat form wants to redirect it to the employees list — stage 2 decides precedence" },
-  { hash: '#/org', path: '/org', module: 'identity', tabId: 'people', kind: 'compat-module', visible: false, label: '人员目录', dataSource: '随目标', to: '#/identity' },
+  // Oracle P1（2026-12-15）：App.tsx L1394-1399 已把 /org 直挂为
+  // <Navigate to="/identity?tab=departments">（R17 裁定：/org 落部门视图）——
+  // 注册行随之对齐：to/tabId/label 与目的地页签一致（#/access 行的同规律：
+  // compat-module 行携带目的地自身的 tabId 与标签）。
+  { hash: '#/org', path: '/org', module: 'identity', tabId: 'departments', kind: 'compat-module', visible: false, label: '组织与部门', dataSource: '随目标', to: '#/identity?tab=departments' },
   { hash: '#/access', path: '/access', module: 'identity', tabId: 'roles', kind: 'compat-module', visible: false, label: '角色与权限', dataSource: '随目标', to: '#/identity?tab=roles' },
   { hash: '#/audit', path: '/audit', module: 'system', tabId: 'events', kind: 'compat-module', visible: false, label: '审计事件', dataSource: '随目标', to: '#/system?tab=events' },
 ];
 
+/* ------------------------------------------------------------------ *
+ * NotWiredPage 注册行（Oracle P1，2026-12-15）——App.tsx L1430-1432 把
+ * /calendar /integrations /forms 直挂为 NotWiredPage 诚实未接入页。这三条
+ * path 此前不在注册表里：hash 形态（#/calendar 等）会按 §7 静默兜底到
+ * /overview，等于把「未接入」藏进总览。现登记为 invisible 行——findRoute /
+ * bridge 把它们解析到诚实页面本身，不造任何猜测内容。
+ * 这三行不是 PRD 附录 A 行（计数法偏差，同 '/matrix' redirect 行的处理）；
+ * module 归属仅为语义就近登记（invisible 行不进导航、不进 groupHomeHref，
+ * App 也不经 ConsoleModulePage 渲染它们）。删除 App 侧这三条 Route 会让
+ * 未知路径静默落 /overview——注册行与 App 路由必须同进退。
+ * ------------------------------------------------------------------ */
+const NOT_WIRED_ROWS: readonly ConsoleRoute[] = [
+  { hash: '#/calendar', path: '/calendar', module: 'work', tabId: '', kind: 'not-wired', visible: false, label: '日历', dataSource: 'NotWiredPage 诚实未接入（App.tsx 直挂；无数据源与页面实现，无读口）' },
+  { hash: '#/integrations', path: '/integrations', module: 'capabilities', tabId: '', kind: 'not-wired', visible: false, label: '集成', dataSource: 'NotWiredPage 诚实未接入（App.tsx 直挂；无数据源与页面实现，无读口）' },
+  { hash: '#/forms', path: '/forms', module: 'knowledge', tabId: '', kind: 'not-wired', visible: false, label: '表单', dataSource: 'NotWiredPage 诚实未接入（App.tsx 直挂；无数据源与页面实现，无读口）' },
+];
+
 /**
- * The complete 51-row appendix A table, in PRD row order.
- * Count law: 51 = 22 + 5 + 5 + 14 + 5 (asserted by the loop below — this
- * file must never silently pad or drop rows; PRD B8: numbers disagree →
- * fix the PRD, not the skeleton).
+ * The complete route table: PRD appendix A rows in order, plus the three
+ * Oracle-P1 not-wired registrations (a recorded deviation, not appendix A).
+ * Count law: 55 = 23 CONSOLE_TABS (22 visible + hidden sources) + 1 detail
+ * + 4 zones + 5 views + 14 compat-tabs + 5 compat-modules + 3 not-wired
+ * (asserted below — this file must never silently pad or drop rows;
+ * PRD B8: numbers disagree → fix the PRD, not the skeleton).
  */
 export const ROUTE_TABLE: readonly ConsoleRoute[] = [
-  ...CONSOLE_TABS, // 22 visible tab forwards (rows 1-22)
+  ...CONSOLE_TABS, // 22 visible tab forwards (rows 1-22) + hidden sources
   DETAIL_TAB, //        row 23 (hidden detail, workbench default zone)
   ...DETAIL_ZONES_EXTRA, //     rows 24-27 (4 non-default zones)
   ...VIEW_DEEP_LINKS, //  28-32 (5 view deep links)
   ...COMPAT_TABS, //      33-46 (14 tab-level compat)
   ...COMPAT_MODULES, //   47-51 (5 module-level compat)
+  ...NOT_WIRED_ROWS, //   Oracle P1: 3 NotWiredPage registrations (non-appendix A)
 ];
 
 /* ------------------------------------------------------------------ *
@@ -618,7 +657,7 @@ export function findRoute(location: string): RouteMatch | null {
 
 const kindCount = (kind: RouteKind): number => ROUTE_TABLE.filter((r) => r.kind === kind).length;
 const countsOk =
-  ROUTE_TABLE.length === 52 &&
+  ROUTE_TABLE.length === 55 &&
   CONSOLE_TABS.length === 23 &&
   // `CONSOLE_TABS` 含不可见行：knowledge 的 sources 行留给 ?tab=sources 冷链接。
   TABNAME_ENTRIES.length === 24 &&
@@ -627,14 +666,17 @@ const countsOk =
   kindCount('view') === 5 &&
   kindCount('compat-tab') === 14 &&
   kindCount('compat-module') === 5 &&
+  // Oracle P1：三条 NotWiredPage 注册行（非附录 A，偏差已记录在 NOT_WIRED_ROWS）。
+  kindCount('not-wired') === 3 &&
   REDIRECTS.length === 24 &&
   CONSOLE_MODULES.length === 8;
 if (!countsOk) {
   throw new Error(
-    `[shell/routes] appendix A count law violated: routes=${ROUTE_TABLE.length} (want 52) ` +
+    `[shell/routes] appendix A count law violated: routes=${ROUTE_TABLE.length} (want 55) ` +
       `visible=${CONSOLE_TABS.length} (want 23) tabnames=${TABNAME_ENTRIES.length} (want 24) ` +
       `detail=${kindCount('detail-zone')}/5 view=${kindCount('view')}/5 ` +
       `compatTab=${kindCount('compat-tab')}/14 compatModule=${kindCount('compat-module')}/5 ` +
+      `notWired=${kindCount('not-wired')}/3 ` +
       `redirects=${REDIRECTS.length}/24 modules=${CONSOLE_MODULES.length}/8`,
   );
 }

@@ -56,7 +56,9 @@ describe("console hash bridge arbitration (stage 2)", () => {
     // keeps the URL as-is instead of rewriting it onto the events pane.
     expect(target("#/system?tab=security")).toBe("/system?tab=security");
     expect(target("#/system?tab=retention")).toBe("/system?tab=events");
-    expect(target("#/org")).toBe("/identity");
+    // Oracle P1: App.tsx L1394-1399 把 /org 直挂为 Navigate → /identity?tab=departments
+    // （R17 裁定）；注册行随之对齐，hash 形制与 path 形制落同一目的地。
+    expect(target("#/org")).toBe("/identity?tab=departments");
     expect(target("#/access")).toBe("/identity?tab=roles");
     expect(target("#/audit")).toBe("/system?tab=events");
   });

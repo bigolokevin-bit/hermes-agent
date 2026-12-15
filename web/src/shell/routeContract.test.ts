@@ -113,8 +113,11 @@ describe("n6 route contract: reachable direct links", () => {
       if (pane === undefined) continue;
       // The two vocabularies are deliberately NOT equated. routes.ts `planned`
       // marks a DATA-SOURCE gap (PRD §3 GAP-01/02/03) while manifest `kind`
-      // marks whether a PANE component is wired — 值班台 is a live pane over an
-      // aggregate still being built, so it is planned + reuse at once. Likewise
+      // marks whether a PANE component is wired. 值班台 used to be planned +
+      // reuse at once (live pane over an aggregate still being built); Oracle
+      // P1 (2026-12-15) dropped its routes.ts `planned` flag once OverviewPage's
+      // real reads landed — the manifest stayed 'reuse' throughout, which is
+      // exactly why the two vocabularies are kept separate. Likewise
       // a route label and a manifest label may differ for the SAME surface
       // (P0 n1 renamed the outer row to 审计证据 while the evidence manifest
       // still says 证据与引用): two names for one surface is drift, not the
