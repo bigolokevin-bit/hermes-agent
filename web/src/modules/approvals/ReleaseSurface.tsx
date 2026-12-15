@@ -325,8 +325,8 @@ function usePrecheck(employeeId: string): Load<CheckItem[]> {
             label: "身份绑定有效",
             state: "hint",
             detail:
-              "无读口：控制台只有身份绑定的写口（建立 / 撤销），没有列出绑定的读口；服务端在「在岗」迁移时仍会校验并可能拒。",
-            evidence: "无读口（写口：POST/DELETE /api/employees/{id}/identity-links）。",
+              "读口已接：GET /api/employee-identity-links?id= 可列出该员工的身份绑定（配置页「身份与组织」节的只读列表）；本项仍不拦截，服务端在「在岗」迁移时依旧会校验并可能拒。",
+            evidence: "读口：GET /agent-api/api/employee-identity-links?id=（写口：POST/DELETE /api/employees/{id}/identity-links）。",
             blocks: false,
           },
           {
@@ -707,7 +707,7 @@ export function ReleaseSurface(): ReactNode {
                 ? "有可取证的前置项未通过：按当前条件执行上线会被服务端拒绝，先把未通过项补齐。"
                 : precheck.value.some((item) => item.blocks && item.state === "unknown")
                   ? "有前置项读不到：不当作通过，执行前请先核实。"
-                  : "可取证的前置项都已通过；服务端仍会在写入时复验（含身份绑定等无读口项）。"}
+                  : "可取证的前置项都已通过；服务端仍会在写入时复验（身份绑定读口已接，但本面不据此拦截）。"}
             </p>
           </>
         )}

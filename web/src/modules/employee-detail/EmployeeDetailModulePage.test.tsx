@@ -1741,6 +1741,117 @@ it("409 revision 过期：原样显示上游码并静默重读新 revision，用
   });
 });
 
+describe("EmployeeDetailModulePage — 身份绑定只读列表（employee-identity-links）", () => {
+  const qid = (id: string) => container.querySelector(`[data-testid="${id}"]`);
+  const EMPLOYEE = {
+    id: EMP,
+    name: "AgentOS 产品助理",
+    title: "产品助理（数字员工 · Pilot）",
+    department: "产品部",
+    lifecycleState: "active",
+    revision: 5,
+    updatedAt: "2026-11-26T03:53:07.456Z",
+  };
+
+  function serve(handler: (url: string) => Promise<unknown>) {
+    vi.mocked(fetchJSON).mockImplementation(((url: string) => handler(url)) as never);
+  }
+
+  async function openIdentity(handler: (url: string) => Promise<unknown>) {
+    serve((url) => {
+      if (url.includes("/api/employees?") || url.includes(`/api/employee?id=`)) return Promise.resolve(EMPLOYEE);
+      return handler(url);
+    });
+    await renderAt(page, at("config"));
+  }
+
+  const unknownRoute = (url: string) =>
+    Promise.reject(new ApiError("no such route", { status: 404, body: JSON.stringify({ code: "console.unknown_route", message: "no such route" }), url }));
+
+  it("loading → empty：先读「正在读取身份绑定…」，空回包落真空集（不是失败）", async () => {
+    let resolveLinks: ((v: unknown) => void) | null = null;
+    serve((url) => {
+      if (url.includes("/api/employee?id=")) return Promise.resolve(EMPLOYEE);
+      if (url.includes("/api/employee-identity-links")) {
+        return new Promise((resolve) => { resolveLinks = resolve; });
+      }
+      return Promise.resolve({});
+    });
+    await renderAt(page, at("config"));
+    expect(qid("edcfg-id-links-loading")).toBeTruthy();
+    expect(qid("edcfg-id-links-empty")).toBeNull();
+    await act(async () => { resolveLinks!([]); });
+    for (let i = 0; i < 4; i += 1) await act(async () => {});
+    expect(qid("edcfg-id-links-loading")).toBeNull();
+    expect(qid("edcfg-id-links-empty")?.textContent).toContain("暂无身份绑定");
+    expect(qid("edcfg-id-links-error")).toBeNull();
+    expect(qid("edcfg-id-links-not-wired")).toBeNull();
+  });
+
+  it("读口失败：上游 code 与请求编号上屏，重试按钮重发且只发一次", async () => {
+    let hits = 0;
+    serve((url) => {
+      if (url.includes("/api/employee?id=")) return Promise.resolve(EMPLOYEE);
+      if (url.includes("/api/employee-identity-links")) {
+        hits += 1;
+        if (hits === 1) {
+          return Promise.reject(new ApiError("服务暂时不可用。", { status: 502, body: "", url, requestId: "req-links-502" }));
+        }
+        return Promise.resolve([]);
+      }
+      return Promise.resolve({});
+    });
+    await renderAt(page, at("config"));
+    const err = qid("edcfg-id-links-error");
+    expect(err?.textContent).toContain("req-links-502");
+    const btn = qid("edcfg-id-links-retry") as HTMLButtonElement | null;
+    expect(btn).toBeTruthy();
+    await act(async () => { btn!.click(); });
+    for (let i = 0; i < 4; i += 1) await act(async () => {});
+    expect(hits).toBe(2);
+    expect(qid("edcfg-id-links-error")).toBeNull();
+    expect(qid("edcfg-id-links-empty")?.textContent).toContain("暂无身份绑定");
+  });
+
+  it("404 console.unknown_route：落「未接」态，不冒充真空集也不画失败", async () => {
+    await openIdentity((url) => (url.includes("/api/employee-identity-links") ? unknownRoute(url) : Promise.resolve({})));
+    const notWired = qid("edcfg-id-links-not-wired");
+    expect(notWired).toBeTruthy();
+    expect(notWired?.textContent).toContain("缺读口");
+    expect(qid("edcfg-id-links-empty")).toBeNull();
+    expect(qid("edcfg-id-links-error")).toBeNull();
+  });
+
+  it("有行：channel/subjectType/externalId/status/TTL 原样上屏，lastVerifiedAt 缺失不编造", async () => {
+    await openIdentity((url) =>
+      url.includes("/api/employee-identity-links")
+        ? Promise.resolve([
+            { id: "il_1", subjectType: "human", channel: "feishu", externalId: "ou_abc", status: "active", ttlSeconds: 3600, lastVerifiedAt: "2026-12-15T02:30:00Z" },
+            { id: "il_2", subjectType: "app", channel: "wecom", externalId: "wm_x", status: "expired", ttlSeconds: 0 },
+          ])
+        : Promise.resolve({}),
+    );
+    expect(qid("edcfg-id-links-row-0")?.textContent).toContain("feishu");
+    expect(qid("edcfg-id-links-row-0")?.textContent).toContain("human");
+    expect(qid("edcfg-id-links-meta-0")?.textContent).toContain("ou_abc");
+    expect(qid("edcfg-id-links-meta-0")?.textContent).toContain("active");
+    expect(qid("edcfg-id-links-meta-0")?.textContent).toContain("3600 秒");
+    expect(qid("edcfg-id-links-meta-0")?.textContent).toContain("最近核验");
+    // 第二行没有 lastVerifiedAt：不编造核验时刻。
+    expect(qid("edcfg-id-links-meta-1")?.textContent).not.toContain("最近核验");
+    expect(qid("edcfg-id-links-meta-1")?.textContent).toContain("0 秒");
+    // 只读：本节没有任何写入口（建立/撤销仍只有写口）。
+    const card = qid("edcfg-id-links");
+    expect(card?.querySelectorAll("button").length ?? 0).toBe(0);
+  });
+
+  it("读口地址逐字钉住：GET /agent-api/api/employee-identity-links?id=", async () => {
+    await openIdentity(() => Promise.resolve([]));
+    const asked = vi.mocked(fetchJSON).mock.calls.map((call) => String(call[0]));
+    expect(asked.some((u) => u === `/agent-api/api/employee-identity-links?id=${encodeURIComponent(EMP)}`)).toBe(true);
+  });
+});
+
 /* ------------------------------------------------------------------ *
  * 访问范围（accessMode 三态 + 白名单）—— 2026-11-29
  * 判据：模式改动只发一次 PATCH 且体里只有 accessMode；满 50 禁用添加；

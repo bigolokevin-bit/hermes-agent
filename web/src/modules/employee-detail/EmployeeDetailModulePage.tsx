@@ -1019,13 +1019,17 @@ function IdentitySection({ empId }: { empId: string }) {
   const enc = encodeURIComponent(empId);
   const [res, retry, replace, refresh] = useOne(`/agent-api/api/employee?id=${enc}`, (b) => (isRecord(b) ? b : {}));
   return (
-    <SectionState
-      resource={res}
-      retry={retry}
-      title="身份与组织"
-      prefix="edcfg-id"
-      render={(d, at) => <IdentityEditor d={d} empId={empId} at={at} onSaved={replace} onReload={refresh} />}
-    />
+    <>
+      <SectionState
+        resource={res}
+        retry={retry}
+        title="身份与组织"
+        prefix="edcfg-id"
+        render={(d, at) => <IdentityEditor d={d} empId={empId} at={at} onSaved={replace} onReload={refresh} />}
+      />
+      {/* 身份绑定是独立读口（employee-identity-links），不随档案 404 一起消失。 */}
+      <IdentityLinksCard empId={empId} />
+    </>
   );
 }
 
@@ -1217,6 +1221,128 @@ function IdentityEditor({
       </CardContent>
     </Card>
   );
+}
+
+/* ------------------------------------------------------------------ *
+ * 身份绑定（只读列表）：GET /api/employee-identity-links?id= → BFF 代理域侧
+ * `/v1/employees/{id}/identity-links`，回包是裸数组。本节只读不写：建立 / 撤销
+ * 仍只有写口（POST/DELETE /api/employees/{id}/identity-links），不在这里开口。
+ * ------------------------------------------------------------------ */
+
+/** 一行身份绑定的投影：枚举值原样上屏，不做翻译、不猜 createdAt（上游没有）。 */
+interface IdentityLinkRow {
+ id: string | null;
+ subjectType: string | null;
+ channel: string | null;
+ externalId: string | null;
+ status: string | null;
+ ttlSeconds: number | null;
+ lastVerifiedAt: string | null;
+}
+
+function readIdentityLinks(body: unknown): IdentityLinkRow[] {
+ return listAt(body, "identityLinks").map((item) => ({
+ id: pickString(item.id),
+ subjectType: pickString(item.subjectType),
+ channel: pickString(item.channel),
+ externalId: pickString(item.externalId),
+ status: pickString(item.status),
+ ttlSeconds: pickNumber(item.ttlSeconds),
+ lastVerifiedAt: pickString(item.lastVerifiedAt),
+ }));
+}
+
+/** 绑定列表的四态：读取中 / 未接（404 console.unknown_route，SB2 未同步期）/
+ * 失败（带上游 code 与请求编号，可重试）/ 真空集 / 有行。 */
+type LinksState =
+ | { k: "loading" }
+ | { k: "not_wired"; message: string }
+ | { k: "failed"; text: string; requestId: string | null }
+ | { k: "empty" }
+ | { k: "ready"; rows: IdentityLinkRow[] };
+
+function linksFailure(err: unknown): Extract<LinksState, { k: "not_wired" | "failed" }> {
+ const api = err instanceof ApiError ? err : null;
+ const code = api ? upstreamCode(api.body) : null;
+ // 404 + console.unknown_route：这条读口在当前环境还没接上（SB2 未同步期），
+ // 不是「没有绑定」也不是权限问题——必须与真空集区分开。
+ if (api?.status === 404 && code === "console.unknown_route") {
+ return { k: "not_wired", message: failureCopy("not_wired", { port: "身份绑定读口" }).headline };
+ }
+ const r = toResourceError(err);
+ const text = r.code ? `${r.message}（${r.code}）` : r.message;
+ return { k: "failed", text, requestId: r.requestId };
+}
+
+function IdentityLinksCard({ empId }: { empId: string }) {
+ const enc = encodeURIComponent(empId);
+ const [state, setState] = useState<LinksState>({ k: "loading" });
+ const [nonce, setNonce] = useState(0);
+ const retry = useCallback(() => setNonce((n) => n + 1), []);
+
+ useEffect(() => {
+ let cancelled = false;
+ setState({ k: "loading" });
+ fetchJSON<unknown>(`/agent-api/api/employee-identity-links?id=${enc}`)
+ .then((body) => {
+ if (cancelled) return;
+ const rows = readIdentityLinks(body);
+ setState(rows.length ? { k: "ready", rows } : { k: "empty" });
+ })
+ .catch((err: unknown) => {
+ if (!cancelled) setState(linksFailure(err));
+ });
+ return () => {
+ cancelled = true;
+ };
+ }, [enc, nonce]);
+
+ return (
+ <Card data-testid="edcfg-id-links">
+ <CardContent className="p-0">
+ <div className="ui-c-head">
+ <h3 className="ui-c-head-title">身份绑定</h3>
+ <span className="text-[11px] text-white/45">只读：建立 / 撤销仍走写口，本节不开写入口</span>
+ </div>
+ {state.k === "loading" ? (
+ <p className="edw-write-note" role="status" data-testid="edcfg-id-links-loading">正在读取身份绑定…</p>
+ ) : null}
+ {state.k === "not_wired" ? (
+ <p className="edw-write-note" data-testid="edcfg-id-links-not-wired">{state.message}</p>
+ ) : null}
+ {state.k === "failed" ? (
+ <div className="edw-form">
+ <p className="edw-write-error" role="alert" data-testid="edcfg-id-links-error">
+ {state.text}
+ {state.requestId ? <span className="edw-write-rid">请求编号 {state.requestId}</span> : null}
+ </p>
+ <div className="edw-form-actions">
+ <Button size="sm" outlined onClick={retry} data-testid="edcfg-id-links-retry">重试</Button>
+ </div>
+ </div>
+ ) : null}
+ {state.k === "empty" ? (
+ <p className="edw-write-note" data-testid="edcfg-id-links-empty">暂无身份绑定。</p>
+ ) : null}
+ {state.k === "ready" ? (
+ <ul className="edw-gate-list" data-testid="edcfg-id-links-list">
+ {state.rows.map((row, i) => (
+ <li key={row.id ?? `link-${i}`} className="edw-gate-row" data-testid={`edcfg-id-links-row-${i}`}>
+ <span className="edw-gate-top">
+ <span className="edw-rail-mono">{row.channel ?? FIELD_MISSING}</span>
+ <span className="edw-gate-name">{row.subjectType ?? FIELD_MISSING}</span>
+ </span>
+ <span className="edw-gate-source" data-testid={`edcfg-id-links-meta-${i}`}>
+ 外部标识 {row.externalId ?? FIELD_MISSING} · 状态 {row.status ?? FIELD_MISSING} · TTL {row.ttlSeconds === null ? FIELD_MISSING : `${row.ttlSeconds} 秒`}
+ {row.lastVerifiedAt ? ` · 最近核验 ${beijing(row.lastVerifiedAt)}` : ""}
+ </span>
+ </li>
+ ))}
+ </ul>
+ ) : null}
+ </CardContent>
+ </Card>
+ );
 }
 
 /* ------------------------------------------------------------------ *

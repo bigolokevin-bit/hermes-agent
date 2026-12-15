@@ -100,7 +100,7 @@ describe("2.3 上线前检查", () => {
     expect(text("apr5-release-precheck-verdict")).toContain("会被服务端拒绝");
   });
 
-  it("无读口 / 无闸两项降级为提示且不参与拦截", async () => {
+  it("身份绑定读口已接（只读）/ 无闸项降级为提示且不参与拦截", async () => {
     serve({ employee: { employeeId: EMP, lifecycleState: "draft" }, versions: [{ versionNo: 1 }], workstations: [{ id: "ws", status: "active" }] });
     await render();
     for (const key of ["identity", "approval"]) {
@@ -108,7 +108,13 @@ describe("2.3 上线前检查", () => {
       expect(attr(`apr5-release-check-${key}`, "data-blocks")).toBe("0");
       expect(text(`apr5-release-check-state-${key}`)).toContain("提示");
     }
-    expect(text("apr5-release-check-detail-identity")).toContain("无读口");
+    // 读口已接：detail 必须说「读口已接」并点名 employee-identity-links，
+    // evidence 保留写口事实（POST/DELETE），且不再出现「无读口」。
+    expect(text("apr5-release-check-detail-identity")).toContain("读口已接");
+    expect(text("apr5-release-check-detail-identity")).toContain("employee-identity-links");
+    expect(text("apr5-release-check-evidence-identity")).toContain("GET /agent-api/api/employee-identity-links?id=");
+    expect(text("apr5-release-check-evidence-identity")).toContain("POST/DELETE /api/employees/{id}/identity-links");
+    expect(text("apr5-release-check-detail-identity")).not.toContain("无读口");
     expect(text("apr5-release-check-detail-approval")).toContain("无服务端闸");
     // 可取证项全过 ⇒ 结论不得说「会被拒」
     expect(text("apr5-release-precheck-verdict")).not.toContain("会被服务端拒绝");
