@@ -548,3 +548,10 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
 - [x] 2026-12-16 · P7d 员工详情配置目录 rail（hermes `fdc3f417f8`，DeepSeek 执行）：
   现查纠偏：Oracle ③ 所称「十节整页堆叠」与现状不符——`ConfigZone` 早已用共享 `RailGrid` 渲染左侧 nav（十节页签切换、writable 标记、`aria-current` 齐全），`EvidenceZone` 三节同形分区不混排。本单实际收口仅 375px 形态：移动端 `ConsoleSelect` 下拉改为顶部横向滚动 rail（桌面 ≥768px 左栏 sticky 竖排不变），去掉移动端隐藏 nav；testid/`data-sub`/`aria-current` 全保留，未改任何 section 本体与测试。
   主控复验：show --stat 仅 2 文件（tsx+css）；**285 测试亲跑全绿**、tsc exit 0、HEAD=ls-remote=`fdc3f417f8`。所谓「可改/只读双栏对照」经现查：各节内可写控件与只读说明本已分区呈现（`edw-write-note` 等），无整页堆叠问题，不另造形态。
+- [x] 2026-12-16 · P7e 知识页工作台两栏收口（hermes `f3c1f455ec`，DeepSeek 执行，主控复验）：
+  spaces 面由 ?space 整页切换改为同屏两栏——左 `SpacesSurface` 本体零改；右栏无 ?space 显示「从左侧选择一个知识库查看文件」，
+  有 ?space 显示 Manage+`SpaceDetailSurface`（`kn3-docs-back` 保留）；`.knv-split` grid（左 `minmax(0,440px)`/右 `minmax(0,1fr)`），
+  `@media(max-width:900px)` 单列堆叠（375 无横溢）；?space URL 形制与深链不变。文档详情抽屉**不做**——knowledge.ts L192-201 明写
+  文档详情无命名读口（唯一读口 `/api/documents` 列表），不造假抽屉。
+  主控复验：tsx diff 仅 @@3174/@@3184 两处装配区（两 Surface 本体零改动）；knowledge **190 测试亲跑全绿**；tsc exit 0。
+  **P7a–e 全完，计划 P7 步可勾（6/7，余 P6 待用户裁定）。**
