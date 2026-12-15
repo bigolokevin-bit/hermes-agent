@@ -496,3 +496,13 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   生产验证：SB2 域服务 `GET /v1/employees/<id>/effective-config` 回包已含 `liveConfig` 键；真 `PATCH`（`X-Tenant-Id: t_seakoi_pilot` + `If-Match` + `Idempotency-Key`）→ 200，`liveConfig={'budget':{'monthlyUsd':42}}`、`currentVersionId` 不变；清理后回原值。注意租户头是 `t_seakoi_pilot` 而非 `1`（后者回 200 空集）；读域库须用可写连接（`mode=ro` 在 WAL 上读不到表）。
   前端：预算与知识范围改 `PATCH /api/employee` 实时写，文案「已保存，立即生效」，生效声明 `archive-write`；删历史版本节、「版本发布」指标、「生效版本」行。
   归档任务表：`2026-12-04-employee-live-config` 的 2.1/3.1/3.4/4.2 按本裁定打勾并附证据。
+- [x] 2026-12-15 · 运行时知识检索切 live 并做员工对照验收（l2-dataplane `fce9f2aa88` + `cadc7d2d0f`，SB2 已同步 l0-board）：
+  ① 鉴权链：服务账号 token（`/root/.sekoi/kb-runtime.token`，`api_credential` scope `knowledge:read,delegate`）+ `X-On-Behalf-Of: 3`
+  经 Bisheng v2 `POST /api/v2/filelib/retrieve` 200；空间 1 的 `viewer` 用**已登录 opsadmin 会话**经官方
+  `POST /api/v1/permissions/resources/knowledge_space/1/grants:mutate` 授予（早先手插的 `permission_grant` 不被投影认，已 REMOVE）。
+  ② 员工对照（真跑 `KnowledgeRetrievalService`，非桩）：A `emp_86A81CE8…`（绑 product_assistant）→ **HIT / LIVE / 3 条**，
+  首条 `第十五届北京国际电影节总体方案.docx`；B `emp_B77E8C34…`（新建 `KB对照-无绑库`，scopes=[]）→ **NO_EVIDENCE / NOT_RETRIEVED / 0 条**
+  （policy 仍 allow，G4 有权无范围 ≠ deny，且 provider 零调用）。
+  ③ 真 bug：v2 的 `knowledge_base_ids` 是 int 数组，provider 原样发字符串 `"1"` → 上游 400 `int_parsing`；已改为纯数字转 int（非数字原样），
+  补 `test_numeric_scope_ids_are_sent_as_ints`；`services/knowledge + services/runtime` = **1035 passed / 22 skipped**。
+  ④ 遗留：A 的 v8 `grant_ids` 追加了 `gr_DCC955C3…`（knowledge/search，长期生效）；对照员工 B 与它的 grant 可删；两员工当日 `budget_ledger` 行保留。
