@@ -536,3 +536,6 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   保留待裁：`#/identity?tab=admins` hash 形落 people 面 vs path 形落 roles 面；App 有 Navigate 但注册表无行的 /tasks、/settings、/events（REDIRECTS 计数法锁 24）。
   `assert-ia.mjs` 基线改前已红（routes=52≠51），门值更新归 L0/A，未动。
 - [x] 2026-12-15 · P2 部门树改 roster parent_id/path（hermes `9d20cce8fd`，strata 执行，主控复验：identity 38 测试、tsc 0）：SB2 实测 `/api/departments` 行含 `parent_id`（id 形如 BS@root）+ `path`（/1/），无 memberCount/owner*/预算；成员侧 department 是名称串 ⇒ 匹配键先 id 后 name。`DeptRow` 拆 `parentId/parentName/path`；`departmentsFrom` 认 dept_id/dept_name/deptId/parent_id/path；新增 `deptForest()`（父子嵌套、悬空按根、成环提根保计数、零成员保留、未匹配落未归属并计数、名册空回退成员拼一层）；页面树递归渲染沿用 id-tree 样式；treeGaps 文案改为真缺口（人数按台账现算口径、未匹配计数）。矩阵写口为假缺口（全仓 `/api/matrix` 调用全是 GET，bff P4 条已记）。
+- [ ] 2026-12-15 · P6 裁定备料（主控现查，未施工）：
+  ①发布面：`ReleaseSurface.tsx` 纯前端聚合（读 employees/employee/employee-versions/workstations/audit，预检为前端规则，回滚指向域侧 `POST /api/employee-version-rollback`），无专属端点；选项 A) 维持前端聚合并诚实标注「发布前检查」B) BFF 新增发布读口（域侧给 commit 级证据）。
+  ②identity-links：前端 L329 自承「无读口（写口 POST/DELETE /api/employees/{id}/identity-links）」，BFF 零路由，人员目录页未调用；选项 A) 域侧确认 GET 后 BFF 补读代理 B) 人员目录不展示绑定状态（现状）。
