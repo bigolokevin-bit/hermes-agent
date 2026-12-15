@@ -20,8 +20,8 @@
  *    usage→runs、approvals/audit→evidence（对应小节）、overview/chat→workbench、
  *    sessions→evidence（会话节）。未知 `?zone=zzz` 落工作台并声明一句
  *    「未识别的分区，已回到工作台」，不留空白。
- *  - 配置与证据两区用左侧竖向 `<nav>` 分类栏（普通按钮 + aria-current，
- *    不是 tablist）；375 收进「分类」下拉（ConsoleSelect），绝不横向成排。
+ *  - 配置与证据两区用 `<nav>` 分类栏（普通按钮 + aria-current，不是
+ *    tablist）；桌面左侧固定宽，375 收为顶部横向滚动条。
  *  - 每个分类一节、每节都有真读口与失败回落：4xx/5xx 显示「未接/不可用」
  *    + 上游 code，缺值「—」且同一缺失只声明一次；禁 data-fixture、禁假 0。
  *
@@ -832,8 +832,8 @@ function SectionKv({ rows, prefix }: { rows: Array<{ id: string; label: string; 
 }
 
 /* ------------------------------------------------------------------ *
- * 竖向分类栏（配置 / 证据共用形制）
- *  <nav> + 按钮 + aria-current；不是 tablist。375 收进「分类」下拉。
+ * 分类栏（配置 / 证据共用形制）
+ *  <nav> + 按钮 + aria-current；不是 tablist。桌面左栏，375 顶部横向滚动。
  * ------------------------------------------------------------------ */
 
 function RailGrid<A extends string>({
@@ -853,7 +853,7 @@ function RailGrid<A extends string>({
 }) {
   return (
     <div className="grid min-w-0 gap-4 md:grid-cols-[10.5rem_minmax(0,1fr)]" data-testid={testid}>
-      <nav aria-label={navLabel} className="edw-nav hidden md:flex">
+      <nav aria-label={navLabel} className="edw-nav flex">
         {items.map((it) => (
           <button
             key={it.id}
@@ -877,15 +877,6 @@ function RailGrid<A extends string>({
           </button>
         ))}
       </nav>
-      <div className="min-w-0 md:hidden" data-testid={`${testid}-select`}>
-        <ConsoleSelect
-          aria-label={navLabel}
-          data-testid={`${testid}-select-control`}
-          value={active}
-          onChange={(v) => onSelect(v as A)}
-          options={items.map((it) => ({ value: it.id, label: it.label }))}
-        />
-      </div>
       <div className="min-w-0 space-y-4" data-testid={`${testid}-body`}>
         {children}
       </div>
@@ -4673,7 +4664,7 @@ export default function EmployeeDetailModulePage({ employeeId }: { employeeId?: 
 
       {/* 2026-11-26 收口：模块内两排导航（SEGMENTS「分区」条 + 「小节」锚点条）
           全部删除。全页唯一 role="tablist" 是外壳 zone 条；本组件零 tab 角色，
-          配置与证据用左侧竖向 <nav> 分类栏（375 收进「分类」下拉）。 */}
+          配置与证据用 <nav> 分类栏（桌面左栏，375 顶部横向滚动）。 */}
       {parsed.unknown ? (
         <p className="text-xs text-amber-400" data-testid="ed5-zone-unknown" title={`原始 zone 词：${rawZone ?? "—"}（未识别，不猜）`}>
           未识别的分区，已回到工作台
