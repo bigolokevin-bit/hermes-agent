@@ -170,11 +170,8 @@ export function KnowledgeUploadPanel({
   const visible =
     attempt && attempt.stage !== "uploading" && attempt.stage !== "processing" ? attempt : null;
   const matched = visible ? matchFile(files, visible) : null;
-  // 解析失败（status 3）的文件都能删：不只限本次上传，历史失败文件也有回滚入口。
-  // 上游没给 fileId 的行仍然列出来（如实说不能删），但绝不给一个会指错对象的按钮。
-  const failedFiles = files.filter(
-    (row) => row.parseStatus === 3 && row !== matched,
-  );
+  // 单表：读口里的全部文件 + 本次上传尚未在读口出现的 attempt 行。
+  const unmatchedAttempt = visible !== null && matched === null ? visible : null;
 
   return (
     <section className="kn-upload-panel" data-testid="kn-upload-panel" aria-label="上传文件并查看解析状态">
@@ -239,7 +236,13 @@ export function KnowledgeUploadPanel({
         </p>
       ) : null}
 
-      {visible ? (
+      {!filesError && files.length === 0 && unmatchedAttempt === null ? (
+        <p className="knw5-sub" data-testid="kn-upload-empty">
+          这个库还没有文件。
+        </p>
+      ) : null}
+
+      {!filesError && (files.length > 0 || unmatchedAttempt !== null) ? (
         <div className="knw5-scroll">
           <table className="knw5-table kn-upload-table" data-testid="kn-upload-list">
             <thead>
@@ -250,127 +253,63 @@ export function KnowledgeUploadPanel({
               </tr>
             </thead>
             <tbody>
-              <tr data-testid={`kn-upload-row-${visible.key}`}>
-                <td data-label="文件名">{visible.name}</td>
-                <td data-label="解析状态">
-                  <span data-testid={`kn-upload-status-${visible.key}`}>
-                    {visible.stage === "process_failed"
-                      ? "解析请求被拒"
-                      : matched
-                        ? parseStatusText(matched.parseStatus)
-                        : FILES_NOT_YET}
-                  </span>
-                </td>
-                <td data-label="操作">
-                  {!matched ? (
-                    <span className="knw5-sub">—</span>
-                  ) : visible.stage === "process_failed" || matched.parseStatus === 3 ? (
-                    matched.fileId === null ? (
-                      <span className="knw5-sub" data-testid={`kn-upload-no-fileid-${visible.key}`}>
-                        {NO_FILE_ID}
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="knw5-drill"
-                        data-testid={`kn-upload-delete-${visible.key}`}
-                        title={DELETE_TITLE}
-                        disabled={deleting === `attempt-${visible.key}`}
-                        onClick={() => void remove(matched, `attempt-${visible.key}`)}
-                      >
-                        {deleting === `attempt-${visible.key}` ? "正在删除…" : "删除该文件"}
-                      </button>
-                    )
-                  ) : (
-                    <span className="knw5-sub">—</span>
-                  )}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      ) : null}
-
-      {files.length > 0 ? (
-        <>
-          <p className="knw5-sub" data-testid="kn-upload-files-title">
-            上游文件列表（解析状态以这次读口回答为准）
-          </p>
-          <div className="knw5-scroll">
-            <table className="knw5-table kn-upload-table" data-testid="kn-upload-files">
-              <thead>
-                <tr>
-                  <th scope="col">文件名</th>
-                  <th scope="col">解析状态</th>
-                </tr>
-              </thead>
-              <tbody>
-                {files.map((row, index) => (
-                  <tr key={`${row.fileId ?? "no-id"}-${index}`} data-testid={`kn-upload-file-row-${index}`}>
+              {files.map((row, index) => {
+                const deleteKey = `file-${index}`;
+                const matchedAttempt = visible !== null && matched === row ? visible : null;
+                const canDelete =
+                  row.parseStatus === 3 || matchedAttempt?.stage === "process_failed";
+                return (
+                  <tr
+                    key={`${row.fileId ?? "no-id"}-${index}`}
+                    data-testid={`kn-upload-file-row-${index}`}
+                  >
                     <td data-label="文件名">{row.fileName ?? "—"}</td>
                     <td data-label="解析状态">
                       <span data-testid={`kn-upload-file-status-${index}`}>
                         {parseStatusText(row.parseStatus)}
                       </span>
                     </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      ) : null}
-
-      {failedFiles.length > 0 ? (
-        <>
-          <p className="knw5-sub" data-testid="kn-upload-failed-title">
-            列表里解析失败的文件（删除是唯一回滚手段，没有批量删除）
-          </p>
-          <div className="knw5-scroll">
-            <table className="knw5-table kn-upload-table" data-testid="kn-upload-failed-list">
-              <thead>
-                <tr>
-                  <th scope="col">文件名</th>
-                  <th scope="col">解析状态</th>
-                  <th scope="col">操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {failedFiles.map((row, index) => {
-                  const deleteKey = `failed-${index}`;
-                  return (
-                    <tr key={`${row.fileId ?? "no-id"}-${index}`} data-testid={`kn-upload-failed-row-${index}`}>
-                      <td data-label="文件名">{row.fileName ?? "—"}</td>
-                      <td data-label="解析状态">
-                        <span data-testid={`kn-upload-failed-status-${index}`}>
-                          {parseStatusText(row.parseStatus)}
+                    <td data-label="操作">
+                      {!canDelete ? (
+                        <span className="knw5-sub">—</span>
+                      ) : row.fileId === null ? (
+                        <span className="knw5-sub" data-testid={`kn-upload-file-no-fileid-${index}`}>
+                          {NO_FILE_ID}
                         </span>
-                      </td>
-                      <td data-label="操作">
-                        {row.fileId === null ? (
-                          <span className="knw5-sub" data-testid={`kn-upload-failed-no-fileid-${index}`}>
-                            {NO_FILE_ID}
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            className="knw5-drill"
-                            data-testid={`kn-upload-failed-delete-${index}`}
-                            title={DELETE_TITLE}
-                            disabled={deleting === deleteKey}
-                            onClick={() => void remove(row, deleteKey)}
-                          >
-                            {deleting === deleteKey ? "正在删除…" : "删除该文件"}
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className="knw5-drill"
+                          data-testid={`kn-upload-file-delete-${index}`}
+                          title={DELETE_TITLE}
+                          disabled={deleting === deleteKey}
+                          onClick={() => void remove(row, deleteKey)}
+                        >
+                          {deleting === deleteKey ? "正在删除…" : "删除该文件"}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+              {unmatchedAttempt !== null ? (
+                <tr data-testid={`kn-upload-row-${unmatchedAttempt.key}`}>
+                  <td data-label="文件名">{unmatchedAttempt.name}</td>
+                  <td data-label="解析状态">
+                    <span data-testid={`kn-upload-status-${unmatchedAttempt.key}`}>
+                      {unmatchedAttempt.stage === "process_failed"
+                        ? "解析请求被拒"
+                        : FILES_NOT_YET}
+                    </span>
+                  </td>
+                  <td data-label="操作">
+                    <span className="knw5-sub">—</span>
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
       ) : null}
     </section>
   );

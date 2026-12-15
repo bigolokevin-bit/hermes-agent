@@ -1,9 +1,8 @@
 /**
- * R61 — `/knowledge` 三面（空间列表、空间详情文档列表、全库文档名搜索）共用的
- * 「数据来源与新鲜度」台账。
+ * R61 — `/knowledge` 两面（空间列表、全库文档名搜索）共用的「数据来源与新鲜度」台账。
  *
- * 台账不发起任何请求：三个面本来要发的读取（spaces / documents?spaceId / documents）
- * 在各自的落点把结果上报过来，块的展开与收起、切面与切回都不产生新读取。采集时刻
+ * 台账不发起任何请求：两个面本来要发的读取（spaces / documents）在各自的落点把结果
+ * 上报过来，块的展开与收起、切面与切回都不产生新读取。采集时刻
  * 只取响应顶层 ISO（knAsOfFacts 的六别名），本机时钟不参与；缺失或非 ISO 就是「—」，
  * 原因在 title。403 与 404 在屏上写同一句「读口未接入或没有权限」，GAP 号只进 title。
  *
@@ -28,7 +27,7 @@ import {
   type SpaceTile,
 } from "./knowledge";
 
-export type KnmId = "spaces" | "space-docs" | "doc-search";
+export type KnmId = "spaces" | "doc-search";
 
 export type KnmStatus =
   | "idle"
@@ -78,11 +77,10 @@ export interface KnmRow {
 
 const LABELS: Record<KnmId, string> = {
   spaces: "知识空间列表",
-  "space-docs": "指定空间的文档列表",
   "doc-search": "全库文档名搜索",
 };
 
-const ORDER: KnmId[] = ["spaces", "space-docs", "doc-search"];
+const ORDER: KnmId[] = ["spaces", "doc-search"];
 
 const NOT_READ_YET = "这个面这次还没有发起读取。";
 
@@ -90,7 +88,7 @@ function idleRow(id: KnmId): KnmRow {
   return {
     id,
     label: LABELS[id],
-    path: id === "spaces" ? SPACES_URL : id === "doc-search" ? DOCUMENTS_URL : "（下钻到某个空间后才有）",
+    path: id === "spaces" ? SPACES_URL : DOCUMENTS_URL,
     status: "idle",
     statusReason: NOT_READ_YET,
     statusDetail: null,
@@ -119,7 +117,6 @@ function factsPatch(facts: KnAsOfFacts): Partial<KnmRow> {
 
 let rows: Record<KnmId, KnmRow> = {
   spaces: idleRow("spaces"),
-  "space-docs": idleRow("space-docs"),
   "doc-search": idleRow("doc-search"),
 };
 let expanded = false;
@@ -142,7 +139,7 @@ function patch(id: KnmId, next: Partial<KnmRow>): void {
 
 /** 单测与预览复位用：清台账、收起展开态。 */
 export function resetKnwSources(): void {
-  rows = { spaces: idleRow("spaces"), "space-docs": idleRow("space-docs"), "doc-search": idleRow("doc-search") };
+  rows = { spaces: idleRow("spaces"), "doc-search": idleRow("doc-search") };
   expanded = false;
   resetUpstreamUnreachable();
   emit();

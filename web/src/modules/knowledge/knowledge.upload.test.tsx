@@ -21,7 +21,6 @@ import KnowledgeModulePage from "./KnowledgeModulePage";
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 const DOCUMENTS_PLAIN = "/agent-api/api/documents?limit=50";
-const docsUrlFor = (id: string) => `/agent-api/api/documents?limit=50&spaceId=${id}`;
 const FILES_URL = "/agent-api/api/knowledge/files?knowledgeId=sp_1";
 const UPLOAD_URL = "/agent-api/api/knowledge/upload/sp_1";
 const PROCESS_URL = "/agent-api/api/knowledge/process";
@@ -62,7 +61,7 @@ function wireReads() {
         items: [{ spaceId: "sp_1", name: "制度空间", docCount: docs.length, status: "synced" }],
       });
     }
-    if (url === DOCUMENTS_PLAIN || url === docsUrlFor("sp_1")) {
+    if (url === DOCUMENTS_PLAIN) {
       return Promise.resolve({ asOf: "2026-11-19T08:00:00Z", documents: docs });
     }
     return Promise.reject(new ApiError("这个数据接口还没有接入。", { status: 404, body: "", url, requestId: "rid-r" }));
@@ -233,6 +232,10 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
     ];
     await render();
 
+    expect(container.querySelectorAll("table")).toHaveLength(1);
+    expect(q("kn-upload-list")).toBeTruthy();
+    expect(q("kn-upload-files")).toBeNull();
+    expect(q("kn-upload-failed-list")).toBeNull();
     expect(document.querySelectorAll('[data-testid^="kn-upload-file-row-"]')).toHaveLength(3);
     for (const index of [0, 1, 2]) {
       expect(nodeText(`kn-upload-file-status-${index}`), `status ${index}`).toBe("排队");
@@ -272,8 +275,9 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
 
     // 解析成功后才重拉文件级读口，行来自这次回答（不是乐观插行）。
     expect(filesCalls().length).toBe(before + 1);
-    expect(document.querySelectorAll('[data-testid^="kn-upload-row-"]')).toHaveLength(1);
-    expect(nodeText("kn-upload-status-0")).toBe("解析成功");
+    expect(container.querySelectorAll("table")).toHaveLength(1);
+    expect(document.querySelectorAll('[data-testid^="kn-upload-row-"]')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-testid^="kn-upload-file-row-"]')).toHaveLength(1);
     expect(nodeText("kn-upload-file-status-0")).toBe("解析成功");
   });
 
@@ -282,6 +286,7 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
     await render();
     await chooseFile("制度.pdf");
 
+    expect(container.querySelectorAll("table")).toHaveLength(1);
     expect(nodeText("kn-upload-status-0")).toBe(FILES_NOT_YET);
     expect(nodeText("kn-upload-panel")).not.toContain("没有解析状态");
     expect(q("kn-upload-delete-0")).toBeNull();
@@ -291,10 +296,12 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
     files = [fileRow({ fileId: 5, fileName: "旧失败.pdf", parseStatus: 3 })];
     await render();
 
-    expect(nodeText("kn-upload-failed-status-0")).toBe("解析失败");
-    const del = must(q("kn-upload-failed-delete-0"), "kn-upload-failed-delete-0");
+    expect(container.querySelectorAll("table")).toHaveLength(1);
+    expect(nodeText("kn-upload-file-status-0")).toBe("解析失败");
+    const del = must(q("kn-upload-file-delete-0"), "kn-upload-file-delete-0");
     expect(del.getAttribute("title")).toBe("解析失败：删除是唯一回滚手段，没有批量删除");
 
+    const beforeDelete = filesCalls().length;
     await clickNode(del, "delete-by-file-id");
     const deletes = writeCalls("/knowledge/file/");
     expect(deletes).toHaveLength(1);
@@ -302,15 +309,17 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
     // 会被上游判 25008（权限投影未就绪），文件永远删不掉。
     expect(String(deletes[0][0])).toBe("/agent-api/api/knowledge/file/5?spaceId=sp_1");
     expect(deletes[0][1]).toMatchObject({ method: "DELETE" });
+    // 删除只重拉文件级读口，行何时消失由服务端回答决定。
+    expect(filesCalls().length).toBe(beforeDelete + 1);
   });
 
   it("⑦ status=3 但 fileId=null ⇒ 无删除钮，并写明没有文件编号", async () => {
     files = [fileRow({ fileId: null, fileName: "无编号.pdf", parseStatus: 3 })];
     await render();
 
-    expect(nodeText("kn-upload-failed-status-0")).toBe("解析失败");
-    expect(q("kn-upload-failed-delete-0")).toBeNull();
-    expect(nodeText("kn-upload-failed-no-fileid-0")).toBe(NO_FILE_ID);
+    expect(nodeText("kn-upload-file-status-0")).toBe("解析失败");
+    expect(q("kn-upload-file-delete-0")).toBeNull();
+    expect(nodeText("kn-upload-file-no-fileid-0")).toBe(NO_FILE_ID);
   });
 
   it("⑧ 文件级读口 502 ⇒ 如实说读取失败，不拿空表冒充「没有文件」", async () => {
@@ -319,7 +328,8 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
 
     expect(q("kn-upload-files-error")).not.toBeNull();
     expect(nodeText("kn-upload-files-error-copy")).toBe(READ_FAILED);
-    expect(q("kn-upload-files")).toBeNull();
+    expect(container.querySelectorAll("table")).toHaveLength(0);
+    expect(q("kn-upload-empty")).toBeNull();
     expect(document.body.textContent ?? "").not.toContain("共 0 个");
   });
 
@@ -369,5 +379,13 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
 
     expect(nodeText("kn-upload-file-status-0")).toBe("42 · 未识别的状态码");
     expect(nodeText("kn-upload-panel")).not.toContain("已入库");
+  });
+  it("⑬ 读口成功且 0 文件 ⇒ 一句真空态，不是错误，也不画空表", async () => {
+    files = [];
+    await render();
+    expect(nodeText("kn-upload-empty")).toBe("这个库还没有文件。");
+    expect(container.querySelectorAll("table")).toHaveLength(0);
+    expect(q("kn-upload-files-error")).toBeNull();
+    expect(nodeText("kn-upload-panel")).not.toContain("读取文件列表失败");
   });
 });

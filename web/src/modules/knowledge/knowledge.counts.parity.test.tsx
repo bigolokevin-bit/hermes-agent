@@ -93,8 +93,6 @@ const searchRows = () => document.querySelectorAll('[data-testid="kn6-search-row
 /** 检索面行钮：排除 -space- 后缀族（同屏共存，R132）。 */
 const searchBtns = () =>
   [...document.querySelectorAll('button[data-testid^="kn-row-copy-"]')].filter((b) => !(b.getAttribute("data-testid") ?? "").includes("-space-"));
-const spaceBtns = () => document.querySelectorAll('button[data-testid^="kn-row-copy-space-"]').length;
-const spaceRowsCount = () => document.querySelectorAll('[data-testid="kn3-docs-row"]').length;
 const dataLinesOf = (copyTestid: string, writes: ReturnType<typeof vi.fn>) => {
   writes.mockClear();
   return (async () => {
@@ -146,51 +144,7 @@ describe("knowledge counts parity across the two lists (R169, gap-only)", () => 
     expect(q("kn6-search")?.getAttribute("data-len")).toBe("3");
   });
 
-  it("② same fixture, both faces comparable: detail rows are the honest subset; first-column texts byte-equal row by row", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    wire();
-    await render("/knowledge?tab=spaces&panel=spaces&space=sp_x");
-    // 详情面自身四值（引用级复证：R142 已全锁，这里只取数）
-    expect(spaceRowsCount()).toBe(2);
-    expect(spaceBtns).toBeTruthy();
-    expect(txt(q("kn3-page-cap"))).toContain("当前已加载 2 篇");
-    expect(await dataLinesOf("knF-copy", writeText)).toBe(2);
-    // 检索面同夹具全量 3：详情面行集 ⊂ 检索面行集（子集如实更小，不是等值）
-    expect(searchRows()).toBe(3);
-    const detailNames = [...document.querySelectorAll('[data-testid="kn3-docs-name"]')].map((n) => txt(n));
-    const searchNames = [...document.querySelectorAll('[data-testid="kn6-search-name"]')].map((n) => txt(n));
-    expect(detailNames).toEqual(["人事手册.pdf", "人事表.xlsx"]);
-    expect(searchNames).toEqual(expect.arrayContaining(detailNames)); // 首列文本跨面逐字同
-    // knG 复制与 knF 复制对同一行共享前缀列（表头差一列「所属空间」是 R71 记录的
-    // 唯一列差异）：取第 1 列比对而非整行
-    writeText.mockClear();
-    await click("knF-copy");
-    const fRows = String(writeText.mock.calls[0][0]).split("\n").slice(1, -1).map((l) => l.split(" | ")[0]);
-    writeText.mockClear();
-    await click("knG-copy");
-    const gRows = String(writeText.mock.calls[0][0]).split("\n").slice(1, -1).map((l) => l.split(" | ")[0]);
-    expect(gRows).toEqual(expect.arrayContaining(fRows));
-  });
 
-  it("③ q convergence moves the search face counters in lockstep while the detail face stays byte-identical; zero requests", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    wire();
-    await render("/knowledge?tab=spaces&panel=spaces&space=sp_x");
-    const detailBefore = { cap: txt(q("kn3-page-cap")), rows: spaceRowsCount() };
-    const c0 = urls().length;
-    await type("kn6-search-input", "手册"); // q=手册 命中 A、C（人事手册/运维手册）
-    expect(txt(q("kn9-count-docs"))).toContain("共 3 项，筛出 2 项");
-    expect(searchRows()).toBe(2);
-    expect(searchBtns().map((b) => b.getAttribute("data-testid"))).toEqual(["kn-row-copy-0", "kn-row-copy-1"]);
-    expect(await dataLinesOf("knG-copy", writeText)).toBe(2);
-    expect(q("kn6-search")?.getAttribute("data-len")).toBe("2");
-    // 详情面不被 URL q 牵动（R157 已锁语义，这里锁的是计数位不动）
-    expect(txt(q("kn3-page-cap"))).toBe(detailBefore.cap);
-    expect(spaceRowsCount()).toBe(detailBefore.rows);
-    expect(urls().length).toBe(c0); // 键入与复制全程零请求
-  });
 
   it("④ empty and failed reads on the search face: counters say what they are, rows/buttons vanish, knG-copy disabled with honest title, zero writes and requests", async () => {
     const writeText = vi.fn();

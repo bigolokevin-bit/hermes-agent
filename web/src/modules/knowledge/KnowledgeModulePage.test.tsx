@@ -22,7 +22,6 @@ const INGEST_STATUS = "/agent-api/api/knowledge/ingest-status?limit=20";
 const docsUrlFor = (id: string) => `/agent-api/api/documents?limit=50&spaceId=${id}`;
 const DOCS_SPACE = docsUrlFor("sp_hr");
 const DOCUMENTS_PLAIN = "/agent-api/api/documents?limit=50";
-const DOCUMENTS_DETAIL_MANUAL = "/agent-api/api/documents/d_manual";
 const SEARCH_NO_QUERY = "/agent-api/api/knowledge/search?limit=12";
 const SEARCH_STAFF = "/agent-api/api/knowledge/search?q=%E5%91%98%E5%B7%A5&limit=12";
 const CITATIONS = "/agent-api/api/knowledge/citations?limit=20";
@@ -73,13 +72,7 @@ function fail(status: number, message: string, requestId?: string): Promise<neve
 }
 
 /** The drawer is an overlay portalled to the document, not a node inside the pane. */
-function byDocTestid(testid: string): Element | null {
-  return document.querySelector(`[data-testid="${testid}"]`);
-}
 
-function docText(testid: string): string {
-  return (must(byDocTestid(testid), "文本节点").textContent).replace(/\s+/g, " ");
-}
 
 function byTestid(testid: string): Element | null {
   return container.querySelector(`[data-testid="${testid}"]`);
@@ -204,122 +197,6 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(screen).not.toContain("0 个空间");
   });
 
-  it("opens the document drawer in place: focusable, closable by Esc and backdrop, focus back to the row", async () => {
-    const LIST = {
-      asOf: "2026-11-19T08:00:00Z",
-      documents: [
-        { documentId: "d_manual", fileName: "员工手册.pdf", mimeType: "application/pdf", sizeBytes: 2516582, updatedAt: "2026-11-19T07:10:00Z", url: "/documents/d_manual" },
-        { documentId: "d_bare" },
-      ],
-    };
-    fetchMock.mockImplementation((url: string) => {
-      if (url === docsUrlFor("sp_hr")) return Promise.resolve(LIST);
-      if (url === DOCUMENTS_DETAIL_MANUAL) return fail(404, "这个数据接口还没有接入。", "rid-detail-gone");
-      return fail(404, "这个数据接口还没有接入。", "rid-x");
-    });
-
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect(byDocTestid("kn7-preview-panel")).toBeNull();
-    expect(attr("kn3-docs", "data-len")).toBe("2");
-
-    await click("kn3-docs-name");
-    const panel = byDocTestid("kn7-preview-panel");
-    expect(panel).toBeTruthy();
-    expect(panel?.getAttribute("role")).toBe("dialog");
-    expect(panel?.getAttribute("aria-modal")).toBe("true");
-    expect(panel?.getAttribute("aria-labelledby")).toBe("kn7-preview-title");
-    expect((must(byDocTestid("loc"), "文本节点").textContent)).toContain("doc=d_manual");
-    // 抽屉不跳页：还在同一个地址族里，列表仍在下面
-    expect(container.querySelectorAll('[data-testid="kn3-docs-row"]')).toHaveLength(2);
-    // 列表给过的字段照常显示；详情口的两个字段老实说读不到
-    expect(byDocTestid("kn7-preview-field-type")?.textContent).toBe("PDF");
-    expect(byDocTestid("kn7-preview-field-size")?.textContent).toBe("2.4 MB");
-    expect(byDocTestid("kn7-preview-field-updated")?.textContent).toContain("2026-11-19 15:10");
-    expect(must(byDocTestid("kn7-preview-field-source"), "文本节点").textContent).toContain("—");
-    expect(must(byDocTestid("kn7-preview-field-pending"), "文本节点").textContent).toContain("这项详情还没有接通");
-    expect(byDocTestid("kn7-preview-field-status")?.textContent).toBe("—");
-    // 不编正文/摘要
-    expect(byDocTestid("kn7-preview-excerpt")).toBeNull();
-    // 详情口未接入：一份正文 + GAP 只在 title + 可复制 rid + 重试 + 去处
-    const unwired = byDocTestid("kn7-preview-unwired");
-    expect(unwired?.querySelector("b")?.textContent).toBe("文档详情还没有接通");
-    expect(unwired?.getAttribute("title")).toBe("GAP-03");
-    expect(document.body.textContent ?? "").toContain("请求编号：rid-detail-gone");
-    expect(byDocTestid("kn7-preview-retry")).toBeTruthy();
-    expect(byDocTestid("kn7-preview-apply")).toBeTruthy();
-
-    // Esc 关闭并把焦点还给原来那一行
-    const firstAnchor = container.querySelector('a[data-testid="kn3-docs-name"]') as HTMLAnchorElement;
-    firstAnchor.focus();
-    await act(async () => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    });
-    await act(async () => {});
-    expect(byDocTestid("kn7-preview-panel")).toBeNull();
-    expect((must(byDocTestid("loc"), "文本节点").textContent)).not.toContain("doc=");
-    expect(container.contains(document.activeElement)).toBe(true);
-    expect((document.activeElement as Element)?.getAttribute("data-testid")).toBe("kn3-docs-name");
-
-    // 点遮罩（覆盖层自身，不是面板）也关闭
-    await click("kn3-docs-name");
-    expect(byDocTestid("kn7-preview-panel")).toBeTruthy();
-    const scrimNode = byDocTestid("kn7-preview-backdrop") as HTMLElement;
-    expect(scrimNode).toBeTruthy();
-    expect(scrimNode.contains(byDocTestid("kn7-preview-panel"))).toBe(true);
-    await act(async () => {
-      scrimNode.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
-    await act(async () => {});
-    expect(byDocTestid("kn7-preview-panel")).toBeNull();
-    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("doc=");
-
-    // 刷新复现：?doc= 直接把抽屉开回来
-    fetchMock.mockImplementation((url: string) => {
-      if (url === docsUrlFor("sp_hr")) return Promise.resolve(LIST);
-      if (url === DOCUMENTS_DETAIL_MANUAL) return Promise.resolve({ sourceName: "员工手册原件.pdf", status: "indexed" });
-      return fail(404, "这个数据接口还没有接入。", "rid-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr&doc=d_manual");
-    expect(byDocTestid("kn7-preview-panel")).toBeTruthy();
-    expect(byDocTestid("kn7-preview-field-source")?.textContent).toContain("员工手册原件.pdf");
-    expect(byDocTestid("kn7-preview-field-status")?.textContent).toBe("已完成");
-    expect(byDocTestid("kn7-preview-field-pending")).toBeNull();
-
-    // 抽屉里的详情口出错：换内容而不是换徽标
-    fetchMock.mockImplementation((url: string) => {
-      if (url === docsUrlFor("sp_hr")) return Promise.resolve(LIST);
-      if (url === DOCUMENTS_DETAIL_MANUAL) return fail(500, "数据服务暂时没有响应，请稍后重试。", "rid-detail-busy");
-      return fail(404, "这个数据接口还没有接入。", "rid-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr&doc=d_manual");
-    expect(byDocTestid("kn7-preview-error")).toBeTruthy();
-    expect(byDocTestid("kn7-preview-unwired")).toBeNull();
-    expect(document.body.textContent ?? "").toContain("请求编号：rid-detail-busy");
-
-    // 403 与 404 同体
-    const bodyOf = (node: Element | null) =>
-      Array.from(node?.querySelectorAll("b, .knw5-wrap") ?? [])
-        .map((part) => part.textContent ?? "")
-        .join(" ")
-        .replace(/\s+/g, " ");
-    fetchMock.mockImplementation((url: string) => {
-      if (url === docsUrlFor("sp_hr")) return Promise.resolve(LIST);
-      if (url === DOCUMENTS_DETAIL_MANUAL) return fail(403, "没有查看这项数据的权限。", "rid-detail-denied");
-      return fail(404, "这个数据接口还没有接入。", "rid-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr&doc=d_manual");
-    expect(bodyOf(byDocTestid("kn7-preview-unwired"))).toBe(bodyOf(unwired));
-    expect(document.body.textContent ?? "").toContain("请求编号：rid-detail-denied");
-
-    // 抽屉里没有任何写入控件，原始标识不上屏；它是覆盖层，不在面板节点里
-    const drawerText = (must(byDocTestid("kn7-preview-panel"), "文本节点").textContent).replace(/\s+/g, " ");
-    expect(container.contains(byDocTestid("kn7-preview-panel") as Node)).toBe(false);
-    expect(byDocTestid("kn7-preview-panel")?.querySelectorAll('form, textarea, select, input').length).toBe(0);
-    expect(drawerText).not.toContain("d_manual");
-    expect(drawerText).not.toContain("sizeBytes");
-    expect(drawerText).not.toContain("/api/");
-    expect(byDocTestid("kn7-preview-fields")?.getAttribute("data-testid")).toBe("kn7-preview-fields");
-  });
 
   it("searches spaces across the loaded list with kn8-global, locally, in the URL, and with real links", async () => {
     const SPACE_LIST = {
@@ -440,18 +317,14 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(attr("knw5-spaces", "data-state")).toBe("ready");
     expect(container.textContent ?? "").toContain("空间一");
 
-    // 详情位与抽屉仍完好：kn3/kn7/kn6 家族没有被这次改动打断
+    // 进空间详情：上传面板在场，检索面仍在，返回链接回列表
     fetchMock.mockImplementation((url: string) => {
       if (url === SPACES) return Promise.resolve({ items: [{ spaceId: "sp_hr", name: "人事制度空间", docCount: 2, status: "synced" }] });
-      if (url.startsWith("/agent-api/api/documents?limit=50&spaceId=")) return Promise.resolve({ documents: [{ documentId: "d1", fileName: "员工手册.pdf", mimeType: "pdf", sizeBytes: 1024, updatedAt: "2026-11-19T07:00:00Z", url: "/documents/d1" }] });
       if (url === DOCUMENTS_PLAIN) return Promise.resolve({ documents: [] });
-      if (url === "/agent-api/api/documents/d1") return Promise.resolve({ sourceName: "员工手册原件.pdf", status: "indexed" });
       return fail(404, "这个数据接口还没有接入。", "rid-x");
     });
-    await render("/knowledge?tab=spaces&space=sp_hr&doc=d1");
-    expect(byDocTestid("kn7-preview-panel")).toBeTruthy();
-    expect(byDocTestid("kn7-preview-field-status")?.textContent).toBe("已完成");
-    expect(byTestid("kn3-docs")).toBeTruthy();
+    await render("/knowledge?tab=spaces&space=sp_hr");
+    expect(byTestid("kn-upload-panel")).toBeTruthy();
     expect(byTestid("kn6-search")).toBeTruthy();
     // kn8-global 只在空间列表页顶部；进了某个空间的详情位就不该再挂着它
     for (const id of ["kn8-global-input", "kn8-global-submit", "kn8-scope-note", "kn8-global-form"]) {
@@ -849,181 +722,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(byTestid("knw5-search-loading-hint")).toBeNull();
   });
 
-  it("lists a space's documents as focusable rows with honest gaps and a local filter", async () => {
-    const DOC_ROWS = {
-      asOf: "2026-11-19T08:00:00Z",
-      documents: [
-        { documentId: "doc_manual", fileName: "员工手册.pdf", mimeType: "application/pdf", sizeBytes: 2516582, updatedAt: "2026-11-19T07:10:00Z", url: "/documents/doc_manual" },
-        { documentId: "doc_xlsx", title: "薪酬口径表.xlsx", docType: "xlsx", sizeBytes: 40960, lastSyncAt: "2026-11-19T05:30:00Z" },
-        { documentId: "doc_nothing" },
-      ],
-    };
-    fetchMock.mockImplementation((url: string) => {
-      if (url === docsUrlFor("sp_hr")) return Promise.resolve(DOC_ROWS);
-      if (url === SPACES) return fail(404, "这个数据接口还没有接入。", "rid-spaces-x");
-      return fail(404, "这个数据接口还没有接入。");
-    });
 
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect(urlsCalled()).toContain(DOCS_SPACE);
-    // 顶部关键词框读的是不分空间的文档列表，且只读一次
-    expect(urlsCalled().filter((u: string) => u === "/agent-api/api/documents?limit=50")).toHaveLength(1);
-    expect(attr("kn3-docs", "data-state")).toBe("ready");
-    expect(attr("kn3-docs", "data-len")).toBe("3");
-    const rows = container.querySelectorAll('[data-testid="kn3-docs-row"]');
-    expect(rows).toHaveLength(3);
-    const texts = [...rows].map((tr) => (tr.textContent ?? "").replace(/\s+/g, " ").trim());
-    expect(texts[0]).toContain("员工手册.pdf");
-    expect(texts[0]).toContain("PDF");
-    expect(texts[0]).toContain("2.4 MB");
-    expect(texts[0]).toContain("2026-11-19 15:10");
-    expect(texts[1]).toContain("表格");
-    expect(texts[1]).toContain("40.0 KB");
-    expect(texts[1]).toContain("最近同步：2026-11-19 13:30".replace("最近同步：", ""));
-    // 缺值：屏面是「—」，原因在 title
-    expect(texts[2]).toContain("—");
-    const bare = rows[2] as Element;
-    const sizeHint = must(bare.querySelector('[data-testid="kn3-docs-size"]'), "节点").getAttribute("title") ?? "";
-    expect(sizeHint).toBe("上游没有给出文件大小");
-    expect(bare.querySelector('[data-testid="kn3-docs-type"]')?.getAttribute("title")).toBe("上游没有给出文档类型");
-    expect(bare.querySelector('[data-testid="kn3-docs-updated"]')?.getAttribute("title")).toBe("上游未返回时间；不用本机时间顶替。"); // R75 统一缺失句
-    expect(bare.querySelector('[data-testid="kn3-docs-name"]')?.getAttribute("title")).toBe("上游没有给出这份文档叫什么");
-
-    // 每一行都是真实可聚焦的 a[href]
-    const anchors = container.querySelectorAll('a[data-testid="kn3-docs-name"]');
-    expect(anchors).toHaveLength(3);
-    expect((anchors[0] as HTMLAnchorElement).getAttribute("href")).toContain("doc=doc_manual");
-    expect(anchors[0].getAttribute("tabindex")).toBeNull();
-
-    // 行就地开抽屉：抽屉是 document 上的覆盖层，面板节点里没有它
-    await click("kn3-docs-name");
-    expect(byDocTestid("kn3-docs-detail")).toBeTruthy();
-    expect(byDocTestid("kn7-preview-panel")).toBeTruthy();
-    expect(must(byDocTestid("kn7-preview-field-name"), "文本节点").textContent).toContain("员工手册.pdf");
-    expect(document.querySelector('[data-testid="kn3-docs-detail-open"]')?.getAttribute("href")).toBe("/documents/doc_manual");
-    await click("kn7-preview-close");
-    expect(byDocTestid("kn3-docs-detail")).toBeNull();
-    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("doc=doc_manual");
-
-    await clickNth("kn3-docs-name", 1);
-    expect(byDocTestid("kn3-docs-detail-unreachable")).toBeTruthy();
-    expect(docText("kn3-docs-detail-unreachable")).toContain("上游没有给出原文位置");
-    await click("kn7-preview-close");
-
-    // 本地筛选必须自己说明是本地筛选
-    const note = must(byTestid("kn3-docs-filter-note"), "文本节点").textContent;
-    expect(note).toContain("本地筛选");
-    expect(note).toContain("不再问一次服务");
-    const callsBefore = fetchMock.mock.calls.length;
-    await type("kn3-docs-filter-input", "薪酬");
-    expect(attr("kn3-docs", "data-len")).toBe("1");
-    expect(fetchMock.mock.calls.length).toBe(callsBefore);
-    const only = container.querySelectorAll('[data-testid="kn3-docs-row"]');
-    expect(only).toHaveLength(1);
-    expect(only[0].textContent ?? "").toContain("薪酬口径表.xlsx");
-
-    await type("kn3-docs-filter-input", "不存在的关键词");
-    const emptyFiltered = must(byTestid("kn3-docs-empty"), "文本节点").textContent;
-    expect(emptyFiltered).toContain("本地筛选没有匹配");
-    expect(emptyFiltered).toContain("3 份文档");
-    expect(emptyFiltered).not.toContain("该空间暂无文档");
-
-    await type("kn3-docs-filter-input", "");
-    expect(container.textContent ?? "").toContain("员工手册.pdf");
-
-    // 返回链接把详情位关掉，回到空间列表
-    await click("kn3-docs-back");
-    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("space=sp_hr");
-    expect(byTestid("knw5-spaces")).toBeTruthy();
-
-    // 原始 id 与字段名不上屏
-    const screen = container.textContent ?? "";
-    for (const banned of ["doc_manual", "doc_xlsx", "documentId", "sizeBytes", "mimeType", "limit=50", "/api/"]) {
-      expect(screen, banned).not.toContain(banned);
-    }
-  });
-
-  it("draws one 这个库打不开 body for 403 and 404, and a real empty list", async () => {
-    const bodyOf = (node: Element | null) =>
-      Array.from(node?.querySelectorAll("b, .knw5-wrap") ?? [])
-        .map((part) => part.textContent ?? "")
-        .join(" ")
-        .replace(/\s+/g, " ");
-
-    fetchMock.mockImplementation((url: string) =>
-      url === docsUrlFor("sp_missing") ? fail(404, "这个数据接口还没有接入。", "rid-docs-gone") : fail(404, "这个数据接口还没有接入。", "rid-other"),
-    );
-    await render("/knowledge?tab=spaces&space=sp_missing");
-    const gone = byTestid("kn3-docs-unwired");
-    expect(gone?.querySelector("b")?.textContent).toBe("这个库打不开");
-    expect(gone?.getAttribute("title")).toBe("GAP-03");
-    expect(bodyOf(gone)).toContain("三种情况给同一段说明");
-    expect(container.textContent).toContain("请求编号：rid-docs-gone");
-    expect(byTestid("kn3-docs-retry")).toBeTruthy();
-    expect(byTestid("kn3-docs-table")).toBeNull();
-
-    fetchMock.mockImplementation((url: string) =>
-      url === docsUrlFor("sp_missing") ? fail(403, "没有查看这项数据的权限。", "rid-docs-denied") : fail(404, "这个数据接口还没有接入。"),
-    );
-    await render("/knowledge?tab=spaces&space=sp_missing");
-    expect(bodyOf(byTestid("kn3-docs-unwired"))).toBe(bodyOf(gone));
-    expect(container.textContent).toContain("请求编号：rid-docs-denied");
-
-    // 200 空列表：该空间暂无文档（不是未接入）
-    fetchMock.mockImplementation((url: string) =>
-      url === docsUrlFor("sp_empty") ? Promise.resolve({ documents: [] }) : fail(404, "这个数据接口还没有接入。"),
-    );
-    await render("/knowledge?tab=spaces&space=sp_empty");
-    expect(attr("kn3-docs", "data-state")).toBe("ready");
-    expect(attr("kn3-docs", "data-len")).toBe("0");
-    const emptyText = must(byTestid("kn3-docs-empty"), "文本节点").textContent;
-    expect(emptyText).toContain("该空间暂无文档");
-    expect(emptyText).not.toContain("还没有接通");
-
-    // 500：错误态换内容，rid 可复制
-    fetchMock.mockImplementation((url: string) =>
-      url === docsUrlFor("sp_boom") ? fail(500, "数据服务暂时没有响应，请稍后重试。", "rid-docs-busy") : fail(404, "这个数据接口还没有接入。"),
-    );
-    await render("/knowledge?tab=spaces&space=sp_boom");
-    expect(byTestid("kn3-docs-error")).toBeTruthy();
-    expect(byTestid("kn3-docs-unwired")).toBeNull();
-    expect(container.textContent).toContain("请求编号：rid-docs-busy");
-    expect(byTestid("kn3-docs-retry")).toBeTruthy();
-
-    // 骨架
-    // 这一页现在有 3 条读（空间/文档/引用），同一个「挂起后统一放行」的桩要放行全部：
-    // 只放最后一条会让空间面永远停在骨架态。
-    const releases: ((value: unknown) => void)[] = [];
-    const release = (value: unknown) => { for (const settle of releases) settle(value); };
-    fetchMock.mockImplementation(() => new Promise((resolve) => { releases.push(resolve); }));
-    await render("/knowledge?tab=spaces&space=sp_slow");
-    expect(byTestid("kn3-docs-loading")).toBeTruthy();
-    expect(attr("kn3-docs", "data-state")).toBe("loading");
-    await act(async () => { release({ documents: [{ documentId: "d1", fileName: "a.md", mimeType: "md" }] }); });
-    await act(async () => {});
-    expect(attr("kn3-docs", "data-state")).toBe("ready");
-    expect(container.textContent ?? "").toContain("Markdown");
-
-    // 详情位不是新路由：普通 URL 不带 space 时仍是空间列表，且没有写入控件
-    fetchMock.mockResolvedValue({ items: [] });
-    await render("/knowledge?tab=spaces");
-    expect(byTestid("kn3-docs")).toBeNull();
-    expect(byTestid("knw5-spaces")).toBeTruthy();
-    expect(container.querySelector('[data-testid="knw5-page"] form[method="post"]')).toBeNull();
-    expect(attr("knw5-page", "data-fixture")).toBeNull();
-
-    // 切面板把详情位一起清掉，四 tab 仍 4/4
-    await click("goto-retrieval");
-    const loc = (must(byTestid("loc"), "文本节点").textContent).replace(/^\?/, "");
-    expect(loc).not.toContain("space=");
-    expect(loc).not.toContain("doc=");
-    // 页签在外壳那一排；模块里不再有第二排，面板本身仍是四选一。
-    expect(container.querySelector(".knw5-seg")).toBeNull();
-    expect(byTestid("knw5-panel-retrieval")).toBeTruthy();
-    await render(`/knowledge?${loc}&space=sp_hr&doc=doc_manual`);
-    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("panel=retrieval");
-    expect(byTestid("kn3-docs")).toBeNull();
-  });
 
   it("keeps the 失败 reason human on screen and technical text only in the title", async () => {
     fetchMock.mockResolvedValue({
@@ -2312,7 +2011,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(container.querySelectorAll('[data-testid="knw5-ingest-status-row"]')).toHaveLength(0);
   });
 
-  it("separates real-empty from unreadable with knD-state-* on spaces and space docs, keeps 403≡404 bodies, retries only that read", async () => {
+  it("separates real-empty from unreadable with knD-state-* on spaces, keeps 403≡404 bodies, retries only that read", async () => {
     const bodyOf = (node: Element | null) =>
       Array.from(node?.querySelectorAll("b, .knw5-wrap") ?? [])
         .map((part) => part.textContent ?? "")
@@ -2360,175 +2059,10 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces");
     expect(container.querySelectorAll('[data-testid^="knD-state-"]')).toHaveLength(0);
 
-    // ---------- 文档列表：/knowledge/:spaceId ----------
-    const HR_SPACE = () => Promise.resolve({ asOf: "2026-11-19T07:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] });
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return HR_SPACE();
-      return fail(404, "这个数据接口还没有接入。", "rid-doc-nw");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect(byTestid("kn3-docs-unwired")).toBeTruthy();
-    expect(byTestid("knD-state-unavailable")).toBeTruthy();
-    const docText404 = bodyOf(byTestid("kn3-docs-unwired"));
-
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return HR_SPACE();
-      return fail(403, "没有查看这项数据的权限。", "rid-doc-dn");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect(byTestid("knD-state-denied")).toBeTruthy();
-    expect(byTestid("knD-state-unavailable")).toBeNull();
-    expect(bodyOf(byTestid("kn3-docs-unwired"))).toBe(docText404);
-
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve({ asOf: "2026-11-19T07:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] });
-      if (url.includes("spaceId=sp_hr")) return Promise.resolve({ asOf: "2026-11-19T07:00:00Z", documents: [] });
-      return fail(404, "没接上", "rid-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect(byTestid("knD-state-empty")).toBeTruthy();
-    expect(byTestid("kn3-docs-unwired")).toBeNull();
-    expect((must(byTestid("kn3-docs-empty"), "文本节点").textContent)).not.toContain("0 篇");
-
-    // ---------- 切空间不残留：sp_hr 有文档 → sp_fin 读不到，筛选也清空 ----------
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve({ asOf: "2026-11-19T07:00:00Z", items: [] });
-      if (url.includes("spaceId=sp_hr"))
-        return Promise.resolve({ asOf: "2026-11-19T07:00:00Z", documents: [{ documentId: "d_1", fileName: "员工手册.pdf" }, { documentId: "d_2", fileName: "考勤说明.docx" }] });
-      if (url.includes("spaceId=sp_fin")) return fail(404, "这个数据接口还没有接入。", "rid-fin");
-      return fail(404, "没接上", "rid-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect(container.querySelectorAll('[data-testid="kn3-docs-row"]')).toHaveLength(2);
-    await type("kn3-docs-filter-input", "手册");
-    expect(container.querySelectorAll('[data-testid="kn3-docs-row"]')).toHaveLength(1);
-    await render("/knowledge?tab=spaces&space=sp_fin");
-    expect(container.querySelectorAll('[data-testid="kn3-docs-row"]')).toHaveLength(0);
-    expect(byTestid("knD-state-unavailable")).toBeTruthy();
-    expect((byTestid("kn3-docs-filter-input") as HTMLInputElement | null)?.value).toBe("");
-
-    // ---------- 重试只重发文档读口，不连带重发空间读口 ----------
-    fetchMock.mockClear();
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve({ asOf: "2026-11-19T07:00:00Z", items: [] });
-      if (url.includes("spaceId=sp_fin")) return fail(404, "这个数据接口还没有接入。", "rid-fin");
-      return fail(404, "没接上", "rid-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_fin");
-    const docsBefore = urlsCalled().filter((u: string) => u.includes("spaceId=sp_fin")).length;
-    const spacesBefore = urlsCalled().filter((u: string) => u === SPACES).length;
-    expect(docsBefore).toBe(1);
-    await click("kn3-docs-retry");
-    const docsAfter = urlsCalled().filter((u: string) => u.includes("spaceId=sp_fin")).length;
-    const spacesAfter = urlsCalled().filter((u: string) => u === SPACES).length;
-    expect(docsAfter).toBe(docsBefore + 1);
-    expect(spacesAfter).toBe(spacesBefore);
   });
 
-  it("sorts the space document list locally (name/size/updated): aria-sort, URL state, missing-last, zero refetch", async () => {
-    const SPACE = { asOf: "2026-11-19T07:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] };
-    const DOC_LIST = {
-      asOf: "2026-11-19T07:00:00Z",
-      documents: [
-        { documentId: "d_a", fileName: "A 手册.pdf", mimeType: "pdf", sizeBytes: 100, updatedAt: "2026-11-19T03:00:00Z" },
-        { documentId: "d_b", fileName: "B 表.xlsx", mimeType: "xlsx", sizeBytes: 5000, updatedAt: "2026-11-19T09:00:00Z" },
-        { documentId: "d_c", fileName: "C 说明.txt", mimeType: "txt", sizeBytes: 2000, updatedAt: "2026-11-19T05:00:00Z" },
-        { documentId: "d_d", fileName: "D 无元数据" },
-      ],
-    };
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url.startsWith("/agent-api/api/documents?") && url.includes("spaceId=sp_hr")) return Promise.resolve(DOC_LIST);
-      return fail(404, "这个数据接口还没有接入。", "rid-sort-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
 
-    const nameOf = (tr: Element) => (must(tr.querySelector('[data-testid="kn3-docs-name"]'), "文本节点").textContent).trim();
-    const order = () => [...container.querySelectorAll('[data-testid="kn3-docs-row"]')].map(nameOf);
-    const ariaSort = (col: string) =>
-      container.querySelector(`[data-testid="kn-sort-${col}"]`)?.closest("th")?.getAttribute("aria-sort") ?? null;
-    const head = (col: string) => container.querySelector(`[data-testid="kn-sort-${col}"]`) as HTMLButtonElement | null;
-
-    // 三列表头都是真 button[type=button]（Enter/Space 由浏览器原生触发，focus-visible 实测在浏览器侧）
-    for (const col of ["name", "size", "updated"]) {
-      expect(head(col)?.tagName).toBe("BUTTON");
-      expect(head(col)?.getAttribute("type")).toBe("button");
-    }
-
-    // 默认口径：更新时间、新在前；缺更新时间的 D 恒末位
-    expect(ariaSort("updated")).toBe("descending");
-    expect(ariaSort("name")).toBe("none");
-    expect(ariaSort("size")).toBe("none");
-    expect(order()).toEqual(["B 表.xlsx", "C 说明.txt", "A 手册.pdf", "D 无元数据"]);
-
-    const callsAfterLoad = fetchMock.mock.calls.length;
-
-    // 点名称 → 升序并落 URL
-    await click("kn-sort-name");
-    expect(must(byTestid("loc"), "文本节点").textContent).toContain("sort=name");
-    expect(must(byTestid("loc"), "文本节点").textContent).toContain("dir=asc");
-    expect(ariaSort("name")).toBe("ascending");
-    expect(order()).toEqual(["A 手册.pdf", "B 表.xlsx", "C 说明.txt", "D 无元数据"]);
-
-    // 再点名称 → 翻转降序
-    await click("kn-sort-name");
-    expect(must(byTestid("loc"), "文本节点").textContent).toContain("dir=desc");
-    expect(ariaSort("name")).toBe("descending");
-    expect(order()).toEqual(["D 无元数据", "C 说明.txt", "B 表.xlsx", "A 手册.pdf"]);
-
-    // 点大小 → 该列首点落降序（大在前），无大小的 D 仍末位
-    await click("kn-sort-size");
-    expect(must(byTestid("loc"), "文本节点").textContent).toContain("sort=size");
-    expect(must(byTestid("loc"), "文本节点").textContent).toContain("dir=desc");
-    expect(ariaSort("size")).toBe("descending");
-    expect(ariaSort("name")).toBe("none");
-    expect(ariaSort("updated")).toBe("none");
-    expect(order()).toEqual(["B 表.xlsx", "C 说明.txt", "A 手册.pdf", "D 无元数据"]);
-
-    // 大小升序 → 小在前，缺大小仍末位（不当 0、不占首位）
-    await click("kn-sort-size");
-    expect(must(byTestid("loc"), "文本节点").textContent).toContain("dir=asc");
-    expect(order()).toEqual(["A 手册.pdf", "C 说明.txt", "B 表.xlsx", "D 无元数据"]);
-
-    // 更新时间首点落降序、再点升序：旧在前，缺时间仍末位
-    await click("kn-sort-updated");
-    await click("kn-sort-updated");
-    expect(must(byTestid("loc"), "文本节点").textContent).toContain("sort=updated");
-    expect(must(byTestid("loc"), "文本节点").textContent).toContain("dir=asc");
-    expect(ariaSort("updated")).toBe("ascending");
-    expect(order()).toEqual(["A 手册.pdf", "C 说明.txt", "B 表.xlsx", "D 无元数据"]);
-
-    // 点表头一次都没再问服务：读口只在进页时发过那一次
-    expect(fetchMock.mock.calls.length).toBe(callsAfterLoad);
-    expect(urlsCalled().filter((u: string) => u.includes("spaceId=sp_hr"))).toHaveLength(1);
-
-    // 排序后点行仍按 id 开抽屉（key 取自读入顺序，排序不漂移）
-    const bRow = [...container.querySelectorAll('[data-testid="kn3-docs-row"]')].find((tr) =>
-      nameOf(tr).startsWith("B"),
-    );
-    expect((bRow?.querySelector('[data-testid="kn3-docs-name"]') as HTMLAnchorElement).getAttribute("href")).toContain("doc=d_b");
-    const bAnchor = bRow?.querySelector('[data-testid="kn3-docs-name"]') as HTMLElement | null;
-    await act(async () => {
-      bAnchor?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
-    await act(async () => {});
-    expect(docText("kn7-preview-field-name")).toContain("B 表.xlsx");
-    await click("kn7-preview-close");
-
-    // 空集保持既有诚实句（本地筛到没有，不算排序问题）
-    await type("kn3-docs-filter-input", "查无此词");
-    expect(byTestid("kn3-docs-empty")).toBeTruthy();
-    expect((must(byTestid("kn3-docs-empty"), "文本节点").textContent)).toContain("本地筛选没有匹配");
-
-    // 粘 URL / 刷新可复现：带 sort=size&dir=asc 直接进来就是同一顺序，不多发请求
-    fetchMock.mockClear();
-    await render("/knowledge?tab=spaces&space=sp_hr&sort=size&dir=asc");
-    expect(ariaSort("size")).toBe("ascending");
-    expect(order()).toEqual(["A 手册.pdf", "C 说明.txt", "B 表.xlsx", "D 无元数据"]);
-    expect(urlsCalled().filter((u: string) => u.includes("spaceId=sp_hr"))).toHaveLength(1);
-  });
-
-  it("keeps the search keyword across space and document drill-downs, and draws no second page breadcrumb", async () => {
+  it("keeps the search keyword across space drill-downs, and draws no second page breadcrumb", async () => {
     const SPACE_LIST = {
       asOf: "2026-11-19T07:00:00Z",
       items: [
@@ -2536,16 +2070,9 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
         { spaceId: "sp_fin", name: "财务口径空间", scope: "tenant", docCount: 0, status: "ready" },
       ],
     };
-    const DOC_LIST = {
-      documents: [
-        { documentId: "d_manual", fileName: "员工手册.pdf", mimeType: "pdf", sizeBytes: 2048, updatedAt: "2026-11-19T07:00:00Z", url: "/documents/d_manual" },
-      ],
-    };
     fetchMock.mockImplementation((url: string) => {
       if (url === SPACES) return Promise.resolve(SPACE_LIST);
-      if (url.startsWith("/agent-api/api/documents?") && url.includes("spaceId=sp_hr")) return Promise.resolve(DOC_LIST);
-      if (url === DOCUMENTS_PLAIN) return Promise.resolve(DOC_LIST);
-      if (url === "/agent-api/api/documents/d_manual") return Promise.resolve({ sourceName: "员工手册原件.pdf", status: "indexed" });
+      if (url === DOCUMENTS_PLAIN) return Promise.resolve({ documents: [] });
       return fail(404, "这个数据接口还没有接入。", "rid-x");
     });
 
@@ -2561,8 +2088,6 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const afterEnter = must(byTestid("loc"), "文本节点").textContent;
     expect(afterEnter).toContain("space=sp_hr");
     expect(afterEnter).toContain("q=%E4%BA%BA%E4%BA%8B");
-    await click("kn3-docs-name");
-    expect(must(byTestid("loc"), "文本节点").textContent).toContain("doc=d_manual");
     // 空间名不逐行追问：列表一次 + 详情面点名一次，共两次，没有按文档行扩散。
     expect(fetchMock.mock.calls.filter((c: unknown[]) => String(c[0]) === SPACES)).toHaveLength(2);
   });
@@ -2664,286 +2189,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     }
   });
 
-  it("pages the space document list by cursor (knE-*): honest total, condition reset, replay guard, 403≡404 retry", async () => {
-    const SPACE = { asOf: "2026-11-19T07:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] };
-    const P1 = {
-      asOf: "2026-11-19T07:00:00Z",
-      nextCursor: "c2",
-      documents: [
-        { documentId: "d_a", fileName: "A 手册.pdf", sizeBytes: 100, updatedAt: "2026-11-19T03:00:00Z" },
-        { documentId: "d_b", fileName: "B 表.xlsx", sizeBytes: 5000, updatedAt: "2026-11-19T09:00:00Z" },
-      ],
-    };
-    const P2 = {
-      asOf: "2026-11-19T07:00:00Z",
-      nextCursor: null,
-      documents: [{ documentId: "d_c", fileName: "C 说明.txt", sizeBytes: 2000, updatedAt: "2026-11-19T05:00:00Z" }],
-    };
-    const P1URL = docsUrlFor("sp_hr"); // 第一页与 documentsUrl 完全同串（无 cursor）
-    const P2URL = `${P1URL}&cursor=c2`;
-    const rowCount = () => container.querySelectorAll('[data-testid="kn3-docs-row"]').length;
-    const countText = () => (must(byTestid("knE-page-count"), "文本节点").textContent).replace(/\s+/g, " ");
-    const moreBtn = () => byTestid("knE-page-more") as HTMLButtonElement | null;
-    const cursorCalls = () => urlsCalled().filter((u: string) => u.includes("cursor=")).length;
 
-    // ---------- A. 信封给了 total：共 N / 已显示 M，翻页后到末页 ----
-    fetchMock.mockClear();
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url === P1URL) return Promise.resolve({ ...P1, total: 3 });
-      if (url === P2URL) return Promise.resolve({ ...P2, total: 3 });
-      return fail(404, "这个数据接口还没有接入。", "rid-e-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect(rowCount()).toBe(2);
-    expect(countText()).toBe("共 3 篇 / 已显示 2 篇");
-    expect(moreBtn()?.disabled).toBe(false);
-    expect((must(moreBtn(), "文本节点").textContent)).toContain("显示更多");
-    expect(moreBtn()?.tagName).toBe("BUTTON");
-    expect(byTestid("knE-page-end")).toBeNull();
-    expect(cursorCalls()).toBe(0); // 第一页绝不带 cursor：还是那一次 documentsUrl 读取
-
-    await click("knE-page-more");
-    expect(urlsCalled().filter((u: string) => u === P2URL)).toHaveLength(1);
-    expect(rowCount()).toBe(3);
-    expect(countText()).toBe("共 3 篇 / 已显示 3 篇");
-    // 无重复行：三行 id 各不相同
-    const ids = [...container.querySelectorAll('[data-testid="kn3-docs-row"]')].map((tr) => tr.getAttribute("title"));
-    expect(new Set(ids).size).toBe(3);
-    expect(moreBtn()?.disabled).toBe(true);
-    expect((must(moreBtn(), "文本节点").textContent)).toContain("已到末页");
-    expect(byTestid("knE-page-end")).toBeTruthy();
-    expect(attr("kn3-docs", "data-state")).toBe("ready");
-
-    // ---------- B. 排序/筛选变化：列表与游标重置回第一页，0 新请求；再翻是新的 cursor 读取 ----
-    const callsBeforeSort = fetchMock.mock.calls.length;
-    await click("kn-sort-name");
-    expect(fetchMock.mock.calls.length).toBe(callsBeforeSort); // 重置不重新问服务（R52 口径）
-    expect(rowCount()).toBe(2);
-    expect(countText()).toBe("共 3 篇 / 已显示 2 篇");
-    expect(byTestid("knE-page-end")).toBeNull();
-    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("sort=name");
-    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("dir=asc");
-    await click("knE-page-more");
-    expect(cursorCalls()).toBe(2); // A 段一次 + 重置后再翻页一次
-    expect(rowCount()).toBe(3);
-
-    // 本地筛选同样重置累加页（筛前口径不变：M 仍是加载到的条数）
-    await type("kn3-docs-filter-input", "A");
-    expect(rowCount()).toBe(1);
-    expect(countText()).toBe("共 3 篇 / 已显示 2 篇");
-    await type("kn3-docs-filter-input", "");
-    expect(rowCount()).toBe(2);
-
-    // ---------- C. 无 total：总数不可用 + title，绝不用 M 推算 ----
-    fetchMock.mockClear();
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url === P1URL) return Promise.resolve(P1);
-      if (url === P2URL) return Promise.resolve(P2);
-      return fail(404, "这个数据接口还没有接入。", "rid-e-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect(countText()).toBe("已显示 2 篇 · 总数不可用");
-    expect((byTestid("knE-page-count")?.getAttribute("title") ?? "")).toContain("不按已加载条数推算");
-    await click("knE-page-more");
-    expect(countText()).toBe("已显示 3 篇 · 总数不可用"); // 加载到 3 也不冒充「共 3 篇」
-    expect(countText()).not.toContain("共");
-
-    // ---------- D. 信封没有 cursor 字段（今天线上读口的形状）：不谎称末页、不发 cursor 请求 ----
-    const FLAT = { asOf: "2026-11-19T07:00:00Z", documents: P1.documents };
-    fetchMock.mockClear();
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url === P1URL) return Promise.resolve(FLAT);
-      return fail(404, "这个数据接口还没有接入。", "rid-e-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect((must(moreBtn(), "文本节点").textContent)).toContain("无分页游标");
-    expect(moreBtn()?.disabled).toBe(true);
-    expect(byTestid("knE-page-end")).toBeNull();
-    expect(cursorCalls()).toBe(0);
-    expect(rowCount()).toBe(2);
-
-    // ---------- E. 坏 cursor 重放首页：不并回、停止、无重复行 ----
-    fetchMock.mockClear();
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url === P1URL) return Promise.resolve(P1);
-      if (url === P2URL) return Promise.resolve(P1); // 上游对过期 cursor 静默返回首页
-      return fail(404, "这个数据接口还没有接入。", "rid-e-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    await click("knE-page-more");
-    expect(cursorCalls()).toBe(1); // 确实问了一次，只是结果不并回
-    expect(rowCount()).toBe(2); // 一行都没并进来
-    expect(byTestid("knE-page-stale")).toBeTruthy();
-    expect(moreBtn()?.disabled).toBe(true);
-    expect((must(moreBtn(), "文本节点").textContent)).toContain("游标已过期");
-    expect(byTestid("knE-page-end")).toBeNull(); // 过期 ≠ 末页，不谎称到底
-
-    // ---------- F. 下一页失败：403≡404 同体、可复制 rid、只重试这一页 ----
-    const bodyOf = (node: Element | null) =>
-      Array.from(node?.querySelectorAll("b, .knw5-wrap") ?? [])
-        .map((part) => part.textContent ?? "")
-        .join(" ")
-        .replace(/\s+/g, " ");
-    fetchMock.mockClear();
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url === P1URL) return Promise.resolve(P1);
-      if (url === P2URL) return fail(403, "没有查看这项数据的权限。", "rid-more-denied");
-      return fail(404, "这个数据接口还没有接入。", "rid-e-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    await click("knE-page-more");
-    const deniedErr = byTestid("knE-page-error");
-    expect(deniedErr).toBeTruthy();
-    expect(container.textContent ?? "").toContain("请求编号：rid-more-denied");
-    expect(rowCount()).toBe(2); // 已显示的列表不受影响
-    expect(byTestid("knE-page-retry")).toBeTruthy();
-
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url === P1URL) return Promise.resolve(P1);
-      if (url === P2URL) return fail(404, "这个数据接口还没有接入。", "rid-more-gone");
-      return fail(404, "这个数据接口还没有接入。", "rid-e-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    await click("knE-page-more");
-    expect(bodyOf(byTestid("knE-page-error"))).toBe(bodyOf(deniedErr)); // 403 与 404 逐字同体
-
-    // 重试成功：先失败进错误态，再只重发下一页这一个请求，首页与空间读口不连带
-    fetchMock.mockClear();
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url === P1URL) return Promise.resolve(P1);
-      if (url === P2URL) return fail(500, "数据服务暂时没有响应，请稍后重试。", "rid-more-busy");
-      return fail(404, "这个数据接口还没有接入。", "rid-e-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    await click("knE-page-more");
-    expect(byTestid("knE-page-error")).toBeTruthy();
-    const p1CallsBefore = urlsCalled().filter((u: string) => u === P1URL).length;
-    // 换回答：不再渲染重来，只点「重试」
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url === P1URL) return Promise.resolve(P1);
-      if (url === P2URL) return Promise.resolve(P2);
-      return fail(404, "这个数据接口还没有接入。", "rid-e-x");
-    });
-    await click("knE-page-retry");
-    expect(urlsCalled().filter((u: string) => u === P1URL).length).toBe(p1CallsBefore); // 不重发首页
-    expect(urlsCalled().filter((u: string) => u === SPACES).length).toBe(1); // 不重发空间名
-    expect(byTestid("knE-page-error")).toBeNull();
-    expect(rowCount()).toBe(3);
-    expect(countText()).toBe("已显示 3 篇 · 总数不可用");
-  });
-
-  it("copies the visible document list as on-screen text (knF-*): zero refetch, stale guard, empty disabled, fallback", async () => {
-    const SPACE = { asOf: "2026-11-19T07:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] };
-    const DOCS = {
-      asOf: "2026-11-19T07:00:00Z",
-      documents: [
-        { documentId: "d_a", fileName: "A 手册.pdf", mimeType: "pdf", sizeBytes: 2457600, updatedAt: "2026-11-19T07:10:00Z" },
-        { documentId: "d_b", fileName: "B 表.xlsx", mimeType: "xlsx", sizeBytes: 40960, updatedAt: "2026-11-19T05:30:00Z" },
-        { documentId: "d_c" },
-      ],
-    };
-    // 屏上口径：默认 updated/desc → A(15:10)·B(13:30)·缺值末位；缺值「—」，BJT 到分
-    // R71：行体走单点 docLine——公共五列（含短码），knF 无「所属空间」列
-    const EXPECTED_FULL =
-      "文档名 | 类型 | 大小 | 更新 | 短码\n" +
-      "A 手册.pdf | PDF | 2.3 MB | 2026-11-19 15:10 | DA\n" +
-      "B 表.xlsx | 表格 | 40.0 KB | 2026-11-19 13:30 | DB\n" +
-      "— | — | — | — | DC\n";
-    const copyBtn = () => byTestid("knF-copy") as HTMLButtonElement | null;
-    const statusText = () => (must(byTestid("knF-copy-status"), "文本节点").textContent).trim();
-    const stubClipboard = (writeText: ReturnType<typeof vi.fn>) =>
-      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-
-    // ---------- 1. 成功复制：文本=屏上行，且 0 新请求 ----------
-    fetchMock.mockClear();
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    stubClipboard(writeText);
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url.startsWith("/agent-api/api/documents?") && url.includes("spaceId=sp_hr")) return Promise.resolve(DOCS);
-      return fail(404, "这个数据接口还没有接入。", "rid-f-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    const urlsBefore = fetchMock.mock.calls.length;
-    expect(copyBtn()?.disabled).toBe(false);
-    expect((must(copyBtn(), "文本节点").textContent)).toContain("复制清单");
-    expect(copyBtn()?.tagName).toBe("BUTTON");
-    expect(statusText()).toBe("");
-    await click("knF-copy");
-    expect(writeText).toHaveBeenCalledTimes(1);
-    expect(writeText.mock.calls[0][0]).toBe(EXPECTED_FULL); // 头行 + 3 条可见行，顺序=屏上排序
-    expect(statusText()).toBe("已复制");
-    expect(fetchMock.mock.calls.length).toBe(urlsBefore); // 纯屏上数据：urls() 前后计数不变
-    expect(byTestid("knF-fallback")).toBeNull();
-
-    // ---------- 2. 列表文本一变，旧「已复制」作废（不再冒充当前清单复制过） ----------
-    // name/asc 与 updated/desc 在这份夹具里同序（文本没变，「已复制」仍属实）；再点成 name/desc 才真变了
-    await click("kn-sort-name");
-    await click("kn-sort-name"); // name/desc：B·A·—，与已复制的文本不同序
-    expect(statusText()).toBe("");
-
-    // ---------- 3. 筛选后复制的是筛后行 ----------
-    const writeText2 = vi.fn().mockResolvedValue(undefined);
-    stubClipboard(writeText2);
-    await type("kn3-docs-filter-input", "B 表");
-    await click("knF-copy");
-    expect(writeText2).toHaveBeenCalledTimes(1);
-    expect(writeText2.mock.calls[0][0]).toBe("文档名 | 类型 | 大小 | 更新 | 短码\nB 表.xlsx | 表格 | 40.0 KB | 2026-11-19 13:30 | DB\n");
-    expect(statusText()).toBe("已复制");
-    expect(fetchMock.mock.calls.length).toBe(urlsBefore); // 筛选与复制都零新请求
-
-    // ---------- 4. 筛到 0 行：disabled + title 原因，不伪造行 ----------
-    await type("kn3-docs-filter-input", "查无此词");
-    expect(copyBtn()?.disabled).toBe(true);
-    expect((copyBtn()?.getAttribute("title") ?? "")).toContain("本地筛选没有留下行");
-    expect((must(byTestid("knF-lines"), "文本节点").textContent)).toBe("—"); // R62：不写 0 冒充空集
-    await click("knF-copy"); // 守卫兜底：即便被触发也不写剪贴板
-    expect(writeText2).toHaveBeenCalledTimes(1);
-
-    // ---------- 5. 剪贴板拒绝：给只读 textarea，内容与屏上文本一致；再成功即收起 ----------
-    await type("kn3-docs-filter-input", "");
-    await click("kn-sort-updated"); // 回到 updated/desc：A·B·缺值末位，文本可按行断言
-    const writeFail = vi.fn().mockRejectedValue(new Error("denied"));
-    stubClipboard(writeFail);
-    await click("knF-copy");
-    expect(statusText()).toContain("复制失败");
-    const fallback = byTestid("knF-fallback") as HTMLTextAreaElement | null;
-    expect(fallback).toBeTruthy();
-    expect(fallback?.readOnly).toBe(true);
-    expect(fallback?.value).toBe(EXPECTED_FULL);
-    const writeOk = vi.fn().mockResolvedValue(undefined);
-    stubClipboard(writeOk);
-    await click("knF-copy");
-    expect(statusText()).toBe("已复制");
-    expect(byTestid("knF-fallback")).toBeNull();
-
-    // ---------- 6. 剪贴板不可用：同样进 fallback ----------
-    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
-    await click("knF-copy");
-    expect(statusText()).toContain("复制失败");
-    expect(byTestid("knF-fallback")).toBeTruthy();
-
-    // ---------- 7. 真空集：按钮 disabled + title，不编行（空集文案仍在） ----------
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url.includes("spaceId=sp_hr")) return Promise.resolve({ asOf: "2026-11-19T07:00:00Z", documents: [] });
-      return fail(404, "这个数据接口还没有接入。", "rid-f-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect(byTestid("kn3-docs-empty")).toBeTruthy();
-    expect(byTestid("knF-row")).toBeTruthy();
-    expect(copyBtn()?.disabled).toBe(true);
-    expect((copyBtn()?.getAttribute("title") ?? "")).toContain("这份列表是空的");
-    expect((must(byTestid("knF-lines"), "文本节点").textContent)).toBe("—"); // R62：真空集也不写 0
-  });
 
   it("copies the global document-name search hits as on-screen text (knG-*): hit order, zero refetch, empty guard, fallback", async () => {
     const LIST = {
@@ -3152,7 +2398,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(iBtn()?.getAttribute("title")).toBe("当前没有可复制的空间");
   });
 
-  it("roves tabindex through space cards and the space document rows: arrows/Home/End, Esc back to the box, aria-current sync, no hijack when empty", async () => {
+  it("roves tabindex through space cards: arrows/Home/End, Esc back to the box, aria-current sync, no hijack when empty", async () => {
     const SPACE_LIST = {
       asOf: "2026-11-19T07:00:00Z",
       items: [
@@ -3161,101 +2407,11 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
         { spaceId: "sp_ops", name: "运维手册空间", docCount: 2, status: "synced" },
       ],
     };
-    const DOC_LIST = {
-      asOf: "2026-11-19T07:00:00Z",
-      documents: [
-        { documentId: "d1", fileName: "员工手册.pdf", updatedAt: "2026-11-19T07:00:00Z" },
-        { documentId: "d2", fileName: "员工考勤补充说明", updatedAt: "2026-11-19T06:00:00Z" },
-        { documentId: "d3", fileName: "定薪表.xlsx", updatedAt: "2026-11-19T05:00:00Z" },
-      ],
-    };
     const key = (node: Element | null, code: string): KeyboardEvent => {
       const event = new KeyboardEvent("keydown", { key: code, bubbles: true, cancelable: true });
       void node?.dispatchEvent(event);
       return event;
     };
-
-    // ---------- A. 空间详情文档列表 ----------
-    fetchMock.mockClear();
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE_LIST);
-      if (url.startsWith("/agent-api/api/documents?") && url.includes("spaceId=sp_hr")) return Promise.resolve(DOC_LIST);
-      return fail(404, "这个数据接口还没有接入。", "rid-k-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    const urlsBefore = fetchMock.mock.calls.length;
-    const docs = () => [...container.querySelectorAll('a[data-testid="kn3-docs-name"]')] as HTMLAnchorElement[];
-    const filterInput = byTestid("kn3-docs-filter-input") as HTMLInputElement;
-    const docScope = () => container.querySelector('[data-roving="kn3"]');
-
-    // 未进 roving：无显式 tabindex（原生 DOM 序），行是真 a[href]——Enter 由浏览器原生打开
-    expect(docs().map((x) => x.getAttribute("tabindex"))).toEqual([null, null, null]);
-    expect(docs()[0]?.getAttribute("href")).toContain("doc=d1");
-
-    // 筛选框 ArrowDown 进第一行；进入后同时只有一个 0，其余 -1，无正数
-    let ev = key(filterInput, "ArrowDown");
-    await act(async () => {});
-    expect(document.activeElement).toBe(docs()[0]);
-    expect(docs().map((x) => x.getAttribute("tabindex"))).toEqual(["0", "-1", "-1"]);
-    expect(docs().every((x) => !["1", "2", "3"].includes(x.getAttribute("tabindex") ?? ""))).toBe(true);
-    // aria-current 与实际焦点同步
-    expect(docs()[0]?.getAttribute("aria-current")).toBe("true");
-    expect(docs()[1]?.hasAttribute("aria-current")).toBe(false);
-
-    // ↓ → End → Home → ↑ 都在行间走，aria-current 跟着焦点
-    key(filterInput, "ArrowDown");
-    await act(async () => {});
-    expect(document.activeElement).toBe(docs()[1]);
-    ev = key(docScope(), "End");
-    await act(async () => {});
-    expect(document.activeElement).toBe(docs()[2]);
-    expect(docs()[2]?.getAttribute("aria-current")).toBe("true");
-    expect(docs()[0]?.hasAttribute("aria-current")).toBe(false);
-    expect(ev.defaultPrevented).toBe(true); // 有行时确实接管
-    key(docScope(), "Home");
-    await act(async () => {});
-    expect(document.activeElement).toBe(docs()[0]);
-    key(docScope(), "ArrowUp");
-    await act(async () => {});
-    expect(document.activeElement).toBe(docs()[0]); // 首行不越界
-
-    // Esc 回筛选框：tabindex 全数退回原生，aria-current 清干净
-    ev = key(docScope(), "Escape");
-    await act(async () => {});
-    expect(document.activeElement).toBe(filterInput);
-    expect(docs().map((x) => x.getAttribute("tabindex"))).toEqual([null, null, null]);
-    expect(docs().every((x) => !x.hasAttribute("aria-current"))).toBe(true);
-
-    // 全程零额外请求
-    expect(fetchMock.mock.calls.length).toBe(urlsBefore);
-
-    // 筛空后不劫持：方向键 defaultPrevented=false、焦点不动、原生滚动照旧
-    await type("kn3-docs-filter-input", "查无此词");
-    expect(byTestid("kn3-docs-empty")).toBeTruthy();
-    ev = key(filterInput, "ArrowDown");
-    await act(async () => {});
-    expect(ev.defaultPrevented).toBe(false);
-    expect(document.activeElement).toBe(filterInput);
-    expect(fetchMock.mock.calls.length).toBe(urlsBefore);
-
-    // 读口 404：没有表、没有 roving scope，也不劫持
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE_LIST);
-      return fail(404, "这个数据接口还没有接入。", "rid-k-gone");
-    });
-    await render("/knowledge?tab=spaces&space=sp_missing");
-    const afterGone = fetchMock.mock.calls.length;
-    const goneInput = byTestid("kn3-docs-filter-input") as HTMLInputElement;
-    await act(async () => {
-      goneInput.focus();
-    });
-    ev = key(goneInput, "ArrowDown");
-    await act(async () => {});
-    expect(ev.defaultPrevented).toBe(false);
-    expect(document.activeElement).toBe(goneInput);
-    expect(container.querySelector('[data-roving="kn3"]')).toBeNull();
-    expect(byTestid("knD-state-unavailable")).toBeTruthy();
-    expect(fetchMock.mock.calls.length).toBe(afterGone);
 
     // ---------- B. 空间卡片的 aria-current 同步（roving 本就在，补同步断言） ----------
     fetchMock.mockImplementation((url: string) => {
@@ -3285,188 +2441,9 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(fetchMock.mock.calls.length).toBe(urlsSpaces);
   });
 
-  it("keeps the document preview drawer modal-complete: focus in on open, closed Tab ring, Esc/scrim return focus, reads unchanged", async () => {
-    const SPACE = { asOf: "2026-11-19T07:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] };
-    const LIST = {
-      asOf: "2026-11-19T07:00:00Z",
-      documents: [
-        { documentId: "d1", fileName: "员工手册.pdf", mimeType: "pdf", sizeBytes: 100, updatedAt: "2026-11-19T07:00:00Z", url: "/documents/d1" },
-        { documentId: "d2", fileName: "考勤说明.txt", mimeType: "txt", sizeBytes: 200, updatedAt: "2026-11-19T06:00:00Z" },
-      ],
-    };
-    const DETAIL = "/agent-api/api/documents/d1";
-    fetchMock.mockClear();
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url.startsWith("/agent-api/api/documents?") && url.includes("spaceId=sp_hr")) return Promise.resolve(LIST);
-      if (url === DETAIL) return Promise.resolve({ sourceName: "员工手册原件.pdf", status: "indexed" });
-      return fail(404, "这个数据接口还没有接入。", "rid-d-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
 
-    const rowLink = () => [...container.querySelectorAll('a[data-testid="kn3-docs-name"]')][0] as HTMLAnchorElement;
-    const kd = (shift: boolean): KeyboardEvent => {
-      const event = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true, shiftKey: shift });
-      document.dispatchEvent(event);
-      return event;
-    };
 
-    // ---------- 打开：焦点进入抽屉第一个可聚焦元素；三件套齐 ----------
-    await click("kn3-docs-name");
-    await act(async () => {}); // 详情读口落定（打开即读一次，R49 设计）
-    const panel = byDocTestid("kn7-preview-panel") as HTMLElement;
-    expect(panel.getAttribute("role")).toBe("dialog");
-    expect(panel.getAttribute("aria-modal")).toBe("true");
-    expect(panel.getAttribute("aria-labelledby")).toBe("kn7-preview-title");
-    expect(byDocTestid("kn7-preview-title")?.textContent).toContain("员工手册.pdf");
-    const nodes = Array.from(
-      panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])'),
-    );
-    expect(nodes.length).toBeGreaterThan(1);
-    expect(document.activeElement).toBe(byDocTestid("kn7-preview-close"));
-    expect(nodes.indexOf(document.activeElement as HTMLElement)).toBe(0); // 关钮就是第一个可聚焦元素
-    expect(nodes.some((x) => x.getAttribute("tabindex") === "1")).toBe(false); // 无正数 tabindex
-
-    const urlsOpen = fetchMock.mock.calls.length; // 打开后的基线：此后键盘与关闭流程必须 0 增量
-
-    // ---------- Tab 环：末→首、首→末双向环绕，都扣住事件 ----------
-    nodes[nodes.length - 1].focus();
-    expect(kd(false).defaultPrevented).toBe(true);
-    expect(document.activeElement).toBe(nodes[0]);
-    expect(kd(true).defaultPrevented).toBe(true); // 在首个上 Shift+Tab → 拉回末位
-    expect(document.activeElement).toBe(nodes[nodes.length - 1]);
-
-    // ---------- 焦点漏到面板外：Tab 把它拉回来，不让模态被穿出 ----------
-    (document.activeElement as HTMLElement).blur();
-    expect(document.activeElement).toBe(document.body);
-    expect(kd(false).defaultPrevented).toBe(true);
-    expect(panel.contains(document.activeElement as Node)).toBe(true);
-    expect(fetchMock.mock.calls.length).toBe(urlsOpen); // 全程 0 请求
-
-    // ---------- Esc：关闭、焦点还给触发行、URL 去掉 ?doc=、0 新请求 ----------
-    const esc = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-    await act(async () => {
-      document.dispatchEvent(esc);
-    });
-    await act(async () => {});
-    expect(byDocTestid("kn7-preview-panel")).toBeNull();
-    expect(document.activeElement).toBe(rowLink());
-    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("doc=");
-    expect(fetchMock.mock.calls.length).toBe(urlsOpen);
-
-    // ---------- 遮罩点关：同一出口——焦点同样回到触发行、URL 清、0 新请求 ----------
-    await act(async () => {
-      rowLink().focus();
-    });
-    await click("kn3-docs-name");
-    await act(async () => {}); // 再次打开：设计内再读一次详情（计数 +1，属 R49 既有读口）
-    expect(fetchMock.mock.calls.filter((u: string[]) => String(u[0]) === DETAIL)).toHaveLength(2);
-    const urlsSecond = fetchMock.mock.calls.length;
-    const backdrop = byDocTestid("kn7-preview-backdrop") as HTMLElement;
-    await act(async () => {
-      backdrop.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
-    await act(async () => {});
-    expect(byDocTestid("kn7-preview-panel")).toBeNull();
-    expect(fetchMock.mock.calls.length).toBe(urlsSecond); // 关闭流程 0 增量
-    expect(document.activeElement).toBe(rowLink()); // 遮罩不丢焦点
-    expect((must(byTestid("loc"), "文本节点").textContent)).not.toContain("doc=");
-  });
-
-  it("copies the drawer's on-screen metadata (knL-*): exact lines, zero reads, unmount, focus back both close paths, fallback", async () => {
-    const SPACE = { asOf: "2026-11-19T07:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] };
-    const LIST = {
-      asOf: "2026-11-19T07:00:00Z",
-      documents: [
-        { documentId: "d1", fileName: "员工手册.pdf", mimeType: "pdf", sizeBytes: 2048, updatedAt: "2026-11-19T07:00:00Z", spaceId: "sp_hr", spaceName: "人事制度空间" },
-        { documentId: "d2", fileName: "薪酬表.xlsx", docType: "xlsx", sizeBytes: 40960, updatedAt: "2026-11-19T05:30:00Z", spaceId: "sp_fin" },
-      ],
-    };
-    const EXPECTED_D1 =
-      "文档名：员工手册.pdf\n所属空间：人事制度空间\n类型：PDF\n大小：2.0 KB\n更新：2026-11-19 15:00\n文档短码：D1\n";
-    const EXPECTED_D2 =
-      "文档名：薪酬表.xlsx\n所属空间：空间 · SPFIN\n类型：表格\n大小：40.0 KB\n更新：2026-11-19 13:30\n文档短码：D2\n";
-    fetchMock.mockClear();
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url.startsWith("/agent-api/api/documents?") && url.includes("spaceId=sp_hr")) return Promise.resolve(LIST);
-      if (url === "/agent-api/api/documents/d1" || url === "/agent-api/api/documents/d2")
-        return Promise.resolve({ sourceName: "原件", status: "indexed" });
-      return fail(404, "这个数据接口还没有接入。", "rid-l-x");
-    });
-    // 刷新直开抽屉（?doc=d1 复现路径）
-    await render("/knowledge?tab=spaces&space=sp_hr&doc=d1");
-    await act(async () => {});
-    expect(byDocTestid("kn7-preview-panel")).toBeTruthy();
-    const urlsSettled = fetchMock.mock.calls.length;
-
-    const lBtn = () => byDocTestid("knL-copy-meta") as HTMLButtonElement | null;
-    expect(lBtn()?.tagName).toBe("BUTTON");
-    expect((byDocTestid("knL-copy-meta-status")?.getAttribute("aria-live") ?? "")).toBe("polite");
-    await click("knL-copy-meta");
-    expect(writeText).toHaveBeenCalledTimes(1);
-    expect(writeText.mock.calls[0][0]).toBe(EXPECTED_D1);
-    expect((must(byDocTestid("knL-copy-meta-status"), "文本节点").textContent).trim()).toBe("已复制");
-    expect(fetchMock.mock.calls.length).toBe(urlsSettled); // 复制流程 0 新请求
-
-    // Esc 关闭：按钮随抽屉卸载；焦点回触发行（读数取 activeElement 的 testid）
-    await act(async () => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-    });
-    await act(async () => {});
-    expect(byDocTestid("knL-copy-meta")).toBeNull();
-    expect(document.activeElement?.getAttribute("data-testid")).toBe("kn3-docs-name");
-
-    // 遮罩关闭：同样卸载 + 焦点回触发行
-    await clickNth("kn3-docs-name", 1); // 打开 d2
-    await act(async () => {});
-    const urlsD2 = fetchMock.mock.calls.length;
-    expect(byDocTestid("knL-row")).toBeTruthy();
-    await act(async () => {
-      (byDocTestid("kn7-preview-backdrop") as HTMLElement).dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
-    await act(async () => {});
-    expect(byDocTestid("knL-copy-meta")).toBeNull();
-    expect(document.activeElement?.getAttribute("data-testid")).toBe("kn3-docs-name");
-    // 打开 d2 只有既有的详情一读（+1），复制前基线稳定
-    expect(urlsD2).toBe(urlsSettled + 1);
-
-    // 剪贴板拒绝 / 不可用：只读 textarea，内容逐字同；仍在模态 Tab 环内
-    await clickNth("kn3-docs-name", 1);
-    await act(async () => {});
-    const writeFail = vi.fn().mockRejectedValue(new Error("denied"));
-    Object.defineProperty(navigator, "clipboard", { value: { writeText: writeFail }, configurable: true });
-    await click("knL-copy-meta");
-    expect((must(byDocTestid("knL-copy-meta-status"), "文本节点").textContent)).toContain("复制失败");
-    const fallback = byDocTestid("knL-copy-meta-fallback") as HTMLTextAreaElement | null;
-    expect(fallback).toBeTruthy();
-    expect(fallback?.readOnly).toBe(true);
-    expect(fallback?.value).toBe(EXPECTED_D2);
-    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
-    await click("knL-copy-meta");
-    expect(byDocTestid("knL-copy-meta-fallback")).toBeTruthy();
-    const ring = (byDocTestid("kn7-preview-panel") as HTMLElement).querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input, textarea, [tabindex]:not([tabindex="-1"])',
-    );
-    expect(Array.from(ring).includes(fallback as HTMLElement)).toBe(true); // 失败态焦点不外穿
-    expect(fetchMock.mock.calls.length).toBe(urlsD2 + 1); // 本次打开的详情一读，此外 0 增量
-
-    // URL 复现但行不在已加载列表（R62 收口）：元信息没读到 → 按钮 disabled，不给一串「—」冒充内容
-    await render("/knowledge?tab=spaces&space=sp_hr&doc=zz9");
-    await act(async () => {});
-    const writeGhost = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", { value: { writeText: writeGhost }, configurable: true });
-    expect((byDocTestid("knL-copy-meta") as HTMLButtonElement).disabled).toBe(true);
-    expect((byDocTestid("knL-copy-meta")?.getAttribute("title") ?? "")).toContain("不在已加载的列表里");
-    const urlsGhost = fetchMock.mock.calls.length;
-    await click("knL-copy-meta");
-    expect(writeGhost).toHaveBeenCalledTimes(0); // 守卫：disabled 且被触发也不写剪贴板
-    expect(fetchMock.mock.calls.length).toBe(urlsGhost); // 点击前后 0 新请求
-  });
-
-  it("unifies the four states across the three list faces (knN-state-*): loading, real-empty vs no-match, rid probes, denied keeps context", async () => {
+  it("unifies the four states across the two list faces (knN-state-*): loading, real-empty vs no-match, rid probes, denied keeps context", async () => {
     const state = (id: string) => attr(`knN-state-${id}`, "data-knn-state");
 
     // ---------- A. loading：骨架在、复制条已在（disabled+原因+「—」），落定后同一条不重新出现——不跳 ----------
@@ -3592,37 +2569,6 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(attr("knw5-spaces", "data-state")).toBe("ready"); // 别的面已加载状态不丢
     expect(container.querySelectorAll('[data-testid="knw5-spaces-row"]')).toHaveLength(2);
 
-    // 详情面 404 时 sort/dir 与返回上下文原样在地址里；space-docs 探针 unavailable + 复制条 disabled
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(loaded);
-      return fail(404, "这个数据接口还没有接入。", "rid-n-gone");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr&sort=name&dir=asc&q=%E5%91%98%E5%B7%A5");
-    await act(async () => {});
-    const locText = must(byTestid("loc"), "文本节点").textContent;
-    expect(locText).toContain("sort=name");
-    expect(locText).toContain("dir=asc");
-    expect(locText).toContain("q=%E5%91%98%E5%B7%A5");
-    expect(state("space-docs")).toBe("unavailable");
-    expect(attr("knN-rid-space-docs", "data-knn-rid")).toBe("rid-n-gone");
-    expect((byTestid("knF-copy") as HTMLButtonElement).disabled).toBe(true);
-    expect((must(byTestid("knF-lines"), "文本节点").textContent)).toBe("—");
-    expect(byTestid("kn3-docs-back")).toBeTruthy(); // 返回出口还在：上下文没被错误态拆掉
-
-    // ---------- E. space-docs 筛空带清空出口 ----------
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(loaded);
-      if (url.startsWith("/agent-api/api/documents?") && url.includes("spaceId=sp_hr"))
-        return Promise.resolve({ asOf: "2026-11-19T08:00:00Z", documents: [{ documentId: "d1", fileName: "员工手册.pdf" }, { documentId: "d2", fileName: "考勤表.xlsx" }] });
-      return fail(404, "这个数据接口还没有接入。", "rid-n-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    await type("kn3-docs-filter-input", "查无此词");
-    expect(state("space-docs")).toBe("no-match");
-    expect(byTestid("kn3-docs-empty-clear")).toBeTruthy();
-    await click("kn3-docs-empty-clear");
-    expect(state("space-docs")).toBe("ready");
-    expect((byTestid("kn3-docs-filter-input") as HTMLInputElement).value).toBe("");
   });
 
   it("keeps a shared source-and-freshness ledger (knM-source-*): collapsed by default, zero extra reads, six-alias asOf only", async () => {
@@ -3635,7 +2581,6 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const SEARCH_NO_STAMP = {
       items: [{ documentId: "d1", fileName: "员工手册.pdf" }],
     };
-    const docsPath = docsUrlFor("sp_hr");
     fetchMock.mockClear();
     fetchMock.mockImplementation((url: string) => {
       if (url === SPACES) return Promise.resolve(SPACES_BODY);
@@ -3674,29 +2619,12 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect((must(byTestid("knM-source-status-doc-search"), "文本节点").textContent).trim()).toBe("降级");
     expect((must(byTestid("knM-source-reason-doc-search"), "文本节点").textContent)).toContain("新鲜度只能降级标注");
 
-    // space-docs 行：还没下钻 → 未读取
-    expect(attr("knM-source-row-space-docs", "data-knm-status")).toBe("idle");
-    expect((must(byTestid("knM-source-status-space-docs"), "文本节点").textContent).trim()).toBe("未读取");
-
-    // 下钻：台账仍展开（切面不丢）、路径换成实际读口、404 → 还没有接通 + 去处
+// 下钻：台账仍展开（切面不丢），不再有 space-docs 行
     await click("kn-space-open");
     await act(async () => {});
     expect(byTestid("knM-source-table")).toBeTruthy();
     expect((must(byTestid("loc"), "文本节点").textContent)).toContain("space=sp_hr");
-    expect(attr("knM-source-row-space-docs", "data-knm-status")).toBe("unwired");
-    expect((must(byTestid("knM-source-path-space-docs"), "文本节点").textContent)).toBe(docsPath);
-    const unwiredVisible =
-      (must(byTestid("knM-source-status-space-docs"), "文本节点").textContent).trim() +
-      (must(byTestid("knM-source-reason-space-docs"), "文本节点").textContent).trim();
-    expect(unwiredVisible).toContain("还没有接通");
-    expect(byTestid("knM-source-apply-space-docs")).toBeTruthy();
-    // GAP 与 rid 只在 title，屏面不见
-    const ledgerText = (must(byTestid("knM-source-panel"), "文本节点").textContent).replace(/\s+/g, " ");
-    expect(ledgerText).not.toContain("GAP");
-    expect(ledgerText).not.toContain("rid-knm-gone");
-    const unwiredTitle = byTestid("knM-source-status-space-docs")?.getAttribute("title") ?? "";
-    expect(unwiredTitle).toContain("GAP-03");
-    expect(unwiredTitle).toContain("请求编号 rid-knm-gone");
+    expect(byTestid("knM-source-row-space-docs")).toBeNull();
 
     // 退回列表：展开态仍在；收起再展开全程 0 新请求
     await click("kn3-docs-back");
@@ -3717,11 +2645,6 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces&space=sp_hr"); // 新渲染默认回到收起（store 仍记着上次的展开态——展开态在模块不在 URL）
     await act(async () => {});
     if (byTestid("knM-source-table") === null) await click("knM-source-toggle");
-    expect((must(byTestid("knM-source-status-space-docs"), "文本节点").textContent).trim()).toBe("还没有接通");
-    expect(
-      (must(byTestid("knM-source-status-space-docs"), "文本节点").textContent).trim() +
-        (must(byTestid("knM-source-reason-space-docs"), "文本节点").textContent).trim(),
-    ).toBe(unwiredVisible);
     expect((must(byTestid("knM-source-asof-doc-search"), "文本节点").textContent)).toBe("2026-11-19 14:30");
     expect((byTestid("knM-source-asof-doc-search")?.getAttribute("title") ?? "")).toContain("字段：generated_at");
     expect(attr("knM-source-row-doc-search", "data-knm-status")).toBe("ok");
@@ -3732,90 +2655,6 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     resetKnwSources();
   });
 
-  it("copies a working permalink from the drawer (knO-*): paste-and-refresh opens the same doc, no-id rows refuse, fallback honest", async () => {
-    const SPACE = { asOf: "2026-11-19T07:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] };
-    const LIST = {
-      asOf: "2026-11-19T07:00:00Z",
-      documents: [
-        { documentId: "d1", fileName: "员工手册.pdf", sizeBytes: 2048, updatedAt: "2026-11-19T07:00:00Z" },
-        { fileName: "没有标识的草稿.txt", sizeBytes: 128, updatedAt: "2026-11-19T06:00:00Z" },
-      ],
-    };
-    const stub = (writeText: ReturnType<typeof vi.fn>) =>
-      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    fetchMock.mockClear();
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url.startsWith("/agent-api/api/documents?") && url.includes("spaceId=sp_hr")) return Promise.resolve(LIST);
-      return fail(404, "这个数据接口还没有接入。", "rid-o-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr&doc=d1");
-    await act(async () => {});
-    expect(byDocTestid("kn7-preview-panel")).toBeTruthy();
-    const urlsOpen = fetchMock.mock.calls.length;
-
-    // ---------- A. 可链接行：复制的是 origin + 现有深链参数（git grep 实证 tab/panel/space/doc） ----------
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    stub(writeText);
-    await click("knO-permalink");
-    expect(writeText).toHaveBeenCalledTimes(1);
-    const pasted = String(writeText.mock.calls[0][0]);
-    expect(pasted.startsWith(window.location.origin)).toBe(true);
-    const params = new URLSearchParams(pasted.slice(window.location.origin.length).split("?")[1] ?? "");
-    expect(params.get("space")).toBe("sp_hr");
-    expect(params.get("doc")).toBe("d1");
-    expect(pasted).toContain("tab=spaces");
-    expect(pasted).toContain("panel=spaces");
-    expect((must(byDocTestid("knO-permalink-status"), "文本节点").textContent).trim()).toBe("链接已复制");
-    const urlSpan = byDocTestid("knO-permalink-url") as HTMLElement;
-    expect(urlSpan.getAttribute("title")).toContain("doc=d1"); // 全文在 title
-    expect(fetchMock.mock.calls.length).toBe(urlsOpen); // 复制零新请求
-
-    // ---------- B. 粘贴链接 + 刷新直达同一文档抽屉，标识同值 ----------
-    await render(pasted.slice(window.location.origin.length));
-    await act(async () => {});
-    expect(byDocTestid("kn7-preview-panel")).toBeTruthy(); // 深链直接开抽屉（缺口不存在：设计本就支持）
-    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("doc=d1");
-    expect(byDocTestid("kn3-docs-detail")?.getAttribute("title")).toBe("d1"); // 抽屉里的文档标识 = 参数值
-    expect((must(byDocTestid("kn7-preview-title"), "文本节点").textContent)).toContain("员工手册.pdf");
-
-    // ---------- C. 无标识行：disabled + 逐字 title，不拿位置键冒充链接 ----------
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    await clickNth("kn3-docs-name", 1); // 无 id 行：页面内部键是 row-1，位置不是标识
-    await act(async () => {});
-    const oBtn = byDocTestid("knO-permalink") as HTMLButtonElement;
-    expect(oBtn.disabled).toBe(true);
-    expect(oBtn.getAttribute("title")).toBe("该文档没有可用的固定标识");
-    const writeGhost = vi.fn().mockResolvedValue(undefined);
-    stub(writeGhost);
-    await click("knO-permalink");
-    expect(writeGhost).toHaveBeenCalledTimes(0); // 守卫：也不写任何东西
-    expect((must(byDocTestid("knO-permalink-status"), "文本节点").textContent).trim()).toBe("");
-
-    // ---------- D. 拒绝/不可用：只读 textarea，内容逐字同绝对地址 ----------
-    await render("/knowledge?tab=spaces&space=sp_hr&doc=d1");
-    await act(async () => {});
-    const writeFail = vi.fn().mockRejectedValue(new Error("denied"));
-    stub(writeFail);
-    await click("knO-permalink");
-    expect((must(byDocTestid("knO-permalink-status"), "文本节点").textContent)).toContain("复制失败");
-    const fallback = byDocTestid("knO-permalink-fallback") as HTMLTextAreaElement | null;
-    expect(fallback).toBeTruthy();
-    expect(fallback?.readOnly).toBe(true);
-    expect(fallback?.value).toBe(pasted); // 与成功路径写入的绝对地址逐字一致（参数顺序同源）
-    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
-    await click("knO-permalink");
-    expect(byDocTestid("knO-permalink-fallback")).toBeTruthy();
-    const writeOk = vi.fn().mockResolvedValue(undefined);
-    stub(writeOk);
-    await click("knO-permalink");
-    expect((must(byDocTestid("knO-permalink-status"), "文本节点").textContent).trim()).toBe("链接已复制");
-    expect(byDocTestid("knO-permalink-fallback")).toBeNull();
-
-    // 全程无额外请求：列表读=四次渲染 × 两个列表面（space 列表 + 全库搜索面）；d1 详情读=打开抽屉的 A/B/D 各一次。
-    expect(fetchMock.mock.calls.filter((u: unknown[]) => String(u[0]).includes("/api/documents?"))).toHaveLength(8);
-    expect(fetchMock.mock.calls.filter((u: unknown[]) => String(u[0]).endsWith("/api/documents/d1"))).toHaveLength(3);
-  });
 
   it("couples copy notices to real usability (OBS-6 fix): disabled says 暂无可复制内容, keeps the reason on the button title and never leaves a fallback anchor", async () => {
     const LOADED = {
@@ -3880,38 +2719,6 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(iStatus()).toBe("复制失败，已展开可选文本，可手动复制");
     expect(byTestid("knI-copy-fallback")).toBeTruthy(); // 失败句与兜底锚必然同现
 
-    // ---------- E. knF（详情面）：loading 与失败两种禁用句；筛空第三种 ----------
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve({ asOf: "2026-11-19T08:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] });
-      if (url.includes("spaceId=sp_hr")) return new Promise(() => {}); // 永挂：详情文档面停在 loading
-      return fail(404, "这个数据接口还没有接入。", "rid-p-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect((must(byTestid("knF-copy-status"), "文本节点").textContent).trim()).toBe("暂无可复制内容");
-    expect(byTestid("knF-fallback")).toBeNull();
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve({ asOf: "2026-11-19T08:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] });
-      if (url.includes("spaceId=sp_hr")) return fail(500, "数据服务暂时没有响应，请稍后重试。", "rid-p-500");
-      return fail(404, "这个数据接口还没有接入。", "rid-p-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect((must(byTestid("knF-copy-status"), "文本节点").textContent).trim()).toBe("暂无可复制内容");
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve({ asOf: "2026-11-19T08:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] });
-      if (url.includes("spaceId=sp_hr"))
-        return Promise.resolve({ asOf: "2026-11-19T08:00:00Z", documents: [{ documentId: "d1", fileName: "员工手册.pdf" }] });
-      return fail(404, "这个数据接口还没有接入。", "rid-p-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    await type("kn3-docs-filter-input", "查无此词");
-    expect((must(byTestid("knF-copy-status"), "文本节点").textContent).trim()).toBe("暂无可复制内容");
-
-    // ---------- F. knL：ghost（行不在列表）状态句直说，兜底不渲染 ----------
-    await render("/knowledge?tab=spaces&space=sp_hr&doc=zz9");
-    await act(async () => {});
-    expect((must(byDocTestid("knL-copy-meta-status"), "文本节点").textContent).trim()).toBe("暂无可复制内容");
-    expect(byDocTestid("knL-copy-meta-fallback")).toBeNull();
-
     // ---------- G. 空间行：title 声明抽屉范围；点空间行不打开抽屉（设计口径，非故障） ----------
     fetchMock.mockImplementation((url: string) => {
       if (url === SPACES) return Promise.resolve(LOADED);
@@ -3922,7 +2729,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(spaceLinkNode.getAttribute("title")).toContain("请进入空间后预览文档");
     await click("kn-space-open");
     await act(async () => {});
-    expect(byDocTestid("kn7-preview-panel")).toBeNull(); // 空间行下钻的是空间详情，不是文档抽屉
+    expect(byTestid("kn-upload-panel")).toBeTruthy(); // 空间行下钻的是空间详情
     expect((must(byTestid("loc"), "文本节点").textContent)).toContain("space=sp_hr");
   });
 
@@ -3944,8 +2751,6 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
         { documentId: "d2", fileName: "考勤表.xlsx", sizeBytes: 4096, updatedAt: "2026-11-19T06:00:00Z" },
       ],
     };
-    const stub = (writeText: ReturnType<typeof vi.fn>) =>
-      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
 
     // ---------- 1. loading：三面全 disabled、状态句同源、计数「—」、兜底不渲染、export absent ----------
     fetchMock.mockImplementation(() => new Promise(() => {})); // 全永挂
@@ -4029,41 +2834,6 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect((must(byTestid("knI-lines"), "文本节点").textContent)).toBe("");
     expect((byTestid("knw5-spaces-retry")?.getAttribute("title") ?? "")).toBe("重试这一次读取：这次读取没有成功");
 
-    // ---------- 7. knF/knL 的六格抽样（详情 ready + 抽屉 ready/ghost）+ 复制成功路径仍同源 ----------
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    stub(writeText);
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SP);
-      if (url.startsWith("/agent-api/api/documents?") && url.includes("spaceId=sp_hr")) return Promise.resolve(SD);
-      if (url === DOCUMENTS_PLAIN) return Promise.resolve(SD);
-      if (url === "/agent-api/api/documents/d1") return Promise.resolve({ sourceName: "原件", status: "indexed" });
-      return fail(404, "x", "rid-g-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr&doc=d1");
-    await act(async () => {});
-    expect(MARK("knF")).toBe("true");
-    expect((must(byTestid("knF-lines"), "文本节点").textContent)).toBe("2 行");
-    expect(MARK("knL")).toBe("true");
-    const urlsGates = fetchMock.mock.calls.length;
-    await click("knF-copy");
-    expect(STATUS("knF")).toBe("已复制");
-    await click("knL-copy-meta");
-    expect(STATUS("knL")).toBe("已复制");
-    expect(fetchMock.mock.calls.length).toBe(urlsGates); // gates 计算与复制全程 0 新请求
-    const gateToggle = fetchMock.mock.calls.length;
-    await click("kn-sort-name"); // 排序切换（六格之外的状态翻面）也不追加请求
-    expect(fetchMock.mock.calls.length).toBe(gateToggle);
-    await type("kn3-docs-filter-input", "查无此词");
-    expect(MARK("knF")).toBe("false");
-    expect(STATUS("knF")).toBe("暂无可复制内容");
-    expect((byTestid("knF-copy")?.getAttribute("title") ?? "")).toContain("本地筛选没有留下行：这份列表里有 2 份文档");
-
-    // ghost 抽屉：knL disabled 句同源，且详情 500 不妨碍已加载行被复制（gates 规则明写）
-    await render("/knowledge?tab=spaces&space=sp_hr&doc=zz9");
-    await act(async () => {});
-    expect(MARK("knL")).toBe("false");
-    expect(STATUS("knL")).toBe("暂无可复制内容");
-    expect(byDocTestid("knL-copy-meta-fallback")).toBeNull();
   });
 
   it("groups the doc-name search hits by owning space (kn-group-*): sums equal total, collapse is view-only, one code path", async () => {
@@ -4169,600 +2939,10 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(byTestid("knw5-search-unwired")).toBeTruthy();
   });
 
-  it("sorts the space document table by four columns with one header set in every state (kn-sort-*): three-state URL, missing-last, keyboard, disabled strip", async () => {
-    const SPACE = { asOf: "2026-11-19T07:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] };
-    const LIST = {
-      asOf: "2026-11-19T07:00:00Z",
-      documents: [
-        { documentId: "a1", fileName: "A 手册.pdf", mimeType: "pdf", sizeBytes: 300, updatedAt: "2026-11-19T07:00:00Z" },
-        { documentId: "a2", fileName: "B 手册.pdf", mimeType: "pdf", sizeBytes: 300, updatedAt: "2026-11-19T06:00:00Z" },
-        { documentId: "a3", fileName: "C 表.xlsx", docType: "xlsx", sizeBytes: 100, updatedAt: "2026-11-19T05:00:00Z" },
-        { documentId: "a4", fileName: "D 只有名字" },
-      ],
-    };
-    fetchMock.mockClear();
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url.startsWith("/agent-api/api/documents?") && url.includes("spaceId=sp_hr")) return Promise.resolve(LIST);
-      return fail(404, "这个数据接口还没有接入。", "rid-s-x");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    const head = (col: string) => container.querySelector(`[data-testid="kn-sort-${col}"]`) as HTMLButtonElement | null;
-    const strip = () => container.querySelector('[data-testid="kn3-docs-head-strip"]');
-    const order = () =>
-      [...container.querySelectorAll('[data-testid="kn3-docs-row"]')].map(
-        (tr) => (must(tr.querySelector('[data-testid="kn3-docs-name"]'), "文本节点").textContent).trim(),
-      );
-    const ariaSort = (col: string) =>
-      container.querySelector(`[data-testid="kn-sort-${col}"]`)?.closest("th")?.getAttribute("aria-sort") ?? null;
-    const loc = () => must(byTestid("loc"), "文本节点").textContent;
-    const urls = () => fetchMock.mock.calls.length;
 
-    // 四列都是真 BUTTON[type=button]；默认口径 updated/desc；表头只有一套、口径注在表下
-    for (const col of ["name", "type", "size", "updated"]) {
-      expect(head(col)?.tagName).toBe("BUTTON");
-      expect(head(col)?.getAttribute("type")).toBe("button");
-      expect(head(col)?.disabled).toBe(false);
-    }
-    expect(strip()).toBeNull();
-    expect(ariaSort("updated")).toBe("descending");
-    expect((must(byTestid("kn-sort-scope-note"), "文本节点").textContent)).toContain("仅在当前已加载 4 篇内排序");
 
-    // ---------- 三态周期落 ksort/kdir：落向→翻转→清除；整周期零新请求 ----------
-    const urlsBefore = urls();
-    await click("kn-sort-name");
-    expect(loc()).toContain("ksort=name");
-    expect(loc()).toContain("kdir=asc");
-    await click("kn-sort-name");
-    expect(loc()).toContain("kdir=desc");
-    await click("kn-sort-name");
-    expect(loc()).not.toContain("ksort"); // 第三点：清除，地址不残留
-    expect(loc()).not.toContain("kdir");
-    expect(ariaSort("updated")).toBe("descending"); // 清除后回默认口径
-    expect(urls()).toBe(urlsBefore);
 
-    // ---------- 键盘 Enter/Space 各自显式触发（扣住原生事件，一次按键一次翻态） ----------
-    const nameBtn = head("name") as HTMLButtonElement;
-    await act(async () => {
-      nameBtn.focus();
-    });
-    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
-    await act(async () => {
-      nameBtn.dispatchEvent(enter);
-    });
-    await act(async () => {});
-    expect(enter.defaultPrevented).toBe(true);
-    expect(loc()).toContain("ksort=name");
-    const spaceKey = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
-    await act(async () => {
-      nameBtn.dispatchEvent(spaceKey);
-    });
-    await act(async () => {});
-    expect(spaceKey.defaultPrevented).toBe(true);
-    expect(loc()).toContain("kdir=desc");
-    expect(urls()).toBe(urlsBefore);
 
-    // ---------- 类型列：缺类型行两种方向恒末位；同值稳定（保持读入序） ----------
-    await click("kn-sort-type"); // 首点=落向（类型正序）
-    const typeAsc = order();
-    expect(typeAsc[typeAsc.length - 1]).toBe("D 只有名字");
-    expect(typeAsc.indexOf("A 手册.pdf")).toBeLessThan(typeAsc.indexOf("B 手册.pdf"));
-    await click("kn-sort-type"); // 翻转：降序
-    const typeDesc = order();
-    expect(typeDesc[typeDesc.length - 1]).toBe("D 只有名字"); // 降序也沉底，不当空串排前
-    expect(typeDesc.indexOf("A 手册.pdf")).toBeLessThan(typeDesc.indexOf("B 手册.pdf")); // 同值仍读入序
-    // 大小同值（300）两行：升/降都保持彼此相对序；缺大小不当 0
-    await click("kn-sort-type"); // 清除 type
-    await click("kn-sort-size"); // size 落向 desc
-    const sizeDesc = order();
-    expect(sizeDesc.indexOf("A 手册.pdf")).toBeLessThan(sizeDesc.indexOf("B 手册.pdf"));
-    await click("kn-sort-size"); // asc
-    const sizeAsc = order();
-    expect(sizeAsc.indexOf("A 手册.pdf")).toBeLessThan(sizeAsc.indexOf("B 手册.pdf"));
-    expect(sizeAsc[sizeAsc.length - 1]).toBe("D 只有名字");
-
-    // ---------- 复制文本与表体同序：贴 name-asc 的首末行对照 ----------
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    await click("kn-sort-size"); // size 清除（翻转态再点=清除）
-    await click("kn-sort-name"); // name/asc
-    await click("knF-copy");
-    const lines = String(writeText.mock.calls[writeText.mock.calls.length - 1][0]).trimEnd().split("\n").slice(1);
-    const table = order();
-    expect(lines[0].startsWith(table[0])).toBe(true);
-    expect(lines[lines.length - 1].startsWith(table[table.length - 1])).toBe(true);
-    await click("kn-sort-name");
-    await click("kn-sort-name"); // 清除回默认 updated/desc
-    await click("knF-copy");
-    const linesDefault = String(writeText.mock.calls[writeText.mock.calls.length - 1][0]).trimEnd().split("\n").slice(1);
-    const tableDefault = order();
-    expect(linesDefault[0].startsWith(tableDefault[0])).toBe(true);
-    expect(linesDefault[linesDefault.length - 1].startsWith(tableDefault[tableDefault.length - 1])).toBe(true);
-
-    // ---------- 非 ready：表头条四列全 disabled + 逐字原因；URL 原样、零请求；口径注不出现 ----------
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      return fail(404, "这个数据接口还没有接入。", "rid-s-gone");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr&ksort=name&kdir=asc&q=%E6%89%8B%E5%86%8C");
-    await act(async () => {});
-    expect(strip()).toBeTruthy();
-    const stripHead = container.querySelector('[data-testid="kn-sort-type"]') as HTMLButtonElement;
-    expect(stripHead.disabled).toBe(true);
-    expect(stripHead.getAttribute("title")).toBe("这份列表没读到（还没有接通或没有权限），现在不能排序。");
-    expect(byTestid("kn-sort-scope-note")).toBeNull();
-    const urlsStrip = urls();
-    await act(async () => {
-      stripHead.click();
-    });
-    await act(async () => {});
-    expect(loc()).toContain("ksort=name"); // 点禁用表头：URL 与 q 都原样不动
-    expect(loc()).toContain("q=%E6%89%8B%E5%86%8C");
-    expect(urls()).toBe(urlsStrip);
-  });
-
-  it("previews a document row inline (kn-doc-preview-*) without requests, single-open, Esc back to the toggle, exclusive with the drawer", async () => {
-    const SPACE = { asOf: "2026-11-19T07:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] };
-    const LIST = {
-      asOf: "2026-11-19T07:00:00Z",
-      documents: [
-        { documentId: "d_alpha1", fileName: "员工手册.pdf", mimeType: "pdf", sizeBytes: 2048, updatedAt: "2026-11-19T07:00:00Z" },
-        { documentId: "d_b2", fileName: "只有一行的文档.md" },
-        { documentId: "d_c3", fileName: "考勤说明.docx", docType: "doc", sizeBytes: 900, updatedAt: "2026-11-19T06:00:00Z" },
-      ],
-    };
-    const route = (url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url.startsWith("/agent-api/api/documents?") && url.includes("spaceId=sp_hr")) return Promise.resolve(LIST);
-      if (url === "/agent-api/api/documents/d_alpha1" || url === "/agent-api/api/documents/d_c3")
-        return fail(404, "文档详情还没有接通", "rid-rp-gone");
-      return fail(404, "这个数据接口还没有接入。", "rid-rp-x");
-    };
-    fetchMock.mockClear();
-    fetchMock.mockImplementation(route);
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    const toggles = () => [...container.querySelectorAll('[data-testid="kn-doc-preview-toggle"]')] as HTMLButtonElement[];
-    const previews = () => container.querySelectorAll('[data-testid="kn-doc-preview"]');
-    const loc = () => must(byTestid("loc"), "文本节点").textContent;
-    const urls = () => fetchMock.mock.calls.length;
-    const kd = (node: Element, key: string) => {
-      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
-      node.dispatchEvent(event);
-      return event;
-    };
-
-    // 初始：三枚 toggle 全收起、零预览容器、URL 干净
-    expect(toggles()).toHaveLength(3);
-    expect(toggles().every((t) => t.getAttribute("aria-expanded") === "false")).toBe(true);
-    expect(previews()).toHaveLength(0);
-    expect(loc()).not.toContain("doc=");
-
-    // ---------- 展开缺字段行：未返回字段给「该字段未返回」+title 点名；短码大写、全 id 只在 title ----------
-    const urlsBefore = urls();
-    await clickNth("kn-doc-preview-toggle", 2); // d_b2：只有名字——默认 updated/desc 下缺时行沉底，DOM 第三位
-    expect(previews()).toHaveLength(1);
-    const field = (name: string) => byTestid(`kn-doc-preview-${name}`);
-    expect(field("name")?.textContent).toBe("只有一行的文档.md");
-    expect(field("type")?.textContent).toBe("该字段未返回");
-    expect(field("type")?.getAttribute("title") ?? "").toContain("类型");
-    expect(field("size")?.textContent).toBe("该字段未返回");
-    expect(field("size")?.getAttribute("title") ?? "").toContain("大小");
-    expect(field("updated")?.textContent).toBe("该字段未返回");
-    expect(field("code")?.textContent).toBe("DB2"); // shortId("d_b2")=尾段大写；不是裸 id
-    expect(field("code")?.getAttribute("title")).toBe("d_b2"); // 全 id 只在 title
-    const previewText = (must(byTestid("kn-doc-preview"), "文本节点").textContent).replace(/\s+/g, " ");
-    expect(previewText).not.toContain("doc_"); // 屏上无裸 doc_/裸标识
-    expect(previewText).not.toContain("d_b2");
-    expect(loc()).not.toContain("doc="); // 展开不改 URL
-    expect(urls()).toBe(urlsBefore); // 零新请求
-    expect(toggles()[2]?.getAttribute("aria-expanded")).toBe("true");
-    expect(byTestid("kn3-docs-row")?.getAttribute("data-preview")).toBe("0");
-
-    // ---------- 同时只一行：换行展开 = 前一行收起 ----------
-    await clickNth("kn-doc-preview-toggle", 0);
-    expect(previews()).toHaveLength(1);
-    expect(toggles()[0]?.getAttribute("aria-expanded")).toBe("true");
-    expect(toggles()[2]?.getAttribute("aria-expanded")).toBe("false");
-
-    // ---------- Esc：收起、焦点守在本钮、不跳搜索框、URL 与请求都不动 ----------
-    await act(async () => {
-      toggles()[0].focus();
-    });
-    await act(async () => {
-      expect(kd(toggles()[0], "Escape").defaultPrevented).toBe(true);
-    });
-    await act(async () => {});
-    expect(previews()).toHaveLength(0);
-    expect(document.activeElement).toBe(toggles()[0]); // 焦点回发起行（就是本钮）
-    expect((document.activeElement as Element)?.getAttribute("data-testid")).toBe("kn-doc-preview-toggle");
-    expect(loc()).not.toContain("doc=");
-    expect(urls()).toBe(urlsBefore);
-
-    // ---------- 刷新回收起：预览态不进 URL ----------
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect(previews()).toHaveLength(0);
-
-    // ---------- 互斥 B：抽屉开着时开预览 = 静默关抽屉（doc= 删除、焦点不抢） ----------
-    fetchMock.mockImplementation(route);
-    await render("/knowledge?tab=spaces&space=sp_hr&doc=d_c3");
-    await act(async () => {});
-    expect(byDocTestid("kn7-preview-panel")).toBeTruthy();
-    const urlsDrawer = urls();
-    await act(async () => {
-      toggles()[2].focus(); // 真实浏览器里鼠标点击会落焦本钮；jsdom 需显式聚焦再合成点击
-    });
-    await clickNth("kn-doc-preview-toggle", 2);
-    expect(byDocTestid("kn7-preview-panel")).toBeNull();
-    expect(loc()).not.toContain("doc=");
-    expect(previews()).toHaveLength(1);
-    expect(document.activeElement).toBe(toggles()[2]);
-    expect(urls()).toBe(urlsDrawer); // 互斥切换全程零新请求（含 detail 读也不追加）
-    await act(async () => {
-      toggles()[2].focus();
-    });
-    await act(async () => {
-      toggles()[2].dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-    });
-    await act(async () => {});
-    expect(previews()).toHaveLength(0);
-    expect(loc()).not.toContain("doc="); // 预览收起也不动 URL
-
-    // ---------- 互斥 A：预览开着点行名 = 开抽屉并收预览 ----------
-    await clickNth("kn-doc-preview-toggle", 0);
-    expect(previews()).toHaveLength(1);
-    await click("kn3-docs-name"); // 第一行名字 → 抽屉
-    expect(byDocTestid("kn7-preview-panel")).toBeTruthy();
-    expect(loc()).toContain("doc=d_alpha1");
-    expect(previews()).toHaveLength(0);
-    expect(toggles()[0]?.getAttribute("aria-expanded")).toBe("false");
-
-    // ---------- roving 共存：toggle 与行名同行同权；ArrowDown 仍走行 ----------
-    await act(async () => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); // 关抽屉
-    });
-    await act(async () => {});
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    const input = byTestid("kn3-docs-filter-input") as HTMLInputElement;
-    const urlsRoving = urls();
-    await act(async () => {
-      input.focus();
-    });
-    await act(async () => {
-      input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
-    });
-    await act(async () => {});
-    const names = [...container.querySelectorAll('a[data-testid="kn3-docs-name"]')] as HTMLAnchorElement[];
-    expect(document.activeElement).toBe(names[0]);
-    expect(names[0].getAttribute("tabindex")).toBe("0");
-    expect(names[1].getAttribute("tabindex")).toBe("-1");
-    expect(toggles()[0]?.getAttribute("tabindex")).toBe("0"); // 同行两控件同权
-    expect(toggles()[1]?.getAttribute("tabindex")).toBe("-1"); // 非活动行整体退出 tab 序
-    expect(urls()).toBe(urlsRoving); // roving 走位与 tabindex 断言全程零新请求
-  });
-
-  it("gives the document row and the drawer one identical permalink (kn-doc-permalink): paste-refresh opens the same doc, no-id rows refuse, fallback byte-equal", async () => {
-    const SPACE = { asOf: "2026-11-19T07:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] };
-    const LIST = {
-      asOf: "2026-11-19T07:00:00Z",
-      documents: [
-        { documentId: "d_p", fileName: "同值文档.pdf", mimeType: "pdf", sizeBytes: 100, updatedAt: "2026-11-19T07:00:00Z" },
-        { fileName: "缺标识文档.md", sizeBytes: 200 },
-      ],
-    };
-    fetchMock.mockClear();
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url.startsWith("/agent-api/api/documents?")) return Promise.resolve(LIST);
-      return fail(404, "这个数据接口还没有接入。", "rid-pl-x");
-    });
-    const inDrawer = (testid: string) => document.querySelector(`.kn7-preview [data-testid="${testid}"]`);
-    const clickByEl = async (el: Element) => {
-      await act(async () => {
-        el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-      });
-      await act(async () => {});
-    };
-    // 深链参数在场：q + ksort/kdir（ksort=size asc：d_p 在前、缺大小行恒末）
-    await render("/knowledge?tab=spaces&space=sp_hr&q=%E5%90%8C%E5%80%BC&ksort=size&kdir=asc");
-    await act(async () => {});
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    const rowBtns = () => [...document.querySelectorAll('[data-testid="kn-doc-permalink"]')] as HTMLButtonElement[];
-    const urlsBefore = fetchMock.mock.calls.length;
-
-    // ---------- 行上入口：抽屉未开也一次可复制；缺标识行 disabled + 逐字 title ----------
-    expect(rowBtns()).toHaveLength(2);
-    expect(rowBtns()[0]?.disabled).toBe(false);
-    expect(rowBtns()[1]?.disabled).toBe(true);
-    expect(rowBtns()[1]?.getAttribute("title")).toBe("该文档没有可用的固定标识");
-    await clickNth("kn-doc-permalink", 0);
-    expect(writeText).toHaveBeenCalledTimes(1);
-    const rowUrl = String(writeText.mock.calls[0][0]);
-    expect(rowUrl.startsWith(window.location.origin)).toBe(true);
-    const params = new URLSearchParams(rowUrl.slice(rowUrl.indexOf("?") + 1));
-    expect(params.get("space")).toBe("sp_hr");
-    expect(params.get("doc")).toBe("d_p");
-    expect(params.get("q")).toBe("同值"); // 现有检索参数原样带上
-    expect(params.get("ksort")).toBe("size"); // 排序参数原样带上
-    expect(params.get("kdir")).toBe("asc");
-    expect((must(byTestid("kn-doc-permalink-status"), "文本节点").textContent).trim()).toBe("链接已复制");
-    expect(byTestid("kn-doc-permalink-fallback")).toBeNull(); // 成功无兜底
-    await clickNth("kn-doc-permalink", 1);
-    expect(writeText).toHaveBeenCalledTimes(1); // 守卫：无标识不写
-    expect(fetchMock.mock.calls.length).toBe(urlsBefore); // 复制全程零新请求
-
-    // ---------- 复现读数：粘贴 URL → 刷新 → 抽屉 testid 命中 → 文档标识同值 ----------
-    await render(rowUrl.slice(window.location.origin.length));
-    await act(async () => {});
-    expect(byDocTestid("kn7-preview-panel")).toBeTruthy();
-    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("doc=d_p");
-    expect(byDocTestid("kn3-docs-detail")?.getAttribute("title")).toBe("d_p");
-    expect((must(byTestid("loc"), "文本节点").textContent)).toContain("ksort=size");
-
-    // ---------- 抽屉侧：新族入口与 knO 老入口同串（一个字符串、两处入口，knO 保留） ----------
-    const drawerBtn = () => rowBtns().find((b) => b.closest(".kn7-preview") !== null) as HTMLButtonElement;
-    expect(drawerBtn()).toBeTruthy();
-    const urlsRepro = fetchMock.mock.calls.length;
-    await clickByEl(drawerBtn());
-    expect(String(writeText.mock.calls[writeText.mock.calls.length - 1][0])).toBe(rowUrl); // 抽屉=行，逐字节
-    expect((must(inDrawer("kn-doc-permalink-status"), "文本节点").textContent).trim()).toBe("链接已复制");
-    await clickByEl(byDocTestid("knO-permalink") as HTMLElement);
-    expect(String(writeText.mock.calls[writeText.mock.calls.length - 1][0])).toBe(rowUrl); // knO 同串
-    // 掩码不变量：屏上可见 URL 只给 doc=…，全串在 title/剪贴板
-    const visibleUrl = must(byDocTestid("knO-permalink-url"), "文本节点").textContent;
-    expect(visibleUrl).not.toContain("doc=d_p");
-    expect(visibleUrl).toContain("doc=…");
-    expect(fetchMock.mock.calls.length).toBe(urlsRepro);
-
-    // ---------- 拒绝路径：两侧兜底 textarea 与写入串逐字一致 ----------
-    const writeFail = vi.fn().mockRejectedValue(new Error("denied"));
-    Object.defineProperty(navigator, "clipboard", { value: { writeText: writeFail }, configurable: true });
-    await clickByEl(drawerBtn());
-    const drawerFallback = inDrawer("kn-doc-permalink-fallback") as HTMLTextAreaElement | null;
-    expect(drawerFallback).toBeTruthy();
-    expect(drawerFallback?.readOnly).toBe(true);
-    expect(drawerFallback?.value).toBe(rowUrl);
-    expect((must(inDrawer("kn-doc-permalink-status"), "文本节点").textContent)).toContain("复制失败");
-    const rowBtn = () => rowBtns().find((b) => b.closest(".kn7-preview") === null) as HTMLButtonElement;
-    await clickByEl(rowBtn());
-    const rowFallback = byTestid("kn-doc-permalink-fallback") as HTMLTextAreaElement | null;
-    expect(rowFallback).toBeTruthy();
-    expect(rowFallback?.value).toBe(rowUrl);
-    expect((must(container.querySelector('[data-testid="kn-doc-permalink-status"]'), "文本节点").textContent)).toContain("复制失败");
-    expect(fetchMock.mock.calls.length).toBe(urlsRepro);
-  });
-
-  it("maps the live BFF document contract honestly into buckets (ktype, numeric type, snake time): no invented labels", async () => {
-    // 活体实测（BFF b3b0f16 / space_id=1）原样夹具：type/kind 为数字 0、无 size、
-    // 时间 updated_at/updatedAt 带 +08:00、信封是 count/hasMore/cursor（无 nextCursor 别名）。
-    const SPACE = { asOf: "2026-11-20T07:05:58Z", asOfSource: "bff-read-time", spaces: [
-      { space_id: "1", name: "seakoi-p0-8-probe", kind: "normal", document_count: 1, last_sync_at: "2026-11-14T06:33:18+08:00" },
-    ], items: [
-      { space_id: "1", name: "seakoi-p0-8-probe", kind: "normal", document_count: 1, last_sync_at: "2026-11-14T06:33:18+08:00" },
-    ] };
-    const LIVE_DOCS = {
-      asOf: "2026-11-20T07:05:58Z",
-      asOfSource: "bff-read-time",
-      count: 2,
-      hasMore: false,
-      cursor: null,
-      documents: [
-        { id: "2", document_id: "2", name: "seakoi-p08-doc-1.txt", description: "P0-8 测试文档", type: 0, kind: 0, state: null, status: null, is_released: false, collection_name: null, updated_at: "2026-11-14T06:33:18+08:00", updatedAt: "2026-11-14T06:33:18+08:00", created_at: "2026-11-14T06:33:18+08:00" },
-        { id: "3", document_id: "3", name: "只有名字的文档", description: null, state: null },
-      ],
-    };
-    fetchMock.mockClear();
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url.startsWith("/agent-api/api/documents?") && url.includes("spaceId=1")) return Promise.resolve(LIVE_DOCS);
-      return fail(404, "这个数据接口还没有接入。", "rid-l2-x");
-    });
-    await render("/knowledge?tab=spaces&space=1");
-    await act(async () => {});
-    const btns = () => [...container.querySelectorAll("button")].filter((b) => (b.getAttribute("data-testid") ?? "").startsWith("kn-type-"));
-    const cell = (i: number, t: string) => [...container.querySelectorAll('[data-testid="kn3-docs-row"]')][i]?.querySelector(`[data-testid="${t}"]`);
-    const loc = () => must(byTestid("loc"), "文本节点").textContent;
-    const params = () => new URLSearchParams(loc().slice(loc().indexOf("?") + 1));
-
-    // 数字 type=0：人话映射查不到 → 「其他类型」，原始值只进 title；禁猜 0=txt
-    expect((must(cell(0, "kn3-docs-type"), "文本节点").textContent)).toBe("其他类型");
-    expect(cell(0, "kn3-docs-type")?.getAttribute("title")).toBe("0");
-    // 无 size/无时间字段：缺就是缺，不编 0、不编时刻
-    expect((must(cell(1, "kn3-docs-size"), "文本节点").textContent)).toBe("—");
-    expect((must(cell(1, "kn3-docs-updated"), "文本节点").textContent)).toBe("—");
-    // updated_at +08:00 → BJT 到分（同一时刻原样）
-    expect((must(cell(0, "kn3-docs-updated"), "文本节点").textContent)).toContain("2026-11-14 06:33");
-    // 桶：全部(2)、其他类型(1)、未标注类型(1)；Σ=行数=data-len
-    console.log("BTNS", btns().map((b) => b.getAttribute("data-testid")+"|"+b.textContent).join(" ;; "));
-    expect((btns()[1]?.textContent ?? "")).toContain("其他类型");
-    expect((btns()[2]?.textContent ?? "")).toContain("未标注类型");
-    expect(byTestid("kn-type-all-count")?.textContent).toBe("2");
-    expect(attr("kn3-docs", "data-len")).toBe("2");
-
-    const urlsBase = fetchMock.mock.calls.length;
-    // 点「其他类型」：写 ktype，URL 无旧 type；q/排序不在场也不误写
-    await clickNth("kn-type-1", 0);
-    expect(params().get("ktype")).toBe("其他类型");
-    expect(params().has("type")).toBe(false);
-    expect(attr("kn3-docs", "data-len")).toBe("1");
-    // 信封键名与前端不同（count/hasMore/cursor 而非 nextCursor/total）→ 分页诚实显示无游标，不猜页数
-    expect((must(byTestid("knE-page-more"), "文本节点").textContent)).toContain("无分页游标");
-    expect(fetchMock.mock.calls.length).toBe(urlsBase); // 切桶 0 新请求
-
-    // 组合不清除：带 q+ksort 的粘链 → 换桶/清桶全程 q/ksort/kdir 不动
-    const uCombo = fetchMock.mock.calls.length;
-    await render("/knowledge?tab=spaces&space=1&q=%E6%96%87%E6%A1%A3&ksort=name&kdir=desc&ktype=%E5%85%B6%E4%BB%96%E7%B1%BB%E5%9E%8B");
-    await act(async () => {});
-    const uComboAfterRender = fetchMock.mock.calls.length; // render 自带既有读取
-    void uCombo;
-    expect(params().get("q")).toBe("文档");
-    expect(btns()[1]?.getAttribute("aria-pressed")).toBe("true");
-    await clickNth("kn-type-2", 0);
-    expect(params().get("q")).toBe("文档");
-    expect(params().get("ksort")).toBe("name");
-    expect(params().get("kdir")).toBe("desc");
-    expect(params().get("ktype")).toBe("未标注类型");
-    // 同桶再点清除：ktype 删干净、无 type 残留、其余参数原样
-    await clickNth("kn-type-2", 0);
-    expect(params().has("ktype")).toBe(false);
-    expect(params().has("type")).toBe(false);
-    expect(params().get("q")).toBe("文档");
-    expect(params().get("ksort")).toBe("name");
-    expect(fetchMock.mock.calls.length).toBe(uComboAfterRender); // 换桶/清桶 0 新请求
-
-    // 旧链 type= 兜底：选中态生效；清桶把 type 一并删（旧参数不复活）
-    await render("/knowledge?tab=spaces&space=1&type=%E6%9C%AA%E6%A0%87%E6%B3%A8%E7%B1%BB%E5%9E%8B");
-    await act(async () => {});
-    expect(btns()[2]?.getAttribute("aria-pressed")).toBe("true");
-    expect(attr("kn3-docs", "data-len")).toBe("1");
-    const uOld = fetchMock.mock.calls.length;
-    await clickNth("kn-type-2", 0); // 同桶再点 = 清除（兜底读的旧 type 一并删，不复活）
-    expect(loc()).not.toContain("type");
-    expect(fetchMock.mock.calls.length).toBe(uOld); // 清桶 0 新请求
-
-    // 该类型无文档：文案含「该类型下没有文档」+已加载 N，非真空句
-    await render("/knowledge?tab=spaces&space=1&ktype=%E5%8E%8B%E7%BC%A9%E5%8C%85");
-    await act(async () => {});
-    const gap = must(byTestid("kn-type-empty"), "文本节点").textContent;
-    expect(gap).toContain("该类型下没有文档");
-    expect(gap).toContain("已加载的 2 份文档里没有「压缩包」类型"); // 队列#2：量词与裸 0 口径（原「当前已加载 2 条里没有」）
-    expect(gap).not.toContain("该空间暂无文档");
-  });
-
-  it("filters the space document list by type buckets (kn-type-*): counts, aria-pressed, URL, cursor reset, honest states", async () => {
-    const SPACE = { asOf: "2026-11-19T07:00:00Z", items: [{ spaceId: "sp_hr", name: "人事制度空间" }] };
-    const P1 = {
-      asOf: "2026-11-19T07:00:00Z",
-      documents: [
-        { documentId: "d1", fileName: "员工手册.pdf", mimeType: "pdf", sizeBytes: 100, updatedAt: "2026-11-19T07:00:00Z" },
-        { documentId: "d2", fileName: "薪酬表.xlsx", docType: "xlsx", sizeBytes: 200, updatedAt: "2026-11-19T06:00:00Z" },
-      ],
-      nextCursor: "c2",
-    };
-    const P2 = {
-      asOf: "2026-11-19T07:00:00Z",
-      documents: [
-        { documentId: "d3", fileName: "考勤制度.doc", docType: "doc", sizeBytes: 300, updatedAt: "2026-11-19T05:00:00Z" },
-        { documentId: "d4", fileName: "无类型文件", sizeBytes: 400, updatedAt: "2026-11-19T04:00:00Z" },
-      ],
-      nextCursor: null,
-    };
-    const routes = (url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      if (url.startsWith("/agent-api/api/documents?") && url.includes("spaceId=sp_hr")) {
-        if (url.includes("cursor=c2")) return Promise.resolve(P2);
-        return Promise.resolve(P1);
-      }
-      return fail(404, "这个数据接口还没有接入。", "rid-t-x");
-    };
-    fetchMock.mockClear();
-    fetchMock.mockImplementation(routes);
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    await act(async () => {});
-    const bucketOf = (i: number) => byTestid(`kn-type-${i}`) as HTMLButtonElement | null;
-    const allBtn = () => byTestid("kn-type-all") as HTMLButtonElement | null;
-    const loc = () => (must(byTestid("loc"), "文本节点").textContent);
-    const urls = () => fetchMock.mock.calls.length;
-
-    // ---------- 桶读数：名+计数、Σ=行数、all 选中 ----------
-    expect(allBtn()?.getAttribute("aria-pressed")).toBe("true");
-    expect((must(allBtn(), "文本节点").textContent)).toContain("全部");
-    expect((must(byTestid("kn-type-all-count"), "文本节点").textContent)).toBe("2");
-    expect(must(bucketOf(1), "文本节点").textContent).toContain("PDF");
-    expect((must(byTestid("kn-type-count-1"), "文本节点").textContent)).toBe("1");
-    expect((must(byTestid("kn-type-count-2"), "文本节点").textContent)).toBe("1"); // 表格
-    expect(allBtn()?.disabled).toBe(false);
-    expect([...[bucketOf(1)!, bucketOf(2)!].map((b) => b.getAttribute("tabindex"))].every((t) => t === null || t === "0" || t === "-1")).toBe(true); // 无正数 tabindex
-
-    const urlsBefore = urls();
-
-    // ---------- 点选：本地过滤；?type= 进 URL；与 q/ksort/kdir 组合互不清除 ----------
-    await type("kn3-docs-filter-input", "手册"); // 本地筛选，不进 URL（与 R55 一致）
-    await click("kn-sort-size"); // ksort=size&kdir=desc 进地址
-    const withSort = loc();
-    expect(withSort).toContain("ksort=size");
-    await click("kn-type-1"); // 点 PDF 桶 → ?type= 进 URL
-    expect(loc()).toContain("type=PDF");
-    expect(loc()).toContain("ksort=size"); // 类型切换不动排序参数
-    expect(attr("kn3-docs", "data-len")).toBe("1"); // 计数与列表同源
-    expect(urls()).toBe(urlsBefore); // 全程零新请求
-
-    // ---------- 同桶再点 = 回全部（type 清除） ----------
-    await click("kn-type-1");
-    expect(loc()).not.toContain("type=");
-    expect(allBtn()?.getAttribute("aria-pressed")).toBe("true");
-
-    // ---------- 切类型重置游标分页：先清筛选，翻第二页，切类型回第一页 ----------
-    await type("kn3-docs-filter-input", "");
-    await click("knE-page-more");
-    const rowsAfterMore = [...container.querySelectorAll('[data-testid="kn3-docs-row"]')].length;
-    expect(rowsAfterMore).toBe(4);
-    await click("kn-type-2"); // 表格桶
-    expect(container.querySelectorAll('[data-testid="kn3-docs-row"]')).toHaveLength(1);
-    expect(must(byTestid("knE-page-count"), "文本节点").textContent).toContain("已显示 2 篇"); // 累加页已清、回第一页，baseRows
-    expect(urls()).toBe(urlsBefore + 1); // 点页本身读一次 P2（R54 既有设计）；切桶重置游标不再追加
-
-    // ---------- 粘链 + 刷新复现选中态与行数 ----------
-    await render("/knowledge?tab=spaces&space=sp_hr&type=表格");
-    await act(async () => {});
-    expect(bucketOf(2)?.getAttribute("aria-pressed")).toBe("true");
-    expect(attr("kn3-docs", "data-len")).toBe("1");
-    expect(container.querySelectorAll('[data-testid="kn3-docs-row"]')).toHaveLength(1);
-
-    // ---------- 缺类型行归「未归类」桶 ----------
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    await act(async () => {});
-    await click("knE-page-more");
-    const bucket4 = bucketOf(4);
-    expect(must(bucket4, "文本节点").textContent).toContain("未标注类型");
-
-    // ---------- 筛无匹配：kn-type-empty 文案 + 清类型出口，与「该空间暂无文档」可分 ----------
-    await render("/knowledge?tab=spaces&space=sp_hr&type=%E5%8E%8B%E7%BC%A9%E5%8C%85"); // 压缩包
-    await act(async () => {});
-    expect(byTestid("kn-type-empty")).toBeTruthy();
-    expect(must(byTestid("kn-type-empty"), "文本节点").textContent).not.toContain("该空间暂无文档");
-    expect(byTestid("kn-type-clear")).toBeTruthy();
-    await click("kn-type-clear");
-    expect(loc()).not.toContain("type=");
-    expect(container.querySelectorAll('[data-testid="kn3-docs-row"]')).toHaveLength(2);
-
-    // ---------- 类型 + 名字两层筛选叠空：必须一钮回全量，且无裸 0 ----------
-    await render("/knowledge?tab=spaces&space=sp_hr&type=%E5%8E%8B%E7%BC%A9%E5%8C%85"); // 压缩包
-    await act(async () => {});
-    await type("kn3-docs-filter-input", "周报");
-    await act(async () => {});
-    const stacked = must(byTestid("kn-type-empty"), "文本节点").textContent;
-    expect(stacked).toContain("这两个筛选叠起来没有留下文档");
-    expect(stacked).not.toMatch(/(^|[^0-9.])0\s*(条|篇|个)/); // 裸 0 不上屏
-    expect(byTestid("kn-type-clear")).toBeFalsy(); // 单清类型会留名字筛选，故此处不给半截出口
-    const clearAll = byTestid("kn-type-clear-all") as HTMLElement;
-    expect(clearAll).toBeTruthy();
-    await click("kn-type-clear-all");
-    expect(loc()).not.toContain("type=");
-    expect((container.querySelector("#kn3-input") as HTMLInputElement | null)?.value ?? "").toBe("");
-    expect(container.querySelectorAll('[data-testid="kn3-docs-row"]')).toHaveLength(2);
-
-    // ---------- 非 ready：整排 disabled + 原因句（读自 copyGates 同表）+ 计数不显示数字 ----------
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SPACE);
-      return fail(404, "这个数据接口还没有接入。", "rid-t-404");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    await act(async () => {});
-    // 未接入聚合不到类型：只剩「全部」桶按钮且 disabled；原因句读自 copyGates 同表；计数「—」
-    const bucketBtns = () =>
-      [...container.querySelectorAll("button")].filter((b) => (b.getAttribute("data-testid") ?? "").startsWith("kn-type-"));
-    expect(bucketBtns()).toHaveLength(1);
-    const allOnly = allBtn() as HTMLButtonElement;
-    expect(allOnly?.disabled).toBe(true);
-    expect((allOnly.getAttribute("title") ?? "")).toContain("当前不可筛选：");
-    expect((allOnly.getAttribute("title") ?? "")).toContain("没有权限");
-    expect((must(byTestid("kn-type-all-count"), "文本节点").textContent)).toBe("—");
-    const urls404 = urls();
-    await click("kn-type-all");
-    expect(loc()).not.toContain("type=");
-    expect(urls()).toBe(urls404); // 禁用态被触发也不改 URL、不发请求
-  });
 });
 
 // ---------- R102：空间行 → 空间详情的真锚点（deep link）、预览互斥、无标识行只给文本 ----------
@@ -4827,7 +3007,7 @@ describe("R102 — space row deep link (kn-space-open / kn-space-nolink)", () =>
     expect(container.querySelectorAll('[data-testid^="kn-space-preview"]').length).toBe(0);
     await click("kn-space-open");
     expect(must(byTestid("loc"), "文本节点").textContent).toContain("space=sp_hr");
-    expect(byTestid("kn3-docs-row")).toBeTruthy(); // 进的是空间详情
+    expect(byTestid("kn-upload-panel")).toBeTruthy(); // 进的是空间详情
   });  it("nameless row: no link, only kn-space-nolink text with the exact title; no clipboard write, no fabricated id", async () => {
     const writeText = vi.fn();
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
@@ -4865,116 +3045,12 @@ describe("R102 — space row deep link (kn-space-open / kn-space-nolink)", () =>
     const u1 = urlsCalled();
     // 点链后新增的读取全部是详情槽位自身的既有读取（spaces 复读给面包屑 + 该空间文档表，
     // R52/R73 口径）；未知 URL 零出现——链接本身不引入任何新请求
-    expect([...new Set(u1)].sort()).toEqual([DOCUMENTS_PLAIN, DOCS_SPACE, SPACES].sort());
-    expect(u1.filter((x) => x === DOCS_SPACE)).toHaveLength(1);
+    expect([...new Set(u1)].sort()).toEqual([DOCUMENTS_PLAIN, SPACES].sort());
+    expect(u1.filter((x) => x.includes("spaceId="))).toHaveLength(0);
   });
 });
 
 // ---------- R108：空间详情文档列表的单页上限诚实化（kn3-page-cap 常驻句） ----------
-describe("R108 — space docs page cap (kn3-page-cap / -more)", () => {
-  const N = 50; // 与 DOCUMENTS_LIMIT 同源的字面值：若常量漂移，本用例与句内数字一起红
-  const mkDocs = (n: number) =>
-    Array.from({ length: n }, (_, i) => ({
-      documentId: `d${i}`,
-      fileName: `封顶文档 ${String(i + 1).padStart(2, "0")}.pdf`,
-      mimeType: "pdf",
-      sizeBytes: 10,
-      updatedAt: "2026-11-19T07:00:00Z",
-    }));
-  const SP = {
-    asOf: "2026-11-19T08:00:00Z",
-    items: [{ spaceId: "sp_hr", name: "人事制度空间", docCount: 2, status: "synced" }],
-  };
-  const wireDocs = (body: unknown) =>
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SP);
-      if (url === DOCS_SPACE) return Promise.resolve(body);
-      if (url === DOCUMENTS_PLAIN) return Promise.resolve({ documents: [] });
-      return fail(404, "这个数据接口还没有接入。", "rid-r108");
-    });
-  const capText = () => (must(byTestid("kn3-page-cap"), "文本节点").textContent).replace(/\s+/g, " ");
-
-  it("renders the standing cap sentence with N from the limit constant and M from the visible rows; title states limit and the honest cursor verdict", async () => {
-    wireDocs({ asOf: "2026-11-19T08:00:00Z", documents: mkDocs(2) });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    const cap = byTestid("kn3-page-cap");
-    expect(cap).toBeTruthy();
-    expect(capText()).toContain(`本页最多显示 ${N} 篇（当前已加载 2 篇；复制清单也只含这些篇）`);
-    // M 与屏上同一集合：可见行数、表体 data-len、常驻句里的数字三者一致
-    expect(container.querySelectorAll('[data-testid="kn3-docs-row"]').length).toBe(2);
-    expect(attr("kn3-docs", "data-len")).toBe("2");
-    // 行数 < N：不渲染追加句
-    expect(byTestid("kn3-page-cap-more")).toBeNull();
-    // title：limit 写清；这份信封没给游标 → 「暂不支持翻页」，不编造翻页能力
-    expect(attr("kn3-page-cap", "title")).toBe(
-      `limit=${N}；上游回答没给可用的分页游标：暂不支持翻页，本页上限句不假装还有下一页。`,
-    );
-  });
-
-  it("appends the maybe-more sentence exactly at the cap (M == N) and not below it", async () => {
-    wireDocs({ asOf: "2026-11-19T08:00:00Z", documents: mkDocs(N) });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect(byTestid("kn3-page-cap-more")).toBeTruthy();
-    expect((must(byTestid("kn3-page-cap-more"), "文本节点").textContent)).toContain("可能还有更多，改用全库检索或收窄类型筛选");
-    expect(capText()).toContain(`当前已加载 ${N} 篇`);
-    wireDocs({ asOf: "2026-11-19T08:00:00Z", documents: mkDocs(N - 1) });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect(byTestid("kn3-page-cap-more")).toBeNull();
-    expect(capText()).toContain(`当前已加载 ${N - 1} 篇`);
-  });
-
-  it("copy list row count == M == data-len == visible rows (one row set, three readings)", async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    wireDocs({ asOf: "2026-11-19T08:00:00Z", documents: mkDocs(3) });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    await click("knF-copy");
-    expect(writeText).toHaveBeenCalledTimes(1);
-    const lines = String(writeText.mock.calls[0][0]).split("\n");
-    const dataLines = lines.length - 2; // 头行 + 尾换行
-    expect(dataLines).toBe(3);
-    expect(attr("kn3-docs", "data-len")).toBe(String(dataLines));
-    expect(capText()).toContain(`当前已加载 ${dataLines} 篇`);
-    expect(container.querySelectorAll('[data-testid="kn3-docs-row"]').length).toBe(dataLines);
-  });
-
-  it("empty / error / denied states render neither the cap nor the maybe-more sentence, and the cap adds zero requests", async () => {
-    // 空集（ready 但 0 行）
-    wireDocs({ asOf: "2026-11-19T08:00:00Z", documents: [] });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect(byTestid("kn3-page-cap")).toBeNull();
-    expect(byTestid("kn3-page-cap-more")).toBeNull();
-    // error（500）
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SP);
-      if (url === DOCS_SPACE) return fail(500, "上游读取失败。", "rid-r108-err");
-      if (url === DOCUMENTS_PLAIN) return Promise.resolve({ documents: [] });
-      return fail(404, "这个数据接口还没有接入。", "rid-r108");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect(byTestid("kn3-page-cap")).toBeNull();
-    expect(byTestid("kn3-page-cap-more")).toBeNull();
-    // denied（403≡404 口径）
-    fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES) return Promise.resolve(SP);
-      if (url === DOCS_SPACE) return fail(403, "没有权限读取这个空间。", "rid-r108-deny");
-      if (url === DOCUMENTS_PLAIN) return Promise.resolve({ documents: [] });
-      return fail(404, "这个数据接口还没有接入。", "rid-r108");
-    });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    expect(byTestid("kn3-page-cap")).toBeNull();
-    expect(byTestid("kn3-page-cap-more")).toBeNull();
-    // 零额外请求：ready 态渲染后读口计数只 +1（详情自身的既有读取），后续只读动作零增量
-    const beforeCap = urlsCalled().filter((x) => x === DOCS_SPACE).length;
-    wireDocs({ asOf: "2026-11-19T08:00:00Z", documents: mkDocs(2) });
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    const u = urlsCalled().slice().sort();
-    expect(u.filter((x) => x === DOCS_SPACE)).toHaveLength(beforeCap + 1);
-    expect(byTestid("kn3-page-cap")).toBeTruthy();
-    await click("kn3-page-cap");
-    expect(urlsCalled().slice().sort()).toEqual(u); // 上限句是纯文字：点它不发请求
-  });
-});
 
 // ---------- R114：预览/命中展开块内的行复制（kn-doc-copy-*，单 helper 复用） ----------
 describe("R114 — per-document row copy in preview surfaces (kn-doc-copy)", () => {
@@ -5006,13 +3082,6 @@ describe("R114 — per-document row copy in preview surfaces (kn-doc-copy)", () 
     expect(byTestid("kn6-search-detail")).toBeTruthy();
     const fromSearch = await expectCopyFlow(async () => {});
     expect((must(byTestid("kn-doc-copy-status"), "文本节点").textContent)).toBe("已复制");
-    // 落点②：文档行内预览（kn-doc-preview）
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    await click("kn-doc-preview-toggle");
-    expect(byTestid("kn-doc-preview")).toBeTruthy();
-    const fromPreview = await expectCopyFlow(async () => {});
-    // 两处逐字相等，且等于走同一派生链（readSpaceDocuments→docSingleCopy）的直出
-    expect(fromPreview).toBe(fromSearch);
     const derived = readSpaceDocuments({ asOf: "2026-11-19T08:00:00Z", documents: [RAW] });
     expect(fromSearch).toBe(docSingleCopy(derived.rows[0]));
     expect(fromSearch.split("\n")[0]).toBe(DOC_LINE_HEADER.join(" | "));
@@ -5026,18 +3095,10 @@ describe("R114 — per-document row copy in preview surfaces (kn-doc-copy)", () 
     await click("kn6-search-name");
     const fromSearch = await expectCopyFlow(async () => {});
     const searchCols = fromSearch.split("\n")[1].split(" | ");
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    await click("kn-doc-preview-toggle");
-    const fromPreview = await expectCopyFlow(async () => {});
-    const previewCols = fromPreview.split("\n")[1].split(" | ");
-    expect(fromPreview).toBe(fromSearch);
     // 名在场、类型/大小/更新三列皆「—」（缺值不补 0 不猜）
-    expect(previewCols[0]).toBe("缺项文档.pdf");
-    expect(previewCols.slice(1, 4)).toEqual(["—", "—", "—"]);
-    expect(searchCols).toEqual(previewCols);
+    expect(searchCols[0]).toBe("缺项文档.pdf");
+    expect(searchCols.slice(1, 4)).toEqual(["—", "—", "—"]);
     // 屏上 title 同规则：两处「更新」缺值都走 previewField 同一 hint 句式（R70 口径）
-    const previewUpdated = byTestid("kn-doc-preview-updated");
-    expect(previewUpdated?.getAttribute("title") ?? "").toContain("上游没有给出更新时间");
   });
 
   it("clipboard rejection: both surfaces fall back to a read-only textarea whose value is byte-equal to the target string", async () => {
@@ -5055,14 +3116,6 @@ describe("R114 — per-document row copy in preview surfaces (kn-doc-copy)", () 
     expect(ta1?.readOnly).toBe(true);
     texts.push(ta1?.value ?? "");
     expect((must(byTestid("kn-doc-copy-status"), "文本节点").textContent)).toContain("剪贴板没接受");
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    await click("kn-doc-preview-toggle");
-    await click("kn-doc-copy");
-    await act(async () => {});
-    const ta2 = byTestid("kn-doc-copy-fallback") as HTMLTextAreaElement | null;
-    expect(ta2).toBeTruthy();
-    texts.push(ta2?.value ?? "");
-    expect(texts[0]).toBe(texts[1]); // 两处兜底逐字同
     expect(texts[0].split("\n")).toHaveLength(3); // 表头 + 行 + 尾换行
   });
 
@@ -5083,7 +3136,7 @@ describe("R114 — per-document row copy in preview surfaces (kn-doc-copy)", () 
 });
 
 // ---------- R132：两张文档表的行末复制（列表级，kn-row-copy*） ----------
-describe("R132 — list row copy (kn-row-copy / kn-row-copy-space)", () => {
+describe("R132 — list row copy (kn-row-copy)", () => {
   const R132_SP = {
     asOf: "2026-11-19T08:00:00Z",
     items: [{ spaceId: "sp_hr", name: "人事制度空间", docCount: 2, status: "synced" }],
@@ -5095,7 +3148,6 @@ describe("R132 — list row copy (kn-row-copy / kn-row-copy-space)", () => {
     fetchMock.mockImplementation((url: string) => {
       if (url === SPACES) return Promise.resolve(R132_SP);
       if (url === DOCUMENTS_PLAIN) return Promise.resolve({ asOf: R132_SP.asOf, documents: [D1, D2, EMPTY] });
-      if (url === docsUrlFor("sp_hr")) return Promise.resolve({ asOf: R132_SP.asOf, documents: [D1, D2, EMPTY] });
       return fail(404, "这个数据接口还没有接入。", "rid-r132");
     });
   const clickNode = async (node: Element | null, label: string) => {
@@ -5105,14 +3157,12 @@ describe("R132 — list row copy (kn-row-copy / kn-row-copy-space)", () => {
     });
     await act(async () => {});
   };
-  const qd = (testid: string) => document.querySelector(`[data-testid="${testid}"]`);
 
-  it("row copy text is byte-identical to the preview/expand kn-doc-copy for the same document, both tables", async () => {
+  it("row copy text is byte-identical to the preview/expand kn-doc-copy for the same document", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     wire132();
-    const DETAIL = "/knowledge?tab=spaces&space=sp_hr";
-    await render(DETAIL);
+    await render("/knowledge?tab=spaces");
     // 检索表首行（主 tab 原名 id）
     await clickNode(container.querySelector('[data-testid="kn-row-copy-0"]'), "kn-row-copy-0");
     expect(writeText).toHaveBeenCalledTimes(1);
@@ -5121,51 +3171,31 @@ describe("R132 — list row copy (kn-row-copy / kn-row-copy-space)", () => {
     await click("kn6-search-name");
     await click("kn-doc-copy");
     expect(String(writeText.mock.calls[1][0])).toBe(searchLine);
-    // 详情表首行（-space- 后缀）与行内预览 kn-doc-copy 对同文档逐字等
-    const rowA = [...container.querySelectorAll('[data-testid="kn3-docs-row"]')].find((r) => (r.textContent ?? "").includes("A 手册.pdf"))!;
-    await clickNode(rowA.querySelector('[data-testid="kn-row-copy-space-0"]') ?? rowA.querySelector('button[data-testid^="kn-row-copy-space-"]'), "space row copy A");
-    const detailLine = String(writeText.mock.calls[2][0]);
-    await clickNode(rowA.querySelector('[data-testid="kn-doc-preview-toggle"]'), "preview open");
-    await click("kn-doc-copy");
-    expect(String(writeText.mock.calls[3][0])).toBe(detailLine);
     // 表头 + 单行 + 尾换行的骨架
     expect(searchLine.split("\n")).toHaveLength(3);
     expect(searchLine.split("\n")[0]).toBe("文档名 | 类型 | 大小 | 更新 | 短码");
-    expect(detailLine.split("\n")[1]).toContain("A 手册.pdf");
+    expect(searchLine.split("\n")[1]).toContain("A 手册.pdf");
   });
 
-  it("index follows the sorted/filtered visible order; both surfaces coexist same-screen with distinct ids", async () => {
+  it("index follows the visible order and the empty row is disabled with an honest title", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     wire132();
-    await render("/knowledge?tab=spaces&space=sp_hr");
-    // 同屏共存：检索表 kn-row-copy-0 与详情表 kn-row-copy-space-* 互不吞并
-    expect(qd("kn-row-copy-0")).toBeTruthy(); // 检索表在主 tab 顶部同屏在场
-    expect(container.querySelector('[data-testid^="kn-row-copy-space-"]')).toBeTruthy();
-    // 排序切换（updated 三态两击换向）：首行换了人，0 号按钮的文本跟着新首行走
-    const tr0 = () =>
-      (must(container.querySelector('button[data-testid="kn-row-copy-space-0"]')?.closest("tr"), "文本节点").textContent).slice(0, 12);
-    const firstBefore = tr0();
-    expect(firstBefore).toContain("A 手册"); // 默认 updated/desc：07:00 在前
-    // 一击换 asc：06:00 在前、缺时仍垫底（missing-last）；0 号按钮的文本跟着新首行走
-    await click("kn-sort-updated");
-    expect(tr0()).toContain("B 表");
-    await clickNode(container.querySelector('button[data-testid="kn-row-copy-space-0"]'), "copy first in asc");
-    const lineAsc = String(writeText.mock.calls.at(-1)?.[0] ?? "");
-    expect(lineAsc.split("\n")).toHaveLength(3); // 表头 + 单行 + 尾换行
-    expect(lineAsc.split("\n")[1].startsWith("B 表.xlsx")).toBe(true);
-    // 二击回 desc：0 号又指向另一文档（编号随可见行序重排，不钉死文档）
-    await click("kn-sort-updated");
-    expect(tr0()).toContain("A 手册");
-    await clickNode(container.querySelector('button[data-testid="kn-row-copy-space-0"]'), "copy first in desc");
-    expect(String(writeText.mock.calls.at(-1)?.[0] ?? "").split("\n")[1].startsWith("A 手册.pdf")).toBe(true);
+    await render("/knowledge?tab=spaces");
+    expect(container.querySelector('[data-testid="kn-row-copy-0"]')).toBeTruthy();
+    expect(container.querySelector('[data-testid="kn-row-copy-1"]')).toBeTruthy();
+    const emptyBtn = container.querySelector('[data-testid="kn-row-copy-2"]') as HTMLButtonElement | null;
+    expect(emptyBtn?.disabled).toBe(true);
+    expect(emptyBtn?.getAttribute("title")).toBe("这一行没有可复制的文档内容：文档名与标识都没给出。");
+    await clickNode(container.querySelector('[data-testid="kn-row-copy-1"]'), "copy row 1");
+    expect(String(writeText.mock.calls.at(-1)?.[0] ?? "").split("\n")[1].startsWith("B 表.xlsx")).toBe(true);
   });
 
-  it("clipboard rejection: fallback textarea is byte-equal to the target and read-only; empty rows disabled with honest title; zero requests throughout", async () => {
+  it("clipboard rejection: fallback textarea is byte-equal to the target and read-only; zero requests throughout", async () => {
     const writeText = vi.fn().mockRejectedValue(new Error("denied"));
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     wire132();
-    await render("/knowledge?tab=spaces&space=sp_hr");
+    await render("/knowledge?tab=spaces");
     const c0 = fetchMock.mock.calls.length;
     const u0 = urlsCalled().slice().sort().join("|");
     await clickNode(container.querySelector('[data-testid="kn-row-copy-1"]'), "search row 1"); // d_b：可复制
@@ -5178,22 +3208,11 @@ describe("R132 — list row copy (kn-row-copy / kn-row-copy-space)", () => {
     expect(ta).toBeTruthy();
     expect(ta?.readOnly).toBe(true);
     expect(ta?.value.split("\n")[1]).toContain("B 表.xlsx");
-    // 空行（无名无标识）：两表都 disabled + 具体 title
-    const emptyBtnSearch = [...container.querySelectorAll('button[data-testid^="kn-row-copy-"]')].find(
-      (b) => b.getAttribute("data-testid") === "kn-row-copy-2",
-    ) as HTMLButtonElement | undefined;
-    expect(emptyBtnSearch?.disabled).toBe(true);
-    expect(emptyBtnSearch?.getAttribute("title")).toBe("这一行没有可复制的文档内容：文档名与标识都没给出。");
-    const emptyBtnSpace = [...container.querySelectorAll('button[data-testid^="kn-row-copy-space-"]')].find(
-      (b) => (b as HTMLButtonElement).disabled,
-    ) as HTMLButtonElement | undefined;
-    expect(emptyBtnSpace?.getAttribute("title")).toBe("这一行没有可复制的文档内容：文档名与标识都没给出。");
     // 全程零请求：复制、拒写、fallback 在场，fetch 计数与 urls 快照逐字不变
     expect(fetchMock.mock.calls.length).toBe(c0);
     expect(urlsCalled().slice().sort().join("|")).toBe(u0);
   });
 });
-
 describe("R-new — 空空间列表带上游原因（knN-empty-why-spaces）", () => {
   it("200 + 空集 + empty_reason ⇒ 空态追一句原因；读口没给原因就不追", async () => {
     fetchMock.mockImplementation((url: string) =>

@@ -20,7 +20,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
 import { Link, useSearchParams } from "react-router";
 import { ArrowRight, Copy, RefreshCw, Search } from "lucide-react";
 import { Badge } from "@nous-research/ui/ui/components/badge";
@@ -44,29 +43,19 @@ import {
   useKnwSources,
   type KnmRow,
 } from "./sourceReads";
-import { blockedReasonByState, faceGates, retryTitle, type GateSurfaceState } from "./copyGates";
+import { faceGates, retryTitle, type GateSurfaceState } from "./copyGates";
 import { updatedText } from "./updated";
 import {
-  DOCUMENTS_LIMIT,
   CITATIONS_URL,
   DOCUMENTS_URL,
   KNOWLEDGE_GAP,
   RECORDS_URL,
   SESSIONS_URL,
-  DOC_DETAIL_UNWIRED_HEAD,
-  DOC_DETAIL_UNWIRED_HUMAN,
   DOCUMENTS_UNWIRED_HEAD,
   DOCUMENTS_UNWIRED_HUMAN,
   SEARCH_UNWIRED_HEAD,
   SEARCH_UNWIRED_HUMAN,
-  SPACE_DOC_UNWIRED_HEAD,
-  SPACE_DOC_UNWIRED_HUMAN,
-  ariaSort,
   docScopeNote,
-  docSortCol,
-  docSortDir,
-  docSortLandDir,
-  sortDocs,
   spaceCopyText,
   spaceScopeNote,
   SPACES_UNWIRED_HEAD,
@@ -82,20 +71,12 @@ import {
   INGEST_STATUS_UNWIRED_HEAD,
   INGEST_STATUS_UNWIRED_HUMAN,
   INGEST_STATUS_URL,
-  docCopyText,
   docSingleCopy,
   docHitCopyText,
-  docMetaCopyText,
-  docTypeBuckets,
   groupRowsBySpace,
-  typeBucketLabel,
   previewField,
-  documentDetailUrl,
-  documentsUrl,
-  documentsPageUrl,
   initialTab,
   readCitableDocs,
-  readDocDetail,
   readRecords,
   readRows,
   readSearch,
@@ -110,11 +91,7 @@ import {
   type CitableDocRow,
   type CitableDocs,
   type CitationRow,
-  type DocDetailRow,
   type DocRow,
-  type DocPage,
-  type DocSortCol,
-  type DocSortDir,
   type IngestTaskRow,
   type KnowledgeRow,
   type RetrievalRow,
@@ -155,7 +132,6 @@ const RefDrill = createContext<DrillState>({ open: "", toggle: () => {} });
  */
 interface DeepCrumb {
   space?: { label: string; title: string; href?: string };
-  doc?: { label: string; title?: string };
 }
 
 const CrumbReport = createContext<(crumb: DeepCrumb | null) => void>(() => {});
@@ -224,8 +200,6 @@ const GENERIC_FAILURE = "这次没能读到知识数据，请稍后重试。";
  */
 const COPY_OK_NOTE = "已复制";
 const CLIPBOARD_REJECTED_NOTE = "剪贴板没接受：文本在下方，可手动选取。";
-const LINK_COPY_OK_NOTE = "链接已复制";
-const LINK_COPY_FAILED_NOTE = "复制失败，已展开可选文本，可手动复制";
 
 /**
  * 401 is its own body. 403 and 404 share ONE identical honest body (anti-enumeration:
@@ -1732,470 +1706,6 @@ function SourceFreshness(): ReactNode {
 }
 
 /**
- * The in-place document drawer. It opens over the list instead of navigating, so the
- * row keeps its place, the browser history stays clean and the address carries only
- * `?doc=<id>` — refresh and back reproduce it. Nothing is rendered as body text or an
- * excerpt unless a port actually returned it: the fields that come from the loaded list
- * say so, and 来源与读取状态 wait on the per-document read.
- */
-function DocPreviewDrawer({
-  nonce,
-  docId,
-  row,
-  onClose,
-  linkHref,
-}: {
-  nonce: string;
-  docId: string;
-  row: DocRow | null;
-  onClose: () => void;
-  linkHref: string;
-}): ReactNode {
-  const panelRef = useRef<HTMLDivElement | null>(null);
-  const closeRef = useRef<HTMLButtonElement | null>(null);
-  const surface = useSurface<DocDetailRow>(
-    () => fetchJsonStrict(documentDetailUrl(docId)).then(readDocDetail),
-    `doc-detail|${nonce}|${docId}`,
-  );
-  const detail = surface.state.kind === "ready" ? surface.state.value.rows[0] ?? null : null;
-
-  // R60 — 复制元信息：文本只取抽屉已持有的屏上数据（列表行 + 地址里的文档标识），此路不发请求。
-  // 与 knF/knG/knI 同一手法：内容签名守卫，行或文档一变，旧的「已复制」立即作废。
-  const copyText = docMetaCopyText(row, docId);
-  const [copyState, setCopyState] = useState<{ kind: "copied" | "failed"; sig: string } | null>(null);
-  const copyAct = copyState !== null && copyState.sig === copyText ? copyState.kind : "idle";
-  const copyMeta = () => {
-    if (row === null) return; // R62 — 元信息没读到就不复制：不给一串「—」冒充内容
-    if (!navigator.clipboard?.writeText) {
-      setCopyState({ kind: "failed", sig: copyText });
-      return;
-    }
-    void navigator.clipboard.writeText(copyText).then(
-      () => setCopyState({ kind: "copied", sig: copyText }),
-      () => setCopyState({ kind: "failed", sig: copyText }),
-    );
-  };
-
-  // 收成单点 gates — knL 的复制只看「文档行是否已加载」；重试可用性由详情读态同源判出。
-  const knlGates = faceGates(
-    {
-      face: "knL",
-      state: gateStateOf(surface.state.kind, surface.state.kind === "unwired" && surface.state.denied),
-      rows: row === null ? 0 : 1,
-      filterText: "",
-    },
-    copyAct,
-  );
-
-  // ---- R63 — 固定链接：地址 = 本页 origin + 现有深链参数（tab/panel/space/doc），
-  // 参数串由页面一直在用的 docLink 生成，这里不手拼、不猜参数名；只读屏上已有标识，零请求。
-  // 行没有真标识（上游没给 documentId、列表只能按位置给它键）时不做链接——位置键不是标识。
-  const linkText = `${typeof window === "undefined" ? "" : window.location.origin}${linkHref}`;
-  const linkUsable = row === null || row.id !== "";
-  const [linkState, setLinkState] = useState<{ kind: "copied" | "failed"; sig: string } | null>(null);
-  const linkAct = linkState !== null && linkState.sig === linkText ? linkState.kind : "idle";
-  const copyLink = () => {
-    if (!linkUsable) return;
-    if (!navigator.clipboard?.writeText) {
-      setLinkState({ kind: "failed", sig: linkText });
-      return;
-    }
-    void navigator.clipboard.writeText(linkText).then(
-      () => setLinkState({ kind: "copied", sig: linkText }),
-      () => setLinkState({ kind: "failed", sig: linkText }),
-    );
-  };
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (event.key !== "Tab") return;
-      const nodes = panelRef.current?.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input, textarea, [tabindex]:not([tabindex="-1"])',
-      );
-      if (!nodes || nodes.length === 0) return;
-      const first = nodes[0];
-      const last = nodes[nodes.length - 1];
-      const active = document.activeElement;
-      // 闭环补漏：焦点一旦不在面板内（点遮罩后落到 body、动态内容换掉焦点等），
-      // Tab 必须把它拉回来，而不是让模态被原生 Tab 穿出去；方向决定拉首还是拉尾。
-      const inside = active instanceof HTMLElement && panelRef.current?.contains(active);
-      if (!inside) {
-        event.preventDefault();
-        (event.shiftKey ? last : first).focus();
-        return;
-      }
-      if (event.shiftKey && active === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  useEffect(() => {
-    closeRef.current?.focus();
-  }, []);
-
-  if (typeof document === "undefined") return null;
-
-  // R125 — 抽屉四字段缺值句式收口：与两处行内预览同走 previewField（R70 单点），
-  // 在场值的文本与 title 与改前逐字一致；缺值/未载入统一「该字段未返回」+「<字段>：<原因>」，
-  // 不再允许抽屉自带第二套缺值文案。
-  const offList = "这条不在当前已加载的列表里";
-  const fName = previewField("文档名", row !== null && row.nameHint === null, row?.name ?? "—", row?.nameHint ?? offList);
-  const fType = previewField("类型", row !== null && row.typeHint === null, row?.type ?? "—", row?.typeHint ?? offList, row?.typeRaw ?? undefined);
-  const fSize = previewField("大小", row !== null && row.sizeHint === null, row?.size ?? "—", row?.sizeHint ?? offList);
-  const fUpdated = previewField("更新", row !== null && row.atHint === null, row?.at ?? "—", row?.atHint ?? offList);
-
-  return createPortal(
-    <div className="kn7-preview-scrim" data-testid="kn7-preview-backdrop" onClick={onClose}>
-      <div
-        ref={panelRef}
-        className="kn7-preview"
-        data-testid="kn7-preview-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="kn7-preview-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="kn7-preview-head">
-          <h2 id="kn7-preview-title" data-testid="kn7-preview-title">
-            {row?.name ?? "这份文档"}
-          </h2>
-          <button
-            ref={closeRef}
-            type="button"
-            className="knw5-drill"
-            data-testid="kn7-preview-close"
-            onClick={onClose}
-          >
-            关闭（Esc）
-          </button>
-        </div>
-
-        <dl className="knw5-ref-detail" data-testid="kn3-docs-detail" title={row?.id || undefined}>
-          <div>
-            <dt>文档名</dt>
-            <dd data-testid="kn7-preview-field-name" title={fName.title}>
-              <span data-testid="kn3-docs-detail-name">{fName.text}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>原文位置</dt>
-            <dd>
-              {row?.href ? (
-                <Link className="knw5-link" data-testid="kn3-docs-detail-open" to={row.href}>
-                  打开原文
-                </Link>
-              ) : (
-                <span data-testid="kn3-docs-detail-unreachable">
-                  原文不可达 · {row?.unreachable ?? "这条不在当前已加载的列表里，位置只能等详情口接上。"}
-                </span>
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>类型</dt>
-            <dd data-testid="kn7-preview-field-type" title={fType.title}>
-              {fType.text}
-            </dd>
-          </div>
-          <div>
-            <dt>大小</dt>
-            <dd data-testid="kn7-preview-field-size" title={fSize.title}>
-              {fSize.text}
-            </dd>
-          </div>
-          <div>
-            <dt>更新时间</dt>
-            <dd data-testid="kn7-preview-field-updated" title={fUpdated.title}>
-              {fUpdated.text}
-            </dd>
-          </div>
-        </dl>
-
-        <dl className="kn7-preview-fields" data-testid="kn7-preview-fields">
-          <div>
-            <dt>来源</dt>
-            <dd data-testid="kn7-preview-field-source" title={detail?.sourceReason ?? undefined}>
-              {detail?.source ?? "—"}
-              {detail === null ? (
-                <span className="knw5-sub" data-testid="kn7-preview-field-pending">
-                  {surface.state.kind === "loading"
-                    ? "正在读这份文档的来源。"
-                    : surface.state.kind === "unwired"
-                      ? "这项详情还没有接通，来源读不到。"
-                      : "这次没读到来源。"}
-                </span>
-              ) : null}
-            </dd>
-          </div>
-          <div>
-            <dt>读取状态</dt>
-            <dd data-testid="kn7-preview-field-status" title={detail?.statusReason ?? undefined}>
-              {detail?.status ?? "—"}
-            </dd>
-          </div>
-        </dl>
-
-        <div className="knL-row" data-testid="knL-row">
-          <Button
-            size="sm"
-            outlined
-            className="knL-copy-meta"
-            onClick={copyMeta}
-            disabled={!knlGates.copy.enabled}
-            title={knlGates.copy.title}
-            data-testid="knL-copy-meta"
-          >
-            复制元信息
-          </Button>
-          <span
-            data-testid="kn-gates-knL"
-            data-enabled={String(knlGates.copy.enabled)}
-            data-reason={knlGates.copy.reason ?? ""}
-            data-retry-enabled={String(knlGates.retry.enabled)}
-            data-export="absent"
-            className="knD-marker"
-            aria-hidden="true"
-          />
-          <span className="knL-status" data-testid="knL-copy-meta-status" aria-live="polite">
-            {knlGates.status}
-          </span>
-          {knlGates.fallback ? (
-            <textarea
-              className="knL-fallback"
-              data-testid="knL-copy-meta-fallback"
-              aria-label="手动复制文档元信息文本"
-              readOnly
-              rows={7}
-              value={copyText}
-            />
-          ) : null}
-        </div>
-
-        {/* R63 — 固定链接：复制 origin+现有深链参数；长地址省略号显示、全文在 title 与剪贴板。 */}
-        <div className="knO-row" data-testid="knO-row">
-          <Button
-            size="sm"
-            outlined
-            className="knO-copy"
-            onClick={copyLink}
-            disabled={!linkUsable}
-            title={
-              linkUsable
-                ? "复制这篇文档的固定链接（含 space/doc 深链参数）：粘贴可直达同一抽屉，刷新不丢。链接由现地址拼出，不会再发请求。"
-                : "该文档没有可用的固定标识"
-            }
-            data-testid="knO-permalink"
-          >
-            复制固定链接
-          </Button>
-          <span className="knO-status" data-testid="knO-permalink-status" aria-live="polite">
-            {linkAct === "copied" ? LINK_COPY_OK_NOTE : linkAct === "failed" ? LINK_COPY_FAILED_NOTE : ""}
-          </span>
-          <span className="knO-url" data-testid="knO-permalink-url" title={linkHref}>
-            {/* R49 不变量：原始标识不上屏。可见部分掩掉参数值，全文在 title、剪贴板与失败态 textarea。 */}
-            {linkHref.replace(/(space|doc|sdoc)=([^&]+)/g, "$1=…")}
-          </span>
-          {linkAct === "failed" ? (
-            <textarea
-              className="knO-fallback"
-              data-testid="knO-permalink-fallback"
-              aria-label="手动复制固定链接"
-              readOnly
-              rows={2}
-              value={linkText}
-            />
-          ) : null}
-        </div>
-
-        {/* R72 — 抽屉侧 kn-doc 族：与上方 knO 共用同一 linkText/copyLink（一个字符串，
-            两处入口）；与行上入口同 builder，同文档必同串。knO 族按派工保留不删。 */}
-        <div className="knO-row" data-testid="kn-doc-link-drawer">
-          <Button
-            size="sm"
-            outlined
-            className="knO-copy"
-            onClick={copyLink}
-            disabled={!linkUsable}
-            title={
-              linkUsable
-                ? "复制这篇文档的固定链接（与行上入口同串）：保留当前检索与排序参数，粘贴或刷新直达同一抽屉。屏上数据，不会再发请求。"
-                : "该文档没有可用的固定标识"
-            }
-            data-testid="kn-doc-permalink"
-          >
-            复制文档固定链接
-          </Button>
-          <span className="knO-status" data-testid="kn-doc-permalink-status" aria-live="polite">
-            {linkAct === "copied" ? LINK_COPY_OK_NOTE : linkAct === "failed" ? LINK_COPY_FAILED_NOTE : ""}
-          </span>
-          {linkAct === "failed" ? (
-            <textarea
-              className="knO-fallback"
-              data-testid="kn-doc-permalink-fallback"
-              aria-label="手动复制文档固定链接"
-              readOnly
-              rows={2}
-              value={linkText}
-            />
-          ) : null}
-        </div>
-
-        {surface.state.kind === "loading" ? <Skeleton testid="kn7-preview-loading" /> : null}
-
-        {surface.state.kind === "unwired" ? (
-          <div className="knw5-unwired" data-testid="kn7-preview-unwired" role="status" title={KNOWLEDGE_GAP}>
-            <b>{DOC_DETAIL_UNWIRED_HEAD}</b>
-            <span className="knw5-wrap">{DOC_DETAIL_UNWIRED_HUMAN}</span>
-            <RequestId id={surface.state.requestId} testid="kn7-preview-request-id" />
-            <span className="knw5-actions">
-              <Button
-                size="sm"
-                outlined
-                onClick={surface.retry}
-                title={retryTitle(surface.state.denied ? "denied" : "unwired")}
-                data-testid="kn7-preview-retry"
-              >
-                重试
-              </Button>
-              <ApplyLink testid="kn7-preview-apply" />
-            </span>
-          </div>
-        ) : null}
-
-        {surface.state.kind === "login" ? (
-          <div className="knw5-empty" data-testid="kn7-preview-login" role="status">
-            <b>需要登录</b>
-            <span className="knw5-wrap">登录状态已经失效，重新登录后再打开这份文档的详情。</span>
-            <Button size="sm" outlined onClick={surface.retry} title={retryTitle("login")} data-testid="kn7-preview-retry">
-              重试
-            </Button>
-          </div>
-        ) : null}
-
-        {surface.state.kind === "error" ? (
-          <div className="knw5-error" data-testid="kn7-preview-error" role="alert">
-            <b>这次没能读到这份文档的详情</b>
-            <span className="knw5-wrap">{surface.state.message}</span>
-            <RequestId id={surface.state.requestId} testid="kn7-preview-request-id" />
-            <Button size="sm" outlined onClick={surface.retry} title={retryTitle("error")} data-testid="kn7-preview-retry">
-              重试
-            </Button>
-          </div>
-        ) : null}
-
-        {detail?.excerpt ? (
-          <p className="knw5-sub" data-testid="kn7-preview-excerpt" title={detail.excerpt}>
-            上游给出的摘录：{detail.excerpt}
-          </p>
-        ) : null}
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
-/**
- * The document list of one space. Every row is a real focusable anchor: it opens that
- * row's own detail, which either links to the original or says why it cannot be opened.
- * The name box filters only what this read already returned, and says so on screen.
- */
-/** A row plus the key it was opened with. The key comes from the load order, so
-    sorting never moves which row a drawer or link points at. */
-interface DocEntry {
-  row: DocRow;
-  key: string;
-}
-
-function SortableHead({
-  col,
-  label,
-  sort,
-  dir,
-  onSort,
-  disabled,
-  disabledTitle,
-}: {
-  col: DocSortCol;
-  label: string;
-  sort: DocSortCol;
-  dir: DocSortDir;
-  onSort: (col: DocSortCol) => void;
-  /** R66：非 ready/无可见行时表头仍在但整排禁用，title 逐字说原因。 */
-  disabled?: boolean;
-  disabledTitle?: string;
-}): ReactNode {
-  const active = sort === col;
-  return (
-    <th scope="col" className="knC-th" aria-sort={ariaSort(col, sort, dir)}>
-      <button
-        type="button"
-        className="knC-sort"
-        disabled={disabled}
-        data-testid={`kn-sort-${col}`}
-        onClick={() => {
-          if (disabled) return;
-          onSort(col);
-        }}
-        onKeyDown={(event) => {
-          // Enter/Space 显式接管并 preventDefault：浏览器不再叠加原生激活，一次按键一次翻态。
-          if (disabled || (event.key !== "Enter" && event.key !== " ")) return;
-          event.preventDefault();
-          onSort(col);
-        }}
-        aria-label={`按${label}排序`}
-        title={disabled ? (disabledTitle ?? "现在不能排序") : "点一次按本列默认方向排，再点翻向，第三点清除回默认口径"}
-      >
-        <span className="knC-sort-label">{label}</span>
-        <span className="knC-mark" aria-hidden="true">
-          {active ? (dir === "asc" ? "▲" : "▼") : "↕"}
-        </span>
-      </button>
-    </th>
-  );
-}
-
-/** 非 ready（或无可见行）时的表头条：四列还在、整排 disabled 说原因；与真表头互斥出现，全页始终只有一套。 */
-function DocHeadStrip({
-  sort,
-  dir,
-  onSort,
-  disabledTitle,
-}: {
-  sort: DocSortCol;
-  dir: DocSortDir;
-  onSort: (col: DocSortCol) => void;
-  disabledTitle: string;
-}): ReactNode {
-  return (
-    <div className="kn3-docs-wrap">
-      <table className="knw5-table kn3-docs-table" data-testid="kn3-docs-head-strip">
-        <thead>
-          <tr>
-            <SortableHead col="name" label="文档名" sort={sort} dir={dir} onSort={onSort} disabled disabledTitle={disabledTitle} />
-            <SortableHead col="type" label="类型" sort={sort} dir={dir} onSort={onSort} disabled disabledTitle={disabledTitle} />
-            <SortableHead col="size" label="大小" sort={sort} dir={dir} onSort={onSort} disabled disabledTitle={disabledTitle} />
-            <SortableHead col="updated" label="更新" sort={sort} dir={dir} onSort={onSort} disabled disabledTitle={disabledTitle} />
-          </tr>
-        </thead>
-        <tbody />
-      </table>
-    </div>
-  );
-}
-
-/**
  * R132 — 列表级行复制：每行一枚按钮，状态与兜底条整表共享一具（testid 由调用方给，
  * 两表同屏不撞名）。文本只出 docSingleCopy（与行预览/命中展开的 kn-doc-copy 同一串，
  * 禁另拼列）。纯屏上数据：复制/拒绝/排序切换零请求。
@@ -2319,252 +1829,15 @@ function DocLineCopy({ doc }: { doc: DocRow }) {
   );
 }
 
-function DocTable({
-  entries,
-  docLink,
-  openKey,
-  needle,
-  sort,
-  dir,
-  onSort,
-  tabIndexFor,
-  active,
-  onListKeyDown,
-  previewKey,
-  onPreview,
-  onDrawerClick,
-  onPermalink,
-  sdocOpen,
-}: {
-  entries: DocEntry[];
-  docLink: (key: string) => string;
-  openKey: string;
-  needle: string;
-  sort: DocSortCol;
-  dir: DocSortDir;
-  onSort: (col: DocSortCol) => void;
-  tabIndexFor: (index: number) => number | undefined;
-  active: number;
-  onListKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void;
-  /** R67 — 行内预览：本地视图态（不进 URL），同时至多一行；toggle 携 aria-expanded/aria-controls。 */
-  previewKey: string | null;
-  onPreview: (key: string) => void;
-  onDrawerClick: () => void;
-  /** R72 — 行上固定链接：与抽屉同一 builder（origin + docLink(key)），点一次即复制该行文档的链接。 */
-  onPermalink: (key: string) => void;
-  /** R70 — 检索命中展开在场时本面预览不显示（双向互斥的渲染侧）。 */
-  sdocOpen: boolean;
-}): ReactNode {
-  // R132 — 列表级行复制：状态/兜底整表一具；与检索表同屏，testid 带 -space- 后缀分族。
-  const rowCopy = useRowCopyBar("kn-row-copy-space-status", "kn-row-copy-space-fallback");
-  return (
-    <div
-      className="kn3-docs-wrap"
-      data-roving="kn3"
-      data-active-row={active}
-      onKeyDown={onListKeyDown}
-    >
-      <table className="knw5-table kn3-docs-table" data-testid="kn3-docs-table">
-        <thead>
-          <tr>
-            <SortableHead col="name" label="文档名" sort={sort} dir={dir} onSort={onSort} />
-            <SortableHead col="type" label="类型" sort={sort} dir={dir} onSort={onSort} />
-            <SortableHead col="size" label="大小" sort={sort} dir={dir} onSort={onSort} />
-            <SortableHead col="updated" label="更新" sort={sort} dir={dir} onSort={onSort} />
-            <th scope="col">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map(({ row, key }, index) => {
-            const isOpen = openKey !== "" && openKey === key;
-            const previewOpen = !sdocOpen && previewKey === key; // R70：检索命中展开在场时，本面预览不独占
-            const previewId = `kn-doc-preview-${key}`;
-            return (
-              <Fragment key={key}>
-                <tr data-testid="kn3-docs-row" data-open={isOpen ? "1" : "0"} data-preview={previewOpen ? "1" : "0"} data-active={index} title={row.id || undefined}>
-                  <td data-label="文档名">
-                    <Link
-                      className="kn3-docs-name"
-                      data-testid="kn3-docs-name"
-                      to={docLink(key)}
-                      onClick={onDrawerClick}
-                      // 未进 roving 前不上显式 tabindex（保持无属性=原生序）；进入后同时只有一个 0。
-                      tabIndex={active === -1 ? undefined : tabIndexFor(index)}
-                      aria-current={active === index ? "true" : undefined}
-                      title={row.nameHint ?? undefined}
-                    >
-                      <Highlight text={row.name} needle={needle} testid="kn9-mark-doc" />
-                    </Link>
-                    <button
-                      type="button"
-                      className="kn-doc-preview-toggle"
-                      data-testid="kn-doc-preview-toggle"
-                      aria-expanded={previewOpen}
-                      aria-controls={previewId}
-                      tabIndex={active === -1 ? undefined : tabIndexFor(index)}
-                      onClick={() => onPreview(key)}
-                      onKeyDown={(event) => {
-                        // 展开态里 Esc=收起并守住焦点在本钮；收起态的 Esc 交还行列表原语义（回搜索框）。
-                        if (!previewOpen || event.key !== "Escape") return;
-                        event.preventDefault();
-                        event.stopPropagation();
-                        onPreview(key);
-                      }}
-                      title={previewOpen ? "收起这条的行内预览" : "行内预览这条文档的已读到字段：不发任何新请求"}
-                    >
-                      {previewOpen ? "收起预览" : "预览"}
-                    </button>
-                    {/* R72 — 行上固定链接入口：不用先打开抽屉；无真标识即 disabled。 */}
-                    <button
-                      type="button"
-                      className="kn-doc-preview-toggle kn-doc-permalink-btn"
-                      data-testid="kn-doc-permalink"
-                      disabled={row.id === ""}
-                      onClick={() => onPermalink(key)}
-                      title={
-                        row.id !== ""
-                          ? "复制这篇文档的固定链接：保留当前检索与排序参数，粘贴或刷新直达同一文档；不用先打开抽屉。与抽屉入口同 builder，不会再发请求。"
-                          : "该文档没有可用的固定标识"
-                      }
-                    >
-                      复制链接
-                    </button>
-                  </td>
-                  <td data-label="类型">
-                    <span data-testid="kn3-docs-type" title={row.typeHint ?? (row.typeRaw ?? undefined)}>
-                      {row.type}
-                    </span>
-                  </td>
-                  <td data-label="大小">
-                    <span data-testid="kn3-docs-size" title={row.sizeHint ?? undefined}>
-                      {row.size}
-                    </span>
-                  </td>
-                  <td data-label="更新">
-                    {/* R75 — 值与 title 单点判出；旧 hint 句不再作本列 title（仍服务预览/复制）。 */}
-                    <span data-testid="kn3-docs-updated" title={updatedText(row.atRaw).title}>
-                      {updatedText(row.atRaw).value}
-                    </span>
-                  </td>
-                  <RowCopyButton doc={row} index={index} testidPrefix="kn-row-copy-space" onCopy={rowCopy.copy} />
-                </tr>
-                {previewOpen ? (
-                  <tr data-testid="kn-doc-preview-row">
-                    <td colSpan={5}>
-                      <dl id={previewId} className="kn-doc-preview" data-testid="kn-doc-preview">
-                        <div>
-                          <dt>文档名</dt>
-                          <dd
-                            data-testid="kn-doc-preview-name"
-                            title={previewField("文档名", row.nameHint === null, row.name, row.nameHint).title}
-                          >
-                            {previewField("文档名", row.nameHint === null, row.name, row.nameHint).text}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>类型</dt>
-                          <dd
-                            data-testid="kn-doc-preview-type"
-                            title={previewField("类型", row.typeHint === null, row.type, row.typeHint, row.typeRaw ?? undefined).title}
-                          >
-                            {previewField("类型", row.typeHint === null, row.type, row.typeHint, row.typeRaw ?? undefined).text}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>大小</dt>
-                          <dd
-                            data-testid="kn-doc-preview-size"
-                            title={previewField("大小", row.sizeHint === null, row.size, row.sizeHint).title}
-                          >
-                            {previewField("大小", row.sizeHint === null, row.size, row.sizeHint).text}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>更新</dt>
-                          <dd
-                            data-testid="kn-doc-preview-updated"
-                            title={previewField("更新", row.atHint === null, row.at, row.atHint).title}
-                          >
-                            {previewField("更新", row.atHint === null, row.at, row.atHint).text}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>短码</dt>
-                          <dd data-testid="kn-doc-preview-code" title={row.id !== "" ? row.id : "短码：上游没有给出文档标识"}>
-                            {row.id !== "" ? shortId(row.id) ?? "该字段未返回" : "该字段未返回"}
-                          </dd>
-                        </div>
-                      </dl>
-                      <DocLineCopy doc={row} />
-                    </td>
-                  </tr>
-                ) : null}
-              </Fragment>
-            );
-          })}
-        </tbody>
-      </table>
-      {rowCopy.bar}
-    </div>
-  );
-}
-
 function SpaceDetailSurface({
   nonce,
   spaceId,
-  openDoc,
-  docLink,
   backLink,
-  spaceSelfLink,
-  sort,
-  dir,
-  onSort,
-  onCloseDoc,
-  onCloseOverlays,
-  sdocOpen,
-  typeKey,
-  onCommitType,
 }: {
   nonce: string;
   spaceId: string;
-  openDoc: string;
-  docLink: (key: string) => string;
   backLink: string;
-  spaceSelfLink: string;
-  sort: DocSortCol;
-  dir: DocSortDir;
-  onSort: (col: DocSortCol) => void;
-  onCloseDoc: () => void;
-  /** R67/R70 — 开预览时静默关其他详情面（抽屉 doc=/检索展开 sdoc=），一次合并写、不抢焦点。 */
-  onCloseOverlays: (flags: { doc: boolean; sdoc: boolean }) => void;
-  /** R70 — 三面互斥补齐：与检索命中行内展开（?sdoc=）双向互斥，同 R68 空间列表的接法。 */
-  sdocOpen: boolean;
-  /** R73 — 类型桶：?type= 人话值进 URL（粘链/刷新可复现），与 q/ksort/kdir 组合互不清除；
-   *  空串 = 「全部」桶。本地过滤已加载文档，零新请求。 */
-  typeKey: string;
-  onCommitType: (key: string) => void;
 }): ReactNode {
-  const [filter, setFilter] = useState("");
-  // R67 — 行内预览是本面的视图态：不进 URL（刷新/粘贴一律收起），同时至多一行。
-  const [previewKey, setPreviewKey] = useState<string | null>(null);
-  // R70 — 检索命中展开在场时预览作废；sdoc 一关也不自行复活（state 比较的渲染期调整，不发请求）。
-  const [wasSdocOpen, setWasSdocOpen] = useState(sdocOpen);
-  if (sdocOpen !== wasSdocOpen) {
-    setWasSdocOpen(sdocOpen);
-    if (sdocOpen) {
-      setPreviewKey(null);
-    }
-  }
-  // 换一个空间：本地筛选要清掉，别把上一个空间的筛选结果当成这个空间的现状。
-  // 行与错误本就随读口键（含 spaceId）更换而回到骨架，不会残留。
-  const prevSpace = useRef(spaceId);
-  useEffect(() => {
-    if (prevSpace.current !== spaceId) {
-      prevSpace.current = spaceId;
-      setFilter("");
-      setPreviewKey(null); // 上一空间的预览不带进下一个空间
-    }
-  }, [spaceId]);
   // 空间名不靠 URL 回显：它来自指定空间读口。读不到就用短码，原因放 title。
   const names = useSurface<SpaceRow>(
     () => {
@@ -2589,188 +1862,11 @@ function SpaceDetailSurface({
   const spaceTitle = knownSpace
     ? "名字取自空间读口"
     : `${spaceId}｜空间名没读到（还没有接通、没有权限，或这个标识不在已加载的库列表里），这里只显示标识尾段。`;
-  const surface = useSurface<DocRow>(
-    () => {
-      const path = documentsUrl(spaceId);
-      markKnwLoading("space-docs", path);
-      return fetchJsonStrict(path).then(
-        (body: unknown) => {
-          settleKnwOk("space-docs", path, body);
-          return readSpaceDocuments(body);
-        },
-        (cause: unknown) => {
-          settleKnwFail("space-docs", path, cause);
-          throw cause;
-        },
-      );
-    },
-    `space-docs|${nonce}|${spaceId}`,
-  );
-  // R58 — 空间详情文档列表的 roving tabindex：与空间卡片（kn8）、检索命中（kn6）同一套钩子。
-  const roving = useRovingRows("kn3", 'a[data-testid="kn3-docs-name"]');
-  const filterKey = filter.trim().toLowerCase();
-  const baseRows = surface.state.kind === "ready" ? surface.state.value.rows : [];
-  const meta1: DocPage | undefined = surface.state.kind === "ready" ? surface.state.value.page : undefined;
-
-  // ---- 游标分页累积：只累加第一页之后的页；第一页仍走 surface，保留四态与 knD 标记 ----
-  const [moreRows, setMoreRows] = useState<DocRow[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
-  // 游标事实只认「最近一页」的信封（pageMeta）：是否还有下一页、是否到末页、
-  // 信封里到底有没有 cursor 字段，都来自服务端回答，绝不本地推断。
-  const [pageMeta, setPageMeta] = useState<DocPage | null>(null);
-  const [moreState, setMoreState] = useState<"idle" | "loading" | "error">("idle");
-  // 下一页读取失败：403/404/500 共用同一份正文（同体），401 单独；rid 可复制、可重试。
-  const [moreErr, setMoreErr] = useState<"login" | "failed" | null>(null);
-  const [moreRid, setMoreRid] = useState<string | null>(null);
-  const [stale, setStale] = useState(false); // 坏/过期 cursor 重放：不合并、停止加载
-  // 条件代次：排序/筛选/空间/刷新一变，还在路上的那一页回答就作废，不得再并回列表。
-  const pageGen = useRef(0);
-
-  const hasMore = pageMeta?.hasMore ?? false;
-  const cursorOffered = pageMeta?.cursorFieldPresent ?? false;
-
-  // 排序、检索条件、类型桶、空间或刷新变化 → 清空已累加的后续页、游标退回第一页给的那个（R73：切类型重置分页）。
-  // 第一页已在内存里，这一步不重新请求，所以点表头仍是 0 新请求（R52 口径不破）。
-  useEffect(() => {
-    pageGen.current += 1;
-    setMoreRows([]);
-    setCursor(meta1?.nextCursor ?? null);
-    setPageMeta(meta1 ?? null);
-    setMoreState("idle");
-    setMoreErr(null);
-    setMoreRid(null);
-    setStale(false);
-  }, [spaceId, nonce, sort, dir, filter, typeKey, surface.state.kind, meta1]);
-
-  // 合并第一页与已加载的后续页；按 id 去重，挡上游坏 cursor 静默重放首页造成的重复行。
-  const combined: DocRow[] = moreRows.length === 0 ? baseRows : [...baseRows, ...moreRows];
-  // 先按读入顺序定死每行的 key，再本地排序：排序只换显示次序，绝不动抽屉与链接的落点。
-  const keyedAll: DocEntry[] = combined.map((row, index) => ({
-    row,
-    key: row.id !== "" ? row.id : `row-${index}`,
-  }));
-  const nameFiltered = filterKey === "" ? keyedAll : keyedAll.filter((entry) => entry.row.name.toLowerCase().includes(filterKey));
-  // R73 — 类型桶本地过滤：人话值为桶键，缺类型归「未归类」；「全部」= 不过滤。
-  const filtered = typeKey === "" ? nameFiltered : nameFiltered.filter((entry) => typeBucketLabel(entry.row) === typeKey);
-  const buckets = docTypeBuckets(combined); // 计数基于已加载全集（combined），与可见行同源可核对
-  const shown = sortDocs(filtered, sort, dir, (entry) => entry.row);
-  const shownValue =
-    surface.state.kind === "ready" ? { ...surface.state.value, rows: shown.map((entry) => entry.row) } : null;
-  const openRow = shown.find((entry) => entry.key === openDoc)?.row ?? null;
-
-  // R67 — 开合行内预览：收起与展开都不动 URL；抽屉/检索展开开着时开预览 = 静默关它（只删参数、不抢焦点）。
-  const handlePreview = (key: string) => {
-    if (previewKey === key) {
-      setPreviewKey(null);
-      return;
-    }
-    setPreviewKey(key);
-    if (openDoc !== "" || sdocOpen) {
-      onCloseOverlays({ doc: openDoc !== "", sdoc: sdocOpen });
-    }
-  };
-  // 点行名开抽屉时收起预览：两者互斥，同屏至多一个详情面。
-  const handleDrawerClick = () => {
-    setPreviewKey(null);
-  };
-
-  // R72 — 行上固定链接：与抽屉 knO/kn-doc 入口同一 builder（origin + docLink(key)），
-  // 同文档必同串；q/ksort/kdir（含旧 sort/dir 若在地址里）由 docLink 随现地址整体带过。
-  // 复制本身零请求：只读地址与行标识。
-  const [rowLink, setRowLink] = useState<{ url: string; kind: "copied" | "failed" } | null>(null);
-  const handlePermalink = (key: string) => {
-    const url = `${typeof window === "undefined" ? "" : window.location.origin}${docLink(key)}`;
-    if (!navigator.clipboard?.writeText) {
-      setRowLink({ url, kind: "failed" });
-      return;
-    }
-    void navigator.clipboard.writeText(url).then(
-      () => setRowLink({ url, kind: "copied" }),
-      () => setRowLink({ url, kind: "failed" }),
-    );
-  };
-
-  // 下一页只由按钮显式触发，绝不做滚动自动加载；失败后按钮仍是这个入口（重试=再点）。
-  const loadMore = () => {
-    if (!hasMore || moreState === "loading" || cursor === null) return;
-    const gen = pageGen.current;
-    const seen = new Set(combined.map((row) => row.id).filter((id) => id !== ""));
-    setMoreState("loading");
-    setMoreErr(null); // 旧错误随这次发起作废：成功就消失，失败会由 catch 重新落
-    setMoreRid(null);
-    fetchJsonStrict(documentsPageUrl(spaceId, cursor))
-      .then((body: unknown) => {
-        if (pageGen.current !== gen) return; // 条件已变，这页过期：不并回、不改游标
-        const val = readSpaceDocuments(body);
-        const fresh = val.rows.filter((row) => row.id === "" || !seen.has(row.id));
-        if (val.rows.length > 0 && fresh.length === 0) {
-          // 上游对坏/过期 cursor 静默返回首页：不合并、停止，给本地化文案与重载首页入口。
-          setStale(true);
-        } else {
-          setMoreRows((cur) => [...cur, ...fresh]);
-          setCursor(val.page?.nextCursor ?? null);
-        }
-        setPageMeta(val.page ?? null);
-        setMoreState("idle");
-      })
-      .catch((cause: unknown) => {
-        if (pageGen.current !== gen) return;
-        const surf = toSurf(cause);
-        setMoreState("idle");
-        setMoreErr(surf.kind === "login" ? "login" : "failed");
-        setMoreRid(surf.kind === "unwired" || surf.kind === "error" ? surf.requestId : null);
-      });
-  };
-
-  // 计数：M 是筛前/加载后真正读到的条数；total 只认信封给的，缺就「总数不可用」，绝不按 M 推算。
-  const loaded = combined.length;
-  const totalKnown = meta1?.totalKnown ?? false;
-  const total = meta1?.total ?? null;
-  // 到末页只认信封明说（有 cursor 字段且 nextCursor 为 null）；字段缺失=无法判断，不谎称末页。
-  const atEnd = baseRows.length > 0 && cursorOffered && !hasMore && !stale && moreErr === null;
-
-  // ---- R55 — 复制清单：文本只取当前排序与筛选后的可见行（屏上那四个字段原样），此路不发任何请求。
-  // 回执签名比对：条件一变，旧的「已复制」就作废，不再冒充当前清单复制过。
-  const copyText = docCopyText(shown.map((entry) => entry.row));
-  const [copyState, setCopyState] = useState<{ kind: "copied" | "failed"; sig: string } | null>(null);
-  const copyAct = copyState !== null && copyState.sig === copyText ? copyState.kind : "idle";
-  const copyList = () => {
-    if (shown.length === 0) return;
-    if (!navigator.clipboard?.writeText) {
-      setCopyState({ kind: "failed", sig: copyText });
-      return;
-    }
-    void navigator.clipboard.writeText(copyText).then(
-      () => setCopyState({ kind: "copied", sig: copyText }),
-      () => setCopyState({ kind: "failed", sig: copyText }),
-    );
-  };
-
-  // 收成单点 gates — knF 的 enabled/title/状态句/计数位/兜底由 faceGates 一次判出。
-  const knfGates = faceGates(
-    {
-      face: "knF",
-      state: gateStateOf(surface.state.kind, surface.state.kind === "unwired" && surface.state.denied),
-      rows: shown.length,
-      filterText: filter.trim(),
-      loadedTotal: loaded,
-    },
-    copyAct,
-  );
-
-  const openKeyCode = shortId(openDoc);
-  const docLabel = openRow?.name ?? (openKeyCode ? `文档 · ${openKeyCode}` : "");
-  const docTitle = openRow
-    ? (openRow.nameHint ?? undefined)
-    : `${openDoc}｜这条不在已加载的列表里，文档名只能显示标识尾段。`;
   const report = useContext(CrumbReport);
   useEffect(() => {
-    report({
-      space: { label: spaceLabel, title: spaceTitle, href: openDoc === "" ? undefined : spaceSelfLink },
-      doc: openDoc === "" ? undefined : { label: docLabel, title: docTitle ?? undefined },
-    });
+    report({ space: { label: spaceLabel, title: spaceTitle } });
     return () => report(null);
-  }, [report, spaceLabel, spaceTitle, spaceSelfLink, openDoc, docLabel, docTitle]);
+  }, [report, spaceLabel, spaceTitle]);
 
   return (
     <>
@@ -2782,316 +1878,8 @@ function SpaceDetailSurface({
           {spaceLabel}
         </span>
       </p>
-
-      {/* 进入一个库，第一件事通常是往里加文档：上传区放在筛选与文档表之前。 */}
-      <KnowledgeUploadPanel spaceId={spaceId} onReload={surface.retry} />
-
-      {/* 一个工具条：左边按名字找，右边按类型筛，两件事在同一行，不再各占一块。 */}
-      <div className="kn3-docs-toolbar" data-testid="kn3-docs-toolbar">
-        <label className="knw5-field">
-          <span className="knw5-sr-only">按文档名筛选</span>
-          <input
-            className="knw5-input"
-            type="search"
-            id="kn3-input"
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-            onKeyDown={roving.onInputKeyDown}
-            placeholder="按文档名筛选"
-            data-testid="kn3-docs-filter-input"
-          />
-        </label>
-
-      {/* R73 — 类型桶：真 button、aria-pressed 选中态、计数同源；非 ready 整排 disabled，
-          原因句读自 copyGates 同表（不造第二套措辞），计数不显示 0。 */}
-      <div className="kn-type-row" data-testid="kn-type-row">
-        {buckets.map((bucket, index) => {
-          const selected = bucket.label === "全部" ? typeKey === "" : typeKey === bucket.label;
-          const ready = surface.state.kind === "ready";
-          const reason = blockedReasonByState(
-            gateStateOf(surface.state.kind, surface.state.kind === "unwired" && surface.state.denied)
-          );
-          return (
-            <button
-              key={bucket.label}
-              type="button"
-              className="kn-type-bucket"
-              data-testid={bucket.label === "全部" ? "kn-type-all" : `kn-type-${index}`}
-              aria-pressed={selected ? "true" : "false"}
-              disabled={!ready}
-              title={!ready ? `当前不可筛选：${reason}` : selected ? "再点一次回「全部」" : `只看${bucket.label}：本地过滤已加载文档，不再问服务`}
-              onClick={() => onCommitType(bucket.label === "全部" ? "" : bucket.label)}
-            >
-              {bucket.label}
-              <span className="kn-type-count" data-testid={bucket.label === "全部" ? "kn-type-all-count" : `kn-type-count-${index}`}>
-                {!ready ? "—" : bucket.count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-          <span className="knw5-sub" data-testid="kn3-docs-filter-note">
-            本地筛选：只筛已经读到的这份列表，不再问一次服务，也不改变数量口径。
-          </span>
-      </div>
-      <Surface
-        testid="kn3-docs"
-        source="space-docs"
-        honestState
-        probe={{ id: "space-docs", noMatch: filterKey !== "" }}
-        state={
-          surface.state.kind === "ready" && shownValue ? { kind: "ready", value: shownValue } : surface.state
-        }
-        onRetry={surface.retry}
-        unwiredHead={SPACE_DOC_UNWIRED_HEAD}
-        unwiredHuman={SPACE_DOC_UNWIRED_HUMAN}
-        empty={() => {
-          // 裸 0 不上屏（本模块硬护栏）：份数只在真大于 0 时点名，否则说「这份列表本身还是空的」。
-          const docsCountClause =
-            combined.length > 0 ? `已加载的 ${combined.length} 份文档里` : "这份已加载的列表本身还是空的，";
-          return typeKey !== "" ? (
-            <p data-testid="kn-type-empty">
-              {filterKey === ""
-                ? `该类型下没有文档：${docsCountClause}${combined.length > 0 ? `没有「${typeKey}」类型。` : ""}`
-                : `这两个筛选叠起来没有留下文档：${docsCountClause}${
-                    combined.length > 0
-                      ? `「${typeKey}」类型且名字含「${filter.trim()}」的一份都没有。`
-                      : ""
-                  }`}
-              这是筛选的结果，不代表空间没有文档。
-              {filterKey === "" ? (
-                <button type="button" className="knw5-drill" data-testid="kn-type-clear" onClick={() => onCommitType("")}>
-                  清除类型筛选
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="knw5-drill"
-                  data-testid="kn-type-clear-all"
-                  onClick={() => {
-                    onCommitType("");
-                    setFilter("");
-                  }}
-                >
-                  清除全部筛选
-                </button>
-              )}
-            </p>
-          ) : filterKey === "" ? (
-            <EmptyNote testid="knN-empty-text-space-docs" knn="empty">
-              {respondedEmptyNote({
-                lead: "该空间暂无文档。",
-                read: "这份列表里没有文档",
-                aside: "这只说明这份回答是空的，不下别的结论",
-                also: "也不给数量。",
-              })}
-            </EmptyNote>
-          ) : (
-            <EmptyNote testid="knN-empty-text-space-docs" knn="no-match">
-              本地筛选没有匹配：这份列表里有 {loaded} 份文档，按「{filter.trim()}」一份都没留下。
-              这是筛完的结果，不是空间没有文档。
-              <button type="button" className="knw5-drill" data-testid="kn3-docs-empty-clear" onClick={() => setFilter("")}>
-                清空筛选
-              </button>
-            </EmptyNote>
-          );
-        }}
-        render={() => (
-          <>
-            <DocTable
-              entries={shown}
-              docLink={docLink}
-              openKey={openDoc}
-              needle={filter}
-              sort={sort}
-              dir={dir}
-              onSort={onSort}
-              tabIndexFor={roving.tabIndexFor}
-              active={roving.active}
-              onListKeyDown={roving.onKeyDown}
-              previewKey={previewKey}
-              onPreview={handlePreview}
-              onDrawerClick={handleDrawerClick}
-              onPermalink={handlePermalink}
-              sdocOpen={sdocOpen}
-            />
-
-            {/* R108 — 单页上限常驻句：N 与取数 limit 同一常量，M 与屏上可见行同一集合
-                （复制清单走同一 shown），三处读数同源；游标口径跟分页条一致，不编造翻页。 */}
-            <p
-              className="knw5-sub"
-              data-testid="kn3-page-cap"
-              title={`limit=${DOCUMENTS_LIMIT}；${
-                cursorOffered
-                  ? "上游回答给了分页游标，翻页走旁边的分页条。"
-                  : "上游回答没给可用的分页游标：暂不支持翻页，本页上限句不假装还有下一页。"
-              }`}
-            >
-              {`本页最多显示 ${DOCUMENTS_LIMIT} 篇（当前已加载 ${shown.length > 0 ? shown.length : "—"} 篇；复制清单也只含这些篇）`}
-              {shown.length === DOCUMENTS_LIMIT ? (
-                <span data-testid="kn3-page-cap-more">可能还有更多，改用全库检索或收窄类型筛选</span>
-              ) : null}
-            </p>
-
-            {/* R54 — 游标分页条：读数只来自信封给的字段；缺什么就说什么不可用，一律不推算。 */}
-            <div className="knE-page-bar" data-testid="knE-page-bar">
-              <span
-                className="knw5-sub"
-                data-testid="knE-page-count"
-                title={
-                  totalKnown
-                    ? "总数取自上游信封里的 total。"
-                    : "上游回答没有给总数；这里只报实际读到的条数，不按已加载条数推算总数。"
-                }
-              >
-                {totalKnown ? `共 ${total} 篇 / 已显示 ${loaded} 篇` : `已显示 ${loaded} 篇 · 总数不可用`}
-              </span>
-              <Button
-                size="sm"
-                outlined
-                onClick={loadMore}
-                disabled={!hasMore || moreState === "loading" || stale}
-                aria-busy={moreState === "loading" ? "true" : undefined}
-                title={
-                  hasMore
-                    ? "按服务端给的游标再取下一页，只在这个按钮上触发。"
-                    : cursorOffered
-                      ? "信封给了游标字段且下一页为空：这就是末页。"
-                      : "上游回答没给分页游标：有多少页无法判断，不猜、也不谎称末页。"
-                }
-                data-testid="knE-page-more"
-              >
-                {moreState === "loading"
-                  ? "正在加载…"
-                  : stale
-                    ? "游标已过期"
-                    : hasMore
-                      ? moreErr !== null
-                        ? "再试下一页"
-                        : "显示更多"
-                      : cursorOffered
-                        ? "已到末页"
-                        : "无分页游标"}
-              </Button>
-              {/* 到末页的机器可判标记：与 knD-marker 同一手法，不出字、不参与布局。 */}
-              {atEnd ? <span data-testid="knE-page-end" className="knE-marker" aria-hidden="true" /> : null}
-
-              {stale ? (
-                <div className="knw5-empty" data-testid="knE-page-stale" role="status">
-                  <b>翻页游标已过期</b>
-                  <span className="knw5-wrap">
-                    下一页返回的是已经读过的内容，已停止继续加载；下面显示的列表不受影响，没有重复行。
-                  </span>
-                  <Button size="sm" outlined onClick={surface.retry} data-testid="knE-page-reload">
-                    重新读取列表
-                  </Button>
-                </div>
-              ) : null}
-
-              {moreErr !== null ? (
-                <div className="knw5-error" data-testid="knE-page-error" role="alert">
-                  <b>{moreErr === "login" ? "需要登录" : failureCopy("read_failed").headline}</b>
-                  <span className="knw5-wrap">
-                    {moreErr === "login"
-                      ? "登录状态已经失效，这一页没有读到；已显示的列表不受影响，重新登录或再试可继续。"
-                      : "这一页没有读到；已显示的列表不受影响，再试只取这一页。"}
-                  </span>
-                  <RequestId id={moreRid} testid="knE-page-request-id" />
-                  <Button size="sm" outlined onClick={loadMore} data-testid="knE-page-retry">
-                    重试
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-            {/* R72 — 行侧固定链接的读数与兜底：aria-live 成功句；剪贴板失败给只读 textarea（全串在此与 title，不上屏正文）。 */}
-            <div className="knO-row" data-testid="kn-doc-link-bar">
-              <span className="knO-status" data-testid="kn-doc-permalink-status" aria-live="polite">
-                {rowLink?.kind === "copied" ? LINK_COPY_OK_NOTE : rowLink?.kind === "failed" ? LINK_COPY_FAILED_NOTE : ""}
-              </span>
-              {rowLink?.kind === "failed" ? (
-                <textarea
-                  className="knO-fallback"
-                  data-testid="kn-doc-permalink-fallback"
-                  aria-label="手动复制文档固定链接"
-                  readOnly
-                  rows={2}
-                  value={rowLink.url}
-                />
-              ) : null}
-            </div>
-          </>
-        )}
-      />
-      {/* R66 — 表头四列在一切状态下都在且只有一套：真表头（有可见行）或禁用表头条。 */}
-      {surface.state.kind === "ready" && shown.length > 0 ? null : (
-        <DocHeadStrip
-          sort={sort}
-          dir={dir}
-          onSort={onSort}
-          disabledTitle={
-            surface.state.kind === "loading"
-              ? "空间文档列表还在读取，行读到了才能排。"
-              : surface.state.kind === "unwired"
-                ? "这份列表没读到（还没有接通或没有权限），现在不能排序。"
-                : surface.state.kind === "login"
-                  ? "登录状态已经失效，重新登录后才能排序。"
-                  : surface.state.kind === "error"
-                    ? "这次没有读到这份列表，现在不能排序。"
-                    : filterKey !== ""
-                      ? "本地筛选没有留下可见行，现在没有可排的行。"
-                      : "这份列表里没有行，没有可排的内容。"
-          }
-        />
-      )}
-      {surface.state.kind === "ready" && baseRows.length > 0 ? (
-        <p className="knw5-sub" data-testid="kn-sort-scope-note">
-          仅在当前已加载 {baseRows.length} 篇内排序：文档读口实测不接受 sort/order/orderBy，
-          点表头只改地址与本行序，不会再发请求。
-        </p>
-      ) : null}
-      {/* 复制条四态常在；enabled/title/状态句/计数位/兜底全读 knfGates（单点，无本地措辞）。 */}
-      <div className="knF-row" data-testid="knF-row">
-        <Button
-          size="sm"
-          outlined
-          className="knF-copy"
-          onClick={copyList}
-          disabled={!knfGates.copy.enabled}
-          title={knfGates.copy.title}
-          data-testid="knF-copy"
-        >
-          复制清单
-        </Button>
-        <span className="knw5-sub" data-testid="knF-lines" title={knfGates.lines?.title}>
-          {knfGates.lines?.text ?? "—"}
-        </span>
-        <span
-          data-testid="kn-gates-knF"
-          data-enabled={String(knfGates.copy.enabled)}
-          data-reason={knfGates.copy.reason ?? ""}
-          data-retry-enabled={String(knfGates.retry.enabled)}
-          data-export="absent"
-          className="knD-marker"
-          aria-hidden="true"
-        />
-        <span className="knF-status" data-testid="knF-copy-status" aria-live="polite"
-          title={knfGates.copy.reason ?? undefined}>
-          {knfGates.status}
-        </span>
-        {knfGates.fallback ? (
-          <textarea
-            className="knF-fallback"
-            data-testid="knF-fallback"
-            aria-label="手动复制文档清单文本"
-            readOnly
-            rows={Math.min(8, shown.length + 2)}
-            value={copyText}
-          />
-        ) : null}
-      </div>
-      {openDoc !== "" ? (
-        <DocPreviewDrawer nonce={nonce} docId={openDoc} row={openRow} onClose={onCloseDoc} linkHref={docLink(openDoc)} />
-      ) : null}
+      {/* 单库详情的唯一文件表在上传面板里：行只来自文件级读口。 */}
+      <KnowledgeUploadPanel spaceId={spaceId} onReload={names.retry} />
     </>
   );
 }
@@ -4188,18 +2976,7 @@ export default function KnowledgeModulePage() {
   const query = sp.get("q") ?? "";
   const drilled = sp.get("ref") ?? "";
   const spaceId = sp.get("space") ?? "";
-  const openDoc = sp.get("doc") ?? "";
   const openSearchDoc = sp.get("sdoc") ?? "";
-  // 文档列表排序只在地址里：刷新、粘贴 URL、前进后退都能复现，且换排序不再问服务。
-  // R66：本面自己的参数是 ksort/kdir；旧链里的 sort/dir 只读兜底（老地址继续生效），
-  // 清除只删 ksort/kdir、不动 sort/dir——两套键互不清除。
-  const sortCol = docSortCol(sp.get("ksort") ?? sp.get("sort"));
-  const sortDirRaw = sp.get("kdir") ?? sp.get("dir");
-  const sortDir: DocSortDir =
-    sortDirRaw !== null ? docSortDir(sortDirRaw) : sortCol === "updated" ? "desc" : docSortLandDir(sortCol);
-  // R73/R74 — 类型桶进 URL：本面真值键是 ?ktype=（人话值；粘链/刷新复现），旧 ?type= 只读兜底；
-  // 写只写 ktype，清除时 ktype/type 一并删——q/ksort/kdir/space/doc 全程不动。
-  const typeKey = sp.get("ktype") ?? sp.get("type") ?? "";
   const [nonce, setNonce] = useState("0");
   const [deepCrumb, setDeepCrumb] = useState<DeepCrumb | null>(null);
   const reportCrumb = useCallback((next: DeepCrumb | null) => {
@@ -4207,9 +2984,7 @@ export default function KnowledgeModulePage() {
       const same =
         (current?.space?.label ?? "") === (next?.space?.label ?? "") &&
         (current?.space?.href ?? "") === (next?.space?.href ?? "") &&
-        (current?.space?.title ?? "") === (next?.space?.title ?? "") &&
-        (current?.doc?.label ?? "") === (next?.doc?.label ?? "") &&
-        (current?.doc?.title ?? "") === (next?.doc?.title ?? "");
+        (current?.space?.title ?? "") === (next?.space?.title ?? "");
       return same ? current : next;
     });
   }, []);
@@ -4226,14 +3001,7 @@ export default function KnowledgeModulePage() {
   const forcedRid = (sp.get("rid") ?? "").trim() || null;
 
 
-  /** The row the drawer was opened from, so closing puts focus back on it. */
-function containerQuery(key: string): HTMLElement | null {
-  if (typeof document === "undefined") return null;
-  const anchors = Array.from(document.querySelectorAll<HTMLElement>('a[data-testid="kn3-docs-name"]'));
-  return anchors.find((node) => (node.getAttribute("href") ?? "").includes(`doc=${key}`)) ?? null;
-}
-
-/** In-page addresses: the space detail is a query state, not a new route. */
+  /** In-page addresses: the space detail is a query state, not a new route. */
   const keepBase = () => {
     const next = new URLSearchParams(sp);
     if (!next.get("tab")) next.set("tab", "spaces");
@@ -4246,16 +3014,7 @@ function containerQuery(key: string): HTMLElement | null {
     next.delete("doc");
     return `/knowledge?${next.toString()}`;
   };
-  // Opening a row writes ?doc=<id>; the row that is already open links to itself and
-  // the drawer's own close clears the parameter, so re-clicking never double-toggles.
-  const docLink = (key: string) => {
-    const next = keepBase();
-    next.set("space", spaceId);
-    next.set("doc", key);
-    return `/knowledge?${next.toString()}`;
-  };
-  /** The top keyword box keeps its own opened row, so it never moves the
-      space-detail row that `doc=` already owns. */
+    /** The top keyword box keeps its own opened row in `sdoc=`. */
   const sdocLink = (key: string) => {
     const next = new URLSearchParams(sp);
     if (openSearchDoc === key) next.delete("sdoc");
@@ -4277,80 +3036,14 @@ function containerQuery(key: string): HTMLElement | null {
     setSp(next);
   };
 
-  // 四态周期：点新列落到它的默认方向（落向）；同列再点翻向（翻转）；第三次点清除回默认口径。
-  // 默认态不写参数；清除只删 ksort/kdir，旧地址里带进来的 sort/dir 原样保留；q/面包屑等其余参数全程不动。
-  // 只改地址，不触发任何读取。
-  const applySort = (col: DocSortCol) => {
-    const next = new URLSearchParams(sp);
-    if (col === sortCol && sortDir !== docSortLandDir(col)) {
-      // 已经翻过一次：第三点 = 清除
-      next.delete("ksort");
-      next.delete("kdir");
-    } else if (col === sortCol) {
-      next.set("ksort", col);
-      next.set("kdir", sortDir === "asc" ? "desc" : "asc");
-    } else {
-      next.set("ksort", col);
-      next.set("kdir", docSortLandDir(col));
-    }
-    setSp(next);
-  };
-
-  // R73 — 类型桶写 URL：只动 type，q/ksort/kdir/面包屑/分页等其余参数原样保留；「全部」不写参数。
-  // R73/R74 — 类型桶写 URL：只写 ktype；同桶再点=清除时 ktype 与旧 type 一并删（否则兜底读
-  // 会让旧参数复活）；其余参数原样保留。「全部」态不写参数。
-  const commitType = (key: string) => {
-    const next = new URLSearchParams(sp);
-    if (key === "" || key === typeKey) {
-      next.delete("ktype");
-      next.delete("type");
-    } else {
-      next.set("ktype", key);
-    }
-    setSp(next);
-  };
-
-  const closeDocDrawer = () => {
-    const key = openDoc;
-    const next = new URLSearchParams(sp);
-    next.delete("doc");
-    setSp(next);
-    // Rows stay mounted while the drawer closes, so focus can go back in this tick.
-    const anchor = containerQuery(key);
-    anchor?.focus();
-  };
-
-
-  // R70 — 详情面预览可能与 doc= 与 sdoc= 同时为敌：一次构造删两项。
-  //（setSearchParams 不支持函数式 updater，两次连调会以同一陈旧基互相覆盖——parity 测试抓出的真缺陷。）
-  const closeOverlaysQuietly = (flags: { doc: boolean; sdoc: boolean }) => {
-    const next = new URLSearchParams(sp);
-    if (flags.doc) {
-      next.delete("doc");
-    }
-    if (flags.sdoc) {
-      next.delete("sdoc");
-    }
-    setSp(next);
-  };
-
-  const backLink = (() => {
+    const backLink = (() => {
     const next = keepBase();
     next.delete("space");
     next.delete("doc");
     return `/knowledge?${next.toString()}`;
   })();
 
-  /** The 空间 crumb: this space's own list, with the open document dropped. */
-  const spaceSelfLink = (() => {
-    const next = keepBase();
-    next.set("space", spaceId);
-    next.delete("doc");
-    next.delete("sdoc");
-    return `/knowledge?${next.toString()}`;
-  })();
-
-  const toggleDrill = (key: string) => {
+    const toggleDrill = (key: string) => {
     const next = new URLSearchParams(sp);
     if (drilled === key) next.delete("ref");
     else next.set("ref", key);
@@ -4503,22 +3196,7 @@ function containerQuery(key: string): HTMLElement | null {
                       onChanged={refresh}
                       onDeleted={leaveSpace}
                     />
-                    <SpaceDetailSurface
-                      nonce={nonce}
-                      spaceId={spaceId}
-                      openDoc={openDoc}
-                      docLink={docLink}
-                      backLink={backLink}
-                      spaceSelfLink={spaceSelfLink}
-                      sort={sortCol}
-                      dir={sortDir}
-                      onSort={applySort}
-                      onCloseDoc={closeDocDrawer}
-                      onCloseOverlays={closeOverlaysQuietly}
-                      sdocOpen={openSearchDoc !== ""}
-                      typeKey={typeKey}
-                      onCommitType={commitType}
-                    />
+                    <SpaceDetailSurface nonce={nonce} spaceId={spaceId} backLink={backLink} />
                   </>
                   )}
                   <SourceFreshness />

@@ -100,56 +100,37 @@ describe("knowledge updated-at caliber guards (R76, tests only)", () => {
     vi.useRealTimers();
   });
 
-  it("① three surfaces render the identical value for the same ISO, byte-equal to updatedText", async () => {
+  it("① spaces and search render the identical value for the same ISO, byte-equal to updatedText", async () => {
     wire();
-    await render("/knowledge?tab=spaces&space=sp_iso");
+    await render("/knowledge?tab=spaces");
     await act(async () => {});
     const searchVals = [...container.querySelectorAll('[data-testid="kn6-search-updated"]')].map((n) => n.textContent?.trim() ?? "");
-    const docVals = [...container.querySelectorAll('[data-testid="kn3-docs-updated"]')].map((n) => n.textContent?.trim() ?? "");
-    // 同刻行在两处表格列的值逐字等于 helper 输出
     expect(searchVals).toContain(EXPECT.value);
-    expect(docVals).toContain(EXPECT.value);
-    expect(searchVals[searchVals.indexOf(EXPECT.value)]).toBe(docVals[docVals.indexOf(EXPECT.value)]);
-    // 空间列（列表面）：剥语义前缀后的值本体同字
-    await render("/knowledge?tab=spaces");
     const spaceTimes = [...container.querySelectorAll('[data-testid="knw5-space-time"]')];
     const isoCell = spaceTimes.find((n) => (n.getAttribute("title") ?? "").includes(ISO));
     expect(isoCell).toBeTruthy();
     const parts = (must(isoCell, "文本节点").textContent).split("：");
     expect(["最近同步", "最近更新", "登记时间"].includes((parts[0] ?? "").trim())).toBe(true);
     expect(parts.slice(1).join("：").trim()).toBe(EXPECT.value);
-    // 全页不得出现「—」之外的第三种写法（同一 ISO 的分钟口径只有一个）
     expect(EXPECT.value).toBe("2026-11-14 06:33");
   });
 
   it("② missing / empty-string / invalid all render — with the fixed no-local-clock title, and a fake 2031 clock never leaks", async () => {
     wire();
-    // 假系统时钟钉在 2031：若任何一处拿本机时间顶替，屏上必然冒出 2031
     vi.useFakeTimers({ now: new Date("2031-03-04T09:12:00Z") });
-    await render("/knowledge?tab=spaces&space=sp_iso");
+    await render("/knowledge?tab=spaces");
     await act(async () => {});
-    const docVals = [...container.querySelectorAll('[data-testid="kn3-docs-updated"]')].map((n) => n.textContent?.trim() ?? "");
-    const docTitles = [...container.querySelectorAll('[data-testid="kn3-docs-updated"]')].map((n) => n.getAttribute("title") ?? "");
     const searchVals = [...container.querySelectorAll('[data-testid="kn6-search-updated"]')].map((n) => n.textContent?.trim() ?? "");
     const searchTitles = [...container.querySelectorAll('[data-testid="kn6-search-updated"]')].map((n) => n.getAttribute("title") ?? "");
-    // 三态（非法 yesterday / 空串 "" / 缺字段）在两张表各出现且同落「—」+ 缺失句
-    const dashDoc = docVals.filter((v) => v === "—").length;
     const dashSearch = searchVals.filter((v) => v === "—").length;
-    expect(dashDoc).toBe(3);
     expect(dashSearch).toBe(3);
-    for (const t of [...docTitles, ...searchTitles]) {
+    for (const t of searchTitles) {
       if (t.includes(UPDATED_MISSING_TITLE)) expect(t).toContain("不用本机时间顶替");
     }
-    expect(docTitles.filter((t) => t === UPDATED_MISSING_TITLE)).toHaveLength(3);
     expect(searchTitles.filter((t) => t === UPDATED_MISSING_TITLE)).toHaveLength(3);
-    // 假时钟不泄漏：整页任何时间格都不含 2031
-    const pageText = container.textContent ?? "";
-    expect(pageText).not.toContain("2031");
-    // 列表面同样三态齐 + 无 2031
-    await render("/knowledge?tab=spaces");
+    expect(container.textContent ?? "").not.toContain("2031");
     const spaceTimes = [...container.querySelectorAll('[data-testid="knw5-space-time"]')];
     expect(spaceTimes.filter((n) => (n.getAttribute("title") ?? "") === UPDATED_MISSING_TITLE)).toHaveLength(3);
-    expect((container.textContent ?? "")).not.toContain("2031");
     vi.useRealTimers();
     expect(updatedText(BAD)).toEqual({ value: "—", title: UPDATED_MISSING_TITLE });
     expect(updatedText("")).toEqual({ value: "—", title: UPDATED_MISSING_TITLE });
@@ -158,40 +139,27 @@ describe("knowledge updated-at caliber guards (R76, tests only)", () => {
 
   it("③ title carries the raw ISO and the value is its Beijing minute; they correspond", async () => {
     wire();
-    await render("/knowledge?tab=spaces&space=sp_iso");
+    await render("/knowledge?tab=spaces");
     await act(async () => {});
-    const cells = [...container.querySelectorAll('[data-testid="kn3-docs-updated"], [data-testid="kn6-search-updated"]')];
+    const cells = [...container.querySelectorAll('[data-testid="kn6-search-updated"]')];
     const isoCell = cells.find((n) => (n.getAttribute("title") ?? "").includes(ISO));
     expect(isoCell).toBeTruthy();
-    expect(isoCell?.getAttribute("title")).toContain(ISO); // 原样 ISO 在 title
+    expect(isoCell?.getAttribute("title")).toContain(ISO);
     expect(isoCell?.getAttribute("title")).toBe(`时间 ${ISO}（UTC）`);
-    expect(isoCell?.textContent?.trim()).toBe("2026-11-14 06:33"); // 带 +08:00 的 ISO 折到北京时区即原分钟
-    await render("/knowledge?tab=spaces");
+    expect(isoCell?.textContent?.trim()).toBe("2026-11-14 06:33");
     const spIso = [...container.querySelectorAll('[data-testid="knw5-space-time"]')].find((n) => (n.getAttribute("title") ?? "").includes(ISO));
     expect(spIso?.getAttribute("title")).toBe(`时间 ${ISO}（UTC）`);
     expect((must(spIso, "文本节点").textContent).endsWith("06:33")).toBe(true);
   });
 
-  it("④ read-only interactions never add requests: sorted snapshot stays byte-identical across sorts, buckets, preview toggles, ledger, keyword", async () => {
+  it("④ read-only interactions never add requests: ledger toggle and keyword typing stay local", async () => {
     wire();
-    Object.defineProperty(navigator, "clipboard", {
-      value: { writeText: vi.fn().mockResolvedValue(undefined) },
-      configurable: true,
-    });
-    await render("/knowledge?tab=spaces&space=sp_iso");
+    await render("/knowledge?tab=spaces");
     await act(async () => {});
     const u0 = urls();
     const c0 = fetchMock.mock.calls.length;
-    // 排序（表头三态）、类型桶开关、行内预览开合、台账展开、关键词键入、复制——全部只读动作
-    await click("kn-sort-updated");
-    await click("kn-sort-updated");
-    await click("kn-type-1");
-    await click("kn-type-1");
-    await click("kn-doc-preview-toggle");
-    await click("kn-doc-preview-toggle");
     await click("knM-source-toggle");
     await click("knM-source-toggle");
-    await click("knF-copy");
     expect(fetchMock.mock.calls.length).toBe(c0);
     expect(urls()).toBe(u0);
   });
