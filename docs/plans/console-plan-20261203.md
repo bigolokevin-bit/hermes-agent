@@ -556,3 +556,10 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   主控复验：tsx diff 仅 @@3174/@@3184 两处装配区（两 Surface 本体零改动）；knowledge **190 测试亲跑全绿**；tsc exit 0。
   **P7a–e 全完，计划 P7 步可勾（6/7，余 P6 待用户裁定）。**
 - [~] 2026-12-16 · Oracle 夜审首跑结论为空：通读全仓爆上下文后自承「证据不足以形成 P0/P1/P2 清单」（报告 `oracle_night_report.md` L1050）。已收紧 prompt 重跑（只核指定问题+结论限长），回来后按清单拆单。
+- [x] 2026-12-16 · Oracle 夜审2（收紧重跑）结论：5 问全部确认仍在，**未发现新 P0**，异常模块仅 approvals/employees/runs/employee-detail（与待拍板清单一致）：
+  ① 发布面无对外发布专属写口；预检读员工/版本/工位数据+本地规则呈现，迁移拦截由服务端执行（ReleaseSurface.tsx:5/:250/:328），建议补齐前不把检查表述为发布已执行；
+  ② identity-links BFF 与域侧只有 POST/DELETE、无 GET（bff http_app.py:570/:590、l2 :484/:504），建议贯通绑定列表 GET 后再展示；
+  ③ 员工主模型无批量读口，逐个 `/api/model/info?profile=emp-…`（EmployeesModulePage.tsx:1647）；
+  ④ 提案详情 diff 无字段级 before/after 数据源（approvals/model.ts:606-627、views.tsx:1023/:1034）；
+  ⑤ 运行重试入口禁用，`POST /api/run-retry` 405 只读、`GET` 404（RunsModulePage.tsx:1013/:2061/:2072、runs.ts:603）。
+  五项处置均需产品裁定（端点补齐/授权），夜间不施工，待用户拍板。
