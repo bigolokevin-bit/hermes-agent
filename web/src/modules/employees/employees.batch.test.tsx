@@ -127,8 +127,15 @@ async function render(entry = "/employees") {
     );
   });
   await flush();
-  // 批量动作默认收在页头「更多」入口里（不再占一块整高）：测试先展开再断言。
+  // 行选择与非批量动作收在页头「更多」入口里：测试先展开再断言。
   click(q("emp-more-trigger"), "more menu");
+  await flush();
+}
+
+async function openDrawer() {
+  const trigger = must(q("emp-batch-drawer-open"), "emp-batch-drawer-open") as HTMLButtonElement;
+  expect(trigger.disabled, "有勾选时批量抽屉可开").toBe(false);
+  click(trigger, "open batch drawer");
   await flush();
 }
 
@@ -232,6 +239,7 @@ describe("PE-09 ③ batch transition submits to the plural write route (single-e
   it("becomes clickable once rows are ticked and a target state is picked", async () => {
     await render();
     click(q("emp-batch-select-all"), "select all");
+    await openDrawer();
     await pickOption("emp-batch-target", "在岗（active）");
     const btn = must(q("emp-batch-transition"), "emp-batch-transition") as HTMLButtonElement;
     expect(btn.disabled, "有勾选 + 有目标态 ⇒ 可点").toBe(false);
@@ -244,6 +252,7 @@ describe("PE-09 ③ batch transition submits to the plural write route (single-e
   it("stays disabled when rows are ticked but no target state is picked", async () => {
     await render();
     click(q("emp-batch-select-all"), "select all");
+    await openDrawer();
     const btn = must(q("emp-batch-transition"), "emp-batch-transition") as HTMLButtonElement;
     expect(btn.disabled, "缺目标态 ⇒ 不能提交").toBe(true);
   });
@@ -251,6 +260,7 @@ describe("PE-09 ③ batch transition submits to the plural write route (single-e
   it("a click submits one POST per selected id to the plural endpoint, each with an idempotency key", async () => {
     await render();
     click(q("emp-batch-select-all"), "select all");
+    await openDrawer();
     await pickOption("emp-batch-target", "在岗（active）");
     click(must(q("emp-batch-transition"), "emp-batch-transition"), "transition");
     await flush();
@@ -289,6 +299,7 @@ describe("PE-09 ③ batch transition submits to the plural write route (single-e
       return String(url).includes("cursor=") ? Promise.resolve(PAGE2) : Promise.resolve(PAGE1);
     });
     check(q("emp-row-select-emp_A001"), "row A", true);
+    await openDrawer();
     await pickOption("emp-batch-target", "在岗（active）");
     click(must(q("emp-batch-transition"), "emp-batch-transition"), "transition");
     await flush();
@@ -309,23 +320,30 @@ describe("PE-09 ③ batch transition submits to the plural write route (single-e
 
   it("the on-screen note carries the new write-route sentence", async () => {
     await render();
+    check(q("emp-row-select-emp_A001"), "row A", true);
+    await openDrawer();
     expect(mustText("emp-batch-write-note"), "屏上说明跟新文案").toContain(TRANSITION_WRITE_NOTE);
   });
 
-  it("the copy/export legs stay usable with nothing selected only after a tick", async () => {
+  it("the drawer trigger stays disabled with nothing selected and the copy/export legs open after a tick", async () => {
     await render();
-    expect((q("emp-batch-copy") as HTMLButtonElement).disabled, "零勾选时复制禁用").toBe(true);
-    expect((q("emp-batch-export") as HTMLButtonElement).disabled, "零勾选时导出禁用").toBe(true);
-    expect(q("emp-batch-copy")?.getAttribute("title")).toContain("没有勾选任何行");
+    const trigger = must(q("emp-batch-drawer-open"), "emp-batch-drawer-open") as HTMLButtonElement;
+    expect(trigger.disabled, "零勾选时批量抽屉入口禁用").toBe(true);
+    expect(trigger.getAttribute("title")).toContain("没有勾选任何行");
     check(q("emp-row-select-emp_A001"), "row A", true);
-    expect((q("emp-batch-copy") as HTMLButtonElement).disabled).toBe(false);
-    expect((q("emp-batch-export") as HTMLButtonElement).disabled).toBe(false);
+    expect(trigger.disabled, "有勾选后可开批量抽屉").toBe(false);
+    await openDrawer();
+    expect(q("emp-batch-drawer"), "批量抽屉在屏").toBeTruthy();
+    expect((q("emp-batch-copy") as HTMLButtonElement).disabled, "有勾选时复制可用").toBe(false);
+    expect((q("emp-batch-export") as HTMLButtonElement).disabled, "有勾选时导出可用").toBe(false);
   });
 });
 
 describe("PE-09 ④ six frozen target states, no invented verbs", () => {
   it("the target picker offers exactly employee_models.py's six states", async () => {
     await render();
+    click(q("emp-batch-select-all"), "select all");
+    await openDrawer();
     click(q("emp-batch-target"), "open target picker");
     await flush();
     const labels = Array.from(document.querySelectorAll('[role="option"]')).map(
@@ -349,6 +367,8 @@ describe("PE-09 ④ six frozen target states, no invented verbs", () => {
 
   it("the action bar never says 启用 or 停用", async () => {
     await render();
+    click(q("emp-batch-select-all"), "select all");
+    await openDrawer();
     click(q("emp-batch-target"), "open target picker");
     await flush();
     const bar = must(q("emp-batch-bar"), "文本节点").textContent;
@@ -360,6 +380,8 @@ describe("PE-09 ④ six frozen target states, no invented verbs", () => {
 describe("PE-09 ⑤ readiness denominator disclosure", () => {
   it("states that draft/onboarding/archived stay out of the denominator", async () => {
     await render();
+    click(q("emp-batch-select-all"), "select all");
+    await openDrawer();
     const note = must(q("emp-batch-denominator"), "文本节点").textContent;
     expect(note).toContain("可上岗率分母");
     expect(note).toContain("不入分母");
@@ -370,6 +392,8 @@ describe("PE-09 ⑤ readiness denominator disclosure", () => {
 
   it("flagging an out-of-denominator target says so on the spot", async () => {
     await render();
+    click(q("emp-batch-select-all"), "select all");
+    await openDrawer();
     click(q("emp-batch-target"), "open");
     await flush();
     const option = Array.from(document.querySelectorAll('[role="option"]')).find(
@@ -410,6 +434,7 @@ describe("PE-09 ⑥ batch copy/export are front-end only and scoped to the ticke
     const before = fetchJSON.mock.calls.length;
     try {
       check(q("emp-row-select-emp_B002"), "row B", true);
+      await openDrawer();
       click(q("emp-batch-copy"), "batch copy");
       await flush();
       click(q("emp-batch-export"), "batch export");
@@ -430,6 +455,27 @@ describe("PE-09 ⑥ batch copy/export are front-end only and scoped to the ticke
     expect(csv[1]).toContain("小录");
     expect(downloads[0]).toMatch(/^employees-\d{8}-\d{4}\.csv$/);
     expect(q("emp-batch-copy-status")?.textContent).toBe("已复制 1 行");
+  });
+});
+
+describe("P7c right-side batch drawer", () => {
+  it("opens only with a selection, shows the selected count, and closing keeps the rows ticked", async () => {
+    await render();
+    const trigger = must(q("emp-batch-drawer-open"), "emp-batch-drawer-open") as HTMLButtonElement;
+    expect(trigger.disabled, "选中数 0 时不可开").toBe(true);
+    expect(q("emp-batch-drawer"), "未选时不渲染抽屉").toBeNull();
+
+    check(q("emp-row-select-emp_A001"), "row A", true);
+    await openDrawer();
+    expect(q("emp-batch-drawer"), "抽屉在屏").toBeTruthy();
+    expect(mustText("emp-batch-drawer-count"), "抽屉展示已选计数").toBe("已选 1 行");
+    expect(q("emp-batch-drawer")?.getAttribute("role")).toBe("dialog");
+
+    click(q("emp-batch-drawer-close"), "close drawer");
+    await flush();
+    expect(q("emp-batch-drawer"), "关闭后抽屉卸载").toBeNull();
+    expect((q("emp-row-select-emp_A001") as HTMLInputElement).checked, "关闭抽屉保留行勾选").toBe(true);
+    expect(selectedRead()).toBe("已选 1 / 2");
   });
 });
 

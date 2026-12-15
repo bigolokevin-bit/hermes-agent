@@ -562,3 +562,16 @@
   .emp-grid--head { margin: 0; }
   .emp-grid--row { padding: 0 10px; }
 }
+
+/* P7c：右侧批量抽屉，沿用 EditEmployeeDrawer 形制；375 档全宽、滑入不横溢。 */
+.emp-batch-drawer {
+  animation: emp-batch-drawer-in 180ms ease-out;
+  box-sizing: border-box;
+}
+@keyframes emp-batch-drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .emp-batch-drawer { animation: none; }
+}

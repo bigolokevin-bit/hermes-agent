@@ -29,14 +29,12 @@ import {
   type AvailabilityView,
 } from "./employeeStatus";
 import { CreateEmployeeModal, EMP_NAME_MAX, type CreatedRef, type VerifyOutcome } from "./CreateEmployeeModal";
+import { EmployeesBatchDrawer } from "./EmployeesBatchDrawer";
 import {
   BATCH_CONCURRENCY,
-  batchHeadline,
-  batchLine,
   EMPLOYEE_TRANSITION_ENDPOINT,
   LIFECYCLE_TARGET_STATES,
   runBatchTransitions,
-  TRANSITION_WRITE_NOTE,
   type BatchSummary,
 } from "./employees-batch";
 import "./employees-density.css";
@@ -966,6 +964,8 @@ export function EmployeesModulePage() {
   const [pages, setPages] = useState(1);
   // 批量动作收进「更多」入口后，面板开合是页面本地状态。
   const [batchOpen, setBatchOpen] = useState(false);
+  // P7c：批量动作面改为右侧抽屉（选中数 >0 才可开；关闭/清空语义与「更多」面板一致）。
+  const [batchDrawerOpen, setBatchDrawerOpen] = useState(false);
   // R63: at most one row carries the inline preview (page-local state:
   // the URL is untouched and a reload collapses everything back).
   const [previewKey, setPreviewKey] = useState<string | null>(null);
@@ -992,6 +992,7 @@ export function EmployeesModulePage() {
     setBatchSummary(null);
     setBatchError(null);
     setBatchCopyStatus("idle");
+    setBatchDrawerOpen(false);
   }, []);
   const focusRow = (id: string | undefined) => {
     if (!id) return;
@@ -1319,6 +1320,11 @@ export function EmployeesModulePage() {
   const allVisibleSelected =
     state.phase === "ready" && visibleItems.length > 0 && selectedCount === visibleItems.length;
 
+  // P7c：抽屉只在选中数 >0 时可开；选择清零（取消勾选/换筛选/翻页）时随之中止抽屉，与现「更多」面板同一清空语义。
+  useEffect(() => {
+    if (selectedCount === 0 && batchDrawerOpen) setBatchDrawerOpen(false);
+  }, [selectedCount, batchDrawerOpen]);
+
   const toggleRow = (employeeId: string) => {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -1517,106 +1523,18 @@ export function EmployeesModulePage() {
               <Button
                 size="sm"
                 outlined
-                data-testid="emp-batch-copy"
+                data-testid="emp-batch-drawer-open"
                 disabled={selectedCount === 0}
-                onClick={copySelected}
+                onClick={() => setBatchDrawerOpen(true)}
                 title={
                   selectedCount === 0
-                    ? "没有勾选任何行：先在上面的清单里勾选，再复制。"
-                    : `复制勾选的 ${selectedCount} 行（纯前端，按屏上行序，零新请求）；范围不含未勾选与未加载的人。`
+                    ? "没有勾选任何行：先在上面的清单里勾选，再打开批量操作。"
+                    : `打开右侧批量抽屉：已选 ${selectedCount} 行（流转 / 复制 / 导出）。`
                 }
               >
-                复制所选
-              </Button>
-              <Button
-                size="sm"
-                outlined
-                data-testid="emp-batch-export"
-                disabled={selectedCount === 0}
-                onClick={exportSelected}
-                title={
-                  selectedCount === 0
-                    ? "没有勾选任何行：先在上面的清单里勾选，再导出。"
-                    : `导出勾选的 ${selectedCount} 行为 CSV（纯前端 Blob，零新端点）；导出的是所选，不是全量。`
-                }
-              >
-                导出所选 CSV
+                批量操作
               </Button>
             </div>
-            <div className="emp-batch__row">
-              <ConsoleSelect
-                value={batchTarget}
-                onChange={(next) => {
-                  setBatchTarget(next);
-                  setBatchSummary(null);
-                }}
-                options={[
-                  { value: "", label: "选择目标在职态", disabled: true },
-                  ...BATCH_TARGET_STATES.map((item) => ({
-                    value: item.value,
-                    label: item.label,
-                  })),
-                ]}
-                data-testid="emp-batch-target"
-                aria-label="批量流转目标在职态"
-                title={
-                  "目标态取自域冻结六态（employee_models.py），文案报的是目标态本身；" +
-                  `选到「草稿 / 入职中 / 已归档」会把该员工移出可上岗率分母。提交钮原因：${TRANSITION_WRITE_NOTE}`
-                }
-                className="emp-select"
-              />
-              <Button
-                size="sm"
-                data-testid="emp-batch-transition"
-                disabled={!BATCH_TRANSITION_ENABLED || selectedCount === 0 || !batchTarget || batchRunning}
-                aria-disabled={!BATCH_TRANSITION_ENABLED || selectedCount === 0 || !batchTarget || batchRunning}
-                title={
-                  BATCH_TRANSITION_ENABLED
-                    ? `按目标态${batchTargetLabel ? `「${batchTargetLabel}」` : "（未选）"}逐单提交，逐条透传失败原因、不自动重试。`
-                    : `${TRANSITION_WRITE_NOTE}；` +
-                      (selectedCount === 0
-                        ? "并且没有勾选任何行。"
-                        : `已勾 ${selectedCount} 行，接入后按目标态${batchTargetLabel ? `「${batchTargetLabel}」` : "（未选）"}逐单提交。`)
-                }
-                onClick={() => {
-                  void submitBatchTransition();
-                }}
-              >
-                批量流转
-              </Button>
-              {batchTarget && OUT_OF_DENOMINATOR.has(batchTarget) ? (
-                <span data-testid="emp-batch-denominator-flag" className="emp-batch__prose emp-warn">
-                  已选目标态「{batchTargetLabel}」不入分母。
-                </span>
-              ) : null}
-            </div>
-            <span className="emp-batch__prose" data-testid="emp-batch-copy-status" aria-live="polite">
-              {batchCopyStatus === "done"
-                ? `已复制 ${selectedCount} 行`
-                : batchCopyStatus === "failed"
-                  ? "剪贴板写入被拒绝，可用下方文本框手动复制。"
-                  : ""}
-            </span>
-            {batchCopyStatus === "failed" ? (
-              <textarea
-                data-testid="emp-batch-copy-fallback"
-                readOnly
-                rows={4}
-                value={batchCopyText.text}
-                onFocus={(e) => e.currentTarget.select()}
-                className="w-full min-w-0 rounded-sm border border-[var(--color-border-ls)] bg-transparent p-2 font-mono text-xs"
-                aria-label="批量复制兜底文本框"
-                title="内容与点击复制的目标逐字相同；手动选择后复制。"
-              />
-            ) : null}
-            <p className="emp-batch__prose" data-testid="emp-batch-write-note">
-              {BATCH_TRANSITION_ENABLED
-                ? `${TRANSITION_WRITE_NOTE}。逐单提交：并发上限 ${BATCH_CONCURRENCY}，一单失败不断整批，回执逐字附原因。`
-                : `${TRANSITION_WRITE_NOTE}。按钮已禁用，点击不发请求也不报成功。`}
-            </p>
-            <p className="emp-batch__prose" data-testid="emp-batch-denominator">
-              {BATCH_DENOMINATOR_NOTE}
-            </p>
             <p className="emp-batch__prose" data-testid="emp-batch-scope">
               {BATCH_SELECTION_SCOPE} 勾选与批量动作都不出屏上所见：共 {state.items.length} 人已加载，
               其中 {visibleItems.length} 行可见、{selectedCount} 行已选。
@@ -1656,28 +1574,7 @@ export function EmployeesModulePage() {
                 ))}
               </ul>
             ) : null}
-            {batchError ? (
-              <p className="emp-batch__prose emp-warn" data-testid="emp-batch-error" role="alert">
-                {batchError}
-              </p>
-            ) : null}
-            {batchSummary ? (
-              <div className="min-w-0 space-y-1" data-testid="emp-batch-result">
-                <p className="text-xs" data-testid="emp-batch-result-headline">
-                  {batchRunning ? "提交中…" : batchHeadline(batchSummary)}
-                </p>
-                <ul className="min-w-0 space-y-0.5 text-xs text-[var(--color-text-faint-ls)]" data-testid="emp-batch-result-lines">
-                  {batchSummary.results.map((item) => (
-                    <li key={item.employeeId}>
-                      {batchLine(item, (id) => {
-                        const row = state.items.find((r) => r.employeeId === id);
-                        return row ? displayName(row) : employeeCode(id);
-                      })}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
+
           </div>
         </div>
       </div>
@@ -2343,6 +2240,36 @@ return (
         />
       ) : null}
       <Toast toast={toast} />
+      {batchDrawerOpen && selectedCount > 0 ? (
+        <EmployeesBatchDrawer
+          selectedCount={selectedCount}
+          target={batchTarget}
+          targetLabel={batchTargetLabel}
+          targetStates={BATCH_TARGET_STATES}
+          outOfDenominator={batchTarget ? OUT_OF_DENOMINATOR.has(batchTarget) : false}
+          denominatorNote={BATCH_DENOMINATOR_NOTE}
+          enabled={BATCH_TRANSITION_ENABLED}
+          running={batchRunning}
+          copyStatus={batchCopyStatus}
+          copyText={batchCopyText.text}
+          error={batchError}
+          summary={batchSummary}
+          labelOf={(id) => {
+            const row = state.items.find((r) => r.employeeId === id);
+            return row ? displayName(row) : employeeCode(id);
+          }}
+          onTargetChange={(next) => {
+            setBatchTarget(next);
+            setBatchSummary(null);
+          }}
+          onTransition={() => {
+            void submitBatchTransition();
+          }}
+          onCopy={copySelected}
+          onExport={exportSelected}
+          onClose={() => setBatchDrawerOpen(false)}
+        />
+      ) : null}
       {editingRow ? (
         <EditEmployeeDrawer row={editingRow} onClose={() => setEditingRow(null)} key={editingRow.employeeId} />
       ) : null}
