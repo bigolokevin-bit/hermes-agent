@@ -563,3 +563,5 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   ④ 提案详情 diff 无字段级 before/after 数据源（approvals/model.ts:606-627、views.tsx:1023/:1034）；
   ⑤ 运行重试入口禁用，`POST /api/run-retry` 405 只读、`GET` 404（RunsModulePage.tsx:1013/:2061/:2072、runs.ts:603）。
   五项处置均需产品裁定（端点补齐/授权），夜间不施工，待用户拍板。
+- [x] 2026-12-16 · REDIRECTS 补行（hermes `f9bdaf785b`）：routes.ts 注册表 24→27，补 `/tasks`→`/work?tab=board`、`/settings`→`/system?tab=defaults`、`/events`→`/system?tab=events`（对 App.tsx:1418/1423/1427 Navigate），计数法同步 27；`/tasks/:taskId` 是真实路由（TasksBoardConsolePage）故意不入册并注释明写。shell 18 文件/153 测试、tsc 0。
+- [~] 2026-12-16 · identity-links GET 后端贯通（l2 `97c969ee06`、bff `88b1310124`，均 =远端）：域侧三层新增 `GET /v1/employees/{id}/identity-links`（语义镜像 create：tenant 空 400、员工不存在 404、无绑定真空 `[]`，投影复用 `_link_public`）；BFF console 新增 `GET /api/employee-identity-links?id=` 代理。两仓 recognition 测试各 17 passed（合跑 console+domain 曾模块污染失败，单跑均过）；console 761 passed/2 基线失败不变。待前端只读绑定块 + SB2 同步（域服务需重启才生效）。
