@@ -89,7 +89,11 @@ describe('OM-15 重放·健康卡两段式（服务探针 hermes-summary）', ()
     expect(healthValue()).toBe('正常');
     const card = healthCard()?.textContent ?? '';
     expect(card).toContain('GET /api/hermes-summary');
-    expect(card).toContain('数据截至 2026-11-23 23:06 · 来源 服务探针');
+    // 探针时刻 23:06 即页面总时间 ⇒ 卡脚去重只写「来源 服务探针」，时间进 title。
+    expect(card).toContain('来源 服务探针');
+    expect(card).not.toContain('数据截至 2026-11-23 23:06');
+    const stamp = healthCard()?.querySelector('[data-testid="ov6-kpi-health-stamp"] .ov5-stamp');
+    expect(stamp?.getAttribute('title')).toContain('数据截至 2026-11-23 23:06');
     // 假探针话术绝迹：不再有「n/6 来源正常」计数值。
     expect(card).not.toContain('来源正常');
     // 本页合成状态分列展示，且明说不等于服务健康。
@@ -120,19 +124,25 @@ describe('OM-15 重放·健康卡两段式（服务探针 hermes-summary）', ()
     expect(healthValue()).toBe('—');
     const card = healthCard()?.textContent ?? '';
     expect(card).toContain('服务探针未返回状态；不以本页读数冒充。');
-    // round9：同页同值——来源没带 asOf 时沿用本页采集时刻，原因留在 title。
-    expect(card).toContain('数据截至 2026-11-19 12:24 · 来源 服务探针');
+    // round9：同页同值——来源没带 asOf 时沿用本页采集时刻；卡脚去重只写「来源」，
+    // 沿用的时间连同缺因都留在 title。
+    expect(card).toContain('来源 服务探针');
+    expect(card).not.toContain('数据截至 2026-11-19 12:24');
     const stamp = healthCard()?.querySelector('[data-testid="ov6-kpi-health-stamp"] .ov5-stamp');
     expect(stamp?.getAttribute('title')).toContain('沿用本页采集时刻');
+    expect(stamp?.getAttribute('title')).toContain('数据截至 2026-11-19 12:24');
   });
 
   it('探针读取中：不给出任何健康断言，只说数据还在读取', async () => {
     await render(view({ k: 'loading' }));
     expect(healthValue()).toBe('—');
     const card = healthCard()?.textContent ?? '';
-    expect(card).toContain('数据截至 2026-11-19 12:24 · 来源 服务探针');
+    // 探针还在读取：卡脚去重只写「来源 服务探针」，沿用时间与「还在读取」缺因进 title。
+    expect(card).toContain('来源 服务探针');
+    expect(card).not.toContain('数据截至 2026-11-19 12:24');
     const stamp = healthCard()?.querySelector('[data-testid="ov6-kpi-health-stamp"] .ov5-stamp');
     expect(stamp?.getAttribute('title')).toContain('沿用本页采集时刻');
+    expect(stamp?.getAttribute('title')).toContain('数据截至 2026-11-19 12:24');
     expect(card).not.toMatch(/正常|降级|异常/);
   });
 });

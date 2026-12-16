@@ -113,6 +113,22 @@ describe('OM-11 只认上游 asOf', () => {
     const line = await viewAsof(data);
     expect(line.textContent).toContain('读取时刻 北京时间 2026-11-19 12:24');
     expect(line.textContent).not.toContain('采集时刻');
+    // readTime 仍区分：与页头同分钟也不去重，卡脚照实写「数据读取于」。
+    const pending = container.querySelector('[data-testid="ov6-kpi-pending-stamp"] .ov5-stamp');
+    expect(pending?.textContent).toBe('数据读取于 2026-11-19 12:24 · 来源 审批统计');
+  });
+
+  it('卡脚去重：与页头总时间同分钟只写「来源 X」（时间进 title），异源时间仍显示', async () => {
+    await render(<OverviewView data={timedFixture()} matrix={MATRIX as never} loading={false} onRetry={() => {}} />);
+    // 审批统计 12:24 即页面总时间 ⇒ 待审批卡脚不重复时间，口径留在 title。
+    const pending = container.querySelector('[data-testid="ov6-kpi-pending-stamp"] .ov5-stamp');
+    expect(pending?.textContent).toBe('来源 审批统计');
+    expect(pending?.getAttribute('title')).toContain('数据截至 2026-11-19 12:24');
+    // 员工统计 12:20 与总时间不同 ⇒ 仍显示时间与来源。
+    expect(container.textContent).toContain('数据截至 2026-11-19 12:20 · 来源 员工统计');
+    // 页头总更新时间与页脚总时间不受去重影响。
+    expect(container.querySelector('[data-testid="ov6-asof"]')?.textContent).toContain('2026-11-19 12:24');
+    expect(container.querySelector('.ov5-pagefoot')?.textContent).toContain('数据更新于 2026-11-19 12:24');
   });
 });
 

@@ -163,7 +163,12 @@ describe('OverviewView', () => {
     // 真读数段：今日运行 10 次 / 今日实扣 $1.50，都来自夹具真值。
     expect(text).not.toContain('GAP-');
     expect(text).toContain('数据截至 2026-11-19 12:20 · 来源 员工统计');
-    expect((text.match(/数据截至/g) ?? []).length).toBeGreaterThanOrEqual(4);
+    // 时间戳去重：与页头总时间（12:24）同分钟的卡脚只写「来源 X」，时间进 title。
+    const pendingStamp = container.querySelector('[data-testid="ov6-kpi-pending-stamp"] .ov5-stamp');
+    expect(pendingStamp?.textContent).toBe('来源 审批统计');
+    expect(pendingStamp?.getAttribute('title')).toContain('数据截至 2026-11-19 12:24');
+    // 异源时间仍照实显示（趋势 12:22 ≠ 总时间 12:24）。
+    expect(text).toContain('数据截至 2026-11-19 12:22 · 来源 运行统计');
     expect(text).not.toContain('读取于');
   });
 

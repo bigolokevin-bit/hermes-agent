@@ -359,6 +359,9 @@ export function AsofLine({ states, waiting = false }: { states: Array<Loadable<u
  * 每张卡只留一行弱色脚注：有采集时刻写「数据截至 X · 来源 A」；没有就写
  * 「采集时刻未返回 · 来源 A」并附原因。其余来源只进 title，不在卡底重复
  * 第二遍「数据截至」（信息量不增，只增高）。
+ * 去重：卡脚时刻与页头/页脚的页面总时间相同（含来源没带 asOf 而沿用的情形）
+ * 时脚注只写「来源 A」，时间连同原口径收进 title；不同来源时间或 BFF 读取
+ * 时刻（readTime）仍照实显示，三态语义与缺因不丢。
  */
 export function Freshness({ items, testid }: { items: StampSource[]; testid?: string }) {
   // 同页统一采集时刻：来源自身没带 asOf 时沿用页面值，只有整页都没有才是「—」。
@@ -371,21 +374,24 @@ export function Freshness({ items, testid }: { items: StampSource[]; testid?: st
   const title = stamps
     .map((stamp) => `${stamp.source}：${stamp.shown ?? '采集时刻未返回'}${stamp.reason ? `（${stamp.reason}）` : ''}`)
     .join(' · ');
+  const reasonTitle =
+    primary.reason && !shown
+      ? `取不到采集时间：${primary.reason}`
+      : primary.reason
+        ? `本来源未带 asOf，沿用本页采集时刻；原因：${primary.reason}`
+        : readTime
+          ? '上游未返回采集时刻；此处为 BFF 读取时刻（asOfSource=bff-read-time）'
+          : null;
+  // 页面总时间已在页头 AsofLine 与页脚上屏：同一分钟不再在卡脚重复，
+  // 时间连同「数据截至」口径进 title；readTime 口径不同，不去重。
+  const sameAsPage = Boolean(shown) && shown === pageStamp && !readTime;
+  const stampTitle = sameAsPage
+    ? [`数据截至 ${shown}`, reasonTitle].filter(Boolean).join('；')
+    : reasonTitle;
   return (
     <div className="ov5-stamps" data-testid={testid} title={items.length > 1 ? title : undefined}>
-      <span
-        className="ov5-stamp"
-        title={
-          primary.reason && !shown
-            ? `取不到采集时间：${primary.reason}`
-            : primary.reason
-              ? `本来源未带 asOf，沿用本页采集时刻；原因：${primary.reason}`
-              : readTime
-                ? '上游未返回采集时刻；此处为 BFF 读取时刻（asOfSource=bff-read-time）'
-                : undefined
-        }
-      >
-        <span>{`${readTime ? '数据读取于' : '数据截至'} ${shown ?? '—'} · 来源 ${primary.source}`}</span>
+      <span className="ov5-stamp" title={stampTitle ?? undefined}>
+        <span>{sameAsPage ? `来源 ${primary.source}` : `${readTime ? '数据读取于' : '数据截至'} ${shown ?? '—'} · 来源 ${primary.source}`}</span>
       </span>
     </div>
   );
