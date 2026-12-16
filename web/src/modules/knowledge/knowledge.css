@@ -1525,13 +1525,20 @@
   gap: 12px;
 }
 
-/* 知识库面同屏两栏：左空间列表（上限宽度），右选中库详情（自适应）；窄屏上下堆叠，列表在上。 */
+/* 知识库面同屏工作区（首屏收口）：>900px 两区——
+   未选空间：空间列表（树/选择 + 条目表）是弹性主栏，详情区收成 16rem（240px）定宽轨，
+   右侧不再留大片空白；进了空间：列表收为 17rem（255px）选择轨（表内走既有 scoped scroll），
+   文件/条目表成为弹性主栏。窄屏单列堆叠：选择/搜索/列表在前，详情在后。 */
 .knv-split {
   display: grid;
   min-width: 0;
-  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 16rem);
   gap: 16px;
   align-items: start;
+}
+
+.knv-split[data-space="one"] {
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
 }
 
 .knv-split-list,
@@ -1552,6 +1559,17 @@
   line-height: 1.5;
   text-align: center;
   overflow-wrap: anywhere;
+}
+
+/* 详情诊断带：缺读口占位卡单独成带，与主体表分区不混排；带题走面题同档（h3）。 */
+.knv-zone--diag {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border-subtle-ls);
 }
 
 @media (max-width: 900px) {

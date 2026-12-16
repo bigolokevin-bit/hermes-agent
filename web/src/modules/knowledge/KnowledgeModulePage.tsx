@@ -1433,6 +1433,9 @@ function SpacesSurface({
       : "正在读取知识库…";
   // 真空：只有一个「新建知识库」主按钮（在列表上方）+ 一句空态，不摆空表头、筛选与统计。
   const emptyList = surface.state.kind === "ready" && loaded.length === 0;
+  // 详情诊断带（缺读口占位卡）：与旧 render 内嵌卡同一门控——读口落定且筛后仍有行才挂，
+  // 行数据同源 shown；卡片只是挪出主体表所在的 Surface，出现条件与数据一字不变。
+  const diagVisible = surface.state.kind === "ready" && shown.length > 0;
   const headRight =
     surface.state.kind === "ready" && surface.state.value.stamp
       ? `读取于 ${updatedText(surface.state.value.stamp).value}`
@@ -1525,37 +1528,26 @@ function SpacesSurface({
             </EmptyNote>
           )
         }
-        render={(value) => (
-          <div className="knv-pane">
-            <CardBlock
-              label="库明细"
-              meta={`可读 ${readableRows.length} 个 · 共 ${loaded.length} 个`}
-              testid="knv-spaces-detail"
-              flush
-              availability={[
-                { label: "向量数 · 命中率 · 索引状态",
-                  reason: "上游不返回这三项：列表不设这三列，也不补 0 或样例" },
-                { label: "空间状态", reason: "上游没有给出状态的行不占位：状态只写上游真值" },
-              ]}
-            >
-              <SpaceTable
-                rows={value.rows}
-                spaceLink={spaceLink}
-                needle={text}
-                tabIndexFor={roving.tabIndexFor}
-                active={roving.active}
-              />
-            </CardBlock>
-            <div className="knv-grid knv-g2">
-              <MissesCard />
-            </div>
-            <ScopeCard rows={value.rows} />
-            <MemoryCard />
-            <div className="knv-grid knv-g2">
-              <RetentionCard />
-              <PendingCard />
-            </div>
-          </div>
+        render={() => (
+          <CardBlock
+            label="库明细"
+            meta={`可读 ${readableRows.length} 个 · 共 ${loaded.length} 个`}
+            testid="knv-spaces-detail"
+            flush
+            availability={[
+              { label: "向量数 · 命中率 · 索引状态",
+                reason: "上游不返回这三项：列表不设这三列，也不补 0 或样例" },
+              { label: "空间状态", reason: "上游没有给出状态的行不占位：状态只写上游真值" },
+            ]}
+          >
+            <SpaceTable
+              rows={shown}
+              spaceLink={spaceLink}
+              needle={text}
+              tabIndexFor={roving.tabIndexFor}
+              active={roving.active}
+            />
+          </CardBlock>
         )}
       />
       </div>
@@ -1599,6 +1591,23 @@ function SpacesSurface({
           />
         ) : null}
       </div>
+      {/* 详情诊断带：缺读口占位卡从主体 Surface 里挪出来，单独成带——主体归主体、诊断归诊断。
+          出现条件=读口落定且筛后仍有行（与旧内嵌位置逐字同门控），行数据同源 shown；
+          三态不合并、缺字段不补造的口径全部留在各卡自己文案里。 */}
+      {diagVisible ? (
+        <div className="knv-zone--diag" data-testid="knv-spaces-diag">
+          <h3 className="knw5-surface-title">详情诊断</h3>
+          <div className="knv-grid knv-g2">
+            <MissesCard />
+          </div>
+          <ScopeCard rows={shown} />
+          <MemoryCard />
+          <div className="knv-grid knv-g2">
+            <RetentionCard />
+            <PendingCard />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -3189,7 +3198,11 @@ export default function KnowledgeModulePage() {
               {tab === "spaces" ? (
                 <>
                   {spaceId === "" ? <KnowledgeSpaceCreate onCreated={openNewSpace} /> : null}
-                  <div className="knv-split" data-testid="knv-spaces-split">
+                  <div
+                    className="knv-split"
+                    data-testid="knv-spaces-split"
+                    data-space={spaceId === "" ? "none" : "one"}
+                  >
                     <div className="knv-split-list">
                       <SpacesSurface
                         nonce={nonce}
