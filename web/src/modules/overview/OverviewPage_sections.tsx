@@ -66,7 +66,8 @@ const TREND_CURVE_PAD = { l: 30, r: 10, t: 24, b: 20 } as const;
 
 /** 四门固定序：卡面紧凑行与浮层逐门明细都用这一序，三卡才对得上基线。 */
 const GATE_ORDER = ['V1', 'V2', 'V3', 'V6'] as const;
-const GATE_HUMAN: Record<string, string> = {
+/** 门的人话名（屏上不出现裸工程码）：KpiStrip 与页头摘要共用同一份，禁止再造第二套词汇。 */
+export const GATE_HUMAN: Record<string, string> = {
   '群@': '群内触发',
   ReBAC: '访问授权',
   '引用': '引用要求',

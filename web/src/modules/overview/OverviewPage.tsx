@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 import { Button } from '@nous-research/ui/ui/components/button';
 import { Card, CardContent } from '@nous-research/ui/ui/components/card';
 
+import { buildReadiness } from '../duty/aggregate';
 import { fetchMatrix, load } from '../duty/api';
 import { readTodayRunStatsBody } from '../duty/sharedReads';
 import { dashed, usd } from '../duty/format';
@@ -48,6 +49,7 @@ import {
 } from './OverviewPage_parts';
 import {
   Blockers,
+  GATE_HUMAN,
   HourActivity,
   KpiStrip,
   PendingCard,
@@ -255,6 +257,28 @@ export function OverviewView({
   if (kpis.failed !== null && kpis.failed > 0) attentionParts.push(`${kpis.failed} 次运行失败`);
   if (kpis.pending !== null && kpis.pending > 0) attentionParts.push(`${kpis.pending} 项审批待处理`);
   if (kpis.atRisk !== null && kpis.atRisk > 0) attentionParts.push(`${kpis.atRisk} 名员工需关注`);
+  // Oracle P1-13 / UI-02：页头摘要与 KPI 卡一「可服务员工」必须同一口径——直接复用
+  // duty 的 buildReadiness，输入与 KpiStrip 逐字相同（员工目录 / 员工统计 / 四门证据），
+  // 不自造第二套口径。证据不全或分母不可判时 confirmed/buckets 为 null：不假 0、不误报。
+  const employeeRows = data.employees.k === 'ready' ? data.employees.data : null;
+  const readinessEvidence = data.readiness && data.readiness.k === 'ready' ? data.readiness.data : null;
+  const readiness = useMemo(
+    () => buildReadiness(employeeRows, stats, readinessEvidence),
+    [employeeRows, stats, readinessEvidence],
+  );
+  const limitedCount = readiness.buckets ? readiness.buckets.failing : null;
+  // topGate 沿 KpiStrip 同一口径：拦下最多的可判定门（readiness.narrowest 即同一定义）。
+  const topGate = readiness.narrowest;
+  const gateWhy = topGate ? `，主要卡在${GATE_HUMAN[topGate.name] ?? topGate.name}` : '';
+  if (readiness.confirmed === 0 && readiness.decidableDenom !== null && readiness.decidableDenom > 0) {
+    attentionParts.push(
+      limitedCount !== null && limitedCount > 0
+        ? `可服务员工 0 / ${readiness.decidableDenom}（${limitedCount} 人受限${gateWhy}）`
+        : `可服务员工 0 / ${readiness.decidableDenom}${gateWhy}`,
+    );
+  } else if (limitedCount !== null && limitedCount > 0) {
+    attentionParts.push(`${limitedCount} 名员工受限，暂不可上岗${gateWhy}`);
+  }
   const summaryHeadline = criticalWaiting
     ? '正在读取今日运营数据…'
     : attentionParts.length > 0
