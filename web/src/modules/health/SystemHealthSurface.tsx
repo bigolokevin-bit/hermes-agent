@@ -423,17 +423,14 @@ export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, 
             仅在当前已加载 {state.k === "ready" ? state.read.rows.length : 0} 行内搜索
           </span>
           <span className="sys5-bar-gap" />
-          <button
-            type="button"
+          <span
             className="sys3-planned"
             data-testid="sys3-planned-edit"
             data-planned="1"
-            aria-disabled="true"
             title="控制台还没有探针写入口；接入后会提供编辑与启停管理。"
-            onClick={(event) => event.preventDefault()}
           >
-            编辑探针（计划中）
-          </button>
+            编辑探针（暂未开放）
+          </span>
           {hideRefresh ? null : <Button size="sm" outlined onClick={retry} disabled={!refreshEnabled} aria-disabled={!refreshEnabled ? "true" : undefined} title={refreshTitle} data-testid="sys3-refresh">刷新</Button>}
         </div>
 

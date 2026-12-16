@@ -1001,10 +1001,35 @@ button.sys5-count:hover {
   min-width: 0;
 }
 
+.hlt5-ops-more {
+  min-width: 0;
+}
+.hlt5-ops-more > summary {
+  cursor: pointer;
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-ls-1);
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+.hlt5-ops-more > summary:focus-visible {
+  outline: var(--focus-ring-ls);
+  outline-offset: var(--focus-ring-offset-ls);
+}
 .hlt5-ops {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-ls-2);
+  margin: var(--space-ls-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hlt5-op-chip {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  color: var(--color-muted-foreground);
+  font-size: var(--font-size-ls-1);
 }
 
 .hlt5-hooks {
@@ -1207,7 +1232,6 @@ button.sys5-count:hover {
   [data-testid="sys3-refresh"] {
     min-height: 40px;
   }
-  .hlt5-ops button,
   button.sys5-count,
   .sys-search-input,
   .sys-search-clear,

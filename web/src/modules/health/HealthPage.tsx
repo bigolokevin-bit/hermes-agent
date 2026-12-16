@@ -405,21 +405,16 @@ export function HealthPage() {
             reason: "五个按钮都是占位：重启/清理要后端写接口（未就绪），重建索引与检查点要等租户/版本/审批适配，检查更新要触发更新的写接口；各条原因见按钮悬停。重启会中断进行中的运行",
           }]}
         >
-          <div className="hlt5-ops">
-            {MAINTENANCE_ACTIONS.map((action) => (
-              <Button
-                key={action.label}
-                size="sm"
-                outlined
-                data-planned={action.note}
-                aria-disabled="true"
-                title={action.note}
-                onClick={(event) => event.preventDefault()}
-              >
-                {action.label}
-              </Button>
-            ))}
-          </div>
+          <details className="hlt5-ops-more" data-testid="hlt5-ops-more">
+            <summary>待接入的维护能力（{MAINTENANCE_ACTIONS.length} 项，暂不可操作）</summary>
+            <ul className="hlt5-ops">
+              {MAINTENANCE_ACTIONS.map((action) => (
+                <li key={action.label} className="hlt5-op-chip" data-planned={action.note} title={action.note}>
+                  {action.label}
+                </li>
+              ))}
+            </ul>
+          </details>
         </ConsoleCard>
 
         <ConsoleCard

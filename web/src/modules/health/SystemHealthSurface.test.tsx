@@ -180,14 +180,14 @@ describe("SystemHealthSurface", () => {
     expect(text()).not.toMatch(/2026-\d\d-\d\d \d\d:\d\d/);
   });
 
-  it("renders preview states without a request and keeps the write control planned", async () => {
+  it("renders preview states without a request and shows the write control as read-only status", async () => {
     await render("error");
     expect(container.querySelector("[data-testid='sys3-error']")).toBeTruthy();
     expect(api.fetchJSON).not.toHaveBeenCalled();
-    const planned = container.querySelector<HTMLButtonElement>("[data-testid='sys3-planned-edit']")!;
-    expect(planned.disabled).toBe(false);
+    const planned = container.querySelector<HTMLElement>("[data-testid='sys3-planned-edit']")!;
+    expect(planned.tagName).toBe("SPAN");
+    expect(planned.closest("button")).toBeNull();
     expect(planned.getAttribute("data-planned")).toBe("1");
-    expect(planned.getAttribute("aria-disabled")).toBe("true");
     expect(planned.getAttribute("title")).toContain("还没有探针写入口");
 
     api.fetchJSON.mockClear();
