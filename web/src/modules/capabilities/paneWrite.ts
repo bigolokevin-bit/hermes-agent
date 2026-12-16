@@ -5,6 +5,7 @@
 //   1. 失败原文上屏：detail / code / message 逐字取，不改写成人话，HTTP 码挂在末尾；
 //   2. 明文 key 只活在调用栈里一次：进错误原文前先替换成占位串；
 //   3. 不猜成功：非 2xx 就是失败，2xx 但形状不认识也按失败报（把 text 原样贴上）。
+import { csrfWriteHeaders } from "@/lib/csrf";
 import { recordOf } from "./paneApi";
 
 export type WriteReply = { ok: boolean; status: number; json: unknown; text: string; requestId?: string | null };
@@ -12,6 +13,12 @@ export type WriteReply = { ok: boolean; status: number; json: unknown; text: str
 export async function sendJson(url: string, method: string, body?: unknown): Promise<WriteReply> {
   const headers: Record<string, string> = { accept: "application/json" };
   if (body !== undefined) headers["content-type"] = "application/json";
+  if (method !== "GET" && method !== "HEAD") {
+    // 控制台写口要求双提交 CSRF（cookie console_csrf ↔ 头 X-Console-CSRF）；
+    // 令牌缺失时不带该头照常发出，由服务端回 403 如实报错。
+    const csrf = csrfWriteHeaders();
+    if (csrf) Object.assign(headers, csrf);
+  }
   let response: Response;
   try {
     response = await fetch(url, {
