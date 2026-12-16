@@ -23,10 +23,16 @@ describe("/access compat 接线", () => {
   it("App 以 path 形制接线到登记的目标（不再静默落 /overview）", () => {
     // App 整体无法在 jsdom 里挂载（全量 provider），这条源码闸把「接线」钉成
     // 契约；行为腿在 9122 真机复测（route-crumb-fix 证据）。
-    const route = /<Route\s+path="\/access"\s+element={<Navigate\s+to="\/identity\?tab=roles"\s+replace\s*\/>}\s*\/>/.exec(
-      APP.replace(/\r/g, ""),
-    );
+    const src = APP.replace(/\r/g, "");
+    const route = /<Route\s+path="\/access"\s+element={<AccessRedirect\s*\/>}\s*\/>/.exec(src);
     if (route === null) throw new Error('App.tsx 缺 <Route path="/access"> → /identity?tab=roles 接线');
+    // AccessRedirect 必须保留登记目标，并把已知 view 转发（admins 由
+    // AdminsAwareIdentity 拦截接住；直写 Navigate 会丢 query）。
+    const redirect = /function AccessRedirect\(\)[\s\S]*?\n\}/.exec(src);
+    if (redirect === null) throw new Error("App.tsx 缺 AccessRedirect 组件");
+    expect(redirect[0]).toContain('"/identity?tab=roles"');
+    expect(redirect[0]).toContain("view === \"admins\"");
+    expect(redirect[0]).toContain("&view=${view}");
   });
   it("接线后 /access 的标题权在顶栏（compat-module 已计入壳页，无双 h1）", () => {
     expect(isConsoleShellPath("/access")).toBe(true);

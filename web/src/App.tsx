@@ -166,6 +166,15 @@ const OrgConsolePage = lazy(() => import("@/modules/identity/IdentityDepartments
  * exports, wired straight into the identity/knowledge live slots.
  * identity 三屏统一由 modules/identity/** 承接（人员与访问重做车道）。 */
 const AccessConsolePage = lazy(() => import("@/modules/identity/IdentityRolesPage"));
+/* identity admins slot: AccessModulePage 自读 ?view=/?tab=（admins 视图真实现，
+ * R26 稳定导出 AdminsModulePage）。此前 AdminsAwareIdentity 把 tab=admins
+ * Navigate 到 roles&view=admins，但 roles live 挂的是 IdentityRolesPage、
+ * 不读 view——管理员视图永不出现。直挂后两形制统一落点。 */
+const AdminsConsolePage = lazy(() =>
+  import("@/modules/access/AccessModulePage").then((m) => ({
+    default: m.AdminsModulePage,
+  })),
+);
 const KnowledgeConsolePage = lazy(() => import("@/modules/knowledge/KnowledgeModulePage"));
 const EvidenceConsolePage = lazy(() =>
   import("@/modules/evidence/EvidenceModulePage").then((m) => ({
@@ -1407,7 +1416,7 @@ export default function App() {
                          * /access-control 是另一条导航项，不在此列）。 */}
                         <Route
                           path="/access"
-                          element={<Navigate to="/identity?tab=roles" replace />}
+                          element={<AccessRedirect />}
                         />
                         {/* R32 item 3: the seven bare paths no longer fall
                             through to /overview silently. duty IS the /overview
@@ -1689,8 +1698,9 @@ function SidebarNavLink({
  * see who they are and can sign out. Tokens and raw ids never reach screen. */
 
 /* R29 alias: /identity?tab=admins lands on the gov access module in its
- * admins view (the page body reads ?view=admins). The entry URL spelling
- * stays a shell-level alias; no module body changes. */
+ * admins view. AdminsAwareIdentity 直挂 AdminsModulePage（页面自读
+ * ?view=/?tab=）；hash 形经 bridge 落 tab=people&view=admins，同一拦截
+ * 命中，URL 拼写不变。 */
 function SystemAwareTabs(): ReactNode {
   const [sp] = useSearchParams();
   if (sp.get("tab") === "security") {
@@ -1729,10 +1739,19 @@ function CronAwareWork(): ReactNode {
   );
 }
 
+/* /access 别名：登记目标为 roles tab；?view=admins 时保留 view 转发，
+ * 由 AdminsAwareIdentity 的 admins 拦截接住（直写 Navigate 会丢 query）。 */
+function AccessRedirect(): ReactNode {
+  const [sp] = useSearchParams();
+  const view = sp.get("view");
+  const known = view === "roles" || view === "members" || view === "admins";
+  return <Navigate to={known ? `/identity?tab=roles&view=${view}` : "/identity?tab=roles"} replace />;
+}
+
 function AdminsAwareIdentity(): ReactNode {
   const [sp] = useSearchParams();
-  if (sp.get("tab") === "admins") {
-    return <Navigate to="/identity?tab=roles&view=admins" replace />;
+  if (sp.get("tab") === "admins" || sp.get("view") === "admins") {
+    return <AdminsConsolePage />;
   }
   return (
     <ConsoleModulePage
