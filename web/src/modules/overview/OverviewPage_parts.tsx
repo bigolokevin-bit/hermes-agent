@@ -8,6 +8,7 @@ import { Button } from '@nous-research/ui/ui/components/button';
 import { duration } from '../duty/format';
 import { num } from '../duty/types';
 import type { Loadable } from '../duty/types';
+import { failureCopy } from '@/components/console/failureCopy';
 import { sourceStamp } from './overview';
 
 type StampSource = { source: string; state: Loadable<unknown> };
@@ -390,7 +391,7 @@ export function Freshness({ items, testid }: { items: StampSource[]; testid?: st
   );
 }
 
-export type KpiIssue = { label: string; state: Loadable<unknown>; gap?: string };
+export type KpiIssue = { label: string; state: Loadable<unknown>; gap?: string; onRetry?: () => void };
 
 export function IssueRows({
   issues,
@@ -403,21 +404,27 @@ export function IssueRows({
 }) {
   return (
     <>
-      {issues?.map((issue) =>
-        issue.state.k === 'error' ? (
+      {issues?.map((issue) => {
+        if (issue.state.k !== 'error') return null;
+        // 404 / 明确未接入信封才是「未接入」；其余是读取失败，不再把故障说成没接。
+        const unwired = issue.state.notWired === true || issue.state.status === 404;
+        const retry = issue.onRetry ?? onRetry;
+        return (
           <div className="ov5-kpi-issue" title={issue.gap} key={issue.label}>
             <span>
-              {issue.label}未接入：{issue.state.message}
+              {unwired
+                ? `${issue.label}未接入：${issue.state.message}`
+                : `${issue.label}：${failureCopy('read_failed').headline}`}
             </span>
             <RequestId id={issue.state.requestId} />
-            {onRetry ? (
-              <Button size="sm" outlined onClick={onRetry} data-testid={`${testid}-issue-retry`}>
+            {retry ? (
+              <Button size="sm" outlined onClick={() => retry()} data-testid={`${testid}-issue-retry`}>
                 重试
               </Button>
             ) : null}
           </div>
-        ) : null,
-      )}
+        );
+      })}
     </>
   );
 }

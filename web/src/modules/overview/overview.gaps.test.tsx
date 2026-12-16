@@ -78,7 +78,7 @@ describe('OM-05 GAP-OV5-EMPLOYEES：员工目录错误与连坐', () => {
     expect(emp.querySelector('.ov5-kpi-value')!.textContent).toBe('—');
     const row = emp.querySelector('.ov5-kpi-issue') as HTMLElement;
     expect(row.title).toBe(OVERVIEW_GAP.employees);
-    expect(row.textContent).toContain('员工统计未接入：员工目录暂时读不到');
+    expect(row.textContent).toContain('员工统计：这次没能读取这项数据，请稍后重试。');
     expect(row.textContent).toContain('req-emp-1');
     await act(async () => {
       (emp.querySelector('[data-testid="ov6-kpi-employees-issue-retry"]') as HTMLButtonElement).click();
@@ -100,7 +100,7 @@ describe('OM-05 GAP-OV5-EMPLOYEES：员工目录错误与连坐', () => {
     const cost = card('ov6-kpi-cost')!;
     expect(cost.querySelector('.ov5-kpi-value')!.textContent).toBe('—');
     const row = cost.querySelector('.ov5-kpi-issue') as HTMLElement;
-    expect(row.textContent).toContain('成本账本未接入');
+    expect(row.textContent).toContain('成本账本：这次没能读取这项数据');
     expect(row.textContent).toContain('req-emp-9');
     expect(row.title).toBe(OVERVIEW_GAP.cost);
     // 预算腿本身一次都没请求：连坐失败来自目录腿，不发无根请求。
@@ -133,7 +133,7 @@ describe('OM-05 GAP-OV5-RISK：风险矩阵缺与错', () => {
     await render(view(base(), err(503, '风险矩阵不可用', 'req-mx-2') as never));
     const row = card('ov6-kpi-employees')!.querySelector('.ov5-kpi-issue') as HTMLElement;
     expect(row.title).toBe(OVERVIEW_GAP.risk);
-    expect(row.textContent).toContain('风险矩阵未接入：风险矩阵不可用');
+    expect(row.textContent).toContain('风险矩阵：这次没能读取这项数据');
     expect(row.textContent).toContain('req-mx-2');
   });
 });
@@ -146,7 +146,7 @@ describe('OM-05 GAP-OV5-RUNS：运行统计缺与错', () => {
     expect(valueText('ov6-kpi-runs')).toBe('—');
     const row = card('ov6-kpi-runs')!.querySelector('.ov5-kpi-issue') as HTMLElement;
     expect(row.title).toBe(OVERVIEW_GAP.runs);
-    expect(row.textContent).toContain('运行统计未接入：运行统计网关超时');
+    expect(row.textContent).toContain('运行统计：这次没能读取这项数据');
     expect(row.textContent).toContain('req-run-3');
   });
 
@@ -180,7 +180,7 @@ describe('OM-05 GAP-OV5-APPROVALS：审批统计缺与错', () => {
     expect(card('ov6-kpi-pending')!.textContent).toContain('— 待批');
     const row = card('ov6-kpi-pending')!.querySelector('.ov5-kpi-issue') as HTMLElement;
     expect(row.title).toBe(OVERVIEW_GAP.approvals);
-    expect(row.textContent).toContain('审批统计未接入：审批统计读不到');
+    expect(row.textContent).toContain('审批统计：这次没能读取这项数据');
     expect(row.textContent).toContain('req-ap-4');
     expect(card('ov6-kpi-pending')!.querySelector('[data-testid="ov6-kpi-pending-issue-retry"]')).toBeTruthy();
   });

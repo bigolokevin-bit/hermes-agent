@@ -1,3 +1,4 @@
+import { failureCopy } from '@/components/console/failureCopy';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '@nous-research/ui/ui/components/button';
@@ -5,9 +6,8 @@ import { Card, CardContent } from '@nous-research/ui/ui/components/card';
 
 import { fetchMatrix, load } from '../duty/api';
 import { readTodayRunStatsBody } from '../duty/sharedReads';
-import { buildCost } from '../duty/aggregate';
 import { dashed, usd } from '../duty/format';
-import { useDutyData, type DutyData } from '../duty/useDutyData';
+import { useDutyData, type DutyData, type DutyLegKey } from '../duty/useDutyData';
 import { DUTY_RANGES, DEFAULT_DUTY_RANGE, dutyRange, parseDutyRange, type DutyRangeId } from '../duty/dutyRange';
 import { num } from '../duty/types';
 import type { Loadable, MatrixBody, RunStatsBody } from '../duty/types';
@@ -48,7 +48,6 @@ import {
 } from './OverviewPage_parts';
 import {
   Blockers,
-  ChainStrip,
   HourActivity,
   KpiStrip,
   PendingCard,
@@ -57,6 +56,20 @@ import {
   WeekTable,
 } from './OverviewPage_sections';
 import './overview.css';
+
+export type OverviewSource =
+  | keyof DutyData
+  | 'matrix'
+  | 'probe'
+  | 'health'
+  | 'summary'
+  | 'trend'
+  | 'dayStats'
+  | 'todayHours';
+
+function keepReady<T>(prev: Loadable<T>): Loadable<T> {
+  return prev.k === 'ready' ? prev : { k: 'loading' };
+}
 
 type Forced = 'loading' | 'empty' | 'error';
 
@@ -91,7 +104,7 @@ export function OverviewView({
   /** 今日 24 小时读口（/runs?since=本机今日 00:00）；缺席按读取中。 */
   todayHours?: Loadable<unknown>;
   loading: boolean;
-  onRetry: () => void;
+  onRetry: (source?: OverviewSource) => void;
   /** 今日逐时腿自己的重试（只重读这一条，不整批重读）。 */
   onRetryToday?: () => void;
   /** OM-04：?range= 四档窗口；onRange 缺席时（夹具直渲染）不画分段控件。 */
@@ -114,7 +127,6 @@ export function OverviewView({
     totalEmployeesFallback: employees,
     matrix,
   });
-  const costView = buildCost(budgetDay, budgetMonth, kpis.total);
   // 月实扣只认月账本自身；日账本没读到时整卡成本口径不上屏（不让月数字孤立显眼）。
   const monthActual =
     data.budgetDay.k === 'ready' && budgetMonth
@@ -162,27 +174,12 @@ export function OverviewView({
     probeGateway && typeof probeGateway.status === 'string' && probeGateway.status
       ? probeGateway.status
       : null;
-  // 平台在线数只为出站条的第二组读数，来源就是同一份探针回包。
-  const platformStates =
-    probeGateway && probeGateway.platforms && typeof probeGateway.platforms === 'object'
-      ? Object.values(probeGateway.platforms as Record<string, unknown>)
-      : null;
-  const platformsTotal = platformStates ? platformStates.length : null;
-  const platformsOnline = platformStates
-    ? platformStates.filter((row) => {
-        return (
-          typeof row === 'object' &&
-          row !== null &&
-          (row as { state?: unknown }).state === 'connected'
-        );
-      }).length
-    : null;
   const probeForStamp: Loadable<unknown> =
     probeState.k === 'ready' ? { k: 'ready', data: { asOf: probeUpdatedAt } } : (probeState as Loadable<unknown>);
   const probeText = probeStatus
     ? HEALTH_LABEL[probeStatus] ?? probeStatus
     : probeState.k === 'error'
-      ? '未接'
+      ? probeState.notWired || probeState.status === 404 ? '未接' : failureCopy('label').headline
       : '—';
   const healthSynthesis = healthSources.every((s) => s.state.k === 'ready')
     ? '本页六路读数全部就绪'
@@ -254,6 +251,19 @@ export function OverviewView({
   }, [summaryText]);
 
   const allReady = coreStates.every((state) => state.k === 'ready');
+  const attentionParts: string[] = [];
+  if (kpis.failed !== null && kpis.failed > 0) attentionParts.push(`${kpis.failed} 次运行失败`);
+  if (kpis.pending !== null && kpis.pending > 0) attentionParts.push(`${kpis.pending} 项审批待处理`);
+  if (kpis.atRisk !== null && kpis.atRisk > 0) attentionParts.push(`${kpis.atRisk} 名员工需关注`);
+  const summaryHeadline = criticalWaiting
+    ? '正在读取今日运营数据…'
+    : attentionParts.length > 0
+      ? `今日有 ${attentionParts.length} 类事项需要关注`
+      : allReady
+        ? '今日运营平稳，暂无待处理事项'
+        : '部分数据尚未就绪，先展示已读到的内容';
+  const summaryDetail = `今日运行 ${dashed(kpis.runs)} 次，失败 ${dashed(kpis.failed)} 次；待审批 ${dashed(kpis.pending)} 项；今日成本 ${kpis.costUsd === null ? '—' : usd(kpis.costUsd)}。`;
+  const retrySource = (source: OverviewSource) => onRetry(source);
   if (allReady && kpis.total === 0 && kpis.runs === 0 && kpis.pending === 0) {
     return (
       <section className="ov5-page" data-testid="ov6-page">
@@ -279,7 +289,7 @@ export function OverviewView({
             <p>这次聚合的所有来源都没有返回数据，页面没有编造任何数字。</p>
             <AsofLine states={coreStates} />
             <RequestId id={firstError?.requestId ?? null} />
-            <Button size="sm" outlined onClick={onRetry} prefix={<IconRefresh className="ov5-i ov5-i-14" />} data-testid="ov6-retry">重试</Button>
+            <Button size="sm" outlined onClick={() => onRetry()} prefix={<IconRefresh className="ov5-i ov5-i-14" />} data-testid="ov6-retry">重试</Button>
           </CardContent>
         </Card>
       </section>
@@ -292,6 +302,13 @@ export function OverviewView({
       <header className="ov5-head">
         <div className="ov5-head-main">
           {/* 全站只有外壳 TopBar 一个 <h1>：模块内不再重复标题，页头只留一行元数据。 */}
+          <div className="ov5-summary" data-testid="ov6-summary">
+            <p className="ov5-summary-head" data-testid="ov6-summary-head">{summaryHeadline}</p>
+            <p className="ov5-summary-line" data-testid="ov6-summary-line">{summaryDetail}</p>
+            {attentionParts.length > 0 ? (
+              <p className="ov5-summary-attn" data-testid="ov6-summary-attention">需要关注：{attentionParts.join('、')}</p>
+            ) : null}
+          </div>
           <div className="ov5-facts">
             {criticalWaiting ? (
               <AsofLine states={[]} waiting />
@@ -335,7 +352,7 @@ export function OverviewView({
           ) : null}
           <Button
             size="sm"
-            onClick={onRetry}
+            onClick={() => onRetry()}
             disabled={loading || anyLoading}
             aria-busy={loading || anyLoading}
             data-testid="ov6-refresh"
@@ -399,9 +416,10 @@ export function OverviewView({
         />
       ) : null}
 
-      {/* P7b 分段带：指标 / 趋势 / 处置 / 活动四段，每段一个 section；
-          首读时不盖整页骨架：带内每段自带「读取中 / —」形制，页面不会先空一块再跳版。 */}
+      {/* 运营汇总优先，略融合值班处置：先看今日概况与需要处理，再看趋势与最近动态；
+          数据说明与诊断下沉折叠区，工程口径与缺读口不再占首屏。 */}
       <section className="ov5-band ov5-band-metrics">
+        <h2 className="ov5-band-title">今日概况</h2>
         <KpiStrip
           data={data}
           matrix={matrix}
@@ -412,54 +430,55 @@ export function OverviewView({
           trend={trend}
           busy={anyLoading}
           onRetry={onRetry}
+          onRetrySource={retrySource}
         />
-
-        <ChainStrip
-          kpis={kpis}
-          matrix={matrix}
-          covered={costView.covered}
-          pending={approvalStats?.pending ?? null}
-          pendingLoading={data.approvalStats.k === 'loading'}
-          gateway={probeStatus}
-          gatewayLoading={probeState.k === 'loading'}
-          platformsOnline={platformsOnline}
-          platformsTotal={platformsTotal}
-          liveCostUsd={liveCostUsd}
-          costLoading={data.budgetDay.k === 'loading' || summary?.k === 'loading'}
-          employees={data.employees}
-        />
-      </section>
-
-      <section className="ov5-band ov5-band-trend">
-        <div className="ov5-homegrid r2">
-          <Trend stats={data.stats14} trend={trend} label={range.label} days={range.days} onRetry={onRetry} />
-          <HourActivity
-            today={todayHours ?? { k: 'loading' }}
-            onRetry={onRetryToday ?? onRetry}
-          />
-        </div>
       </section>
 
       <section className="ov5-band ov5-band-action">
+        <h2 className="ov5-band-title">需要处理</h2>
         <Blockers
           data={data}
           onRetry={onRetry}
+          onRetrySource={retrySource}
           health={health}
           gateway={probeStatus}
           gatewayLoading={probeState.k === 'loading'}
           pending={approvalStats?.pending ?? null}
           queueLoading={data.approvalStats.k === 'loading'}
         />
-        <PendingCard data={data} onRetry={onRetry} />
+        <PendingCard data={data} onRetry={onRetry} onRetrySource={retrySource} />
+      </section>
+
+      <section className="ov5-band ov5-band-trend">
+        <h2 className="ov5-band-title">运行趋势</h2>
+        <div className="ov5-homegrid r2">
+          <Trend
+            stats={data.stats14}
+            trend={trend}
+            label={range.label}
+            days={range.days}
+            onRetry={() => retrySource('trend')}
+          />
+          <HourActivity
+            today={todayHours ?? { k: 'loading' }}
+            onRetry={onRetryToday ?? (() => retrySource('todayHours'))}
+          />
+        </div>
       </section>
 
       <section className="ov5-band ov5-band-activity">
-        <RecentActivity data={data} onRetry={onRetry} />
-        <WeekTable trend={trend} />
+        <h2 className="ov5-band-title">最近动态</h2>
+        <RecentActivity data={data} onRetry={onRetry} onRetrySource={retrySource} />
       </section>
 
+      <details className="ov5-diagnostics" data-testid="ov6-diagnostics">
+        <summary>数据说明与诊断</summary>
+        <div className="ov5-diagnostics-body">
+          <WeekTable trend={trend} />
+        </div>
+      </details>
       <footer className="ov5-pagefoot">
-        <span>只展示已接通读口的数据，缺失显示「—」 · 采集 {summaryAsOf ?? '—'}（北京时间） · SEAKOI · 数字员工控制台</span>
+        <span>数据更新于 {summaryAsOf ?? '—'}（北京时间） · SEAKOI · 数字员工控制台</span>
         <div
           className="ov5-health"
           data-testid="ov6-kpi-health"
@@ -473,7 +492,7 @@ export function OverviewView({
             {probeState.k === 'ready' && !probeStatus ? ' · 服务探针未返回状态；不以本页读数冒充。' : ''}
           </span>
           <IssueRows
-            issues={probeState.k === 'error' ? [{ label: '服务探针', state: probeState as Loadable<unknown>, gap: OVERVIEW_GAP.health }] : []}
+            issues={probeState.k === 'error' ? [{ label: '服务探针', state: probeState as Loadable<unknown>, gap: OVERVIEW_GAP.health, onRetry: () => retrySource('probe') }] : []}
             onRetry={onRetry}
             testid="ov6-kpi-health"
           />
@@ -489,7 +508,8 @@ function LiveOverview({ rangeId, onRange, rangeInvalid }: { rangeId: DutyRangeId
   // 今日 24 小时：/runs 只能按 since 过滤，没有按日期的小时粒度。所以本卡单独
   // 读一条「本机今日 00:00 起」的原始 run 行，逐时落桶在前端纯函数里做。
   // duty 的 activity 腿（星期×小时矩阵）总览已不渲染，不再请求。
-  const { data, reload, loading, loadStats14 } = useDutyData(rangeId, { activity: false, stats14: false });
+  const { data, loading, loadStats14, refreshState } = useDutyData(rangeId, { activity: false, stats14: false });
+  const { retryLegs, refresh } = refreshState;
   const [matrix, setMatrix] = useState<Loadable<MatrixBody>>({ k: 'loading' });
   // OM-15：服务探针独立腿；取不到就显示未接，不拿本页读数冒充服务健康。
   const [probe, setProbe] = useState<Loadable<HermesSummaryBody>>({ k: 'loading' });
@@ -504,42 +524,42 @@ function LiveOverview({ rangeId, onRange, rangeInvalid }: { rangeId: DutyRangeId
   const [todayHours, setTodayHours] = useState<Loadable<unknown>>({ k: 'loading' });
 
   const loadMatrix = useCallback(() => {
-    setMatrix({ k: 'loading' });
+    setMatrix(keepReady);
     void load(fetchMatrix).then(setMatrix);
   }, []);
 
-  const loadTrend = useCallback(() => {
-    setTrend({ k: 'loading' });
+  const loadTrend = useCallback((reset = false) => {
+    setTrend((prev) => (reset ? { k: 'loading' } : keepReady(prev)));
     void load(() => fetchTrendRuns(dutyRange(rangeId).days)).then(setTrend);
   }, [rangeId]);
 
   useEffect(() => {
-    loadTrend();
+    loadTrend(true);
   }, [loadTrend]);
 
   const loadDayStats = useCallback(() => {
-    setDayStats({ k: 'loading' });
+    setDayStats(keepReady);
     // 与侧栏「今日成本」共用同一条北京日窗 run-stats（sharedReads），只取回一次。
     void load(readTodayRunStatsBody).then(setDayStats);
   }, []);
 
   const loadProbe = useCallback(() => {
-    setProbe({ k: 'loading' });
+    setProbe(keepReady);
     void load(fetchHermesSummary).then(setProbe);
   }, []);
 
   const loadHealth = useCallback(() => {
-    setHealth({ k: 'loading' });
+    setHealth(keepReady);
     void load(fetchHealthSources).then(setHealth);
   }, []);
 
   const loadSummary = useCallback(() => {
-    setSummary({ k: 'loading' });
+    setSummary(keepReady);
     void load(fetchOverviewSummary).then(setSummary);
   }, []);
 
   const loadTodayHours = useCallback(() => {
-    setTodayHours({ k: 'loading' });
+    setTodayHours(keepReady);
     void load(fetchTodayRuns).then(setTodayHours);
   }, []);
 
@@ -561,33 +581,57 @@ function LiveOverview({ rangeId, onRange, rangeInvalid }: { rangeId: DutyRangeId
     loadStats14();
   }, [trend, trendUsable, loadStats14]);
 
-  const retry = useCallback(() => {
-    loadMatrix();
-    loadProbe();
-    loadHealth();
-    loadSummary();
-    loadTrend();
-    loadDayStats();
-    loadTodayHours();
-    reload();
-  }, [loadMatrix, loadProbe, loadHealth, loadSummary, loadTrend, loadDayStats, loadTodayHours, reload]);
-
-  const hasError =
-    matrix.k === 'error' ||
-    probe.k === 'error' ||
-    health.k === 'error' ||
-    summary.k === 'error' ||
-    todayHours.k === 'error' ||
-    Object.values(data).some((state) => state.k === 'error');
-
-  // The domain service can restart underneath us. Keep one quiet retry in
-  // flight while any source is down so a recovered service fills in without
-  // a manual reload; a click on retry simply restarts the same path.
-  useEffect(() => {
-    if (!hasError) return;
-    const timer = window.setTimeout(retry, 20_000);
-    return () => window.clearTimeout(timer);
-  }, [hasError, retry]);
+  const retry = useCallback(
+    (source?: OverviewSource) => {
+      if (!source) {
+        loadMatrix();
+        loadProbe();
+        loadHealth();
+        loadSummary();
+        loadTrend();
+        loadDayStats();
+        loadTodayHours();
+        refresh();
+        return;
+      }
+      switch (source) {
+        case 'matrix':
+          loadMatrix();
+          return;
+        case 'probe':
+          loadProbe();
+          return;
+        case 'health':
+          loadHealth();
+          return;
+        case 'summary':
+          loadSummary();
+          return;
+        case 'trend':
+          loadTrend();
+          return;
+        case 'dayStats':
+          loadDayStats();
+          return;
+        case 'todayHours':
+          loadTodayHours();
+          return;
+        default:
+          retryLegs([source as DutyLegKey]);
+      }
+    },
+    [
+      loadMatrix,
+      loadProbe,
+      loadHealth,
+      loadSummary,
+      loadTrend,
+      loadDayStats,
+      loadTodayHours,
+      refresh,
+      retryLegs,
+    ],
+  );
 
   return (
     <OverviewView
@@ -599,9 +643,9 @@ function LiveOverview({ rangeId, onRange, rangeInvalid }: { rangeId: DutyRangeId
       trend={trend}
       dayStats={dayStats}
       todayHours={todayHours}
-      loading={loading}
+      loading={loading || refreshState.refreshing}
       onRetry={retry}
-      onRetryToday={loadTodayHours}
+      onRetryToday={() => retry('todayHours')}
       rangeId={rangeId}
       onRange={onRange}
       rangeInvalid={rangeInvalid}

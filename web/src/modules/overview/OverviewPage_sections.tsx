@@ -2,6 +2,7 @@
  * OverviewPage 的页内区块卡：KPI 三卡 / 链条 / 趋势 / 24 小时 / 阻塞 / 待我处理 /
  * 近 7 天明细 / 最近运行——自 OverviewPage.tsx 原样拆出（P7a），零行为变化。
  */
+import { failureCopy } from '@/components/console/failureCopy';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Badge } from '@nous-research/ui/ui/components/badge';
@@ -65,6 +66,12 @@ const TREND_CURVE_PAD = { l: 30, r: 10, t: 24, b: 20 } as const;
 
 /** 四门固定序：卡面紧凑行与浮层逐门明细都用这一序，三卡才对得上基线。 */
 const GATE_ORDER = ['V1', 'V2', 'V3', 'V6'] as const;
+const GATE_HUMAN: Record<string, string> = {
+  '群@': '群内触发',
+  ReBAC: '访问授权',
+  '引用': '引用要求',
+  '审批': '审批',
+};
 
 /** 主数字位的未知态：16px 弱色破折号（不写「待核实」三字）。 */
 function UnknownValue() {
@@ -344,6 +351,17 @@ function KpiCard({
  * 真读数优先：主数字只放真值，取不到写「—」；2×2 格逐格给真读数，缺读口的格
  * 写「—」并让该格 title 说清缺什么；全带只有一处缺读口声明（带底 11px 行）。
  * ========================================================================== */
+export type OverviewRetrySource =
+  | 'matrix'
+  | 'employees'
+  | 'todayStats'
+  | 'approvalStats'
+  | 'approvals'
+  | 'budgetDay'
+  | 'recentRuns'
+  | 'failedRuns'
+  | 'blockedTasks';
+
 export function KpiStrip({
   data,
   matrix,
@@ -354,6 +372,7 @@ export function KpiStrip({
   trend,
   busy,
   onRetry,
+  onRetrySource,
 }: {
   data: DutyData;
   matrix: Loadable<MatrixBody>;
@@ -366,8 +385,11 @@ export function KpiStrip({
   dayStats?: Loadable<RunStatsBody>;
   busy: boolean;
   onRetry: () => void;
+  onRetrySource?: (source: OverviewRetrySource) => void;
 }) {
-  /* ---------- 卡一：可上岗 ---------- */
+  const retryFrom = (source: OverviewRetrySource) => () =>
+    onRetrySource ? onRetrySource(source) : onRetry();
+  /* ---------- 卡一：可服务员工 ---------- */
   const employees = data.employees.k === 'ready' ? data.employees.data : null;
   const stats = data.stats.k === 'ready' ? data.stats.data : null;
   const evidence = data.readiness && data.readiness.k === 'ready' ? data.readiness.data : null;
@@ -388,8 +410,8 @@ export function KpiStrip({
   const topGate = failingGates[0] ?? null;
   // 卡底只拼算得出的片段：交集判不出时「受限」也一并省略（0 人在此等于没判，不是没人受限）。
   const readyParts: string[] = [];
-  if (confirmed !== null && buckets !== null) readyParts.push(`受限 ${buckets.failing}`);
-  if (topGate) readyParts.push(`${topGate.name}门拦下 ${topGate.fail}`);
+  if (confirmed !== null && buckets !== null) readyParts.push(`${buckets.failing} 人受限`);
+  if (topGate) readyParts.push(`主要卡在${GATE_HUMAN[topGate.name] ?? topGate.name}`);
   const unknownGates = readiness.gates.filter((gate) => gate.state === 'unknown');
   const v3Excluded = (readiness.excludedGates ?? []).some((gate) => gate.key === 'V3');
   const coverageReady = [
@@ -449,16 +471,6 @@ export function KpiStrip({
       .filter((row) => row.fails.length > 0);
     // decidable / gateLabel 都是无状态纯函数，只依赖 readiness 与证据本身。
   }, [employees, evidence, readiness, nowMs]);
-  // 卡体第二行只留四门的紧凑符号行：✓n 通过 / ✗n 未过 / 未接 无读口 / — 本轮未答。
-  const gateStrip = GATE_ORDER.map((key) => {
-    const gate = gateOf(key);
-    const name = gate?.name ?? key;
-    if (!gate) return `${name} —`;
-    if (gate.decidable === false) return `${name} 未接`;
-    if (gate.state === 'unknown' || gate.pass === null) return `${name} —`;
-    const fail = gate.fail ?? 0;
-    return fail > 0 ? `${name} ✗${fail}` : `${name} ✓${gate.pass}`;
-  }).join(' · ');
   const gateRows: PopRow[] = GATE_ORDER.map((key) => {
     const gate = gateOf(key);
     const name = `${gate?.name ?? key}门`;
@@ -770,7 +782,7 @@ export function KpiStrip({
         <KpiCard
           testid="ov6-kpi-employees"
           duty="duty-kpi-employees"
-          label="可上岗"
+          label="可服务员工"
           icon={<IconUsers className="ov5-i ov5-i-13" />}
           value={
             confirmed === null || decidableDenom === null ? (
@@ -781,7 +793,6 @@ export function KpiStrip({
           }
           subs={[
             { text: readySub, testid: 'ov6-kpi-employees-sub', title: `受限=可判定门未过的人数${topGate ? `；拦下最多的是「${topGate.name}」，${topGate.fail} 人` : ''}` },
-            { text: gateStrip, testid: 'ov6-kpi-employees-sub2', title: '四门固定序：群@ / ReBAC / 引用 / 审批；✓=通过人数、✗=未过人数、未接=该门没有读口、—=本轮没有回答。明细在浮层里。' },
           ]}
           popover={{
             title: '可上岗 · 四门逐门明细（引用门无读口，不进分母）',
@@ -844,9 +855,9 @@ export function KpiStrip({
             />
           }
           issues={[
-            { label: '员工统计', state: data.employees, gap: OVERVIEW_GAP.employees },
+            { label: '员工统计', state: data.employees, gap: OVERVIEW_GAP.employees, onRetry: retryFrom('employees') },
             ...(matrix.k === 'error'
-              ? [{ label: '风险矩阵', state: matrix, gap: OVERVIEW_GAP.risk }]
+              ? [{ label: '风险矩阵', state: matrix, gap: OVERVIEW_GAP.risk, onRetry: retryFrom('matrix') }]
               : []),
           ]}
           onRetry={onRetry}
@@ -892,7 +903,7 @@ export function KpiStrip({
               </span>
             </>
           }
-          issues={[{ label: '运行统计', state: data.todayStats, gap: OVERVIEW_GAP.runs }]}
+          issues={[{ label: '运行统计', state: data.todayStats, gap: OVERVIEW_GAP.runs, onRetry: retryFrom('todayStats') }]}
           onRetry={onRetry}
         />
         <KpiCard
@@ -934,14 +945,17 @@ export function KpiStrip({
               </span>
             </>
           }
-          issues={[{ label: '成本账本', state: data.budgetDay, gap: OVERVIEW_GAP.cost }]}
+          issues={[{ label: '成本账本', state: data.budgetDay, gap: OVERVIEW_GAP.cost, onRetry: retryFrom('budgetDay') }]}
           onRetry={onRetry}
         />
       </div>
       <div className="ov5-kpis-foot">
+        <details className="ov5-kpi-diag">
+          <summary>数据说明</summary>
         <span className="ov5-kpis-gaps" data-testid="ov6-kpi-gaps">
           {`缺读口：${gapParts.join(' · ')}`}
         </span>
+        </details>
         <Freshness
           items={[
             { source: '员工统计', state: data.stats },
@@ -1217,8 +1231,8 @@ export function Trend({
             </div>
             <BlockFoot items={[{ source: '运行统计', state: source }]} testid="ov6-trend-stamp">
               {provenZero > 0
-                ? `曲线＝当日运行次数；未返回的 ${provenZero} 天由「各桶之和＝合计 ${total}」算术闭合推得 0，非估数；失败次数在悬停说明里。`
-                : '曲线＝当日运行次数；失败次数在悬停说明里；缺读数只断口，不折 0。'}
+                ? `曲线是每日运行次数；其中 ${provenZero} 天没有单独返回，按合计核对为 0；失败次数见悬停提示。`
+                : '曲线是每日运行次数；失败次数见悬停提示；没有读到的日期留空，不按 0 计算。'}
             </BlockFoot>
           </>
         )}
@@ -1344,7 +1358,7 @@ export function HourActivity({ today, onRetry }: { today: Loadable<unknown>; onR
               </span>
             </div>
             <BlockFoot items={[{ source: '运行活跃', state: today }]} testid="ov6-heat-stamp">
-              每格 1 小时（北京时间）；今日 00:00 起逐时计数，读不到的时段才不画格子、不折 0。
+              每格 1 小时（北京时间）；从今天 00:00 起统计，没有读到的时段留空，不按 0 计算。
               {view.truncated
                 ? ` 本次只读到前 ${view.windowTotal} 条运行（读取上限封顶），24 格与峰值只是已加载部分，不是全天合计。`
                 : ''}
@@ -1363,6 +1377,7 @@ export function HourActivity({ today, onRetry }: { today: Loadable<unknown>; onR
 export function Blockers({
   data,
   onRetry,
+  onRetrySource,
   health,
   gateway,
   gatewayLoading,
@@ -1371,6 +1386,7 @@ export function Blockers({
 }: {
   data: DutyData;
   onRetry: () => void;
+  onRetrySource?: (source: OverviewRetrySource) => void;
   health?: Loadable<HealthSourcesBody>;
   gateway: string | null;
   gatewayLoading: boolean;
@@ -1382,12 +1398,13 @@ export function Blockers({
   const approvals = data.approvals.k === 'ready' ? data.approvals.data : null;
   const rows = data.recentRuns.k === 'loading' ? [] : blockerRows({ failedRuns: failed, blockedTasks: tasks, approvals });
   const blockSources = [
-    { source: '失败运行', state: data.failedRuns },
-    { source: '阻塞任务', state: data.blockedTasks },
-    { source: '待审批', state: data.approvals },
+    { key: 'failedRuns' as const, source: '失败运行', state: data.failedRuns },
+    { key: 'blockedTasks' as const, source: '阻塞任务', state: data.blockedTasks },
+    { key: 'approvals' as const, source: '待审批', state: data.approvals },
   ];
   const unavailable = blockSources.some(({ state }) => state.k === 'error');
   const firstBlockError = blockSources.map(({ state }) => state).find((state) => state.k === 'error');
+  const firstBlockKey = blockSources.find(({ state }) => state.k === 'error')?.key;
   const services =
     health?.k === 'ready' && Array.isArray(health.data.sources) && health.data.sources.length > 0
       ? health.data.sources.length
@@ -1402,7 +1419,7 @@ export function Blockers({
         <div className="ov5-block-hd">
           <h2>
             <IconAlert className="ov5-i ov5-i-16" />
-            阻塞
+            需要关注
           </h2>
           {/* `tasks` 不是 work 的登记 tab 键（routes.ts #5-#6 只有 board|runs；
            * `?tab=tasks` 会让 findRoute 整体 miss、外壳面包屑丢失，落点等于
@@ -1416,8 +1433,7 @@ export function Blockers({
             网关 <b>{gatewayLoading ? '读取中' : gatewayText}</b>
           </span>
           <span className="ov5-stat">服务 <b>{health?.k === 'loading' ? '读取中' : services ?? '未接入'}</b></span>
-          <span className="ov5-stat">客户端 <b>未接入</b></span>
-          <span className="ov5-stat">队列 <b>{queueLoading && pending === null ? '读取中' : pending ?? '未接入'}</b></span>
+          <span className="ov5-stat">待审批 <b>{queueLoading && pending === null ? '读取中' : pending ?? '未接入'}</b></span>
         </div>
         {rows.length === 0 ? (
           <div className="ov5-skelrow">
@@ -1468,24 +1484,24 @@ export function Blockers({
         )}
         {unavailable ? (
           <div className="ov5-block-error" role="alert">
-            <span>有阻塞源未接入，以上是已读到的部分，不代表全部。</span>
+            <span>{firstBlockError?.k === 'error' && (firstBlockError.notWired || firstBlockError.status === 404) ? '有一项阻塞数据未接入，以上是已读到的部分，不代表全部。' : `有一项阻塞数据${failureCopy('label').headline}，以上是已读到的部分，不代表全部。`}</span>
             <RequestId id={firstBlockError?.k === 'error' ? firstBlockError.requestId : null} />
-            <Button size="sm" outlined onClick={onRetry} data-testid="ov6-blockers-retry">重试</Button>
+            <Button size="sm" outlined onClick={() => (onRetrySource && firstBlockKey ? onRetrySource(firstBlockKey) : onRetry())} data-testid="ov6-blockers-retry">重试</Button>
           </div>
         ) : null}
         <BlockFoot items={blockSources} testid="ov6-blockers-stamp">
-          失败运行按一组计；任务与审批每条各一行，缺源不补齐。
+          仅展示已读取到的阻塞项；读取失败的数据不会当作没有阻塞。
         </BlockFoot>
       </CardContent>
     </Card>
   );
 }
 
-export function PendingCard({ data, onRetry }: { data: DutyData; onRetry: () => void }) {
+export function PendingCard({ data, onRetry, onRetrySource }: { data: DutyData; onRetry: () => void; onRetrySource?: (source: OverviewRetrySource) => void }) {
   const stats = data.approvalStats.k === 'ready' ? data.approvalStats.data : null;
   const pending = stats?.pending ?? null;
   const rows = data.approvals.k === 'ready' ? data.approvals.data.slice(0, 3) : [];
-  const issue: KpiIssue[] = [{ label: '审批统计', state: data.approvalStats, gap: OVERVIEW_GAP.approvals }];
+  const issue: KpiIssue[] = [{ label: '审批统计', state: data.approvalStats, gap: OVERVIEW_GAP.approvals, onRetry: () => (onRetrySource ? onRetrySource('approvalStats') : onRetry()) }];
   return (
     <Card className="ov5-block" data-testid="ov6-pending-card" data-duty-testid="duty-pending">
       <CardContent
@@ -1496,7 +1512,7 @@ export function PendingCard({ data, onRetry }: { data: DutyData; onRetry: () => 
         <div className="ov5-block-hd">
           <h2>
             <IconShield className="ov5-i ov5-i-16" />
-            待我处理
+            审批待办
             <span className="ov5-hd-note">待审批</span>
           </h2>
           {/* 卡头右侧只留计数（骨架形制）；不再另起「其中待批 / 最早」两行。 */}
@@ -1607,7 +1623,7 @@ export function WeekTable({ trend }: { trend?: Loadable<RunStatsBody> }) {
   );
 }
 
-export function RecentActivity({ data, onRetry }: { data: DutyData; onRetry: () => void }) {
+export function RecentActivity({ data, onRetry, onRetrySource }: { data: DutyData; onRetry: () => void; onRetrySource?: (source: OverviewRetrySource) => void }) {
   const runs = data.recentRuns;
   const names = new Map<string, string>();
   if (data.employees.k === 'ready') {
@@ -1635,7 +1651,7 @@ export function RecentActivity({ data, onRetry }: { data: DutyData; onRetry: () 
             <IconAlert className="ov5-i ov5-i-16" />
             <span>最近运行没有读出来。</span>
             <RequestId id={runs.requestId} />
-            <Button size="sm" outlined onClick={onRetry} data-testid="ov6-activity-retry">重试</Button>
+            <Button size="sm" outlined onClick={() => (onRetrySource ? onRetrySource('recentRuns') : onRetry())} data-testid="ov6-activity-retry">重试</Button>
           </div>
         ) : runs.data.length === 0 ? (
           <div className="ov5-skelrow">
@@ -1684,7 +1700,7 @@ export function RecentActivity({ data, onRetry }: { data: DutyData; onRetry: () 
             })}
           </div>
         )}
-        <p className="ov5-block-foot">最近 3 次 · 耗时取 startedAt→endedAt（亚秒写 &lt;1s）· 详情在运行记录。</p>
+        最近 3 次运行 · 点击可查看详情。
       </CardContent>
     </Card>
   );

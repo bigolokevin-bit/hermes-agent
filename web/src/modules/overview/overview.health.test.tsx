@@ -107,9 +107,9 @@ describe('OM-15 重放·健康卡两段式（服务探针 hermes-summary）', ()
     await render(
       view({ k: 'error', status: 503, message: '探针网关不可达', requestId: 'req-probe-1' }),
     );
-    expect(healthValue()).toBe('未接');
+    expect(healthValue()).toBe('读取失败');
     const card = healthCard()?.textContent ?? '';
-    expect(card).toContain('服务探针未接入：探针网关不可达');
+    expect(card).toContain('服务探针：这次没能读取这项数据，请稍后重试。');
     expect(card).toContain('req-probe-1');
     expect(healthCard()?.querySelector('[data-testid="ov6-kpi-health-issue-retry"]')).toBeTruthy();
     expect(card).not.toMatch(/\d\/\d/);

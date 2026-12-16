@@ -167,6 +167,23 @@ describe('OverviewView', () => {
     expect(text).not.toContain('读取于');
   });
 
+  it('首屏摘要先说结论，失败卡片的重试只重读对应来源', async () => {
+    const data = dataFixture();
+    data.todayStats = { k: 'error', status: 503, message: '数据服务暂时没有响应', requestId: 'req-run-9' };
+    const onRetry = vi.fn();
+    await render(
+      <OverviewView data={data} matrix={{ k: 'ready', data: { items: [] } }} loading={false} onRetry={onRetry} />,
+    );
+    expect(container.querySelector('[data-testid="ov6-summary-head"]')?.textContent).toContain('今日有 1 类事项需要关注');
+    expect(container.querySelector('[data-testid="ov6-summary-attention"]')?.textContent).toContain('3 项审批待处理');
+    const retry = container.querySelector('[data-testid="ov6-kpi-runs-issue-retry"]') as HTMLButtonElement;
+    expect(retry).toBeTruthy();
+    await act(async () => {
+      retry.click();
+    });
+    expect(onRetry).toHaveBeenCalledWith('todayStats');
+  });
+
   it('shows — and the missing-reader collapse when the cost ledger does not cover every employee', async () => {
     const data = dataFixture();
     data.budgetDay = ready({ items: [{ employeeId: 'emp_1', costUsd: 1.5 }], missingEmployeeIds: ['emp_2'] });
@@ -217,7 +234,7 @@ describe('OverviewView', () => {
       <OverviewView data={data} matrix={{ k: 'ready', data: { items: [] } }} loading={false} onRetry={() => {}} />,
     );
     const runs = container.querySelector('[data-testid="ov6-kpi-runs"]');
-    expect(runs?.textContent).toContain('运行统计未接入');
+    expect(runs?.textContent).toContain('运行统计：这次没能读取这项数据');
     expect(runs?.textContent).toContain('req-run-9');
     expect(runs?.querySelector('[data-testid="ov6-kpi-runs-issue-retry"]')).toBeTruthy();
     expect(container.querySelector('[data-testid="ov6-activity-retry"]')).toBeTruthy();

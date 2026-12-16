@@ -97,7 +97,7 @@ describe('可上岗段：可判定门取交集（V3 不进分母）', () => {
 
     expect(card().querySelector('.ov5-kpi-value')?.textContent).toBe('1 / 2');
     // 副行：受限人数 + 拦下最多的一道可判定门，都是真读数现算。
-    expect(text('[data-testid="ov6-kpi-employees-sub"]')).toBe('受限 1 · 群@门拦下 1');
+    expect(text('[data-testid="ov6-kpi-employees-sub"]')).toBe('1 人受限 · 主要卡在群内触发');
   });
 
   it('V3 无读口 → 带底缺读口行点名「V3 强制引用策略」，交集仍给真值', async () => {

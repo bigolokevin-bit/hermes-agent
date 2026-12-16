@@ -233,6 +233,22 @@ describe('趋势回落腿（C）：首选腿不可用才补一次，读到即画
     expect(urls.length).toBeLessThanOrEqual(FIRST_SCREEN_BUDGET + 1);
   });
 
+  it('失败态不再挂 20 秒整页自动重试计时器', async () => {
+    const timeoutSpy = vi.spyOn(window, 'setTimeout');
+    stubFetch({ trend: 'fail', timeseries: 'fail' });
+    await render(
+      <>
+        <SidebarProbe />
+        <OverviewPage />
+      </>,
+    );
+    const periodic = timeoutSpy.mock.calls.filter(
+      ([, delay]) => typeof delay === 'number' && delay >= 15_000,
+    );
+    expect(periodic).toHaveLength(0);
+    timeoutSpy.mockRestore();
+  });
+
   it('首选腿与回落腿都 500 ⇒ 趋势块仍是一条错误，不是「没有记录」', async () => {
     stubFetch({ trend: 'fail', timeseries: 'fail' });
     await render(

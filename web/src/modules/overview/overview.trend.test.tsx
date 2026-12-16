@@ -151,7 +151,7 @@ describe('OM-06 趋势柱与读口逐桶对齐', () => {
     expect(bars[0].getAttribute('title')).toContain('失败 3');
     expect(bars[1].getAttribute('title')).toContain('失败 —');
     const trendText = container.querySelector('[data-testid="ov6-trend"]')?.textContent ?? '';
-    expect(trendText).toContain('失败次数在悬停说明里');
+    expect(trendText).toContain('失败次数见悬停提示');
   });
 
   it('全 null 桶：不画骨架（bars=0），空态说「没有返回」而不是「还没有运行记录」', async () => {
