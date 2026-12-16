@@ -577,6 +577,35 @@
   color: var(--fg-3);
 }
 
+/* ------------------------------------------------------------------ *
+ * 工作台头部的技术口径块（2026-12-16 人话化改造）：
+ * 窗口 / 来源 API / 字段名 / 分母口径默认折叠，展开才铺文字；
+ * 375 下随容器换行，内容可断行，不横向溢出。
+ * ------------------------------------------------------------------ */
+
+.edw-caliber {
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--font-size-ls-0);
+  color: var(--fg-3);
+}
+
+.edw-caliber > summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.edw-caliber > summary:focus-visible {
+  outline: 2px solid var(--fg-3);
+  outline-offset: 2px;
+}
+
+.edw-caliber p {
+  margin: 2px 0 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 .edw-write-rid {
   margin-left: 8px;
   font-family: var(--font-mono);

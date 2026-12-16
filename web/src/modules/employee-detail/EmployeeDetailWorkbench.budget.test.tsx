@@ -123,7 +123,10 @@ describe("EmployeeDetailWorkbench 预算三行（2.4）", () => {
     expect(text("ed5-budget-today")).toContain("不是 $0");
     expect(text("ed5-budget-month-value")).toContain("本月无台账行");
     expect(text("ed5-budget-cap-value")).toContain("未设定");
-    expect(text("ed5-budget-cap")).toContain("monthlyCostUsd");
+    // 2026-12-16 人话化改造：字段名不再上卡面，进行 title 与「数据口径」块，
+    // 断言随之移到 title，强度不减。
+    expect(attr("ed5-budget-cap", "title")).toContain("monthlyCostUsd");
+    expect(text("ed5-budget-caliber")).toContain("monthlyCostUsd");
     expect(text("ed5-budget-ratio")).toContain("—");
     expect(text("ed5-budget-ratio")).toContain("不估算比例");
     expect(attr("ed5-budget-ratio", "data-level")).toBe("unset");

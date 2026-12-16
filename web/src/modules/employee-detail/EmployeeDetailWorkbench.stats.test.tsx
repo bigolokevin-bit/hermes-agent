@@ -81,14 +81,23 @@ describe("EmployeeDetailWorkbench 头部四统计（2.2）", () => {
     expect(text("ed5-stat-cost-value")).toBe("$0.7500");
     expect(text("ed5-stat-todo-value")).toBe("2");
 
-    // 每个格子都必须写出窗口与来源，不靠读者猜。
+    // 每个格子都必须写出窗口与来源，不靠读者猜。2026-12-16 人话化改造：
+    // 窗口/来源从卡面挪进格子 title 与「数据口径」块，断言随之移到 title，
+    // 强度不减（信息仍必须在场，只是不再铺在屏上）。
     for (const key of ["runs", "success", "cost", "todo"]) {
-      const meta = text(`ed5-stat-${key}-meta`);
-      expect(meta).toContain("窗口");
-      expect(meta).toContain("来源");
+      const title =
+        container.querySelector(`[data-testid="ed5-stat-${key}"]`)?.getAttribute("title") ?? "";
+      expect(title).toContain("窗口");
+      expect(title).toContain("来源");
     }
-    expect(text("ed5-stat-runs-meta")).toContain("近 7 天");
-    expect(text("ed5-stat-cost-meta")).toContain("今日");
+    expect(
+      container.querySelector('[data-testid="ed5-stat-runs"]')?.getAttribute("title"),
+    ).toContain("近 7 天");
+    expect(
+      container.querySelector('[data-testid="ed5-stat-cost"]')?.getAttribute("title"),
+    ).toContain("今日");
+    // 人话化契约：可见卡面不再出现 API 路径等技术串。
+    expect(text("ed5-workbench-stats")).not.toContain("/api/");
 
     // 读口契约：运行窗含今天须取明天（to 排他）。
     const runsUrl = urls.find((u) => u.includes("/api/run-stats")) ?? "";
@@ -139,7 +148,7 @@ describe("EmployeeDetailWorkbench 头部四统计（2.2）", () => {
     }
   });
 
-  it("成功率卡面写出分子/分母与「不含取消、中断与运行中」（审计 C-04）", async () => {
+  it("成功率格子的 title 与「数据口径」写出分子/分母与「不含取消、中断与运行中」（审计 C-04，2026-12-16 起不进卡面）", async () => {
     mockApi(async (url) => {
       if (url.includes("/api/run-stats")) {
         return {
@@ -153,10 +162,13 @@ describe("EmployeeDetailWorkbench 头部四统计（2.2）", () => {
     await render();
 
     expect(text("ed5-stat-success-value")).toBe("75.0%");
-    const meta = text("ed5-stat-success-meta");
-    // 分母定义必须在卡面可读：取消/中断/运行中不进分母。
-    expect(meta).toContain("成功 9 / 失败 3");
-    expect(meta).toContain("不含取消、中断与运行中");
-    expect(meta).toContain("成功率＝成功÷(成功＋失败)");
+    // 2026-12-16 人话化改造：分母口径从卡面挪进格子 title 与「数据口径」块，
+    // 断言随之移到 title/caliber，强度不减——审计 C-04 仍要求分母定义可读。
+    const title =
+      container.querySelector('[data-testid="ed5-stat-success"]')?.getAttribute("title") ?? "";
+    expect(title).toContain("成功 9 / 失败 3");
+    expect(title).toContain("不含取消、中断与运行中");
+    expect(title).toContain("成功率＝成功÷(成功＋失败)");
+    expect(text("ed5-workbench-stats-caliber")).toContain("成功 9 / 失败 3");
   });
 });

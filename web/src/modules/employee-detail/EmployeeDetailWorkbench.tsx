@@ -11,8 +11,11 @@
  *  - 375：对话独占一列；侧栏（档案摘要轨）默认收起，头部「展开档案轨」唤出、
  *    侧栏内「关闭侧栏」收起；桌面默认展开；「对话全屏」仍可一键收起整条侧栏。
  *  - 头部之下：四门 chips（workbench-ia 2.3，判据取 readiness 纯函数，点击落
- *    配置分区「权限与授权」/审批分区）+ 四统计（2.2，各带时间窗与来源）+ 预算三行
- *    （2.4，今日/本月/预算线，缺行不写 $0、无预算线写「未设定」）。
+ *    配置分区「权限与授权」/审批分区）+ 四统计（2.2）+ 预算三行（2.4，缺行不写
+ *    $0、无预算线写「未设定」）。
+ *  - 2026-12-16 人话化改造：卡面只留业务标签 + 值 + 一句短状态；时间窗 / 来源
+ *    API / 字段名 / 分母口径收进格子 title 与默认折叠的「数据口径」块，
+ *    诚实信息一条不减，只换屏上位置。
  *
  * Structure fact kept:
  *  - 60/40 split (.wbshell 3fr/2fr), single column at narrow widths;
@@ -128,8 +131,8 @@ function useHeaderInfo(employeeId: string): HeaderInfo {
  *  - 近 7 天运行：/api/run-stats（8103 /v1/runs/stats），窗按北京日、`to` 排他
  *    （含今天须取明天），回包 from/to 是 UTC ISO（1.2 实测）。
  *  - 成功率：同一回包现算 succeeded ÷ (succeeded + failed)；分母 0 写「—」
- *    并注明「窗口内无成功/失败样本」，不写 0%。卡面还会写出分子/分母与
- *    「不含取消、中断与运行中」——这个比率不是全部运行的占比。
+ *    并注明「窗口内无成功/失败样本」，不写 0%。分子/分母与「不含取消、中断与
+ *    运行中」进格子 title 与「数据口径」块——这个比率不是全部运行的占比。
  *  - 今日成本：/api/budget-usage（BFF 把 GET 合成上游只读 POST），
  *    `missingEmployeeIds` 命中或 items 为空 ⇒「今日无台账行」，不写 $0。
  *  - 待办：/api/tasks?assignee=employee:<id>&status=all，前端按非终态
@@ -137,7 +140,7 @@ function useHeaderInfo(employeeId: string): HeaderInfo {
  */
 type StatPhase =
   | { phase: "loading" }
-  | { phase: "ok"; value: string; detail?: string }
+  | { phase: "ok"; value: string; detail?: string; caliber?: string }
   | { phase: "missing"; reason: string };
 
 interface HeaderStats {
@@ -208,11 +211,20 @@ function useHeaderStats(employeeId: string): HeaderStats {
           succeeded === null || failed === null
             ? { phase: "missing", reason: "回包缺 totals.succeeded / totals.failed" }
             : denom === 0
-              ? { phase: "ok", value: "—", detail: "窗口内无成功/失败样本" }
-              : { phase: "ok", value: `${((succeeded / denom) * 100).toFixed(1)}%`,
-        // 审计 C-04：标签叫「成功率」就必须在卡面写清分母——取消/中断/运行中不进分母，
-        // 否则读者会把它当成「全部运行里成功的比例」。
-        detail: `成功 ${succeeded} / 失败 ${failed}（样本 ${denom}）；成功率＝成功÷(成功＋失败)，不含取消、中断与运行中` };
+              ? {
+                  phase: "ok",
+                  value: "—",
+                  detail: "窗口内无成功/失败样本",
+                  caliber: "成功率＝成功÷(成功＋失败)，不含取消、中断与运行中",
+                }
+              : {
+                  phase: "ok",
+                  value: `${((succeeded / denom) * 100).toFixed(1)}%`,
+                  // 审计 C-04：标签叫「成功率」就必须写清分母——取消/中断/运行中不进
+                  // 分母，否则读者会把它当成「全部运行里成功的比例」。2026-12-16 起
+                  // 这句进 title 与「数据口径」块，不再铺在卡面上。
+                  caliber: `成功 ${succeeded} / 失败 ${failed}（样本 ${denom}）；成功率＝成功÷(成功＋失败)，不含取消、中断与运行中`,
+                };
         return { runs: runsPhase, success: successPhase };
       })
       .catch((error): { runs: StatPhase; success: StatPhase } => ({
@@ -299,43 +311,68 @@ function StatStrip({ stats }: { stats: HeaderStats }) {
     { key: "cost", label: "今日成本", window: DAY_STAT_WINDOW, source: "/api/budget-usage", value: stats.cost },
     { key: "todo", label: "待办", window: "当前未结", source: "/api/tasks", value: stats.todo },
   ];
+  const caliberOf = (phase: StatPhase): string | undefined =>
+    phase.phase === "ok" ? phase.caliber : undefined;
   return (
-    <dl
-      className="flex min-w-0 flex-wrap gap-x-5 gap-y-2 text-xs"
-      data-testid="ed5-workbench-stats"
-      aria-label="工作台四统计"
-    >
-      {cells.map((cell) => {
-        const shown =
-          cell.value.phase === "loading"
-            ? "读取中"
-            : cell.value.phase === "missing"
-              ? "未接入"
-              : cell.value.value;
-        const detail =
-          cell.value.phase === "missing"
-            ? cell.value.reason
-            : cell.value.phase === "ok"
-              ? cell.value.detail
-              : undefined;
-        return (
-          <div key={cell.key} className="min-w-0" data-testid={`ed5-stat-${cell.key}`}>
-            <dt className="edw-muted">{cell.label}</dt>
-            <dd
-              className="m-0 edw-title"
-              data-testid={`ed5-stat-${cell.key}-value`}
-              data-phase={cell.value.phase}
+    <>
+      <dl
+        className="flex min-w-0 flex-wrap gap-x-5 gap-y-2 text-xs"
+        data-testid="ed5-workbench-stats"
+        aria-label="工作台四统计"
+      >
+        {cells.map((cell) => {
+          const shown =
+            cell.value.phase === "loading"
+              ? "读取中"
+              : cell.value.phase === "missing"
+                ? "未接入"
+                : cell.value.value;
+          // 卡面短状态：读取中 / 缺读原因 / ok 时的一句短说明（如「不是 $0」）；
+          // 窗口、来源 API、分母口径不进这里（在 title 与「数据口径」块）。
+          const short =
+            cell.value.phase === "loading"
+              ? "读取中"
+              : cell.value.phase === "missing"
+                ? cell.value.reason
+                : cell.value.detail;
+          const caliber = caliberOf(cell.value);
+          return (
+            <div
+              key={cell.key}
+              className="min-w-0"
+              data-testid={`ed5-stat-${cell.key}`}
+              title={`${cell.label}：窗口 ${cell.window} · 来源 ${cell.source}${caliber ? ` · ${caliber}` : ""}`}
             >
-              {shown}
-            </dd>
-            <dd className="m-0 text-[11px] edw-muted" data-testid={`ed5-stat-${cell.key}-meta`}>
-              窗口 {cell.window} · 来源 {cell.source}
-              {detail ? ` · ${detail}` : ""}
-            </dd>
-          </div>
-        );
-      })}
-    </dl>
+              <dt className="edw-muted">{cell.label}</dt>
+              <dd
+                className="m-0 edw-title"
+                data-testid={`ed5-stat-${cell.key}-value`}
+                data-phase={cell.value.phase}
+              >
+                {shown}
+              </dd>
+              {short ? (
+                <dd className="m-0 text-[11px] edw-muted" data-testid={`ed5-stat-${cell.key}-meta`}>
+                  {short}
+                </dd>
+              ) : null}
+            </div>
+          );
+        })}
+      </dl>
+      <details className="edw-caliber" data-testid="ed5-workbench-stats-caliber">
+        <summary>数据口径</summary>
+        {cells.map((cell) => {
+          const caliber = caliberOf(cell.value);
+          return (
+            <p key={cell.key} data-testid={`ed5-stat-${cell.key}-caliber`}>
+              {cell.label}：窗口 {cell.window} · 来源 {cell.source}
+              {caliber ? ` · ${caliber}` : ""}
+            </p>
+          );
+        })}
+      </details>
+    </>
   );
 }
 
@@ -353,7 +390,7 @@ function StatStrip({ stats }: { stats: HeaderStats }) {
 
 type BudgetPhase =
   | { phase: "loading" }
-  | { phase: "ok"; value: string; detail?: string; amount?: number }
+  | { phase: "ok"; value: string; detail?: string; caliber?: string; amount?: number }
   | { phase: "missing"; reason: string };
 
 interface HeaderBudget {
@@ -431,7 +468,7 @@ function useHeaderBudget(employeeId: string): HeaderBudget {
           return {
             phase: "ok",
             value: "未设定",
-            detail: "有效配置未回传 version.budget.monthlyCostUsd",
+            caliber: "有效配置未回传 version.budget.monthlyCostUsd",
           };
         }
         return { phase: "ok", value: usd(cap), amount: cap };
@@ -512,14 +549,23 @@ function BudgetLines({ budget }: { budget: HeaderBudget }) {
             : row.value.phase === "missing"
               ? "未接入"
               : row.value.value;
-        const detail =
+        // 卡面短状态：缺读原因 / ok 时的一句短说明（如「不是 $0」）；
+        // 台账窗口、来源 API、字段名不进这里（在 title 与「数据口径」块）。
+        const short =
           row.value.phase === "missing"
             ? row.value.reason
             : row.value.phase === "ok"
               ? row.value.detail
               : undefined;
+        const caliber =
+          row.value.phase === "ok" ? (row.value.detail ?? row.value.caliber) : undefined;
         return (
-          <div key={row.key} className="min-w-0" data-testid={`ed5-budget-${row.key}`}>
+          <div
+            key={row.key}
+            className="min-w-0"
+            data-testid={`ed5-budget-${row.key}`}
+            title={`${row.label}：${row.note}${caliber ? ` · ${caliber}` : ""}`}
+          >
             <span className="edw-muted">{row.label} </span>
             <span
               className="edw-title"
@@ -528,11 +574,12 @@ function BudgetLines({ budget }: { budget: HeaderBudget }) {
             >
               {shown}
             </span>
-            <span className="edw-muted" data-testid={`ed5-budget-${row.key}-note`}>
-              {" "}
-              · {row.note}
-              {detail ? ` · ${detail}` : ""}
-            </span>
+            {short ? (
+              <span className="edw-muted" data-testid={`ed5-budget-${row.key}-note`}>
+                {" "}
+                · {short}
+              </span>
+            ) : null}
           </div>
         );
       })}
@@ -544,9 +591,22 @@ function BudgetLines({ budget }: { budget: HeaderBudget }) {
           · {ratio === null ? "缺预算线或本月台账，不估算比例" : BUDGET_LEVEL_COPY[level]}
         </span>
       </div>
-      <p className="m-0 basis-full text-[11px] edw-muted" data-testid="ed5-budget-footnote">
-        今日无美元上限：上游只回 dailyTokens（token 预算，不折算成钱），本页不编今日金额上限。
-      </p>
+      <details className="edw-caliber basis-full" data-testid="ed5-budget-caliber">
+        <summary>数据口径</summary>
+        {rows.map((row) => {
+          const caliber =
+            row.value.phase === "ok" ? (row.value.detail ?? row.value.caliber) : undefined;
+          return (
+            <p key={row.key} data-testid={`ed5-budget-${row.key}-caliber`}>
+              {row.label}：{row.note}
+              {caliber ? ` · ${caliber}` : ""}
+            </p>
+          );
+        })}
+        <p data-testid="ed5-budget-footnote">
+          今日无美元上限：上游只回 dailyTokens（token 预算，不折算成钱），本页不编今日金额上限。
+        </p>
+      </details>
     </div>
   );
 }
@@ -799,12 +859,16 @@ export default function EmployeeDetailWorkbench({
 
       {/* 未上岗员工的「空」要说清楚：名册里第一条常常是草稿态员工，
           点进来右侧大半是「—」。那不是加载失败，是还没有任何记账与运行。
-          这句话只在生命周期不是 active 时出现，在岗员工不受影响。 */}
+          这句话只在生命周期不是 active 时出现，在岗员工不受影响。
+          2026-12-16 人话化：屏上只留一句短说明，完整解释进 title。 */}
       {header.lifecycle && header.lifecycle !== "active" ? (
-        <p className="edw-write-note" data-testid="ed5-workbench-lifecycle-note">
-          该员工当前是「{LIFECYCLE_COPY[header.lifecycle] ?? header.lifecycle}」状态：
-          运行、费用、任务等记录尚未产生，右侧的「—」是真实空集，不是加载失败。
-          到「配置 → 生命周期」切换到在岗后，这些分区才会开始记账。
+        <p
+          className="edw-write-note"
+          data-testid="ed5-workbench-lifecycle-note"
+          title={`该员工当前是「${LIFECYCLE_COPY[header.lifecycle] ?? header.lifecycle}」状态：运行、费用、任务等记录尚未产生，右侧的「—」是真实空集，不是加载失败。到「配置 → 生命周期」切换到在岗后，这些分区才会开始记账。`}
+        >
+          {LIFECYCLE_COPY[header.lifecycle] ?? header.lifecycle}
+          状态：尚无运行、费用与任务记录；在「配置 → 生命周期」上岗后开始记账
         </p>
       ) : null}
 
