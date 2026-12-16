@@ -228,6 +228,34 @@ export function readCardConfig(cardId: string, probe: ConfigProbe): CardReadout 
   };
 }
 
+/**
+ * 可编辑初值：与 filledField 同一道闸（键在、值非空才给），但返回**可编辑的
+ * 原文**而非上屏格式化值——text 为原串、list 为逗号连接（空数组 = 空串）、
+ * density 为 舒适/紧凑、mb 为纯数字（单位在字段 hint 里）。
+ * 键不在或形状不符时返回 null，字段保持骨架化。
+ */
+export function editableField(fieldKey: string, probe: ConfigProbe): { value: string; path: string } | null {
+  const fill = FIELD_FILLS[fieldKey];
+  if (!fill || probe.phase !== "ready" || probe.data === null) return null;
+  const { found, value } = readPath(probe.data, fill.path);
+  if (!found || value === null) return null;
+  if (fill.format === "list") {
+    if (!Array.isArray(value)) return null;
+    return { value: value.map((entry) => String(entry)).join(","), path: fill.path };
+  }
+  if (fill.format === "density") {
+    if (typeof value !== "boolean") return null;
+    return { value: value ? "紧凑" : "舒适", path: fill.path };
+  }
+  if (fill.format === "mb") {
+    if (typeof value !== "number" || !Number.isFinite(value)) return null;
+    return { value: String(value), path: fill.path };
+  }
+  if (typeof value === "number" && Number.isFinite(value)) return { value: String(value), path: fill.path };
+  if (typeof value !== "string" || value.trim() === "") return null;
+  return { value: value.trim(), path: fill.path };
+}
+
 /** 给骨架字段取值：只有 FIELD_FILLS 里声明的键才返回真值。 */
 export function filledField(
   fieldKey: string,

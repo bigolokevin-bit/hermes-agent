@@ -39,7 +39,7 @@
   color: var(--color-text-muted-ls);
 }
 
-/* 顶部工具条：保存 | 重置（disabled） + 只读环境说明。 */
+/* 顶部工具条：保存 | 重置（无改动时 disabled）+ 写口状态说明 + 保存结果。 */
 .set5-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -114,6 +114,24 @@
   grid-column: 1 / -1;
   min-width: 0;
   word-break: break-word;
+}
+
+/* 可编辑字段的行内校验错误：顶替说明行，警示色。 */
+.set5-field-error {
+  grid-column: 1 / -1;
+  min-width: 0;
+  word-break: break-word;
+  color: var(--color-danger, #b42318);
+}
+
+/* 保存结果：失败句 + 折叠的编号/代码（主句保持简洁中文）。 */
+.set5-save-failed {
+  color: var(--color-danger, #b42318);
+}
+
+.set5-save-detail {
+  display: inline;
+  margin-inline-start: var(--space-ls-1);
 }
 
 /* 窄屏：label / 控件 / 说明改纵向堆叠，控件不再右贴，避免横溢。 */

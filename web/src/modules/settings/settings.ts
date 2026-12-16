@@ -1,9 +1,11 @@
 /* ------------------------------------------------------------------ *
- * 默认设置（`/system?tab=defaults`）——骨架形制的只读表单数据层。
+ * 默认设置（`/system?tab=defaults`）——骨架形制的配置表单数据层。
  *
- * 骨架是一张可编辑配置表单（时区下拉 / 并发输入 / 保存按钮 / 17 卡），
- * 本环境 BFF 只读（`POST /api/config` → 405），所以这里**只搬运真实读到
- * 的值**、控件一律 disabled 骨架化：
+ * 骨架是一张配置表单（17 卡）。写口已落地：`PUT /api/config`（体
+ * `{config: {...}}` 只含部分配置，上游 deep-merge），但只对 FIELD_FILLS
+ * 声明过的 4 个真字段开放写入（model / fallback_providers /
+ * display.compact / checkpoints.max_total_size_mb）；其余骨架字段没有
+ * 配置键对应，保持 disabled 骨架化：
  *   - `/api/hermes-summary`  → 运行时（平台 / 版本 / 网关 / 活动员工）
  *   - `/api/health/sources`  → 服务与端口（真实端口与连通态）
  *   - `/api/config` → 调度 / 模型 / 通知 / 网络 / 存储 / 审批 / 规则 / 钩子
@@ -16,9 +18,22 @@
  * ok）一律转人话，原始键值只进 title。
  * ------------------------------------------------------------------ */
 
-import { filledField, readCardConfig, type ConfigProbe } from "./configReadout";
+import { DENSITY_OPTIONS } from "./settingsWrite";
+import { filledField, editableField, readCardConfig, FIELD_FILLS, type ConfigProbe } from "./configReadout";
 
 export type FieldKind = "select" | "input" | "switch";
+
+/** 可编辑字段的写侧元数据；只有 4 个真字段（FIELD_FILLS 覆盖）才有。 */
+export type FieldEdit = {
+  /** 可编辑初值（来自 /api/config 回读，与 filledField 同一道闸）。 */
+  initial: string;
+  /** 编辑控件形态。 */
+  control: "text" | "number" | "select";
+  /** select 编辑时的选项（密度 舒适/紧凑）。 */
+  options?: string[];
+  /** input 编辑时的占位提示（存储上限 单位 MB）。 */
+  placeholder?: string;
+};
 
 
 export type FieldSpec = {
@@ -26,7 +41,8 @@ export type FieldSpec = {
   /** 行左的字段名（13px）。 */
   label: string;
   kind: FieldKind;
-  /** 控件里显示的当前值（只读）；缺读口时为「未读到」。 */
+  /** 控件里显示的当前读数；缺读口时为「未读到」。可编辑字段的初值另由
+   *  configReadout.editableField 从同一回包派生（同一道闸）。 */
   value: string;
   /** select 的选项；缺读口时只有「未读到」一项。 */
   options?: string[];
@@ -36,6 +52,8 @@ export type FieldSpec = {
   hint?: string;
   /** 该行是否接了真读口。 */
   real?: boolean;
+  /** 可编辑写侧元数据；仅 4 个真字段有，骨架字段为 undefined。 */
+  edit?: FieldEdit;
 };
 
 export type BlockSpec = {
@@ -221,17 +239,34 @@ export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts, config
     return [{ label, reason: `${readout.detail}${suffix}` }];
   };
   // 只有 FIELD_FILLS 声明过的键才填值；没有就保持「未读到」，不按名字猜。
-  const fillable = (key: string, label: string, kind: FieldKind = "input"): FieldSpec => {
+  // 4 个真字段（FIELD_FILLS 覆盖）同时带可编辑初值（editableField，同一道闸），
+  // 供写侧开放编辑；骨架字段没有 edit，保持 disabled。
+  const fillable = (key: string, label: string, kind: FieldKind = "input", editHint?: string): FieldSpec => {
     const filled = filledField(key, probe);
     if (filled === null) return noRead(key, label, kind);
+    const editable = editableField(key, probe);
+    const format = FIELD_FILLS[key]?.format;
+    let edit: FieldEdit | undefined;
+    if (editable !== null && format !== undefined) {
+      if (format === "density") {
+        edit = { initial: editable.value, control: "select", options: [...DENSITY_OPTIONS] };
+      } else if (format === "mb") {
+        edit = { initial: editable.value, control: "number", placeholder: "MB" };
+      } else {
+        edit = { initial: editable.value, control: "text" };
+      }
+    }
     return {
       key,
       label,
       kind,
       value: filled.value,
       options: kind === "select" ? [filled.value] : undefined,
-      hint: `取自 /api/config · ${filled.path}`,
+      hint: editHint
+        ? `取自 /api/config · ${filled.path} · ${editHint}`
+        : `取自 /api/config · ${filled.path}`,
       real: true,
+      edit,
     };
   };
   // 读取中不下「未读到」的结论：读口 8 秒才回来，先喊没读到就是假话。
@@ -288,7 +323,7 @@ export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts, config
         noRead("sched-retry", "失败重试", "input", "回包有 agent.api_max_retries（接口重试）与 auxiliary.transient_retries（瞬时重试），不等于运行重试"),
       ],
       availability: claim("schedule", "调度字段与配置键的对应"),
-      note: "只读：写入口未开放；本卡只上屏能对上的读数，骨架字段未被上游键覆盖。",
+      note: "仅展示：骨架字段未被上游配置键覆盖，本卡只上屏能对上的读数。",
     },
     {
       id: "retrieval",
@@ -302,23 +337,23 @@ export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts, config
         noRead("ret-cite", "强制带引用", "switch", "回包没有引用开关（compression.* 是上下文压缩，不是检索）"),
       ],
       availability: claim("retrieval", "检索默认值读口"),
-      note: "只读：写入口未开放；本环境配置里没有检索默认值这一段，不按默认值填充。",
+      note: "仅展示：本环境配置里没有检索默认值这一段，不按默认值填充。",
     },
     {
       id: "models",
       label: "模型默认",
       meta: "按员工覆盖优先",
       fields: [
-        fillable("model-text", "默认文本模型", "select"),
+        fillable("model-text", "默认文本模型", "input", "直接填写模型名，保存后写回"),
         noRead("model-embed", "默认嵌入模型", "select", "回包没有嵌入模型键（auxiliary 下 vision / compression / approval / review 的 model 均为空）"),
-        fillable("model-fallback", "回退链", "select"),
+        fillable("model-fallback", "回退链", "input", "多个模型用逗号分隔；清空后保存即清空回退链"),
         noRead("model-degrade", "自动降级并继续任务", "switch", "回包没有自动降级开关；fallback 段只有 min_switch_reset_seconds"),
       ],
       availability: [
         ...claim("models", "模型默认与回退链"),
         { label: "模型价目", reason: "价目当前不可读，不显示单价与额度" },
       ],
-      note: "只读：写入口未开放；文本模型与回退链取自 /api/config，嵌入模型与价目无读口。",
+      note: "文本模型与回退链可编辑，保存写 /api/config；嵌入模型与价目无读口，仅展示。",
     },
     {
       id: "notify",
@@ -331,7 +366,7 @@ export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts, config
         noRead("notify-digest", "每日摘要", "switch", "回包没有每日摘要键"),
       ],
       availability: claim("notify", "通知与界面默认值"),
-      note: "只读：写入口未开放；密度取自 display.compact，其余键未对齐。",
+      note: "默认密度可编辑，保存写 /api/config；其余键未对齐，仅展示。",
     },
     {
       id: "network",
@@ -344,7 +379,7 @@ export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts, config
         noRead("net-window", "维护窗口", "input", "回包没有维护窗口字段"),
       ],
       availability: claim("network", "出站与代理"),
-      note: "只读：写入口未开放；代理与黑名单开关见卡内读数，骨架四字段均未被上游键覆盖。",
+      note: "仅展示：代理与黑名单开关见卡内读数，骨架四字段均未被上游键覆盖。",
     },
     {
       id: "services",
@@ -371,7 +406,7 @@ export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts, config
       // 与 ConfigGapNotes（密钥库元数据、轮换记录）分块说明缺哪个读口。
       fields: [],
       availability: [{ label: "供应商与密钥状态", reason: "密钥只写不读，本页不显示明文、长度或指纹" }],
-      note: "只读：密钥只写不读；任何「查看明文」的请求都会被拒绝，这是设计，不是权限不足。",
+      note: "密钥只写不读；任何「查看明文」的请求都会被拒绝，这是设计，不是权限不足。",
     },
     {
       id: "checkpoints",
@@ -381,7 +416,7 @@ export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts, config
       // 策略值由 CheckpointTable 逐字段给出，快照清单由 ConfigGapNotes 声明缺读口。
       fields: [],
       availability: [{ label: "检查点列表与占用", reason: "检查点当前不可读，不显示快照数量、大小与耗时" }],
-      note: "只读：本版本写入口未开放；检查点不含会话与运行日志。",
+      note: "检查点不含会话与运行日志；上限类键经「存储与校验」卡写入。",
     },
     {
       id: "storage",
@@ -389,12 +424,12 @@ export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts, config
       meta: "检查点占用",
       fields: [
         noRead("st-used", "当前占用", "input", "需要实时占用读口；配置回包只有上限与保留策略"),
-        fillable("st-limit", "存储上限", "input"),
+        fillable("st-limit", "存储上限", "input", "只填数字，单位 MB"),
         noRead("st-verify", "最近校验", "select", "回包没有校验记录"),
         noRead("st-manual", "手动快照", "switch", "回包只有 checkpoints.enabled / auto_prune 策略，没有手动快照开关"),
       ],
       availability: claim("storage", "存储占用与校验"),
-      note: "只读：写入口未开放；上限取自 checkpoints.max_total_size_mb，实时占用与校验仍无读口。",
+      note: "存储上限可编辑，保存写 /api/config；实时占用与校验仍无读口，仅展示。",
     },
     {
       id: "approval",
@@ -407,7 +442,7 @@ export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts, config
         noRead("ap-escalate", "超时自动升级", "switch", "回包没有超时升级键（unattended_mode=deny 是拒绝，不是升级）"),
       ],
       availability: claim("approval", "审批链与 SLA"),
-      note: "只读：写入口未开放；审批模式与超时见卡内读数，链路与双 SLA 未被上游键覆盖。",
+      note: "仅展示：审批模式与超时见卡内读数，链路与双 SLA 未被上游键覆盖。",
     },
     {
       id: "rules",
@@ -420,7 +455,7 @@ export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts, config
         noRead("rule-delete", "删除与覆盖", "select", "回包没有删除双人复核键"),
       ],
       availability: claim("rules", "自动通过规则与命中数"),
-      note: "只读：写入口未开放；命令白名单与确认开关见卡内读数，四条规则本身无键。",
+      note: "仅展示：命令白名单与确认开关见卡内读数，四条规则本身无键。",
     },
     {
       id: "hooks",
@@ -433,7 +468,7 @@ export function buildBlocks(runtime: RuntimeFacts, sources: SourcesFacts, config
         noRead("hook-approval", "审批后恢复", "switch", "同上"),
       ],
       availability: claim("hooks", "运行时钩子列表", "；上表为配置层读数，服务器侧钩子列表仍无读口。"),
-      note: "只读：写入口未开放；配置层钩子表为空（真 0，不是读不到），运行时列表未接入。",
+      note: "仅展示：配置层钩子表为空（真 0，不是读不到），运行时列表未接入。",
     },
   ];
 }
