@@ -1952,3 +1952,50 @@
   outline: var(--focus-ring-ls);
   outline-offset: var(--focus-ring-offset-ls);
 }
+
+/* ---------- UI-05 / P2-18（2026-12-17，375×812 截图）：移动端「更多」折叠 ----------
+ * 窄屏把三个次要批量动作（批量通过 / 全部指派给我 / 导出 CSV）收进「更多」
+ * 菜单，首屏让给队列读数与空态说明；桌面（细指针且 >720px）横排不变——
+ * 壳与面板都 display:contents，按钮回到 acts 的 flex 轨，顺序/间距/密度与
+ * 改前全同。按钮保留原 testid、文案与禁用语义：空队列时批量动作照旧禁用
+ * 降权；命中区（40px）与焦点环沿用本文件既有 `.apr5-pagehead__acts button`
+ * 条款，不另起炉灶。 */
+.apr5-more {
+  display: contents;
+}
+
+.apr5-more__toggle {
+  display: none;
+}
+
+.apr5-more__panel {
+  display: contents;
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  .apr5-more {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+  }
+  .apr5-more__toggle {
+    display: inline-flex;
+    justify-content: flex-start;
+  }
+  /* 收起态面板退出布局（不占首屏、不进可聚焦序列）；展开态竖排菜单，
+     每项通栏便于触控，顶部分隔线标出菜单边界。 */
+  .apr5-more__panel {
+    display: none;
+  }
+  .apr5-more[data-open="true"] .apr5-more__panel {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    min-width: 0;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--color-border-subtle-ls);
+  }
+}

@@ -126,6 +126,10 @@ export function ApprovalsPendingModulePage(): ReactNode {
   // URL 里（q/actor/since/risk/asort 一个都不动），刷新与粘链仍复现同一视图；
   // 收起态的读数由常显的汇总条 + 生效筛选 chips 承担。
   const [filtersOpen, setFiltersOpen] = useState(false);
+// UI-05/P2-18（375 截图）：窄屏把次要批量动作（批量通过/全部指派给我/导出 CSV）
+// 收进「更多」折叠；桌面由 CSS display:contents 保持横排，此状态只作用于窄屏形制。
+// 按钮的 testid/文案/禁用语义一字未动，空队列时照旧禁用降权。
+const [bulkOpen, setBulkOpen] = useState(false);
 
 
   // A row that carries no id can be listed but never opened; saying so beats
@@ -829,27 +833,48 @@ export function ApprovalsPendingModulePage(): ReactNode {
         </div>
         <div className="apr5-pagehead__acts" role="group" aria-label="页面动作">
           {/* 骨架页头动作：批量通过 / 全部指派给我。两者都是写动作，队列为空
-              或写开关关闭时保持禁用并说明原因，不放点不动的假按钮。 */}
-          <Button
-            size="sm"
-            outlined
-            data-testid="apv-head-batch-approve"
-            disabled={pendingCount === 0 || DECISION_GATE.disabled}
-            aria-disabled={pendingCount === 0 || DECISION_GATE.disabled}
-            title={pendingCount === 0 ? "待办队列为空，批量通过没有对象。" : DECISION_GATE.title}
-          >
-            批量通过
-          </Button>
-          <Button
-            size="sm"
-            data-testid="apv-head-assign-me"
-            disabled={pendingCount === 0}
-            aria-disabled={pendingCount === 0}
-            title={pendingCount === 0 ? "待办队列为空，没有可指派的单。" : "把当前待办全部指派给自己处理。"}
-          >
-            全部指派给我
-          </Button>
-          <QueueCsvExport rows={visibleRows} tab="pending" status="pending" phase={list.phase} sort={asort} dir={asort ? adir : null} />
+              或写开关关闭时保持禁用并说明原因，不放点不动的假按钮。
+              UI-05/P2-18：三个次要批量动作在窄屏收进「更多」菜单（桌面横排
+              不变）；按钮 testid/文案/禁用语义一字未动，导出 CSV 的读数随组迁移。 */}
+          <div className="apr5-more" data-open={bulkOpen ? "true" : "false"} data-testid="apv-head-more">
+            <button
+              type="button"
+              data-testid="apv-more-toggle"
+              aria-expanded={bulkOpen}
+              aria-controls="apv-more-panel"
+              onClick={() => setBulkOpen((value) => !value)}
+              className="apr5-linkbtn"
+            >
+              {bulkOpen ? (
+                <ChevronUp className="h-3 w-3" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3 w-3" aria-hidden="true" />
+              )}
+              更多
+            </button>
+            <div className="apr5-more__panel" id="apv-more-panel" data-testid="apv-more-panel">
+              <Button
+                size="sm"
+                outlined
+                data-testid="apv-head-batch-approve"
+                disabled={pendingCount === 0 || DECISION_GATE.disabled}
+                aria-disabled={pendingCount === 0 || DECISION_GATE.disabled}
+                title={pendingCount === 0 ? "待办队列为空，批量通过没有对象。" : DECISION_GATE.title}
+              >
+                批量通过
+              </Button>
+              <Button
+                size="sm"
+                data-testid="apv-head-assign-me"
+                disabled={pendingCount === 0}
+                aria-disabled={pendingCount === 0}
+                title={pendingCount === 0 ? "待办队列为空，没有可指派的单。" : "把当前待办全部指派给自己处理。"}
+              >
+                全部指派给我
+              </Button>
+              <QueueCsvExport rows={visibleRows} tab="pending" status="pending" phase={list.phase} sort={asort} dir={asort ? adir : null} />
+            </div>
+          </div>
           {/* P0-③: 一个开关换掉过去 11 块的筛选墙。控件在收起时卸载——本模块
               Disclosure 的既有方言（见 states.tsx DetailsDisclosure），键盘序里
               不留空位；生效条件的读数在卡内的 chips 行，常显。 */}

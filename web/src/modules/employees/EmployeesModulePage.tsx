@@ -624,34 +624,36 @@ function RowPreview({ row }: { row: EmployeeRow }) {
       aria-label="行内预览"
       className="border-t border-white/5 px-4 pb-3 pt-2 text-xs"
     >
-      <dl className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
+      {/* UI-05/P2-18（375 截图）：预览值一律换行不硬截断——长姓名/长职称
+ * 折行完整上屏；dt 仍 shrink-0 对齐，缺值三态与 title 原样。 */}
+<dl className="grid min-w-0 grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 xl:grid-cols-3">
         <div className="flex min-w-0 gap-1.5">
           <dt className="shrink-0 text-white/40">姓名</dt>
-          <dd className="min-w-0 truncate" title={row.name?.trim() ? undefined : FIELD_MISSING_TITLE}>
+          <dd className="min-w-0 break-words" title={row.name?.trim() ? undefined : FIELD_MISSING_TITLE}>
             {row.name?.trim() ?? FIELD_MISSING}
           </dd>
         </div>
         <div className="flex min-w-0 gap-1.5">
           <dt className="shrink-0 text-white/40">工号短码</dt>
-          <dd className="min-w-0 truncate font-mono" title={row.employeeId}>
+          <dd className="min-w-0 break-words font-mono" title={row.employeeId}>
             {employeeCode(row.employeeId)}
           </dd>
         </div>
         <div className="flex min-w-0 gap-1.5">
           <dt className="shrink-0 text-white/40">在职态</dt>
-          <dd className="min-w-0 truncate" title={row.lifecycleState?.trim() ? `原始值：${row.lifecycleState}` : FIELD_MISSING_TITLE}>
+          <dd className="min-w-0 break-words" title={row.lifecycleState?.trim() ? `原始值：${row.lifecycleState}` : FIELD_MISSING_TITLE}>
             {lifecycleLabel(row.lifecycleState)}
           </dd>
         </div>
         <div className="flex min-w-0 gap-1.5">
           <dt className="shrink-0 text-white/40">角色/职称</dt>
-          <dd className="min-w-0 truncate" title={row.title?.trim() ? undefined : FIELD_MISSING_TITLE}>
+          <dd className="min-w-0 break-words" title={row.title?.trim() ? undefined : FIELD_MISSING_TITLE}>
             {row.title?.trim() ?? FIELD_MISSING}
           </dd>
         </div>
         <div className="flex min-w-0 gap-1.5">
           <dt className="shrink-0 text-white/40">最近活跃</dt>
-          <dd className="min-w-0 truncate font-mono" title={beijingMinute(row.updatedAt) ? "口径：updatedAt，北京时间到分。" : FIELD_MISSING_TITLE}>
+          <dd className="min-w-0 break-words font-mono" title={beijingMinute(row.updatedAt) ? "口径：updatedAt，北京时间到分。" : FIELD_MISSING_TITLE}>
             {beijingMinute(row.updatedAt) ?? FIELD_MISSING}
           </dd>
         </div>

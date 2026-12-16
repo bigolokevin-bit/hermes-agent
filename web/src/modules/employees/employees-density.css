@@ -575,8 +575,37 @@
   .emp-sub { display: none; }
   .emp-head-who > :not(:first-child) { display: none; }
   .emp-nm { flex: 1 1 auto; min-width: 0; }
+  /* UI-05/P2-18（2026-12-17，375×812 截图）：全名永不截断——
+   * 姓名/部门·岗位/主模型三格允许换行（行高随内容长），行壳从固定 40px
+   * 改 min-height + 上下内距，头像跨行居中、其余列垂直居中不变。
+   * 桌面（>720px 细指针）八列密度与固定行高不受本节影响。 */
+  .emp-grid--row {
+    height: auto;
+    min-height: var(--table-row-h);
+  }
+  .emp-nm {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+  .emp-dept {
+    white-space: normal;
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .emp-dept > span:first-child,
+  .emp-dept__role {
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .emp-model {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .emp-grid--head { margin: 0; }
-  .emp-grid--row { padding: 0 10px; }
+  /* 上下 6px 内距随换行后的行高一起生效（原 0 10px 会让两行姓名贴边）。 */
+  .emp-grid--row { padding: 6px 10px; }
 }
 
 /* P7c：右侧批量抽屉，沿用 EditEmployeeDrawer 形制；375 档全宽、滑入不横溢。 */
