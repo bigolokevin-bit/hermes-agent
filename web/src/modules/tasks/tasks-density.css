@@ -246,3 +246,47 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* ---------- 2026-12-16 a11y（模块 A）：移动端触控命中区 + 键盘焦点可见性 ----------
+ * 命中区只在 (max-width:720px) 或粗指针下生效，桌面密度不变。
+ * console-input/select 的 focus-visible 已由 primitives.css 提供，不重复；
+ * tsk4 卡片 .console-board__open 的 focus-visible 已在本文件上方存在，不覆盖。 */
+@media (max-width: 720px), (pointer: coarse) {
+  /* 页头「新建任务 / 刷新」DS 按钮（实测 27.5px）→ 40px。 */
+  [data-testid="tsk4-head"] button {
+    min-height: 40px;
+  }
+  /* 来源筛选 chips（实测 26px，即页签类控件）→ 36px 命中高。 */
+  .console-chip-btn {
+    min-height: 36px;
+  }
+  /* 筛选条 select/input → 40px。 */
+  .console-select,
+  .console-input {
+    min-height: 40px;
+  }
+  /* 看板卡内动作小钮（实测 16.2px）→ 36px 命中区。 */
+  [data-testid^="tsk4-card-"] .console-board__actions button {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  /* 阻塞带「查看全部」与终端折叠 summary → 36px。 */
+  .console-blocked__more,
+  .tsk4-terminal__summary {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .tsk4-terminal__summary {
+    display: flex;
+  }
+}
+
+/* 键盘焦点可见性：全指针类型生效；只补无 focus-visible 的元素。 */
+[data-testid="tsk4-head"] button:focus-visible,
+.console-chip-btn:focus-visible,
+.console-blocked__more:focus-visible,
+.tsk4-terminal__summary:focus-visible {
+  outline: var(--focus-ring-ls);
+  outline-offset: var(--focus-ring-offset-ls);
+}

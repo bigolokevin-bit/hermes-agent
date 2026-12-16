@@ -591,3 +591,52 @@
 @media (prefers-reduced-motion: reduce) {
   .emp-batch-drawer { animation: none; }
 }
+/* ---------- 2026-12-16 a11y（模块 A）：移动端触控命中区 + 键盘焦点可见性 ----------
+   命中区只在 (max-width:720px) 或粗指针下生效；焦点环走 tokens.css 的
+   --focus-ring-ls / --focus-ring-offset-ls，不覆盖 .emp-search__input 既有样式。 */
+@media (max-width: 720px), (pointer: coarse) {
+  /* 页头工具条按钮（更多/新建，实测 29.8px）→ 40px。 */
+  .emp-toolbar button {
+    min-height: 40px;
+  }
+  /* 搜索 input（28px）与筛选 select（28px）→ 40px 命中高。 */
+  .emp-search__input,
+  .emp-filter-control,
+  .emp-select {
+    min-height: 40px;
+  }
+  /* 筛选应用钮 28px → 36px。 */
+  .emp-filter-apply {
+    min-height: 36px;
+  }
+  /* 部门 chip 22px → 36px（横向排列，宽度不动避免溢出）。 */
+  .emp-dept-chip {
+    min-height: 36px;
+  }
+  /* 表头排序钮（实测 17px）→ 36px 命中高。 */
+  [data-testid^="emp-list-sort-"] {
+    min-height: 36px;
+  }
+  /* 「更多」面板内动作钮与卡底更多钮 → 36px。 */
+  .emp-more__panel button,
+  .emp-foot__more {
+    min-height: 36px;
+  }
+  /* 行内编辑小钮（22px）→ 36px。 */
+  .emp-picklist__edit {
+    min-height: 36px;
+  }
+}
+
+/* 键盘焦点可见性：全指针类型生效；SortHeader 钮原有弱 outline 一并升级为统一环。 */
+.emp-toolbar button:focus-visible,
+.emp-filter-apply:focus-visible,
+.emp-select:focus-visible,
+.emp-dept-chip:focus-visible,
+[data-testid^="emp-list-sort-"]:focus-visible,
+.emp-more__panel button:focus-visible,
+.emp-foot__more:focus-visible,
+.emp-picklist__edit:focus-visible {
+  outline: var(--focus-ring-ls);
+  outline-offset: var(--focus-ring-offset-ls);
+}

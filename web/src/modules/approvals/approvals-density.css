@@ -1860,3 +1860,95 @@
     gap: 6px;
   }
 }
+
+/* ---------- 2026-12-16 a11y（模块 A）：移动端触控命中区 + 键盘焦点可见性 ----------
+ * 命中区只在 (max-width:720px) 或粗指针下生效；桌面 1440/1920 密度不变。
+ * .apr5-lrow:focus-visible 已存在，不覆盖；焦点环走 --focus-ring-ls/-offset。 */
+@media (max-width: 720px), (pointer: coarse) {
+  /* 页头动作钮（刷新/导出 CSV/批量通过/全部指派给我，实测 27.5px）→ 40px。 */
+  .apr5-refresh,
+  .apr5-pagehead__acts button,
+  .apr5-batch button {
+    min-height: 40px;
+  }
+  /* 行展开 chevron（18×18 纯图标）→ 40×40 命中区。用绝对定位伪元素扩命中，
+     不改按钮自身尺寸，避免挤动 grid 行内标题（titlebtn 只有 24px 左内距）。 */
+  .apr5-lrow__toggle {
+    position: relative;
+  }
+  .apr5-lrow__toggle::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 40px;
+    height: 40px;
+    transform: translate(-50%, -50%);
+  }
+  /* 行标题钮 → 36px 命中高（文字不变大）。 */
+  .apr5-lrow__titlebtn {
+    min-height: 36px;
+    justify-content: center;
+  }
+  /* 行尾复制/详情微钮（实测 20–25.3px）→ 36px。 */
+  .apr5-lrow__tools [data-testid^="apr-row-copy-"],
+  .apr5-lrow__tools [data-testid^="apr5-row-details-"] > button {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  /* 筛选条件：搜索 input / select / 排序条钮（22–26px）→ 36–40px。 */
+  .apr5-search__input,
+  .apr5-select {
+    min-height: 40px;
+  }
+  .apr5-sortbar [data-testid^="apv-sort-"] {
+    min-height: 36px;
+    height: auto;
+  }
+  /* 快捷筛选 rail chips（风险档/时间/actor/trail，23.6–26px）→ 36px。 */
+  [data-testid="apv-risk-rail"] button,
+  [data-testid="apv-since-rail"] button,
+  [data-testid="apv-actor-buckets"] button,
+  [data-testid="apr5-trail-chips"] button {
+    min-height: 36px;
+  }
+  /* 行内链接（审计链接/迷你链接/复制链接，22px）→ 32px 命中高。 */
+  .apr5-lrow__auditlink,
+  .apr5-minilink {
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+  }
+  /* 分页器钮 → 36px。 */
+  .apr5-foot__pager button {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  /* 空态出口钮 → 40px。 */
+  .apr5-empty__acts button {
+    min-height: 40px;
+  }
+}
+
+/* 键盘焦点可见性：全指针类型生效；只补无 focus-visible 的元素。 */
+.apr5-refresh:focus-visible,
+.apr5-pagehead__acts button:focus-visible,
+.apr5-batch button:focus-visible,
+.apr5-linkbtn:focus-visible,
+.apr5-lrow__toggle:focus-visible,
+.apr5-lrow__titlebtn:focus-visible,
+.apr5-lrow__tools button:focus-visible,
+.apr5-sortbar [data-testid^="apv-sort-"]:focus-visible,
+.apr5-search__input:focus-visible,
+.apr5-select:focus-visible,
+[data-testid="apv-risk-rail"] button:focus-visible,
+[data-testid="apv-since-rail"] button:focus-visible,
+[data-testid="apv-actor-buckets"] button:focus-visible,
+[data-testid="apr5-trail-chips"] button:focus-visible,
+.apr5-lrow__auditlink:focus-visible,
+.apr5-minilink:focus-visible,
+.apr5-foot__pager button:focus-visible,
+.apr5-empty__acts button:focus-visible {
+  outline: var(--focus-ring-ls);
+  outline-offset: var(--focus-ring-offset-ls);
+}

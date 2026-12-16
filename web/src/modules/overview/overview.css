@@ -2093,3 +2093,75 @@ section.ov5-page > textarea[data-testid="ov6-summary-fallback"] {
   /* 趋势状态容器随窄屏图表区（128px 图）收高，仍与 ready 态同构不跳。 */
   .ov5-trend-state { min-height: 196px; }
 }
+/* ---------- 2026-12-16 a11y（模块 A）：移动端触控命中区 + 键盘焦点可见性 ----------
+   命中区只在 (max-width:720px) 或粗指针下生效，桌面 1440/1920 密度不变；
+   焦点环用 tokens.css 的 --focus-ring-ls / --focus-ring-offset-ls，不覆盖
+   既有 .ov5-seg / .ov5-range-chip select 的 focus-visible。 */
+@media (max-width: 720px), (pointer: coarse) {
+  /* 页头次级控件：时间窗 chip 28px → 40px 命中高（select 撑满 chip）。 */
+  .ov5-range-chip {
+    min-height: 40px;
+  }
+  .ov5-range-chip select {
+    min-height: 36px;
+  }
+  /* 刷新/重试 DS 按钮：实测 27.5px → 40px。 */
+  .ov5-head-actions [data-testid="ov6-refresh"],
+  .ov5-inline-error button,
+  .ov5-error-card button,
+  .ov5-empty-line button {
+    min-height: 40px;
+  }
+  /* 「更多」菜单：触发钮 29px → 40px；菜单项 → 36px。 */
+  .ov5-more-btn {
+    min-height: 40px;
+  }
+  .ov5-more-item {
+    min-height: 36px;
+  }
+  /* 错误卡里的请求编号复制小钮：padding 撑到 36px 命中高。 */
+  .ov5-req button {
+    min-height: 36px;
+    padding: 4px 10px;
+  }
+  /* 行内文字链接（19.6–20.6px）：inline-flex min-height 扩命中区，视觉不放大。 */
+  .ov5-kpi-meta a,
+  .ov5-block-hd a,
+  .ov5-headcount,
+  .ov5-hgo,
+  .ov5-skel-link,
+  .ov5-rows a,
+  .ov5-empty-line a,
+  .ov5-kpi-foot a {
+    min-height: 32px;
+    align-items: center;
+  }
+  /* 折叠 summary（诊断/缺口/紧凑卡）：命中区 ≥36px。 */
+  .ov5-diagnostics > summary,
+  .ov5-kpi-diag > summary,
+  .ov5-gaps summary {
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+  }
+}
+
+/* 键盘焦点可见性：全指针类型生效；只补无 focus-visible 的交互元素。 */
+.ov5-more-btn:focus-visible,
+.ov5-more-item:focus-visible,
+.ov5-req button:focus-visible,
+.ov5-diagnostics > summary:focus-visible,
+.ov5-kpi-diag > summary:focus-visible,
+.ov5-gaps summary:focus-visible,
+.ov5-kpi-meta a:focus-visible,
+.ov5-block-hd a:focus-visible,
+.ov5-headcount:focus-visible,
+.ov5-hgo:focus-visible,
+.ov5-skel-link:focus-visible,
+.ov5-rows a:focus-visible,
+.ov5-empty-line a:focus-visible,
+.ov5-kpi-foot a:focus-visible,
+.ov5-head-actions button:focus-visible {
+  outline: var(--focus-ring-ls);
+  outline-offset: var(--focus-ring-offset-ls);
+}
