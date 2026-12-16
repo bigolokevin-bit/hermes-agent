@@ -989,10 +989,12 @@ function VersionChainLine({ detail }: { detail: ApprovalDetail }): ReactNode {
 
 export function ChangeDiffSection({ detail }: { detail: ApprovalDetail }): ReactNode {
   const branch = diffBranchFor(detail);
+  const beforeAfterRows =
+    (branch.kind === "version" || branch.kind === "escalation") && branch.state === "rows";
   return (
     <section className="ui-c-section" data-testid="apd10-diff" aria-label="变更差异（字段级·只读）">
       <h3 className="ui-c-section-title">变更差异 · 字段级（只读）</h3>
-      {branch.kind === "version" && branch.state === "rows" ? (
+      {beforeAfterRows ? (
         <ul className="flex min-w-0 flex-col gap-1 text-xs">
           {detail.diff?.fields.map((field, index) => (
             <li
@@ -1010,9 +1012,38 @@ export function ChangeDiffSection({ detail }: { detail: ApprovalDetail }): React
             </li>
           ))}
         </ul>
-      ) : branch.kind === "version" && branch.state === "carrier-empty" ? (
+      ) : branch.kind === "message" && branch.state === "rows" ? (
+        <>
+          <ul className="flex min-w-0 flex-col gap-1 text-xs">
+            {detail.diff?.fields.map((field, index) => (
+              <li
+                key={`${field.label}-${index}`}
+                className="grid min-w-0 grid-cols-1 gap-x-2 gap-y-0.5 sm:grid-cols-[minmax(6rem,9rem)_minmax(0,1fr)]"
+                data-testid={`apd10-diff-row-${index}`}
+              >
+                <span className="min-w-0 break-words text-muted-foreground">{field.label}</span>
+                <span className="min-w-0 break-words" data-testid={`apd10-diff-value-${index}`} title={field.raw ?? undefined}>
+                  {field.value ?? field.after}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p
+            className="min-w-0 break-words text-xs text-muted-foreground"
+            data-testid="apd10-message-note"
+            title="对外发送只展示渠道、会话、运行编号与内容摘要；摘要不可逆，消息正文不在本单响应中，屏上不展示也不猜测。"
+          >
+            摘要不可逆，不展示正文。
+          </p>
+        </>
+      ) : (branch.kind === "version" || branch.kind === "escalation" || branch.kind === "message") &&
+        branch.state === "carrier-empty" ? (
         <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="apd10-diff-empty">
-          服务带回了差异结构，其中没有字段级变更。
+          {branch.kind === "escalation"
+            ? "服务带回了授权变更结构，其中没有新增授权明细。"
+            : branch.kind === "message"
+              ? "服务带回了消息凭证结构，其中没有可展示的凭证明细。"
+              : "服务带回了差异结构，其中没有字段级变更。"}
         </p>
       ) : (
         <div
@@ -1021,9 +1052,13 @@ export function ChangeDiffSection({ detail }: { detail: ApprovalDetail }): React
           title={
             branch.kind === "version"
               ? "差异只从这条单据的服务端响应读取；该响应没有带回字段级前后值（版本 from→to、added/removed 之类形制均未出现），前端不自行补齐。"
-              : branch.kind === "no-source"
-                ? `差异只从这条单据的服务端响应读取；「${branch.label}」这类变更（原值 ${branch.raw}）在服务端没有差异数据源，这条响应没有带回字段级前后值，前端不自行补齐。`
-                : "差异只从这条单据的服务端响应读取；这条单据没有写明变更类型，无法判定它有没有差异数据源，这条响应没有带回字段级前后值，前端不自行补齐。"
+              : branch.kind === "escalation"
+                ? "差异只从这条单据的服务端响应读取；「提高权限」这类变更（原值 grant_escalation）在响应里没有带回授权变更结构（changeDetail / addedGrants 均未出现），响应没有带回字段级前后值，前端不自行补齐。"
+                : branch.kind === "message"
+                  ? "差异只从这条单据的服务端响应读取；「对外发送消息」这类变更（原值 message_send）在响应里没有带回消息凭证结构（渠道、会话、运行编号、内容摘要均未出现），响应没有带回字段级前后值，前端不自行补齐。"
+                  : branch.kind === "no-source"
+                    ? `差异只从这条单据的服务端响应读取；「${branch.label}」这类变更（原值 ${branch.raw}）在服务端没有差异数据源，这条响应没有带回字段级前后值，前端不自行补齐。`
+                    : "差异只从这条单据的服务端响应读取；这条单据没有写明变更类型，无法判定它有没有差异数据源，这条响应没有带回字段级前后值，前端不自行补齐。"
           }
         >
           {branch.kind === "version" ? (
@@ -1034,6 +1069,10 @@ export function ChangeDiffSection({ detail }: { detail: ApprovalDetail }): React
                 <p className="mt-1">未接——差异明细未提供（这条单据的响应没有带回字段级前后值，也无法定位相邻版本），屏上不猜差异内容。</p>
               </details>
             </>
+          ) : branch.kind === "escalation" ? (
+            "未接——差异明细未提供（这条单据没有带回授权变更结构），屏上不猜差异内容。"
+          ) : branch.kind === "message" ? (
+            "未接——差异明细未提供（这条单据没有带回消息凭证结构），屏上不猜差异内容。"
           ) : branch.kind === "no-source" ? (
             "未接——差异明细未提供（该变更类型无差异数据源），屏上不猜差异内容。"
           ) : (

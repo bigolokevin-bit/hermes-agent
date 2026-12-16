@@ -584,6 +584,11 @@ export interface ApprovalDiffField {
   after: string;
   /** 原始句柄/枚举只进 title，不进正文（模型法则二）。 */
   raw: string | null;
+  /**
+   * message_send 凭证行：只有单值（渠道/会话/运行编号/内容摘要），
+   * 不套「前/后」语义；before/after 恒为空串，视图只渲染 label + value。
+   */
+  value?: string;
 }
 
 /**
@@ -601,31 +606,39 @@ export interface ApprovalDiff {
 
 /* ------------------------------------------------------------------ *
  * AP-02 ① — changeKind 分支：差异有没有数据源。
- * 形制来自 2026-11-23 本机金标准实测（evidence/raw-detail-*.json）：
- * 只有 employee_version_create 的单带回 detail.changeDetail/resource 的
- * 字段级前后值；message_send / grant_escalation 实测没有差异载体。
+ * employee_version_create 的 detail.changeDetail/resource 出字段级前后值；
+ * 域侧已扩产两类载体：grant_escalation（addedGrants[]）与 message_send
+ * （渠道/会话/运行编号/内容摘要，不含正文）。
  * 分支只认 changeKind|change_kind|binding.changeKind（R25 判据，顶层
  * type=business_action 是审批类不是变更类型），未知类型不推断成任何已知类。
  * ------------------------------------------------------------------ */
 
-/** The one change kind that has a field-level diff source in this deployment. */
 export const VERSION_CHANGE_KIND = "employee_version_create";
+export const GRANT_ESCALATION_KIND = "grant_escalation";
+export const MESSAGE_SEND_KIND = "message_send";
 
 export type DiffBranch =
   /** 员工版本变更：响应载体出字段级行；缺载体时按相邻版本判据说「未提供」。 */
   | { kind: "version"; state: "rows" | "carrier-empty" | "no-carrier" }
-  /** 已知但不带差异数据源的变更类型（message_send / grant_escalation / …）。 */
+  /** 提高权限：载体带 addedGrants[] 才出授权行；不套版本 from→to 语义。 */
+  | { kind: "escalation"; state: "rows" | "carrier-empty" | "no-carrier" }
+  /** 对外发送：载体带四项凭证；不展示正文，摘要不可逆。 */
+  | { kind: "message"; state: "rows" | "carrier-empty" | "no-carrier" }
+  /** 已知但不带差异数据源的变更类型（owner_transfer / confirm / …）。 */
   | { kind: "no-source"; label: string; raw: string }
   /** 单据没写明变更类型：不能猜它有没有差异数据源。 */
   | { kind: "unknown-kind" };
 
+function diffStateOf(diff: ApprovalDiff | null): "rows" | "carrier-empty" | "no-carrier" {
+  if (diff === null) return "no-carrier";
+  return diff.fields.length ? "rows" : "carrier-empty";
+}
+
 export function diffBranchFor(detail: ApprovalDetail): DiffBranch {
   const raw = detail.kind.raw?.trim().toLowerCase() ?? "";
-  if (raw === VERSION_CHANGE_KIND) {
-    const diff = detail.diff;
-    if (diff === null) return { kind: "version", state: "no-carrier" };
-    return { kind: "version", state: diff.fields.length ? "rows" : "carrier-empty" };
-  }
+  if (raw === VERSION_CHANGE_KIND) return { kind: "version", state: diffStateOf(detail.diff) };
+  if (raw === GRANT_ESCALATION_KIND) return { kind: "escalation", state: diffStateOf(detail.diff) };
+  if (raw === MESSAGE_SEND_KIND) return { kind: "message", state: diffStateOf(detail.diff) };
   if (!raw) return { kind: "unknown-kind" };
   return { kind: "no-source", label: detail.kind.label, raw };
 }
@@ -898,6 +911,14 @@ const DIFF_FROM_KEYS = ["fromVersionId", "from_version_id"] as const;
 const DIFF_TO_KEYS = ["toVersionNo", "to_version_no"] as const;
 const DIFF_ADDED_KEYS = ["addedGrants", "added_grants"] as const;
 const DIFF_REMOVED_KEYS = ["removedGrantIds", "removed_grant_ids"] as const;
+const DIFF_CHANNEL_KEYS = ["channel"] as const;
+const DIFF_CONVERSATION_KEYS = ["conversationRef", "conversation_ref"] as const;
+const DIFF_RUN_ID_KEYS = ["runId", "run_id"] as const;
+const DIFF_MESSAGE_DIGEST_KEYS = ["messageDigest", "message_digest"] as const;
+
+const CHANNEL_LABEL: Record<string, string> = {
+  feishu: "飞书",
+};
 
 const GRANT_SCOPE_LABEL: Record<string, string> = {
   business_api: "业务接口",
@@ -934,12 +955,95 @@ function diffCarrierRecords(rec: Record<string, unknown>): Record<string, unknow
   return out;
 }
 
+function payloadChangeKind(rec: Record<string, unknown>): string {
+  const raw =
+    pickText(rec, ["changeKind", "change_kind"]) ??
+    pickText(asRecord(rec.binding) ?? {}, ["changeKind", "change_kind"]) ??
+    pickText(rec, ["kind"]) ??
+    "";
+  return raw.trim().toLowerCase();
+}
+
+function carrierKindOf(carrier: Record<string, unknown>): string {
+  return (pickText(carrier, ["kind", "changeKind", "change_kind"]) ?? "").trim().toLowerCase();
+}
+
+function addedGrantFields(added: unknown[]): ApprovalDiffField[] {
+  const out: ApprovalDiffField[] = [];
+  for (const item of added) {
+    const one = asRecord(item);
+    const id = one ? pickText(one, ["id", "grantId", "grant_id"]) : null;
+    const body = one ? grantSentence(one) : "授权内容未带回细节";
+    out.push({
+      label: `新增授权${id ? ` ${shortRef(id)}` : ""}`,
+      before: "未持有",
+      after: body,
+      raw: id,
+    });
+  }
+  return out;
+}
+
+/** message_send 四项凭证：只列响应真带回的键，不补造正文。 */
+function messageCredentialFields(carrier: Record<string, unknown>): ApprovalDiffField[] {
+  const out: ApprovalDiffField[] = [];
+  const channel = pickText(carrier, DIFF_CHANNEL_KEYS);
+  if (channel) {
+    out.push({
+      label: "渠道",
+      before: "",
+      after: "",
+      value: CHANNEL_LABEL[channel.toLowerCase()] ?? channel,
+      raw: channel,
+    });
+  }
+  const conversation = pickText(carrier, DIFF_CONVERSATION_KEYS);
+  if (conversation) {
+    out.push({ label: "会话", before: "", after: "", value: conversation, raw: conversation });
+  }
+  const runId = pickText(carrier, DIFF_RUN_ID_KEYS);
+  if (runId) {
+    out.push({ label: "运行编号", before: "", after: "", value: runId, raw: runId });
+  }
+  const messageDigest = pickText(carrier, DIFF_MESSAGE_DIGEST_KEYS);
+  if (messageDigest) {
+    out.push({ label: "内容摘要", before: "", after: "", value: messageDigest, raw: messageDigest });
+  }
+  return out;
+}
+
 export function approvalDiffFrom(payload: unknown): ApprovalDiff | null {
   const rec = asRecord(payload);
   if (!rec) return null;
   const fields: ApprovalDiffField[] = [];
+  const topKind = payloadChangeKind(rec);
   let carrierFound = false;
   for (const carrier of diffCarrierRecords(rec)) {
+    const explicitKind = carrierKindOf(carrier);
+    const kind = explicitKind || topKind;
+    if (kind === MESSAGE_SEND_KIND) {
+      const hasDigest = pickText(carrier, DIFF_MESSAGE_DIGEST_KEYS) !== null;
+      if (explicitKind !== MESSAGE_SEND_KIND && !hasDigest) continue;
+      carrierFound = true;
+      const built = messageCredentialFields(carrier);
+      if (built.length) {
+        fields.push(...built);
+        break;
+      }
+      continue;
+    }
+    if (kind === GRANT_ESCALATION_KIND) {
+      const addedRaw = pick(carrier, DIFF_ADDED_KEYS);
+      const hasAdded = Array.isArray(addedRaw);
+      if (explicitKind !== GRANT_ESCALATION_KIND && !hasAdded) continue;
+      carrierFound = true;
+      const built = hasAdded ? addedGrantFields(addedRaw as unknown[]) : [];
+      if (built.length) {
+        fields.push(...built);
+        break;
+      }
+      continue;
+    }
     const from = pickText(carrier, DIFF_FROM_KEYS);
     const to = pickText(carrier, DIFF_TO_KEYS);
     const added = Array.isArray(pick(carrier, DIFF_ADDED_KEYS)) ? (pick(carrier, DIFF_ADDED_KEYS) as unknown[]) : null;
@@ -956,17 +1060,7 @@ export function approvalDiffFrom(payload: unknown): ApprovalDiff | null {
         raw: from ?? null,
       });
     }
-    for (const item of added ?? []) {
-      const one = asRecord(item);
-      const id = one ? pickText(one, ["id", "grantId", "grant_id"]) : null;
-      const body = one ? grantSentence(one) : "授权内容未带回细节";
-      fields.push({
-        label: `新增授权${id ? ` ${shortRef(id)}` : ""}`,
-        before: "未持有",
-        after: body,
-        raw: id,
-      });
-    }
+    fields.push(...addedGrantFields(added ?? []));
     for (const item of removed ?? []) {
       // 撤销项服务只带回 id——内容不在响应里，正文就只说 id，禁补写。
       const id = textOf(item);

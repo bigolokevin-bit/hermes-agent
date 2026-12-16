@@ -15,15 +15,16 @@
  * 三态（Q13 契约，逐字不许破）：
  *  ① 真实差异键在 → 字段级前/后行（版本行 + 每条 added grant），camel/snake
  *     镜像只算一份；
- *  ② 差异键不在（message_send 单实测无 changeDetail）→ diff=null，屏上
+ *  ② 差异键不在（无 changeDetail 载体）→ diff=null，屏上
  *     「未接」+原因句，不 fixture、不猜；
  *  ③ 决策按钮仍禁用且 title 带原因（DECISION_GATE 现状契约，本功能零写路径）。
  *
  * AP-02 新增分支口径（backlog §AP-02 步骤①②③④）：
  *  ① employee_version_create 有载体 → 字段行 ＋ 版本链核对；
  *  ② employee_version_create 无载体 → 「未接」+原因，不猜相邻版本对；
- *  ③ 其它已知类型（message_send/grant_escalation）→ 「差异明细未提供
- *     （该变更类型无差异数据源）」；
+ *  ③ 域侧扩产后 message_send / grant_escalation 各有分支（rows /
+ *     carrier-empty / no-carrier）；其它已知无数据源类型（owner_transfer 等）
+ *     仍走 「差异明细未提供（该变更类型无差异数据源）」；
  *  ④ 未写明类型 → 「差异明细未提供（该单据没写明变更类型）」；
  *  consumedAt 两态 + 仅当真带回 run 才画回链；风险差异四项整块不渲染；
  *  argsDigest 标「不可逆摘要，非差异」。
@@ -63,7 +64,7 @@ vi.mock("@nous-research/ui", () => ({
 import { fetchJSON } from "@/lib/api";
 import ApprovalsHistoryModulePage from "@/modules/approvals/ApprovalsHistoryModulePage";
 import ApprovalsPendingModulePage from "@/modules/approvals/ApprovalsPendingModulePage";
-import { approvalDetailFrom, approvalDiffFrom, consumptionStateFrom } from "@/modules/approvals/model";
+import { approvalDetailFrom, approvalDiffFrom, consumptionStateFrom, diffBranchFor } from "@/modules/approvals/model";
 import { DECISION_GATE } from "@/modules/approvals/writeGate";
 import { shortRef } from "@/modules/tasks/tasksBoard";
 
@@ -417,6 +418,102 @@ const GOLD_VERSION_NO_CARRIER = {
   binding: { ...GOLD_ESCALATION.binding, changeKind: "employee_version_create" },
 };
 
+/** employee_version_create 载体在但无字段（空数组）：carrier-empty。 */
+const GOLD_VERSION_EMPTY = {
+  ...GOLD_VERSION,
+  approvalId: "ap_AP02VEREMPTY000000000001",
+  resource: {
+    employee_id: "emp_86A81CE8FF6F42E187BCF2B540",
+    added_grants: [],
+    removed_grant_ids: [],
+  },
+  detail: {
+    changeDetail: {
+      employeeId: "emp_86A81CE8FF6F42E187BCF2B540",
+      addedGrants: [],
+      removedGrantIds: [],
+      source: "resource",
+    },
+  },
+};
+
+const ESC_GRANT_ID = "gr_C5C617BFF9944EF0AE1269667E";
+
+/** grant_escalation 新载体：addedGrants[] 在位。 */
+const GOLD_ESCALATION_ROWS = {
+  ...GOLD_ESCALATION,
+  approvalId: "ap_AP02ESCROWS0000000000001",
+  detail: {
+    changeDetail: {
+      kind: "grant_escalation",
+      employeeId: "emp_86A81CE8FF6F42E187BCF2B540",
+      versionId: "empv_DA3408CDC3DC4F8F9BFEED9EF8",
+      addedGrants: [
+        {
+          id: ESC_GRANT_ID,
+          scopeType: "knowledge",
+          resourceSelector: { type: "doc", id: "doc_1" },
+          actions: ["search"],
+          expiresAt: "2026-11-16T02:40:21.000Z",
+        },
+      ],
+      source: "resource",
+    },
+  },
+};
+
+/** grant_escalation 载体在但 addedGrants 为空：carrier-empty。 */
+const GOLD_ESCALATION_EMPTY = {
+  ...GOLD_ESCALATION,
+  approvalId: "ap_AP02ESCEMPTY00000000001",
+  detail: {
+    changeDetail: {
+      kind: "grant_escalation",
+      employeeId: "emp_86A81CE8FF6F42E187BCF2B540",
+      versionId: "empv_DA3408CDC3DC4F8F9BFEED9EF8",
+      addedGrants: [],
+      source: "resource",
+    },
+  },
+};
+
+const MSG_CONVERSATION = "oc_dryrun_drill_approval";
+const MSG_RUN_ID = "rn_01P07E2E0000000000000000AA";
+const MSG_DIGEST = "md_0123456789abcdef0123456789abcdef";
+
+/** message_send 新载体：四项凭证在位（并带一个不应上屏的 body 字段验边界）。 */
+const GOLD_MESSAGE_ROWS = {
+  ...GOLD_MESSAGE,
+  approvalId: "ap_AP02MSGROWS000000000001",
+  detail: {
+    changeDetail: {
+      kind: "message_send",
+      employeeId: "emp_86A81CE8FF6F42E187BCF2B540",
+      channel: "feishu",
+      conversationRef: MSG_CONVERSATION,
+      runId: MSG_RUN_ID,
+      messageDigest: MSG_DIGEST,
+      body: "这是不应展示的消息正文",
+      source: "resource",
+    },
+  },
+};
+
+/** message_send 载体在但四项凭证皆缺：carrier-empty。 */
+const GOLD_MESSAGE_EMPTY = {
+  ...GOLD_ESCALATION,
+  approvalId: "ap_AP02MSGEMPTY00000000001",
+  action: "message.send",
+  binding: { ...GOLD_ESCALATION.binding, changeKind: "message_send" },
+  detail: {
+    changeDetail: {
+      kind: "message_send",
+      employeeId: "emp_86A81CE8FF6F42E187BCF2B540",
+      source: "resource",
+    },
+  },
+};
+
 /** 按 URL 记账的 serve：分支测试要钉「该读的读、不该读的一次都不读」。 */
 function serveTracking(rows: unknown[], versions: unknown = VERSIONS_MEASURED): string[] {
   const urls: string[] = [];
@@ -482,21 +579,43 @@ describe("AP-02 changeKind-bracketed diff — four确定形态", () => {
     expect(versionsCalls(urls), "无载体零次读链").toEqual([]);
   });
 
-  it("分支③：其它已知类型（message_send/grant_escalation）→ 差异明细未提供（无差异数据源）", async () => {
+  it("分支③a：message_send / grant_escalation 无载体 → 各走新分支的「未接」原因句（不再套「无差异数据源」旧话术）", async () => {
+    // 变更理由：域侧已为两类扩产载体，旧断言把二者一律钉成 no-source 已不成立；
+    // 无载体时仍必须说「未接」并保留原因句，且不得画行或读版本链。
     const urls = serveTracking([GOLD_MESSAGE, GOLD_ESCALATION]);
     await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
     await openDetail("ap_0C67930A766D4AA49E4B5B44EC");
 
     const unwired = q("apd10-diff-unwired");
-    expect(unwired!.textContent ?? "").toContain("差异明细未提供（该变更类型无差异数据源）");
+    expect(unwired!.textContent ?? "").toContain("没有带回消息凭证结构");
+    expect(unwired!.textContent ?? "", "不再宣称消息类无数据源").not.toContain("无差异数据源");
     expect(unwired!.getAttribute("title") ?? "", "原因句点名类型原值").toContain("message_send");
     expect(q("apd10-diff-row-0")).toBeNull();
     expect(versionsCalls(urls), "非版本类型零次读链").toEqual([]);
 
     await openDetail("ap_7D484B3FFBE048ECB7B96F92C9");
     const again = q("apd10-diff-unwired");
-    expect(again!.textContent ?? "").toContain("差异明细未提供（该变更类型无差异数据源）");
+    expect(again!.textContent ?? "").toContain("没有带回授权变更结构");
+    expect(again!.textContent ?? "").not.toContain("无差异数据源");
     expect(again!.getAttribute("title") ?? "").toContain("grant_escalation");
+    expect(versionsCalls(urls)).toEqual([]);
+  });
+
+  it("分支③b：其它已知无数据源类型（owner_transfer）仍走 no-source", async () => {
+    const ownerTransfer = {
+      ...GOLD_ESCALATION,
+      approvalId: "ap_AP02OWNERTRANSFER00000001",
+      action: "owner.transfer",
+      binding: { ...GOLD_ESCALATION.binding, changeKind: "owner_transfer" },
+    };
+    const urls = serveTracking([ownerTransfer]);
+    await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
+    await openDetail("ap_AP02OWNERTRANSFER00000001");
+
+    const unwired = q("apd10-diff-unwired");
+    expect(unwired!.textContent ?? "").toContain("差异明细未提供（该变更类型无差异数据源）");
+    expect(unwired!.getAttribute("title") ?? "", "原因句点名类型原值").toContain("owner_transfer");
+    expect(q("apd10-diff-row-0")).toBeNull();
     expect(versionsCalls(urls)).toEqual([]);
   });
 
@@ -544,6 +663,164 @@ describe("AP-02 changeKind-bracketed diff — four确定形态", () => {
       "参数摘要：22eadfcebfdaa88b5451bb8622503c876ddfd7418e692056baa29786bb9fb63f（不可逆摘要，非差异）",
     );
     expect(text("apd10-diff")).not.toContain("22eadfcebfdaa88b");
+  });
+});
+
+describe("扩产载体 — grant_escalation / message_send 三类各认三态", () => {
+  it("grant_escalation rows：addedGrants 逐条出「新增授权」行，不套版本 from→to 语义，不读版本链", async () => {
+    const diff = approvalDiffFrom(GOLD_ESCALATION_ROWS);
+    expect(diff, "carrier found").not.toBeNull();
+    expect(diff!.source).toBe("real");
+    expect(diff!.fields, "每条 addedGrants 一行，无版本行").toHaveLength(1);
+    expect(diff!.fields[0].label).toBe(`新增授权 ${shortRef(ESC_GRANT_ID)}`);
+    expect(diff!.fields[0].before).toBe("未持有");
+    expect(diff!.fields[0].after).toContain("knowledge");
+    expect(diff!.fields[0].after).toContain("search");
+    expect(diff!.fields[0].raw).toBe(ESC_GRANT_ID);
+    const detail = approvalDetailFrom(GOLD_ESCALATION_ROWS);
+    expect(diffBranchFor(detail!)).toEqual({ kind: "escalation", state: "rows" });
+
+    const urls = serveTracking([GOLD_ESCALATION_ROWS]);
+    await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
+    await openDetail("ap_AP02ESCROWS0000000000001");
+
+    const body = text("apd10-diff");
+    expect(body).toContain(`新增授权 ${shortRef(ESC_GRANT_ID)}`);
+    expect(body).toContain("前：未持有");
+    expect(body).toContain("后：");
+    expect(body).toContain("search");
+    expect(body, "不出现版本行").not.toContain("员工版本");
+    expect(q("apd10-diff-unwired")).toBeNull();
+    expect(q("apd10-diff-empty")).toBeNull();
+    expect(q("apd10-chain-note"), "非版本分支不画版本链核对").toBeNull();
+    expect(versionsCalls(urls), "非版本分支零次读链").toEqual([]);
+  });
+
+  it("grant_escalation carrier-empty：载体在但 addedGrants 为空 → 空态句，不画行", async () => {
+    const diff = approvalDiffFrom(GOLD_ESCALATION_EMPTY);
+    expect(diff).toEqual({ fields: [], source: "absent" });
+    const detail = approvalDetailFrom(GOLD_ESCALATION_EMPTY);
+    expect(diffBranchFor(detail!)).toEqual({ kind: "escalation", state: "carrier-empty" });
+
+    const urls = serveTracking([GOLD_ESCALATION_EMPTY]);
+    await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
+    await openDetail("ap_AP02ESCEMPTY00000000001");
+
+    expect(text("apd10-diff-empty")).toContain("没有新增授权明细");
+    expect(q("apd10-diff-row-0")).toBeNull();
+    expect(q("apd10-diff-unwired")).toBeNull();
+    expect(q("apd10-chain-note")).toBeNull();
+    expect(versionsCalls(urls)).toEqual([]);
+  });
+
+  it("grant_escalation no-carrier：无载体 → 未接 + 原因句，不画行不读链", async () => {
+    const diff = approvalDiffFrom(GOLD_ESCALATION);
+    expect(diff, "旧单无载体仍是 null").toBeNull();
+    const detail = approvalDetailFrom(GOLD_ESCALATION);
+    expect(diffBranchFor(detail!)).toEqual({ kind: "escalation", state: "no-carrier" });
+
+    const urls = serveTracking([GOLD_ESCALATION]);
+    await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
+    await openDetail("ap_7D484B3FFBE048ECB7B96F92C9");
+
+    const unwired = q("apd10-diff-unwired");
+    expect(unwired!.textContent ?? "").toContain("未接");
+    expect(unwired!.textContent ?? "").toContain("没有带回授权变更结构");
+    expect(unwired!.getAttribute("title") ?? "").toContain("grant_escalation");
+    expect(q("apd10-diff-row-0")).toBeNull();
+    expect(q("apd10-chain-note")).toBeNull();
+    expect(versionsCalls(urls)).toEqual([]);
+  });
+
+  it("message_send rows：四项凭证单值行，无假前后；明写摘要不可逆不展示正文", async () => {
+    const diff = approvalDiffFrom(GOLD_MESSAGE_ROWS);
+    expect(diff, "carrier found").not.toBeNull();
+    expect(diff!.source).toBe("real");
+    expect(diff!.fields).toHaveLength(4);
+    expect(diff!.fields.map((f) => f.label)).toEqual(["渠道", "会话", "运行编号", "内容摘要"]);
+    expect(diff!.fields.map((f) => f.value)).toEqual(["飞书", MSG_CONVERSATION, MSG_RUN_ID, MSG_DIGEST]);
+    for (const field of diff!.fields) {
+      expect(field.before, "凭证行不套前值").toBe("");
+      expect(field.after, "凭证行不套后值").toBe("");
+    }
+    const detail = approvalDetailFrom(GOLD_MESSAGE_ROWS);
+    expect(diffBranchFor(detail!)).toEqual({ kind: "message", state: "rows" });
+
+    const urls = serveTracking([GOLD_MESSAGE_ROWS]);
+    await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
+    await openDetail("ap_AP02MSGROWS000000000001");
+
+    const body = text("apd10-diff");
+    expect(body).toContain("渠道");
+    expect(body).toContain("飞书");
+    expect(body).toContain("会话");
+    expect(body).toContain(MSG_CONVERSATION);
+    expect(body).toContain("运行编号");
+    expect(body).toContain(MSG_RUN_ID);
+    expect(body).toContain("内容摘要");
+    expect(body).toContain(MSG_DIGEST);
+    expect(body, "不得出现假前/后行").not.toContain("前：");
+    expect(body).not.toContain("未持有");
+    expect(text("apd10-diff-value-0")).toBe("飞书");
+    const note = text("apd10-message-note");
+    expect(note).toContain("摘要不可逆");
+    expect(note).toContain("不展示正文");
+    expect(text("apr5-detail"), "不展示/不伪造消息正文").not.toContain("这是不应展示的消息正文");
+    expect(q("apd10-diff-unwired")).toBeNull();
+    expect(q("apd10-chain-note")).toBeNull();
+    expect(versionsCalls(urls)).toEqual([]);
+  });
+
+  it("message_send carrier-empty：载体在但四项凭证皆缺 → 空态句，不画行", async () => {
+    const diff = approvalDiffFrom(GOLD_MESSAGE_EMPTY);
+    expect(diff).toEqual({ fields: [], source: "absent" });
+    const detail = approvalDetailFrom(GOLD_MESSAGE_EMPTY);
+    expect(diffBranchFor(detail!)).toEqual({ kind: "message", state: "carrier-empty" });
+
+    const urls = serveTracking([GOLD_MESSAGE_EMPTY]);
+    await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
+    await openDetail("ap_AP02MSGEMPTY00000000001");
+
+    expect(text("apd10-diff-empty")).toContain("没有可展示的凭证");
+    expect(q("apd10-diff-row-0")).toBeNull();
+    expect(q("apd10-message-note"), "无凭证不画摘要注记").toBeNull();
+    expect(q("apd10-diff-unwired")).toBeNull();
+    expect(versionsCalls(urls)).toEqual([]);
+  });
+
+  it("message_send no-carrier：无载体 → 未接 + 原因句，不画行不读链", async () => {
+    const diff = approvalDiffFrom(GOLD_MESSAGE);
+    expect(diff, "旧单只有 resource 旧键、无 changeDetail 载体仍是 null").toBeNull();
+    const detail = approvalDetailFrom(GOLD_MESSAGE);
+    expect(diffBranchFor(detail!)).toEqual({ kind: "message", state: "no-carrier" });
+
+    const urls = serveTracking([GOLD_MESSAGE]);
+    await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
+    await openDetail("ap_0C67930A766D4AA49E4B5B44EC");
+
+    const unwired = q("apd10-diff-unwired");
+    expect(unwired!.textContent ?? "").toContain("没有带回消息凭证结构");
+    expect(unwired!.getAttribute("title") ?? "").toContain("message_send");
+    expect(q("apd10-diff-row-0")).toBeNull();
+    expect(q("apd10-message-note")).toBeNull();
+    expect(versionsCalls(urls)).toEqual([]);
+  });
+
+  it("employee_version_create carrier-empty：载体在但无字段 → 空态句，不读链", async () => {
+    const diff = approvalDiffFrom(GOLD_VERSION_EMPTY);
+    expect(diff).toEqual({ fields: [], source: "absent" });
+    const detail = approvalDetailFrom(GOLD_VERSION_EMPTY);
+    expect(diffBranchFor(detail!)).toEqual({ kind: "version", state: "carrier-empty" });
+
+    const urls = serveTracking([GOLD_VERSION_EMPTY]);
+    await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
+    await openDetail("ap_AP02VEREMPTY000000000001");
+
+    expect(text("apd10-diff-empty")).toContain("没有字段级变更");
+    expect(q("apd10-diff-row-0")).toBeNull();
+    expect(q("apd10-diff-unwired")).toBeNull();
+    expect(q("apd10-chain-note")).toBeNull();
+    expect(versionsCalls(urls)).toEqual([]);
   });
 });
 
