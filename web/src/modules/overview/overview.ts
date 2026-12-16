@@ -51,11 +51,30 @@ function rawStamp(data: unknown): string | null {
   return null;
 }
 
+const STAMP_SOURCE_KEYS = ['asOfSource', 'as_of_source'] as const;
+function stampSource(data: unknown): string | null {
+  if (!isRecord(data)) return null;
+  for (const key of STAMP_SOURCE_KEYS) {
+    const value = data[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  for (const key of ['meta', 'source', 'ledger'] as const) {
+    const nested = data[key];
+    if (!isRecord(nested)) continue;
+    for (const sourceKey of STAMP_SOURCE_KEYS) {
+      const value = nested[sourceKey];
+      if (typeof value === 'string' && value.trim()) return value.trim();
+    }
+  }
+  return null;
+}
 export interface SourceStamp {
   /** Beijing wall clock to the minute; null when the source supplied no stamp. */
   shown: string | null;
   /** Why the time is unknown. Always set when `shown` is null. */
   reason: string | null;
+  /** True when the stamp is the BFF read time, not an upstream collection time. */
+  readTime: boolean;
 }
 
 /**
@@ -63,15 +82,14 @@ export interface SourceStamp {
  * substituted here: that would make stale data look fresh.
  */
 export function sourceStamp(state: Loadable<unknown> | null): SourceStamp {
-  if (!state) return { shown: null, reason: '没有可读取的来源' };
-  if (state.k === 'loading') return { shown: null, reason: '数据还在读取' };
-  if (state.k === 'error') return { shown: null, reason: failureCopy('read_failed').headline };
+  if (!state) return { shown: null, reason: '没有可读取的来源', readTime: false };
+  if (state.k === 'loading') return { shown: null, reason: '数据还在读取', readTime: false };
+  if (state.k === 'error') return { shown: null, reason: failureCopy('read_failed').headline, readTime: false };
   const raw = rawStamp(state.data);
-  if (!raw) return { shown: null, reason: '上游响应没有带采集时间' };
+  if (!raw) return { shown: null, reason: '上游响应没有带采集时间', readTime: false };
   const shown = beijing(raw);
-  return shown === '—'
-    ? { shown: null, reason: '上游采集时间无法解析' }
-    : { shown, reason: null };
+  if (shown === '—') return { shown: null, reason: '上游采集时间无法解析', readTime: false };
+  return { shown, reason: null, readTime: stampSource(state.data) === 'bff-read-time' };
 }
 
 export interface KpiView {

@@ -318,17 +318,22 @@ export function AsofLine({ states, waiting = false }: { states: Array<Loadable<u
     );
   }
   const stamps = states.map((st) => sourceStamp(st));
-  const shown = stamps
-    .map((x) => x.shown)
-    .filter((x): x is string => Boolean(x) && x !== '—')
-    .sort();
-  if (shown.length > 0) {
+  const shownStamps = stamps.filter((x): x is typeof x & { shown: string } => Boolean(x.shown) && x.shown !== '—');
+  if (shownStamps.length > 0) {
     // R41: newest (maximum) stamp wins, matching the mounted duty surface.
-    const newest = shown.reduce((a, b) => (a >= b ? a : b));
+    const newest = shownStamps
+      .map((x) => x.shown)
+      .sort()
+      .reduce((a, b) => (a >= b ? a : b));
+    const readTime = shownStamps.some((x) => x.shown === newest && x.readTime);
     return (
-      <p className="ov5-fresh" data-testid="ov6-asof" title="取各来源响应自带的采集时间，最新的一个上屏">
+      <p
+        className="ov5-fresh"
+        data-testid="ov6-asof"
+        title={readTime ? "上游响应未提供采集时间，此处为 BFF 读取时刻；取最新的一个上屏" : "取各来源响应自带的采集时间，最新的一个上屏"}
+      >
         <IconClock className="ov5-i ov5-i-13" />
-        <span>{`采集时刻 北京时间 ${newest}`}</span>
+        <span>{`${readTime ? '读取时刻' : '采集时刻'} 北京时间 ${newest}`}</span>
       </p>
     );
   }
@@ -361,6 +366,7 @@ export function Freshness({ items, testid }: { items: StampSource[]; testid?: st
   const primary = stamps.find((stamp) => stamp.shown !== null) ?? stamps[0];
   if (!primary) return <div className="ov5-stamps" data-testid={testid} />;
   const shown = primary.shown ?? pageStamp;
+  const readTime = Boolean(primary.shown) && primary.readTime;
   const title = stamps
     .map((stamp) => `${stamp.source}：${stamp.shown ?? '采集时刻未返回'}${stamp.reason ? `（${stamp.reason}）` : ''}`)
     .join(' · ');
@@ -373,10 +379,12 @@ export function Freshness({ items, testid }: { items: StampSource[]; testid?: st
             ? `取不到采集时间：${primary.reason}`
             : primary.reason
               ? `本来源未带 asOf，沿用本页采集时刻；原因：${primary.reason}`
-              : undefined
+              : readTime
+                ? '上游未返回采集时刻；此处为 BFF 读取时刻（asOfSource=bff-read-time）'
+                : undefined
         }
       >
-        <span>{`数据截至 ${shown ?? '—'} · 来源 ${primary.source}`}</span>
+        <span>{`${readTime ? '数据读取于' : '数据截至'} ${shown ?? '—'} · 来源 ${primary.source}`}</span>
       </span>
     </div>
   );

@@ -101,6 +101,19 @@ describe('OM-11 只认上游 asOf', () => {
     expect(empty).toBeNull();
     expect(asOfText(null)).toBe('—');
   });
+
+  it('BFF 本地读取时刻（asOfSource=bff-read-time）标「读取时刻」，不冒充上游采集时刻', async () => {
+    expect(sourceStamp(ready({ asOf: '2026-11-19T04:24:00Z', asOfSource: 'bff-read-time' }))).toMatchObject({
+      shown: '2026-11-19 12:24',
+      readTime: true,
+    });
+    expect(sourceStamp(ready({ asOf: '2026-11-19T04:24:00Z', asOfSource: 'bff-aggregation' })).readTime).toBe(false);
+    const data = timedFixture();
+    data.approvalStats = ready({ pending: 3, dueSoon: 0, asOf: '2026-11-19T04:24:00Z', asOfSource: 'bff-read-time' });
+    const line = await viewAsof(data);
+    expect(line.textContent).toContain('读取时刻 北京时间 2026-11-19 12:24');
+    expect(line.textContent).not.toContain('采集时刻');
+  });
 });
 
 describe('OM-11 as-of 行三态永不缺席', () => {

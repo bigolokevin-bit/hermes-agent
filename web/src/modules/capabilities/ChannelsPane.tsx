@@ -484,7 +484,7 @@ export function CapChannelsPane() {
               <span className="cap-mono cap-mut">{data?.updatedAt ? updated : "上游未提供采集时刻"}</span>
             </div>
             <div className="cap-inline" data-testid="cap-channel-source-catalog-at">
-              <span className="cap-note">目录读取于</span>
+              <span className="cap-note">目录本次客户端读取于</span>
               <span className="cap-grow" />
               <span className="cap-mono cap-mut">
                 {catalogAt ? beijingMinute(catalogAt) : "读取时刻未记录"}
