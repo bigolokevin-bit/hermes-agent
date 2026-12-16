@@ -1233,7 +1233,14 @@ export function TasksBoardModulePage() {
             {BOARD_COLUMNS.map((column) => {
               const rows = grouped.get(column) ?? [];
               return (
-                <section key={column} className="console-board__col" data-testid={`tsk4-col-${column}`}>
+                <section
+                  key={column}
+                  className="console-board__col"
+                  /* 空列钩子：这一列确实没有行（真读数），CSS 据此收紧为紧凑提示态，
+                     不再随最高列拉伸撑出空白。 */
+                  data-empty={rows.length === 0 ? "true" : undefined}
+                  data-testid={`tsk4-col-${column}`}
+                >
                   <div className="console-board__head">
                     <h2 className="console-board__title">{COLUMN_LABEL[column]}</h2>
                     {rows.length === 0 ? (

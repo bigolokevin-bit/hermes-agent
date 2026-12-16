@@ -34,9 +34,12 @@
 
 /* 2026-11-24 评审：看板并回骨架三列（待分配/进行中/今日完成）。阻塞不占列——
  * 顶部一条告警带承载「N 项被阻塞 + 前 3 条 + 查看全部」；已取消收进「今日完成」
- * 列下方 11px 脚注。两者都不是新套框：只有左侧一条语义色竖线 + 面板底。 */
+ * 列下方 11px 脚注。两者都不是新套框：只有左侧一条语义色竖线 + 面板底。
+ * 2026-12-16 Oracle 批次 3：align-items:start——列不再随最高列等高拉伸，
+ * 空列收进紧凑提示态（data-empty），非空列自然高度，大片空白消失。 */
 [data-testid="tsk4-columns"].console-board {
   grid-template-columns: minmax(0, 1fr);
+  align-items: start;
 }
 
 @media (min-width: 900px) {
@@ -148,4 +151,40 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+}
+
+/* 2026-12-16 Oracle 批次 3 条目1：空列紧凑提示态。列容器已 align-items:start
+ * 不再等高拉伸；data-empty="true" 钉住「这一列真没有行」的形制钩子，
+ * 文案保持真实说明（不补造数据），内距收紧一档。 */
+.console-board__col[data-empty="true"] {
+  gap: 4px;
+}
+.console-board__col[data-empty="true"] .console-board__empty {
+  padding: 8px;
+}
+
+/* 2026-12-16 Oracle 批次 3 条目2/3：375 窄屏阅读。列在 <900px 本就已纵向
+ * 堆叠为列表顺序，这里只补两件事：行内字段换行可读、页头不挤成高块。
+ * 选择器都锚在 tsk4-* testid 上，不碰 #work 其他 tab（运行面等）的共用基元。 */
+@media (max-width: 520px) {
+  /* 页头：汇总行独占一行，新建/刷新按钮整组换到下一行，不被挤成窄高块。 */
+  [data-testid="tsk4-head"] .console-sub {
+    flex: 1 1 100%;
+  }
+  /* 卡内 meta 行（负责人/优先级/状态）允许换行，不再单行溢出。 */
+  [data-testid="tsk4-columns"] .console-board__meta {
+    flex-wrap: wrap;
+  }
+  /* 负责人 span 带 truncate（nowrap）：窄屏改回可换行，信息不截。 */
+  [data-testid="tsk4-columns"] .console-board__meta > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* 更新时间/成本行：不再省略号截断，完整换行显示。 */
+  [data-testid="tsk4-columns"] .console-board__foot > span {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
 }
