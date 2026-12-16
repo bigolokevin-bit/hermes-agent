@@ -249,15 +249,15 @@ useEffect(() => {
       "成员台账读取中…"
     );
 
-  /** 同一块缺失只在这里出现一次：没有读口的列与被整块摘掉的骨架卡。 */
+  /** 同一块缺失只在这里出现一次：没有数据的列与被整块摘掉的卡。理由写人话，排障口径留在 title。 */
   const availability = [
-    { label: "角色", reason: "角色定义已在「角色与权限」屏接入；本表不列角色列" },
-    { label: "可管理员工", reason: "成员管理关系没有读口" },
-    { label: "最近登录", reason: "登录时刻没有读口" },
-    { label: "管理员名单", reason: "平台角色只给名称与成员数，没有管理员级别，故整块不渲染" },
-    { label: "真人成员名录", reason: "统一用户名录属于组织目录屏；本表来自数字员工台账" },
-    ...(matrixReady ? [] : [{ label: "月费上限与额度", reason: "本轮未取到数字员工矩阵" }]),
-    ...(anyUpdated ? [] : [{ label: "台账更新时刻", reason: "本轮未取到更新字段" }]),
+    { label: "角色", reason: "角色列在「角色与权限」屏，本表不列" },
+    { label: "可管理员工", reason: "成员的管理关系没有数据" },
+    { label: "最近登录", reason: "登录时刻没有数据" },
+    { label: "管理员名单", reason: "平台角色只有名称与成员数，分不出管理员" },
+    { label: "真人成员名录", reason: "本表是数字员工台账，不是真人名录" },
+    ...(matrixReady ? [] : [{ label: "月费上限与额度", reason: "本轮没有取到数字员工矩阵" }]),
+    ...(anyUpdated ? [] : [{ label: "台账更新时刻", reason: "本轮没有更新时刻" }]),
   ];
 
   return (
@@ -338,7 +338,7 @@ useEffect(() => {
             count={`${summary.total} 条 · 显示 ${visible.length}`}
             testId="identity-people-card"
             flush
-            note="行与金额都取自本轮读到的成员台账和数字员工矩阵；金额按美元两位小数原样呈现，不做换算。"
+            note="行与金额来自成员台账与数字员工矩阵；金额按美元原样呈现，不做换算。"
             availability={availability}
           >
             <div className="id-filterbar">
@@ -382,7 +382,7 @@ useEffect(() => {
               </span>
             </div>
 
-            <div className="id-tw">
+            <div className="id-tw id-tw--scroll">
               <table className="id-table id-table--people" data-testid="identity-people-table">
                 <thead>
                   <tr>
@@ -414,8 +414,8 @@ useEffect(() => {
                   {visible.length === 0 ? (
                     <DeclRow colSpan={cols}>
                       {members.length === 0
-                        ? "台账里没有成员行：这是真为空，本轮一条也没读到。"
-                        : "上面三处条件放宽后就会有行：当前筛选没有命中成员。"}
+                        ? "台账里没有成员行，这是真为空。"
+                        : "当前筛选没有命中成员，放宽上面三处条件后就会出现。"}
                     </DeclRow>
                   ) : (
                     visible.map((row) => {
@@ -475,9 +475,8 @@ useEffect(() => {
               <details className="id-scope-more">
                 <summary>读到的范围</summary>
                 <p>
-                  一个人可以管理多名数字员工，但两者不共用同一份列表。本轮台账读到的是数字员工主体，
-                  因此这一屏只写台账确实带着的字段：姓名、岗位、部门、生命周期态、归属账号与额度；
-                  角色与登录时刻等页面动作接通后才会出现。
+                  一个人可以管理多名数字员工，但两者不共用同一份列表。本屏台账是数字员工主体，
+                  只写台账确实带着的字段；角色与登录时刻有数据后才会出现。
                 </p>
               </details>
             </IdCard>
@@ -504,12 +503,12 @@ useEffect(() => {
             </IdCard>
           </div>
 
-          <div className="id-grid3">
+          <div className="id-grid2">
             <IdCard
               title="成员状态"
               count={`${stats.length} 态`}
               testId="identity-people-stats-card"
-              note="计数读口给的是本轮全台账的状态分布；合计与台账行数来自同一轮读取。"
+              note="状态分布按本轮全台账统计，合计与台账行数同源。"
             >
               <KvList
                 rows={[
@@ -529,7 +528,7 @@ useEffect(() => {
               title="额度与预算"
               count={matrixReady ? `${totals.costLines} 行有金额${costGap > 0 ? ` · ${costGap} 行无金额` : ""}` : "本轮未取到"}
               testId="identity-people-budget-card"
-              note="金额与额度取数字员工矩阵的预算字段，按本轮读到的行相加；读不到的行不进合计，并在这一卡点名有几行没有金额。"
+              note="金额与额度按可读行相加；读不到的行不进合计，并点名有几行没有金额。"
             >
               {matrixReady ? (
                 <KvList
@@ -562,7 +561,7 @@ useEffect(() => {
               count={`${changes.length} 行`}
               testId="identity-people-changes-card"
               flush
-              note="变动时刻取成员台账的更新字段并按北京时间排序，不是管理员操作日志。"
+              note="变动时刻按台账更新时刻排序，不是管理员操作日志。"
             >
               <div className="id-tw">
                 <table className="id-table id-table--changes">

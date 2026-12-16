@@ -137,14 +137,14 @@ export function IdentityDepartmentsPage() {
   /** 每块缺失只声明一次：树讲层级与人数的口径，表讲负责人与预算，构成卡讲消耗。
    * 名册接线后层级与空部门已按父子链解决，不再列为缺口；只点名还剩的真口径缺口。
    * 未接线才说「没有读口」，三态不合并、不假 0。 */
-  const noRoster = "部门名册没有读口，故整列不渲染";
+  const noRoster = "本轮没有部门名册数据，这两列不显示";
   const treeGaps = rosterWired
     ? [
         ...(roster.length > 0 && roster.every((row) => row.members === null)
           ? [
               {
                 label: "部门人数",
-                reason: "名册行没有 memberCount 字段，人数按本轮台账现算（只数直接挂靠该部门的成员）",
+                reason: "名册行没有人数统计，按成员台账现算（只数直接挂靠该部门的成员）",
               },
             ]
           : []),
@@ -152,7 +152,7 @@ export function IdentityDepartmentsPage() {
           ? [
               {
                 label: "成员未匹配名册",
-                reason: `${forest.unmatched} 名成员的部门字段对不上名册里的任何部门，已归入「未归属」`,
+                reason: `${forest.unmatched} 名成员的部门对不上名册里的任何部门，已归入「未归属」`,
               },
             ]
           : []),
@@ -160,7 +160,7 @@ export function IdentityDepartmentsPage() {
     : [
         {
           label: "部门层级与上下级",
-          reason: "部门名册没有读口，树只按成员部门字段拼一层",
+          reason: "没有部门名册数据，层级按成员所在部门拼一层",
         },
         {
           label: "空部门",
@@ -170,13 +170,13 @@ export function IdentityDepartmentsPage() {
   const tableGaps = [
     {
       label: "部门负责人",
-      reason: rosterWired ? "名册行只有 id / 名称 / 父子 / 排序，没有负责人字段" : noRoster,
+      reason: rosterWired ? "名册行没有负责人字段" : noRoster,
     },
     {
       label: "月度预算",
-      reason: rosterWired ? "名册行只有 id / 名称 / 父子 / 排序，没有预算字段" : noRoster,
+      reason: rosterWired ? "名册行没有预算字段" : noRoster,
     },
-    ...(hasCost ? [] : [{ label: "员工月费合计与占比", reason: "本轮未取到数字员工矩阵" }]),
+    ...(hasCost ? [] : [{ label: "员工月费合计与占比", reason: "本轮没有取到数字员工矩阵" }]),
   ];
 
   return (
@@ -218,8 +218,13 @@ export function IdentityDepartmentsPage() {
               testId="identity-dept-tree-card"
               note={
                 rosterWired
-                  ? "每一支来自名册的父子关系；成员按部门字段对名册（先 id 后 name）挂靠，对不上的和没写部门的归入未归属，不给它编一个部门名。"
-                  : "每一支都来自本轮台账的部门字段；没有写部门的行单独归为未归属，不给它编一个部门名。"
+                  ? "每一支来自部门名册的父子关系；成员按部门挂靠，对不上的归入未归属，不给它编一个部门名。"
+                  : "每一支都来自成员所在部门；没有写部门的行单独归为未归属，不给它编一个部门名。"
+              }
+              titleAttr={
+                rosterWired
+                  ? "成员部门对名册先按 id 后按名称匹配（排障口径）。"
+                  : undefined
               }
               availability={treeGaps}
             >
@@ -240,8 +245,9 @@ export function IdentityDepartmentsPage() {
                   title="部门月费构成"
                   count={`合计 ${money(feeTotal) ?? "—"}`}
                   testId="identity-dept-cost-card"
-                  note="每段是员工月费上限合计占全租户的比例；不是预算消耗，预算读口接通后才会有消耗口径。"
-                  availability={[{ label: "本月已用", reason: "部门名册与用量聚合都没有读口" }]}
+                  note="每段是员工月费上限占全租户的比例，不是预算消耗。"
+                  titleAttr="消耗口径要等预算数据接入后才会出现。"
+                  availability={[{ label: "本月已用", reason: "部门名册与用量聚合都没有数据" }]}
                 >
                   <div className="id-bars">
                     {groups.map((group) => {
@@ -311,7 +317,7 @@ export function IdentityDepartmentsPage() {
             count={`${groups.length} 行 · 按部门`}
             testId="identity-dept-table-card"
             flush
-            note="员工数按本轮成员台账现算；员工月费合计 = 该部门成员 monthlyCostUsd 相加，占月费总额的分母是全租户员工月费合计。"
+            note="员工数按成员台账现算；员工月费合计为该部门成员月费上限相加，占比的分母是全租户员工月费合计。"
             availability={tableGaps}
           >
             <div className="id-tw">

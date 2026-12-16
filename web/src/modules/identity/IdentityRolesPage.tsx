@@ -235,13 +235,11 @@ export function IdentityRolesPage() {
               rolesReady
                 ? {
                     label: "权限矩阵",
-                    reason:
-                      "平台只给菜单可见性，六类动作的允许与条件没有读数，格内不显示推断值",
+                    reason: "平台没有给出六类动作的允许与条件，格内不显示推断值",
                   }
                 : {
                     label: "角色定义/权限矩阵",
-                    reason:
-                      "本轮没读到角色定义；行取成员台账的显式角色字段，六类动作没有上游读数",
+                    reason: "没有读到角色定义，行按成员台账里写明的角色起；六类动作没有数据",
                   },
             ]}
           >
@@ -289,7 +287,7 @@ export function IdentityRolesPage() {
               count="按角色"
               testId="identity-role-cond-card"
               availability={[
-                { label: "条件权限", reason: "部门范围、双人复核与金额阈值三类条件都没有上游读数" },
+                { label: "条件权限", reason: "部门范围、双人复核与金额阈值都没有数据" },
               ]}
             >
               <KvList
@@ -378,13 +376,13 @@ export function IdentityRolesPage() {
                 count={`${members.length} 行`}
                 testId="identity-role-detail-card"
                 flush
-                note="部门范围取成员台账的部门字段，未填写即写「未填写」。"
+                note="部门范围取成员的部门，未填写即写「未填写」。"
                 availability={[
-                  { label: "角色", reason: "成员台账未带角色字段，取不到成员的角色" },
-                  { label: "最近操作", reason: "没有操作日志读口" },
+                  { label: "角色", reason: "成员台账没有写角色，取不到成员的角色" },
+                  { label: "最近操作", reason: "没有操作日志数据" },
                 ]}
               >
-                <div className="id-tw">
+                <div className="id-tw id-tw--scroll">
                   <table className="id-table id-table--roles-detail" data-testid="identity-role-detail-table">
                     <thead>
                       <tr>
@@ -444,8 +442,8 @@ export function IdentityRolesPage() {
                 count="成员归属"
                 testId="identity-role-roster-card"
                 flush
-                note="角色清单取成员台账的显式角色字段。"
-                availability={[{ label: "角色范围", reason: "角色的范围与门禁都没有上游读数" }]}
+                note="角色清单取成员台账里写明的角色。"
+                availability={[{ label: "角色范围", reason: "角色的范围与门禁没有数据" }]}
               >
                 <div className="id-tw">
                   <table className="id-table id-table--role-roster" data-testid="identity-role-roster-table">
@@ -533,7 +531,7 @@ export function IdentityRolesPage() {
                   </a>
                 }
                 testId="identity-role-escalation-card"
-                note="提权记录尚未接通，本页不列条目。"
+                note="提权记录在审计里查看，本页不列条目。"
               />
 
               <IdCard

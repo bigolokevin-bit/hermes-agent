@@ -77,9 +77,9 @@ export function recentActionRows(page: AuditPage | null, limit = RECENT_ROW_LIMI
   }));
 }
 
-/** 卡底口径行：说清为什么是「窗口」而不是「最近 N 条」。 */
+/** 卡底口径行：说清为什么是「窗口」而不是「最近 N 条」。接口细节留给排障，不上正文。 */
 export function recentWindowNote(days: number): string {
-  return `只取最近 ${days} 天的审计事件：读口 /api/audit 不接受无过滤全表扫描（只带 limit 会回 400），窗口之外的操作不在此列。`;
+  return `只取最近 ${days} 天的审计事件：审计数据不接受无过滤全表扫描，窗口之外的操作不在此列。`;
 }
 
 /** 精确窗口进 title，不上正文：正文说「最近 N 天」，排障时才需要 instant。 */

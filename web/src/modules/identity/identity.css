@@ -138,6 +138,19 @@
   overflow-x: auto;
 }
 
+/* 长列表卡高上限：内部滚动 + 表头吸附，避免一条过长全宽列把版面拉空。 */
+.id-tw--scroll {
+  max-height: 430px;
+  overflow-y: auto;
+}
+
+.id-tw--scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-surface-ls);
+}
+
 .id-table {
   width: 100%;
   border-collapse: collapse;
@@ -700,15 +713,6 @@
  * 只消费 tokens.css 的 -ls 语义层与 primitives.css 基元，不写裸 hex。
  * ==================================================================== */
 
-/* 三栏（骨架 g3）：1100 以下退成一栏，不横溢。 */
-.id-grid3 {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--space-ls-2);
-  min-width: 0;
-}
-
 /* 身份绑定条（骨架 .bindbar）：一行 11px 读数 + 右端动作。 */
 .id-bindbar {
   display: flex;
@@ -884,8 +888,6 @@
 }
 
 @media (max-width: 1100px) {
-  .id-grid3 { grid-template-columns: minmax(0, 1fr); }
-
   .id-bar {
     grid-template-areas:
       "name val"
