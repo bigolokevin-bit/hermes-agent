@@ -955,7 +955,7 @@ export function EmployeesModulePage() {
     budgetNote: BUDGET_NOTE,
     runsNote: RUNS_NOTE,
   });
-  // 主模型批量腿（BFF /api/model/infos）：可见行按员工档案去重派生，一次请求全档。
+  // 主模型批量腿（BFF /agent-api/api/model/infos）：可见行按员工档案去重派生，一次请求全档。
   // 独立失败：整批失败或单档 ok=false 只让该格回落指针「看详情」，不影响列表与其它列。
   const [modelBatch, setModelBatch] = useState<{
     phase: "idle" | "loading" | "ready" | "failed";
@@ -1323,7 +1323,7 @@ export function EmployeesModulePage() {
     let cancelled = false;
     setModelBatch((prev) => ({ phase: "loading", byProfile: prev.byProfile }));
     fetchJSON<{ items?: ModelInfoBatchItem[] }>(
-      `/api/model/infos?profiles=${encodeURIComponent(missing.join(","))}`,
+      `/agent-api/api/model/infos?profiles=${encodeURIComponent(missing.join(","))}`,
     )
       .then((body) => {
         if (cancelled) return;

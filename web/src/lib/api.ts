@@ -710,7 +710,7 @@ export const api = {
     fetchJSON<ModelInfoResponse>(appendProfileParam("/api/model/info", profile)),
   getModelInfos: (profiles: string[]) =>
     fetchJSON<ModelInfosResponse>(
-      `/api/model/infos?profiles=${encodeURIComponent(profiles.join(","))}`,
+      `/agent-api/api/model/infos?profiles=${encodeURIComponent(profiles.join(","))}`,
     ),
   getModelOptions: (
     profileOrOptions?: string | { profile?: string; refresh?: boolean },
@@ -2624,7 +2624,7 @@ export interface ModelInfoResponse {
   };
 }
 
-/** `/api/model/infos?profiles=a,b,…` 批量读口：逐档回 ok/model/provider 真值，
+/** `/agent-api/api/model/infos?profiles=a,b,…` 批量读口：逐档回 ok/model/provider 真值，
  *  或 ok:false + httpStatus。单档单取仍走 /api/model/info；批量口一次 ≤50 档，
  *  缺 profiles 或超上限是 400 console.bad_request。 */
 export interface ModelInfoBatchOkItem {
