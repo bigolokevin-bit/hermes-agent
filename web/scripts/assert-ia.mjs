@@ -2,7 +2,7 @@
 // M0 gate 1/3 — Information-architecture assertions over docs/console-v4-skeleton.html.
 // Pure static parse (no browser). Exit 0 only if every assertion passes.
 //
-// Expected per spec: routes>=51, tabs===22, chatHosts===1, modules===8, badCode=[].
+// Expected per spec: routes>=55, tabs===23, chatHosts===1, modules===8, badCode=[].
 // NOTE: the shipped sidebar markup uses `data-mod` (not `data-module`); we accept
 // either and count <a> elements inside <aside class="side">.
 //
@@ -15,9 +15,11 @@
 //   * badCode                        -> TODO|FIXME|@ts-ignore|@ts-expect-error|
 //                                       console.log|debugger lines under src/shell/**
 //                                       and src/modules/**
-// Expected in react mode: routes===51, tabs===22, chatHosts===1, modules===8,
-// badCode=[] (exact 51, not >=51: the route table is enumerated data, and the
-// file's own count law excludes the 23 redirect-only forms).
+// Expected in react mode: routes===55, tabs===23, chatHosts===1, modules===8,
+// badCode=[] (exact 55, not >=55: the route table is enumerated data, and the
+// file's own count law excludes the 23 redirect-only forms. 2026-12-16 门值
+// 更新：Oracle P1 补 3 条 NotWiredPage 注册行（51→54）、知识页签重排使
+// manifest tabs 22→23、routes.ts 自身计数法现为 55 行 / 23 tabs 并带机器断言).
 // Parsing is regex/scanner based — nothing is imported from TypeScript.
 // If a source file/dir is absent the script prints a `MISSING <path>` list and
 // exits 1 (fail loud; never a silent 0).
@@ -217,14 +219,15 @@ function stripComments(text) {
  * Format on disk (lane A stage 1, routes.ts header "SHAPE NOTE"): every
  * appendix-A row is an object whose FIRST key is `hash:` and it also carries a
  * `path:` form, and the 23 REDIRECTS rows nest `{ hash, path }` endpoint objects.
- * The file's own count law is 51 counted rows (22 tabs + 1 detail + 4 zones +
- * 5 views + 14 tab-compat + 5 module-compat), REDIRECTS excluded — so the
- * REDIRECTS array is blanked first, then rows are counted by their leading key:
+ * The file's own count law is 55 counted rows (23 CONSOLE_TABS rows incl. the
+ * hidden sources tab + 1 detail + 4 zones + 5 views + 14 tab-compat + 5
+ * module-compat + 3 not-wired), REDIRECTS excluded — so the REDIRECTS array is
+ * blanked first, then rows are counted by their leading key:
  *   1. `{ hash: '…'`  — the actual fork form            -> form "hash-rows"
  *   2. `{ path: '…'`  — the form the brief assumed      -> form "path-rows"
  *   3. any `path:` value, deduplicated                  -> form "path-keys-unique"
  * Nothing is imported from TypeScript; counts stay 0 when nothing parses, which
- * fails the routes===51 check out loud.
+ * fails the routes===55 check out loud.
  */
 function countRoutes(text) {
   let body = text;
@@ -375,8 +378,8 @@ function assertReactSource() {
   const badCode = scanBadCode(scanFiles);
 
   const checks = [
-    { name: 'routes', ok: routes === 51, actual: routes, expected: 51 },
-    { name: 'tabs', ok: tabs === 22, actual: tabs, expected: 22 },
+    { name: 'routes', ok: routes === 55, actual: routes, expected: 55 },
+    { name: 'tabs', ok: tabs === 23, actual: tabs, expected: 23 },
     { name: 'chatHosts', ok: chat.hosts === 1, actual: chat.hosts, expected: 1 },
     { name: 'modules', ok: modules === 8, actual: modules, expected: 8 },
     { name: 'badCode', ok: badCode.length === 0, actual: badCode, expected: [] },
