@@ -37,6 +37,7 @@
  */
 import { ApiError } from "@/lib/api-error";
 import { fetchJSON } from "@/lib/api";
+import { csrfFailureCopy, csrfWriteHeaders, NOT_LOGGED_IN_COPY } from "@/lib/csrf";
 import { failureCopy } from "@/components/console/failureCopy";
 
 import { readAsOf } from "../metrics/asof";
@@ -587,23 +588,92 @@ export async function loadRunEvents(runId: string): Promise<{ items: RunEvent[];
   };
 }
 
+/** Only terminal non-success runs may be retried (BFF _run_retry_write). */
+export function isRetryableStatus(raw?: string): boolean {
+  return raw === "failed" || raw === "interrupted" || raw === "cancelled";
+}
+
+/** Read the BFF error code from an ApiError body (top-level code or detail.code). */
+export function errorCodeOf(body: string | null | undefined): string | null {
+  if (!body) return null;
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (!rec(parsed)) return null;
+    const top = str(parsed.code);
+    if (top) return top;
+    const detail = parsed.detail;
+    if (rec(detail)) return str(detail.code) ?? null;
+  } catch {
+    // non-JSON body: no code to read
+  }
+  return null;
+}
+
+export interface RetryFailureInfo {
+  sentence: string;
+  code: string | null;
+  requestId: string | null;
+  /** True when the BFF needs task text from the operator (400 run.retry_input_required). */
+  inputRequired: boolean;
+}
+
 /**
- * Retry means a NEW run: a fresh id is created upstream and the page would
- * navigate to it — the current runId is never reused or rewritten. The answer
- * must carry the new id; without one there is nothing honest to navigate to,
- * and this throws instead of pretending.
- *
- * Measured 2026-11-20 on the served console: POST /api/run-retry answers
- * HTTP 405 {"code":"console.read_only"} and GET answers 404
- * {"code":"console.unknown_route"} — the write channel is closed at the
- * console, so the page renders the entry disabled with that reason instead of
- * calling this. The helper stays for the generation that opens the channel.
+ * Honest one-line failure for the retry write. The engineering code and the
+ * request id ride alongside for display, never inside the sentence.
  */
-export async function requestRetryRun(runId: string): Promise<string> {
+export function retryFailureInfo(err: unknown): RetryFailureInfo {
+  if (err instanceof ApiError) {
+    const body = err.body ?? "";
+    const code = errorCodeOf(body);
+    const requestId = err.requestId ?? null;
+    const base = { code, requestId, inputRequired: code === "run.retry_input_required" };
+    if (code === "run.retry_input_required") {
+      return { ...base, sentence: "原运行未保存任务内容，请填写后重试。" };
+    }
+    if (code === "run.not_retryable") {
+      return { ...base, sentence: "这条运行当前状态不能重试。" };
+    }
+    const csrf = csrfFailureCopy(err.status, body, requestId);
+    if (csrf) return { ...base, sentence: csrf.sentence, requestId: csrf.requestId ?? requestId };
+    if (err.status === 401) return { ...base, sentence: NOT_LOGGED_IN_COPY };
+    if (err.status === 403) return { ...base, sentence: "当前账号没有重试这条运行的权限。" };
+    if (err.status === 404) return { ...base, sentence: "找不到这条运行，可能已被清理。" };
+    if (err.status === 0) return { ...base, sentence: "当前网络不可达，请检查连接后重试。" };
+    if (err.status >= 500) return { ...base, sentence: "运行服务暂时没有响应，请稍后重试。" };
+    if (err.status === 409) return { ...base, sentence: "这条运行当前状态不能重试。" };
+    return { ...base, sentence: "重试没有成功，请稍后重试。" };
+  }
+  return { sentence: "重试没有成功，请稍后重试。", code: null, requestId: null, inputRequired: false };
+}
+
+let retrySeq = 0;
+
+/**
+ * Retry means a NEW run: a fresh id is created upstream and the page navigates
+ * to it — the current runId is never reused or rewritten. The write goes
+ * through the console write gates (CSRF double-submit, explicit write header,
+ * unique Idempotency-Key) and the answer must carry the new id; without one
+ * there is nothing honest to navigate to, and this throws instead of pretending.
+ */
+export async function requestRetryRun(runId: string, text?: string): Promise<string> {
+  const csrf = csrfWriteHeaders();
+  if (!csrf) {
+    throw new ApiError(NOT_LOGGED_IN_COPY, { status: 401, body: "", url: "/agent-api/api/run-retry" });
+  }
+  retrySeq += 1;
+  const trimmed = typeof text === "string" ? text.trim() : "";
+  const payload: { runId: string; text?: string } = { runId };
+  if (trimmed) payload.text = trimmed;
   const body = await fetchJSON<unknown>("/agent-api/api/run-retry", {
     method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ runId }),
+    credentials: "include",
+    headers: {
+      "content-type": "application/json",
+      "x-console-write": "1",
+      "Idempotency-Key": `retry-run-${Date.now()}-${retrySeq}`,
+      ...csrf,
+    },
+    body: JSON.stringify(payload),
   });
   const newId = rec(body) ? str(body.runId) ?? str(body.id) : null;
   if (!newId) {

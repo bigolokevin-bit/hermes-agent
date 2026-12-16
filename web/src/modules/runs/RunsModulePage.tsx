@@ -110,6 +110,10 @@ import {
   type SinceKey,
   eventStatus,
   eventElapsed,
+  isRetryableStatus,
+  requestRetryRun,
+  retryFailureInfo,
+  type RetryFailureInfo,
 } from "./runs";
 import { stepExcerpt, traceCounts, traceTone, type RunEvent } from "./runs";
 import { asOfCell } from "../metrics/asof";
@@ -635,7 +639,7 @@ function ListRows({
     <ConsoleCard
       flush
       data-testid="run5-table"
-      note="只读列表 · 行尾「查看」是真链接，可复制或新开标签 · 不发起、不取消；重试入口在只读环境下为禁用态"
+      note="只读列表 · 行尾「查看」是真链接，可复制或新开标签 · 不发起、不取消；重试会新建一次运行并生成新编号"
       availability={
         missingTask > 0
           ? [{ label: "任务列", reason: `本页 ${missingTask} 条运行没有回传任务关联；格内留空，不代填、不猜，也不收起这一列` }]
@@ -1009,13 +1013,131 @@ function Timeline({
   );
 }
 
-// Retry = a NEW run. Measured on this deployment (2026-11-20):
-//   POST /api/run-retry  -> HTTP 405 {"code":"console.read_only",
-//                           "message":"first console is read-only; only GET/HEAD allowed"}
-//   GET  /api/run-retry  -> HTTP 404 {"code":"console.unknown_route"}
-// so the write channel is closed at the console, not merely unimplemented in
-// the page. The entry therefore renders DISABLED with the measured reason in
-// its title: no click, no optimistic success, no reusing the old id.
+// Retry = a NEW run. POST /agent-api/api/run-retry creates a fresh runId and
+// the page opens it; the old run is never rewritten or reused. Only failed /
+// interrupted / cancelled runs may be retried; other statuses stay disabled
+// with an honest reason. 400 run.retry_input_required opens a task-text box.
+
+type RetryPanelState =
+  | { k: "idle" }
+  | { k: "busy" }
+  | { k: "failed"; info: RetryFailureInfo }
+  | { k: "input"; info: RetryFailureInfo };
+
+function RunRetryPanel({
+  run,
+  onRetried,
+}: {
+  run: { runId: string; status?: string };
+  onRetried: (newId: string) => void;
+}): ReactNode {
+  const [state, setState] = useState<RetryPanelState>({ k: "idle" });
+  const [taskText, setTaskText] = useState("");
+  const retryable = isRetryableStatus(run.status);
+  const busy = state.k === "busy";
+  const disabled = !retryable || busy;
+  const title = busy
+    ? "正在提交重试…"
+    : retryable
+      ? "新建一次运行并生成新编号；原运行保持不变"
+      : "只有已失败、中断或取消的运行可以重试";
+
+  async function submit(text?: string) {
+    if (disabled) return;
+    setState({ k: "busy" });
+    try {
+      const newId = await requestRetryRun(run.runId, text);
+      onRetried(newId);
+    } catch (err) {
+      const info = retryFailureInfo(err);
+      if (info.inputRequired) setState({ k: "input", info });
+      else setState({ k: "failed", info });
+    }
+  }
+
+  return (
+    <div className="ui-c-section min-w-0" data-testid="run5-retry-panel">
+      <button
+        type="button"
+        disabled={disabled}
+        aria-disabled={disabled}
+        data-testid="run5-retry-new"
+        aria-busy={busy}
+        className={
+          disabled
+            ? "min-w-0 max-w-full cursor-not-allowed rounded-[var(--radius-1)] border border-border px-3 py-1 text-left text-xs text-muted-foreground opacity-60"
+            : "min-w-0 max-w-full rounded-[var(--radius-1)] border border-border px-3 py-1 text-left text-xs hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        }
+        title={title}
+        onClick={() => void submit()}
+      >
+        {busy ? "正在重试…" : "重试 · 新建一次运行"}
+      </button>
+      <p className="max-w-prose min-w-0 break-words text-xs text-muted-foreground">
+        重试会新建一次运行并生成新编号；原运行保持不变
+      </p>
+      {state.k === "failed" ? (
+        <div
+          className="mt-2 min-w-0 max-w-prose space-y-1 break-words rounded-md border border-border bg-card p-2 text-xs"
+          role="alert"
+          data-testid="run5-retry-error"
+        >
+          <p className="min-w-0 break-words">{state.info.sentence}</p>
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
+            {state.info.code ? (
+              <span>
+                错误码 <code className="break-all" data-testid="run5-retry-error-code">{state.info.code}</code>
+              </span>
+            ) : null}
+            <span>请求编号</span>
+            {state.info.requestId ? (
+              <code className="min-w-0 break-all" data-testid="run5-retry-error-rid">{state.info.requestId}</code>
+            ) : (
+              <span data-testid="run5-retry-error-rid-absent">未提供</span>
+            )}
+          </p>
+        </div>
+      ) : null}
+      {state.k === "input" ? (
+        <div className="mt-2 min-w-0 max-w-prose space-y-2 text-xs" data-testid="run5-retry-input-wrap">
+          <p className="min-w-0 break-words">{state.info.sentence}</p>
+          <label className="block min-w-0 space-y-1">
+            <span className="text-muted-foreground">重试任务内容</span>
+            <textarea
+              className="min-h-16 w-full min-w-0 resize-y rounded-md border border-border bg-transparent p-2 text-xs"
+              aria-label="重试任务内容"
+              data-testid="run5-retry-text"
+              value={taskText}
+              disabled={busy}
+              onChange={(event) => setTaskText(event.target.value)}
+            />
+          </label>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              type="button"
+              data-testid="run5-retry-submit-input"
+              disabled={busy || taskText.trim() === ""}
+              onClick={() => void submit(taskText)}
+            >
+              {busy ? "正在重试…" : "提交重试"}
+            </Button>
+            {state.info.code ? (
+              <span className="min-w-0 break-words text-muted-foreground">
+                错误码 <code className="break-all" data-testid="run5-retry-error-code">{state.info.code}</code>
+              </span>
+            ) : null}
+            {state.info.requestId ? (
+              <span className="min-w-0 break-words text-muted-foreground">
+                请求编号 <code className="break-all" data-testid="run5-retry-error-rid">{state.info.requestId}</code>
+              </span>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 function DetailField({
   label,
@@ -1594,6 +1716,12 @@ export function RunsModulePage() {
     data.reload();
   };
   const reloadDetail = () => setReadTick((n) => n + 1);
+const openRetriedRun = (newId: string) => {
+  const next = new URLSearchParams(params);
+  next.set("run", newId);
+  setParams(next, { replace: false, state: { fromList: true } });
+  reloadList();
+};
   // On a repro leg every control that would ask says why it cannot.
   const forcedTitle = isForced ? "复现腿不发起真实请求，去掉 ?state= 即为真实读取" : undefined;
 
@@ -2049,30 +2177,7 @@ export function RunsModulePage() {
 
             <Timeline outcome={detail} onRetryEvents={reloadDetail} />
 
-            <div className="ui-c-section">
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                data-testid="run5-retry-new"
-                data-planned="true"
-                data-endpoint-http="405"
-                className="min-w-0 cursor-not-allowed rounded-[var(--radius-1)] border border-border px-3 py-1 text-left text-xs text-muted-foreground opacity-60"
-                title="这个环境的控制台只读：实测写请求一律被拒（POST /api/run-retry → HTTP 405 console.read_only），读路径上也没有这条路由（GET → 404 console.unknown_route）。所以这里只说明语义，点它不会发起任何请求。"
-              >
-                重试 · 新建一次运行
-              </button>
-              <p className="max-w-prose min-w-0 break-words text-xs text-muted-foreground">
-                当前环境只读：这个入口不会发起请求。
-              </p>
-              <details className="max-w-prose min-w-0 break-words text-xs text-muted-foreground">
-                <summary className="cursor-pointer">详情</summary>
-                <p className="mt-1">
-                  重试的语义是新建一次运行并生成新编号，新编号会出现在详情页顶部的运行编号里；原运行不会被改写、复用或取消。实测本环境的控制台只接受 GET/HEAD（POST 一律 405），
-                  端点 /api/run-retry 也没有读路由，所以这个入口以禁用态出现，不假装成功、也不复用旧编号。
-                </p>
-              </details>
-            </div>
+            <RunRetryPanel key={detail.run.runId} run={detail.run} onRetried={openRetriedRun} />
 
             <TechnicalDisclosure
               lines={[

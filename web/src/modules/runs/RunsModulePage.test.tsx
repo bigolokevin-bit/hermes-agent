@@ -316,13 +316,20 @@ const EVENTS = {
 };
 
 /** A handler that answers list/detail/events/employees for one known run. */
+type DetailInit = {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+  credentials?: string;
+};
+
 const detailOk = (opts: {
   detail?: unknown;
   detailError?: (url: string) => never;
   events?: unknown;
   eventsError?: (url: string) => unknown;
-  retry?: (url: string, init?: { method?: string; body?: string }) => Promise<unknown>;
-}) => async (url: string, init?: { method?: string; body?: string }): Promise<unknown> => {
+  retry?: (url: string, init?: DetailInit) => Promise<unknown>;
+}) => async (url: string, init?: DetailInit): Promise<unknown> => {
   if (url.includes("/api/run-detail")) {
     if (opts.detailError) return opts.detailError(url);
     const id = new URLSearchParams(url.split("?")[1] ?? "").get("id") ?? DETAIL.runId;
@@ -460,33 +467,148 @@ describe("the detail pane", () => {
     await waitFor(() => document.querySelector("[data-testid='run5-timeline']") !== null, "events after retry");
   });
 
-  it("the retry entry is disabled with the measured reason: no click, no write, no invented id", async () => {
-    // Measured 2026-11-20 against the served console: POST /api/run-retry answers
-    // 405 console.read_only (only GET/HEAD allowed) and GET answers 404
-    // console.unknown_route. The write channel is closed at the console, so the
-    // entry is a disabled control that names the measurement — a click can start
-    // nothing and no new id may be invented or the old one reused.
-    api.fetchJSON.mockImplementation(detailOk({ retry: async () => ({ runId: "rn_01NEW9F3A4B7C8D9E0F1A2B3" }) }));
-    await render(`/runs?run=${encodeURIComponent(DETAIL.runId)}`);
-    await waitFor(() => document.querySelector("[data-testid='run5-detail']") !== null, "detail");
-    const entry = document.querySelector("[data-testid='run5-retry-new']") as HTMLButtonElement;
-    expect(entry).toBeTruthy();
-    expect(entry.tagName).toBe("BUTTON");
-    expect(entry.disabled).toBe(true);
-    expect(entry.getAttribute("aria-disabled")).toBe("true");
-    expect(entry.getAttribute("data-planned")).toBe("true");
-    expect(entry.getAttribute("data-endpoint-http")).toBe("405");
-    expect(entry.getAttribute("title")).toContain("405");
-    expect(entry.getAttribute("title")).toContain("console.read_only");
-    expect(text()).toContain("当前环境只读");
-    expect(text()).toContain("重试的语义是新建一次运行并生成新编号");
-    await act(async () => {
-      entry.click();
+  describe("the retry write", () => {
+    const NEW_ID = "rn_01NEW9F3A4B7C8D9E0F1A2B3";
+
+    async function typeInto(el: HTMLTextAreaElement | HTMLInputElement, value: string): Promise<void> {
+      const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+      await act(async () => {
+        setter?.call(el, value);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    }
+
+    it("a failed run can be retried: writes with the gates and opens the NEW run", async () => {
+      document.cookie = "console_csrf=page-token";
+      let posted: DetailInit | undefined;
+      api.fetchJSON.mockImplementation(
+        detailOk({
+          retry: async (_url, init) => {
+            posted = init;
+            return { runId: NEW_ID, status: "pending", policySnapshotRef: "pol:1" };
+          },
+        }),
+      );
+      await render(`/runs?run=${encodeURIComponent(DETAIL.runId)}`);
+      await waitFor(() => document.querySelector("[data-testid='run5-detail']") !== null, "detail");
+      const entry = document.querySelector("[data-testid='run5-retry-new']") as HTMLButtonElement;
+      expect(entry).toBeTruthy();
+      expect(entry.tagName).toBe("BUTTON");
+      expect(entry.disabled).toBe(false);
+      expect(entry.getAttribute("aria-disabled")).toBe("false");
+      expect(entry.getAttribute("title")).toContain("新建一次运行并生成新编号");
+      expect(text()).toContain("重试会新建一次运行并生成新编号；原运行保持不变");
+      await act(async () => {
+        entry.click();
+      });
+      await waitFor(
+        () => urls().some((u) => u.includes(`/api/run-detail?id=${encodeURIComponent(NEW_ID)}`)),
+        "new detail asked",
+      );
+      expect(urls().some((u) => u.includes(`/api/run-events?runId=${encodeURIComponent(NEW_ID)}`))).toBe(true);
+      expect(posted?.method).toBe("POST");
+      expect(posted?.credentials).toBe("include");
+      expect(posted?.headers?.["content-type"]).toBe("application/json");
+      expect(posted?.headers?.["x-console-write"]).toBe("1");
+      expect(posted?.headers?.["X-Console-CSRF"]).toBe("page-token");
+      expect(posted?.headers?.["Idempotency-Key"]).toMatch(/^retry-run-/);
+      expect(JSON.parse(posted?.body ?? "{}")).toEqual({ runId: DETAIL.runId });
+      await waitFor(() => text().includes("运行 · A2B3"), "new run id visible");
     });
-    expect(urls().some((u) => u.includes("/api/run-retry"))).toBe(false);
-    expect(text()).not.toContain("已新建");
-    expect(document.querySelector("[data-testid='run5-detail']")).toBeTruthy();
-    expect(text()).toContain("运行 · X1XZ"); // still the same run, unchanged
+
+    it("run.retry_input_required shows a task text box and resubmits with trimmed text", async () => {
+      document.cookie = "console_csrf=page-token";
+      const attempts: DetailInit[] = [];
+      api.fetchJSON.mockImplementation(
+        detailOk({
+          retry: async (_url, init) => {
+            attempts.push(init ?? {});
+            if (attempts.length === 1) {
+              throw new ApiError("input", {
+                status: 400,
+                body: JSON.stringify({ code: "run.retry_input_required", message: "原运行未保存任务原文，请填写重试任务内容" }),
+                url: "/agent-api/api/run-retry",
+                requestId: "rid-in",
+              });
+            }
+            return { runId: NEW_ID };
+          },
+        }),
+      );
+      await render(`/runs?run=${encodeURIComponent(DETAIL.runId)}`);
+      await waitFor(() => document.querySelector("[data-testid='run5-detail']") !== null, "detail");
+      await act(async () => {
+        (document.querySelector("[data-testid='run5-retry-new']") as HTMLButtonElement).click();
+      });
+      await waitFor(() => document.querySelector("[data-testid='run5-retry-text']") !== null, "input box");
+      expect(text()).toContain("原运行未保存任务内容");
+      expect(document.querySelector("[data-testid='run5-retry-error-code']")?.textContent).toBe("run.retry_input_required");
+      expect(document.querySelector("[data-testid='run5-retry-error-rid']")?.textContent).toBe("rid-in");
+      const submit = document.querySelector("[data-testid='run5-retry-submit-input']") as HTMLButtonElement;
+      expect(submit.disabled).toBe(true);
+      await typeInto(document.querySelector("[data-testid='run5-retry-text']") as HTMLTextAreaElement, "  重新执行任务  ");
+      expect(submit.disabled).toBe(false);
+      await act(async () => {
+        submit.click();
+      });
+      await waitFor(
+        () => urls().some((u) => u.includes(`/api/run-detail?id=${encodeURIComponent(NEW_ID)}`)),
+        "new run opened after text submit",
+      );
+      expect(JSON.parse(attempts[1]?.body ?? "{}")).toEqual({ runId: DETAIL.runId, text: "重新执行任务" });
+      expect(attempts[1]?.headers?.["Idempotency-Key"]).not.toBe(attempts[0]?.headers?.["Idempotency-Key"]);
+      await waitFor(() => text().includes("运行 · A2B3"), "new run id visible");
+    });
+
+    it("only failed, interrupted and cancelled runs are enabled; the rest stay disabled", async () => {
+      document.cookie = "console_csrf=page-token";
+      for (const status of ["failed", "interrupted", "cancelled", "pending", "running", "completed"]) {
+        api.fetchJSON.mockReset();
+        api.fetchJSON.mockImplementation(detailOk({ detail: { ...DETAIL, status } }));
+        await render(`/runs?run=${encodeURIComponent(DETAIL.runId)}`);
+        await waitFor(() => document.querySelector("[data-testid='run5-detail']") !== null, `detail ${status}`);
+        const entry = document.querySelector("[data-testid='run5-retry-new']") as HTMLButtonElement;
+        const retryable = status === "failed" || status === "interrupted" || status === "cancelled";
+        expect(entry.disabled, `${status} disabled`).toBe(!retryable);
+        expect(entry.getAttribute("title")).not.toContain("405");
+        if (!retryable) {
+          expect(entry.getAttribute("title")).toContain("只有已失败、中断或取消的运行可以重试");
+          await act(async () => {
+            entry.click();
+          });
+          expect(urls().some((u) => u.includes("/api/run-retry"))).toBe(false);
+        }
+      }
+    });
+
+    it("a failed retry shows code and request id honestly and never fakes success", async () => {
+      document.cookie = "console_csrf=page-token";
+      api.fetchJSON.mockImplementation(
+        detailOk({
+          retry: async () => {
+            throw new ApiError("down", {
+              status: 502,
+              body: JSON.stringify({ code: "console.upstream_unavailable" }),
+              url: "/agent-api/api/run-retry",
+              requestId: "rid-retry-502",
+            });
+          },
+        }),
+      );
+      await render(`/runs?run=${encodeURIComponent(DETAIL.runId)}`);
+      await waitFor(() => document.querySelector("[data-testid='run5-detail']") !== null, "detail");
+      await act(async () => {
+        (document.querySelector("[data-testid='run5-retry-new']") as HTMLButtonElement).click();
+      });
+      await waitFor(() => document.querySelector("[data-testid='run5-retry-error']") !== null, "retry error");
+      expect(text()).toContain("运行服务暂时没有响应，请稍后重试。");
+      expect(document.querySelector("[data-testid='run5-retry-error-code']")?.textContent).toBe("console.upstream_unavailable");
+      expect(document.querySelector("[data-testid='run5-retry-error-rid']")?.textContent).toBe("rid-retry-502");
+      expect(text()).toContain("运行 · X1XZ");
+      expect(urls().some((u) => u.includes(`id=${encodeURIComponent(NEW_ID)}`))).toBe(false);
+      expect(text()).not.toContain("运行 · A2B3");
+    });
   });
 
   it("every row carries a real anchor whose href carries the run path segment", async () => {

@@ -3,7 +3,7 @@
 // first route really answered 「this route is not here」, a shape that is not
 // a list never paints rows, an unknown cost never reads as a number, and
 // engineering values keep their raw home out of the sentence layer.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
 
@@ -32,6 +32,8 @@ import {
   loadRuns,
   normalizeEvent,
   requestRetryRun,
+  retryFailureInfo,
+  isRetryableStatus,
   runCode,
   sinceKeyOf,
   statusFilterOf,
@@ -236,20 +238,96 @@ describe("the detail reads", () => {
 });
 
 describe("retry means a NEW run", () => {
-  it("returns the new id the write answered with — the current id is never echoed back", async () => {
-    api.fetchJSON.mockImplementation(async (url: string, init?: { method?: string }) => {
-      expect(String(url)).toContain("/agent-api/api/run-retry");
-      expect(init?.method).toBe("POST");
-      return { runId: "rn_01NEWRETRY00000000A2B3" };
-    });
+  beforeEach(() => {
+    vi.stubGlobal("document", { cookie: "console_csrf=csrf-token-1" });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("posts the write gates and returns the new id — the current id is never echoed back", async () => {
+    api.fetchJSON.mockImplementation(
+      async (
+        url: string,
+        init?: {
+          method?: string;
+          headers?: Record<string, string>;
+          body?: string;
+          credentials?: string;
+        },
+      ) => {
+        expect(String(url)).toContain("/agent-api/api/run-retry");
+        expect(init?.method).toBe("POST");
+        expect(init?.credentials).toBe("include");
+        expect(init?.headers?.["content-type"]).toBe("application/json");
+        expect(init?.headers?.["x-console-write"]).toBe("1");
+        expect(init?.headers?.["X-Console-CSRF"]).toBe("csrf-token-1");
+        expect(init?.headers?.["Idempotency-Key"]).toMatch(/^retry-run-/);
+        expect(JSON.parse(init?.body ?? "{}")).toEqual({ runId: RUN.runId });
+        return { runId: "rn_01NEWRETRY00000000A2B3" };
+      },
+    );
     const newId = await requestRetryRun(RUN.runId);
     expect(newId).toBe("rn_01NEWRETRY00000000A2B3");
     expect(newId).not.toBe(RUN.runId);
   });
 
+  it("sends trimmed task text only when provided and uses a fresh idempotency key per call", async () => {
+    api.fetchJSON.mockImplementation(async () => ({ runId: "rn_01NEWRETRY00000000A2B3" }));
+    await requestRetryRun(RUN.runId);
+    await requestRetryRun(RUN.runId, "  重新执行任务  ");
+    const first = api.fetchJSON.mock.calls[0]?.[1] as { headers?: Record<string, string>; body?: string };
+    const second = api.fetchJSON.mock.calls[1]?.[1] as { headers?: Record<string, string>; body?: string };
+    expect(JSON.parse(first.body ?? "{}")).toEqual({ runId: RUN.runId });
+    expect(JSON.parse(second.body ?? "{}")).toEqual({ runId: RUN.runId, text: "重新执行任务" });
+    expect(second.headers?.["Idempotency-Key"]).toBeTruthy();
+    expect(second.headers?.["Idempotency-Key"]).not.toBe(first.headers?.["Idempotency-Key"]);
+  });
+
+  it("refuses to send a write without the CSRF cookie", async () => {
+    vi.stubGlobal("document", { cookie: "" });
+    await expect(requestRetryRun(RUN.runId)).rejects.toBeInstanceOf(ApiError);
+    expect(api.fetchJSON).not.toHaveBeenCalled();
+  });
+
   it("an answer without a new id throws instead of pretending a run was made", async () => {
     api.fetchJSON.mockResolvedValue({ ok: true });
     await expect(requestRetryRun(RUN.runId)).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("only failed, interrupted and cancelled runs are retryable", () => {
+    expect(isRetryableStatus("failed")).toBe(true);
+    expect(isRetryableStatus("interrupted")).toBe(true);
+    expect(isRetryableStatus("cancelled")).toBe(true);
+    expect(isRetryableStatus("pending")).toBe(false);
+    expect(isRetryableStatus("running")).toBe(false);
+    expect(isRetryableStatus("completed")).toBe(false);
+  });
+
+  it("maps the retry failure codes to honest sentences and keeps code/request id", () => {
+    const input = retryFailureInfo(
+      new ApiError("x", {
+        status: 400,
+        body: '{"code":"run.retry_input_required","message":"原运行未保存任务原文，请填写重试任务内容"}',
+        url: "/agent-api/api/run-retry",
+        requestId: "rid-in",
+      }),
+    );
+    expect(input.inputRequired).toBe(true);
+    expect(input.code).toBe("run.retry_input_required");
+    expect(input.requestId).toBe("rid-in");
+    expect(input.sentence).toContain("填写");
+    const notRetryable = retryFailureInfo(
+      new ApiError("x", {
+        status: 409,
+        body: '{"code":"run.not_retryable","status":"running"}',
+        url: "/agent-api/api/run-retry",
+        requestId: "rid-409",
+      }),
+    );
+    expect(notRetryable.inputRequired).toBe(false);
+    expect(notRetryable.code).toBe("run.not_retryable");
+    expect(notRetryable.sentence).toContain("不能重试");
   });
 });
 
