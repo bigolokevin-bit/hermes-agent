@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter, useLocation, useNavigate } from "react-router";
+import { MemoryRouter, useLocation, useNavigate, useNavigationType } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
@@ -31,6 +31,13 @@ const SESSIONS = "/agent-api/api/console-sessions?limit=20";
 function LocationProbe() {
   const loc = useLocation();
   return <div data-testid="loc">{loc.search}</div>;
+}
+
+// P2-15 —— replace 判据：自动选中只能改写当前地址。push 会留下可回退的上一条，
+// navigationType 会写成 PUSH；REPLACE 才是不新增 history 记录的那种落法。
+function NavTypeProbe() {
+  const kind = useNavigationType();
+  return <div data-testid="navtype">{kind}</div>;
 }
 
 function PanelJumpProbe() {
@@ -90,6 +97,7 @@ async function render(path = "/knowledge") {
       <MemoryRouter initialEntries={[path]}>
         <KnowledgeModulePage />
         <LocationProbe />
+        <NavTypeProbe />
         <JumpProbe />
         <PanelJumpProbe />
       </MemoryRouter>,
@@ -3243,5 +3251,92 @@ describe("R-new — 空空间列表带上游原因（knN-empty-why-spaces）", (
     await render("/knowledge?tab=spaces");
     expect(byTestid("knD-state-empty")).toBeTruthy();
     expect(byTestid("knN-empty-why-spaces")).toBeNull();
+  });
+});
+
+describe("P2-15 — 唯一空间自动选中（replace 落地址栏）", () => {
+  const SOLO = {
+    asOf: "2026-11-19T08:00:00Z",
+    items: [{ spaceId: "sp_solo", name: "唯一空间", docCount: 1, status: "synced" }],
+  };
+  const TWO = {
+    asOf: "2026-11-19T08:00:00Z",
+    items: [
+      { spaceId: "sp_a", name: "空间甲", docCount: 1, status: "synced" },
+      { spaceId: "sp_b", name: "空间乙", docCount: 2, status: "ready" },
+    ],
+  };
+  const locText = () => must(byTestid("loc"), "文本节点").textContent;
+  const navType = () => must(byTestid("navtype"), "文本节点").textContent;
+
+  it("唯一空间且 URL 未指定 space：自动进该空间，地址 replace 带 space，其余参数原样保留", async () => {
+    fetchMock.mockImplementation((url: string) => {
+      if (url === SPACES) return Promise.resolve(SOLO);
+      return Promise.resolve({ items: [] });
+    });
+    await render("/knowledge?tab=spaces&q=%E5%94%AF%E4%B8%80");
+    // 地址：space 落位、既有 q 保留；落法是 replace（不新增 history 记录）
+    expect(locText()).toContain("space=sp_solo");
+    expect(locText()).toContain("q=%E5%94%AF%E4%B8%80");
+    expect(navType()).toBe("REPLACE");
+    // 不再停在「请选择空间」空态：详情区在场，列表仍是同一份读口
+    expect(byTestid("knv-spaces-pick-hint")).toBeNull();
+    expect(byTestid("kn-upload-panel")).toBeTruthy();
+    const pane = must(byTestid("knv-spaces-detail-pane"), "文本节点").textContent;
+    expect(pane).toContain("唯一空间");
+    // 不新增读口：仍只有空间台账与文档登记两条既有读
+    for (const url of urlsCalled()) {
+      expect([SPACES, DOCUMENTS_PLAIN]).toContain(url);
+    }
+  });
+
+  it("多空间不自动选：停在列表提示，地址不动（仍是 POP，没有抢写）", async () => {
+    fetchMock.mockImplementation((url: string) => {
+      if (url === SPACES) return Promise.resolve(TWO);
+      return Promise.resolve({ items: [] });
+    });
+    await render("/knowledge?tab=spaces");
+    expect(locText()).not.toContain("space=");
+    expect(navType()).toBe("POP");
+    expect(byTestid("knv-spaces-pick-hint")).toBeTruthy();
+    expect(byTestid("kn-upload-panel")).toBeNull();
+  });
+
+  it("已有深链不被覆盖；用户主动返回列表后也不抢选", async () => {
+    fetchMock.mockImplementation((url: string) => {
+      if (url === SPACES) return Promise.resolve(SOLO);
+      return Promise.resolve({ items: [] });
+    });
+    await render("/knowledge?tab=spaces&space=sp_solo");
+    expect(locText()).toContain("space=sp_solo");
+    expect(byTestid("kn-upload-panel")).toBeTruthy();
+    // 点「返回知识库列表」是用户主动撤掉 space：不再自动选回，「无空间」态保留
+    await click("kn3-docs-back");
+    expect(locText()).not.toContain("space=");
+    expect(byTestid("knv-spaces-pick-hint")).toBeTruthy();
+    expect(byTestid("kn-upload-panel")).toBeNull();
+  });
+
+  it("loading / 空集 / error 都不自动选", async () => {
+    // loading：读没落定不动地址
+    const releases: ((value: unknown) => void)[] = [];
+    fetchMock.mockImplementation(() => new Promise((resolve) => { releases.push(resolve); }));
+    await render("/knowledge?tab=spaces");
+    expect(attr("knw5-spaces", "data-state")).toBe("loading");
+    expect(locText()).not.toContain("space=");
+    // 空集：落定为 0 个空间，不选
+    await act(async () => { for (const settle of releases) settle({ items: [] }); });
+    await act(async () => {});
+    expect(attr("knw5-spaces", "data-state")).toBe("ready");
+    expect(locText()).not.toContain("space=");
+    expect(byTestid("knv-spaces-pick-hint")).toBeTruthy();
+    // error：读失败不选，话术与重试位不变
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(() => fail(500, "数据服务暂时没有响应，请稍后重试。", "rid-p215"));
+    await render("/knowledge?tab=spaces");
+    expect(attr("knw5-spaces", "data-state")).toBe("error");
+    expect(byTestid("knw5-spaces-retry")).toBeTruthy();
+    expect(locText()).not.toContain("space=");
+    expect(byTestid("knv-spaces-pick-hint")).toBeTruthy();
   });
 });

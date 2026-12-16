@@ -1316,12 +1316,14 @@ function SpacesSurface({
   keyword,
   onCommitKeyword,
   onClearKeyword,
+  onAutoSelectSingle,
 }: {
   nonce: string;
   spaceLink: (id: string) => string;
   keyword: string;
   onCommitKeyword: (value: string) => void;
   onClearKeyword: () => void;
+  onAutoSelectSingle: (id: string) => void;
 }): ReactNode {
   const surface = useSurface<SpaceRow>(
     () => {
@@ -1339,6 +1341,16 @@ function SpacesSurface({
     },
     `spaces|${nonce}`,
   );
+  // P2-15 —— 唯一空间自动选中：台账落定后若恰好一个带标识的空间，交父级 replace
+  // 进地址栏（不新增历史记录）。每次挂载只判这一次：loading/error/空/多空间不选，
+  // 用户主动返回列表（backLink 撤掉 space=）或已有深链时也不再抢选。
+  const autoPick = useRef(false);
+  const readyRows = surface.state.kind === "ready" ? surface.state.value.rows : null;
+  useEffect(() => {
+    if (readyRows === null || autoPick.current) return;
+    autoPick.current = true;
+    if (readyRows.length === 1 && readyRows[0].id !== "") onAutoSelectSingle(readyRows[0].id);
+  }, [readyRows, onAutoSelectSingle]);
   // Typed text is local; the URL keyword wins on refresh, back/forward and share.
   const [draft, setDraft] = useState<{ from: string; text: string }>({ from: keyword, text: keyword });
   const text = draft.from === keyword ? draft.text : keyword;
@@ -3089,6 +3101,15 @@ export default function KnowledgeModulePage() {
     setSp(next);
   };
 
+  // P2-15 —— 唯一空间自动选中的落点：URL 已指定 space（深链）时不覆盖；
+  // replace 只改写当前地址，不新增 history 记录，其余 query 参数原样保留。
+  const autoSelectSingleSpace = (id: string) => {
+    if (spaceId !== "") return;
+    const next = new URLSearchParams(sp);
+    next.set("space", id);
+    setSp(next, { replace: true });
+  };
+
   return (
     <div className="knw5-page" data-testid="knw5-page" >
       {/* 页头归外壳（唯一 h1 / 面包屑在 TopBar）。这里只留一行操作位：
@@ -3187,6 +3208,7 @@ export default function KnowledgeModulePage() {
                         keyword={query}
                         onCommitKeyword={commitKeyword}
                         onClearKeyword={clearKeyword}
+                        onAutoSelectSingle={autoSelectSingleSpace}
                       />
                     </div>
                     <div className="knv-split-detail" data-testid="knv-spaces-detail-pane">
