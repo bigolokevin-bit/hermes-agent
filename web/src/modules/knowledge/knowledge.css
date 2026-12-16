@@ -26,6 +26,12 @@
   gap: 10px;
 }
 
+/* P2-04：工具条刷新钮恒为内容宽——窄屏也不再被宽选择器拉成整行。 */
+.knw5-toolbar .knw5-refresh {
+  flex: 0 0 auto;
+  width: auto;
+}
+
 .knw5-title {
   display: flex;
   min-width: 0;
@@ -572,12 +578,18 @@
 }
 
 @media (max-width: 560px) {
-  .knw5-head > button {
-    width: 100%;
+  /* P2-04：旧版 .knw5-head > button { width: 100% } 把刷新钮拉成整行、图标与
+     文字分家；刷新钮的内容宽度由 .knw5-toolbar .knw5-refresh 保住（见上）。
+     检索行有空间时与输入框同行，换行堆叠时钮也保持内容宽、不拉满行。 */
+  .knw5-form > button {
+    flex: 0 0 auto;
+    width: auto;
   }
 
-  .knw5-form .knw5-field {
-    flex: 1 1 100%;
+  /* 同值时刻合并（375）：副行右端「读取于 X」与下方数据源行「数据截至 X」
+     是同一枚 stamp；窄屏只留带标签的一条，来源诚实性不变。 */
+  .knv-subline b {
+    display: none;
   }
 
   .knw5-actions > * {
@@ -678,12 +690,6 @@
 
 .kn6-search [data-testid="kn6-search-empty-clear"] {
   margin-left: 6px;
-}
-
-@media (max-width: 560px) {
-  .kn6-search .knw5-form .knw5-field {
-    flex: 1 1 100%;
-  }
 }
 
 /* R49 — the in-place document drawer. It never changes the route, so it is an
@@ -2101,32 +2107,6 @@
   font-size: var(--font-size-ls-1);
   text-align: right;
   white-space: nowrap;
-}
-
-.knv-skelgrid {
-  display: grid;
-  min-width: 0;
-  gap: 8px 12px;
-  padding: 2px 0 4px;
-  overflow: hidden;
-}
-
-.knv-skelgrid--miss {
-  grid-template-columns: minmax(0, 1fr) 3.5rem;
-}
-
-.knv-skelgrid--kv {
-  grid-template-columns: 5.5rem minmax(0, 1fr);
-}
-
-.knv-skelgrid--memory {
-  grid-template-columns: 4rem minmax(0, 1fr) 3rem 2.5rem 3.5rem;
-}
-
-.knv-skelcell {
-  height: 10px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--color-muted) 45%, transparent);
 }
 
 @media (max-width: 560px) {

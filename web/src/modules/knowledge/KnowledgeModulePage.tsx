@@ -1202,34 +1202,14 @@ function CitableDocTable({ rows }: { rows: CitableDocRow[] }): ReactNode {
 /** 一条读的形制：useSurface 的返回值，卡片只消费它，不自己发读。 */
 type Read<T> = { state: Surf<T>; retry: () => void };
 
-/**
- * 空读口的骨架行：列宽与真表一致，只放灰条，不放样例值、不写数字。
- * 声明句由各卡自己给一次，这里不重复。
- */
-function SkeletonRows({
-  testid,
-  variant,
-  rows = 3,
-}: {
-  testid: string;
-  variant: "miss" | "kv" | "memory";
-  rows?: number;
-}): ReactNode {
-  const cells = variant === "memory" ? 5 : 2;
-  return (
-    <div className={`knv-skelgrid knv-skelgrid--${variant}`} data-testid={testid} aria-hidden="true">
-      {Array.from({ length: rows * cells }).map((_, index) => (
-        <span className="knv-skelcell" key={index} />
-      ))}
-    </div>
-  );
-}
+/* 缺读口卡不摆骨架灰条（Oracle P2-03）：这些卡没有读口、也就没有加载态，
+ 灰条只会把「空位」冒充成「正在加载」。骨架形制只留给真在读的 Surface；
+ 缺读口卡一律只给一句诚实声明，列位口径写进句子本身。 */
 
-/** 未命中问题：问答侧没有读口，保留「问题 / 次数」列位的骨架行。 */
+/** 未命中问题：问答侧没有读口，只声明缺什么，不摆骨架行。 */
 function MissesCard(): ReactNode {
   return (
     <CardBlock label="未命中问题" meta="近 7 天" testid="knv-spaces-misses">
-      <SkeletonRows testid="knv-spaces-misses-rows" variant="miss" rows={3} />
       <p className="knv-missing">问答侧没有未命中问题的读口：卡里保留问题与次数的列位，不列样例问题，也不写次数。</p>
     </CardBlock>
   );
@@ -1288,31 +1268,28 @@ function ScopeCard({ rows }: { rows: SpaceRow[] }): ReactNode {
   );
 }
 
-/** 记忆条目：不在本页读面上，保留「员工 / 记忆 / 类型 / 命中 / 写入于」列位的骨架行。 */
+/** 记忆条目：不在本页读面上，只声明缺什么，不摆骨架行。 */
 function MemoryCard(): ReactNode {
   return (
     <CardBlock label="记忆条目" meta="只对所属员工可见" testid="knv-spaces-memory">
-      <SkeletonRows testid="knv-spaces-memory-rows" variant="memory" rows={3} />
       <p className="knv-missing">员工记忆不在这个页面的读面上：不展示样例记忆，也不写条数。</p>
     </CardBlock>
   );
 }
 
-/** 保留策略：保留期 / 上限 / 过期处理都没有读口，只占字段位。 */
+/** 保留策略：保留期 / 上限 / 过期处理都没有读口，只声明缺什么，不摆骨架行。 */
 function RetentionCard(): ReactNode {
   return (
     <CardBlock label="保留策略" meta="全局" testid="knv-spaces-retention">
-      <SkeletonRows testid="knv-spaces-retention-rows" variant="kv" rows={3} />
       <p className="knv-missing">保留期、条数上限与过期处理都没有读口，这里只占字段位。</p>
     </CardBlock>
   );
 }
 
-/** 待确认：记忆冲突没有读口，保留列位的骨架行。 */
+/** 待确认：记忆冲突没有读口，只声明缺什么，不摆骨架行。 */
 function PendingCard(): ReactNode {
   return (
     <CardBlock label="待确认" meta="记忆冲突" testid="knv-spaces-pending">
-      <SkeletonRows testid="knv-spaces-pending-rows" variant="miss" rows={2} />
       <p className="knv-missing">待确认的记忆冲突没有读口：这里保留列位，不列样例条目。</p>
     </CardBlock>
   );
@@ -3119,7 +3096,7 @@ export default function KnowledgeModulePage() {
       <div className="knw5-head knw5-toolbar">
         {/* 页头只留一个操作位：页签已交给外壳那一排（知识库 / 检索 / 引用记录），
             模块里再排一排会出现两套页签，用户分不清点哪个。 */}
-        <Button size="sm" outlined onClick={refresh} prefix={<RefreshCw className="h-3.5 w-3.5" aria-hidden />}>
+        <Button size="sm" outlined className="knw5-refresh" onClick={refresh} prefix={<RefreshCw className="h-3.5 w-3.5" aria-hidden />}>
           刷新
         </Button>
       </div>
