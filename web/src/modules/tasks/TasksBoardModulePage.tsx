@@ -86,6 +86,31 @@ function isScheduledRow(row: TaskRow): boolean {
 }
 
 /**
+ * 行落哪一列：open / in_progress / done 且北京今天关闭。
+ * 落不进列的（已取消、非今日完成、待核实）返回 null——它们不许被丢掉，
+ * 阻塞另有告警带，其余收进「已取消 / 其他终态」折叠区（Oracle P1-03）。
+ */
+function columnOf(row: TaskRow): BoardColumn | null {
+  if (row.status === "open") return "open";
+  if (row.status === "in_progress") return "in_progress";
+  if (row.status === "done" && closedToday(row)) return "done_today";
+  return null;
+}
+
+/** 组内排序：优先级高→低，同级按更新时间新→旧（列、阻塞带、终态区共用）。 */
+function rowSort(a: TaskRow, b: TaskRow): number {
+  return (
+    (PRIORITY_RANK[a.priority ?? ""] ?? 3) - (PRIORITY_RANK[b.priority ?? ""] ?? 3) ||
+    String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? ""))
+  );
+}
+
+/** 落不进三列、也不属于阻塞带的行：已取消 / 非今日完成 / 状态待核实。 */
+function isTerminalRow(row: TaskRow): boolean {
+  return row.status !== "blocked" && columnOf(row) === null;
+}
+
+/**
  * 骨架「排期」表七列：名称 | 运行员工 | 频率 | 下次触发 | 近 7 天 | 上次 | 操作。
  * 列结构是骨架定义性的，缺读口只允许格内空着——所以这里不整列收、也不逐行写散文。
  * 375 档照骨架 `.tw` 的做法：表本身横滚，列名一个不少，页面不横溢。
@@ -523,6 +548,100 @@ function TaskRowActions({
   );
 }
 
+/**
+ * 看板列与「已取消 / 其他终态」区共用的任务卡（Oracle P1-03）：同一套字段、
+ * 同一套行内动作，testid 沿用原卡（tsk4-card-/tsk4-open-/tsk4-status- 等），
+ * 密度 CSS 与既有断言不必搬家。落不进三列的行也走这张卡，不许被丢。
+ */
+function BoardTaskCard({
+  row,
+  nameMap,
+  showCost,
+  employees,
+  onOpen,
+  onAction,
+}: {
+  row: TaskRow;
+  nameMap: Record<string, string>;
+  showCost: boolean;
+  employees: { id: string; label: string }[];
+  onOpen: (taskId: string) => void;
+  onAction: () => void;
+}) {
+  const priority = priorityLabel(row.priority);
+  const tone = priority.tone === "warning" ? "warn" : "mut";
+  return (
+    <div
+      data-testid={`tsk4-card-${row.taskId}`}
+      className="console-board__card"
+    >
+      <button
+        type="button"
+        data-testid={`tsk4-open-${row.taskId}`}
+        aria-label={`查看任务 ${row.title}`}
+        className="console-board__open"
+        onClick={() => onOpen(row.taskId)}
+      >
+        <h3 className="console-board__name">{row.title}</h3>
+      </button>
+      <div className="console-board__meta">
+        <span className="truncate">{actorLabel(row.assignee, nameMap)}</span>
+        <Pill
+          tone={tone}
+          dot={false}
+          title={`优先级：${priority.text}`}
+        >
+          {priority.text}
+        </Pill>
+        <Pill
+          tone="mut"
+          dot={false}
+          title={statusLabelTitle(row.status, row.assignee)}
+          data-testid={`tsk4-status-${row.taskId}`}
+        >
+          {statusLabel(row.status, row.assignee)}
+        </Pill>
+      </div>
+      <div className="console-board__foot">
+        <span>
+          {`更新 ${beijing(row.updatedAt)}`}
+          {showCost && typeof row.cost === "number" ? ` · 成本 ${money(row.cost)}` : ""}
+        </span>
+      </div>
+      {/* 计划开始时间如实呈现：域侧回包只在有值时给该键，
+      键缺失就是「未设置计划时间」，不摆 0 也不留空白。 */}
+      <div className="console-board__foot">
+        <span className="ui-c-num" data-testid={`tsk4-planned-${row.taskId}`}>
+          {plannedLabel(row.plannedAt)}
+        </span>
+      </div>
+      {row.status === "done" ? (
+        // 完成时间只在已完成行出现；缺 closedAt 就说缺，不拿更新时间顶。
+        <div className="console-board__foot">
+          <span className="ui-c-num" data-testid={`tsk4-closed-${row.taskId}`}>
+            {row.closedAt ? `完成 ${beijing(row.closedAt)}` : "后台没有回传完成时间"}
+          </span>
+        </div>
+      ) : null}
+      {row.status === "open" && row.assignee?.id ? (
+        <p className="console-board__footnote" data-testid={`tsk4-assigned-note-${row.taskId}`}>
+          {ASSIGNED_WAIT_COPY}
+        </p>
+      ) : null}
+      {row.progressNote ? (
+        <div className="console-board__foot">
+          <ProgressText text={row.progressNote} testId={`tsk4-progress-${row.taskId}`} />
+        </div>
+      ) : null}
+      <TaskRowActions
+        row={row}
+        employees={employees}
+        onChanged={onAction}
+      />
+    </div>
+  );
+}
+
 export function TasksBoardModulePage() {
   const [params, setParams] = useSearchParams();
   const forced = params.get("state");
@@ -755,40 +874,23 @@ export function TasksBoardModulePage() {
   const grouped = useMemo(() => {
     const map = new Map<BoardColumn, TaskRow[]>();
     for (const column of BOARD_COLUMNS) map.set(column, []);
-    const inColumn = (row: TaskRow): BoardColumn | null => {
-      if (row.status === "open") return "open";
-      if (row.status === "in_progress") return "in_progress";
-      if (row.status === "done" && closedToday(row)) return "done_today";
-      return null;
-    };
     for (const row of visibleRows) {
-      const column = inColumn(row);
+      const column = columnOf(row);
       if (column !== null) map.get(column)!.push(row);
     }
-    for (const rows of map.values()) {
-      rows.sort(
-        (a, b) =>
-          (PRIORITY_RANK[a.priority ?? ""] ?? 3) - (PRIORITY_RANK[b.priority ?? ""] ?? 3) ||
-          String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")),
-      );
-    }
+    for (const rows of map.values()) rows.sort(rowSort);
     return map;
   }, [visibleRows]);
 
-  // 阻塞与已取消不在三列里，但不许丢：阻塞走看板顶部告警带，已取消进「今日完成」脚注。
+  // 阻塞与终态行不在三列里，但都不许丢（Oracle P1-03）：阻塞走看板顶部告警带；
+  // 已取消、非今日完成、状态待核实的行收进列下方「已取消 / 其他终态」折叠区，
+  // 用与列相同的任务卡逐行渲染——不再只报一个数，也不再静默丢行。
   const blockedRows = useMemo(
-    () =>
-      visibleRows
-        .filter((row) => row.status === "blocked")
-        .sort(
-          (a, b) =>
-            (PRIORITY_RANK[a.priority ?? ""] ?? 3) - (PRIORITY_RANK[b.priority ?? ""] ?? 3) ||
-            String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? "")),
-        ),
+    () => visibleRows.filter((row) => row.status === "blocked").sort(rowSort),
     [visibleRows],
   );
-  const cancelledCount = useMemo(
-    () => visibleRows.filter((row) => row.status === "cancelled").length,
+  const terminalRows = useMemo(
+    () => visibleRows.filter(isTerminalRow).sort(rowSort),
     [visibleRows],
   );
 
@@ -801,6 +903,19 @@ export function TasksBoardModulePage() {
 
   // 今日完成按关闭时间落在北京时间今天算；没有关闭时间的不计，也不补数。
   const todayDone = useMemo(() => board.rows.filter(closedToday).length, [board.rows]);
+
+  // 顶部汇总的对账口径（Oracle P1-03）：全板行数 = 未开始 + 进行中 + 今日完成
+  // + 阻塞（告警带）+ 已取消/其他终态（折叠区）。两个口径都按全板行算，
+  // 不随页内搜索/来源筛选缩水——筛选后的「本页」读数由筛选条单独报。
+  const terminalTotal = useMemo(
+    () => board.rows.filter(isTerminalRow).length,
+    [board.rows],
+  );
+  // 「今日完成」列外、完成于其他日期的行数：列内脚注点名去向，不静默丢。
+  const doneOtherDays = useMemo(
+    () => terminalRows.filter((row) => row.status === "done").length,
+    [terminalRows],
+  );
 
   const scheduledCount = useMemo(
     () => board.rows.filter(isScheduledRow).length,
@@ -820,7 +935,7 @@ export function TasksBoardModulePage() {
   const countsUnreadable = board.phase === "error" || board.phase === "denied";
   const boardReady = board.phase === "ready" || board.phase === "empty";
   const subLine = boardReady
-    ? `${board.rows.length} 个任务 · ${counts.open} 未开始 · ${counts.inProgress} 进行中 · ${todayDone} 今日完成`
+    ? `${board.rows.length} 个任务 · ${counts.open} 未开始 · ${counts.inProgress} 进行中 · ${todayDone} 今日完成 · ${counts.blocked} 阻塞 · ${terminalTotal} 已取消/其他终态`
     : null;
 
   const retry = useCallback(() => {
@@ -1242,7 +1357,16 @@ export function TasksBoardModulePage() {
                   data-testid={`tsk4-col-${column}`}
                 >
                   <div className="console-board__head">
-                    <h2 className="console-board__title">{COLUMN_LABEL[column]}</h2>
+                    <h2
+                      className="console-board__title"
+                      title={
+                        column === "done_today"
+                          ? "只收今天（北京时间）关闭的任务；完成于其他日期的任务收在下方「已取消 / 其他终态」"
+                          : undefined
+                      }
+                    >
+                      {COLUMN_LABEL[column]}
+                    </h2>
                     {rows.length === 0 ? (
                       // 列读成功、真没有行：这是挣来的 0，不写成缺数符号。
                       <span className="console-board__count ui-c-num" title="这一列为空是真读数：本页确实没有落进这一列的任务">
@@ -1260,92 +1384,63 @@ export function TasksBoardModulePage() {
                       {fAssignee ? "（当前正按负责人筛选，清空筛选或换一位负责人可见更多）" : ""}
                     </p>
                   ) : (
-                    rows.map((row) => {
-                      const priority = priorityLabel(row.priority);
-                      const tone = priority.tone === "warning" ? "warn" : "mut";
-                      return (
-                        <div
-                          key={row.taskId}
-                          data-testid={`tsk4-card-${row.taskId}`}
-                          className="console-board__card"
-                        >
-                          <button
-                            type="button"
-                            data-testid={`tsk4-open-${row.taskId}`}
-                            aria-label={`查看任务 ${row.title}`}
-                            className="console-board__open"
-                            onClick={() => openTask(row.taskId)}
-                          >
-                            <h3 className="console-board__name">{row.title}</h3>
-                          </button>
-                          <div className="console-board__meta">
-                            <span className="truncate">{actorLabel(row.assignee, board.nameMap)}</span>
-                            <Pill
-                              tone={tone}
-                              dot={false}
-                              title={`优先级：${priority.text}`}
-                            >
-                              {priority.text}
-                            </Pill>
-                            <Pill
-                              tone="mut"
-                              dot={false}
-                              title={statusLabelTitle(row.status, row.assignee)}
-                              data-testid={`tsk4-status-${row.taskId}`}
-                            >
-                              {statusLabel(row.status, row.assignee)}
-                            </Pill>
-                          </div>
-                          <div className="console-board__foot">
-                            <span>
-                              {`更新 ${beijing(row.updatedAt)}`}
-                              {costCoverage.any && typeof row.cost === "number" ? ` · 成本 ${money(row.cost)}` : ""}
-                            </span>
-                          </div>
-                          {/* 计划开始时间如实呈现：域侧回包只在有值时给该键，
-                              键缺失就是「未设置计划时间」，不摆 0 也不留空白。 */}
-                          <div className="console-board__foot">
-                            <span className="ui-c-num" data-testid={`tsk4-planned-${row.taskId}`}>
-                              {plannedLabel(row.plannedAt)}
-                            </span>
-                          </div>
-                          {row.status === "done" ? (
-                            // 完成时间只在已完成行出现；缺 closedAt 就说缺，不拿更新时间顶。
-                            <div className="console-board__foot">
-                              <span className="ui-c-num" data-testid={`tsk4-closed-${row.taskId}`}>
-                                {row.closedAt ? `完成 ${beijing(row.closedAt)}` : "后台没有回传完成时间"}
-                              </span>
-                            </div>
-                          ) : null}
-                          {row.status === "open" && row.assignee?.id ? (
-                            <p className="console-board__footnote" data-testid={`tsk4-assigned-note-${row.taskId}`}>
-                              {ASSIGNED_WAIT_COPY}
-                            </p>
-                          ) : null}
-                          {row.progressNote ? (
-                            <div className="console-board__foot">
-                              <ProgressText text={row.progressNote} testId={`tsk4-progress-${row.taskId}`} />
-                            </div>
-                          ) : null}
-                          <TaskRowActions
-                            row={row}
-                            employees={employeeChoices}
-                            onChanged={retry}
-                          />
-                        </div>
-                      );
-                    })
+                    rows.map((row) => (
+                      <BoardTaskCard
+                        key={row.taskId}
+                        row={row}
+                        nameMap={board.nameMap}
+                        showCost={costCoverage.any}
+                        employees={employeeChoices}
+                        onOpen={openTask}
+                        onAction={retry}
+                      />
+                    ))
                   )}
-                  {/* 已取消不进列，收在「今日完成」列下方一行 11px 脚注，不许丢。 */}
-                  {column === "done_today" && cancelledCount > 0 ? (
-                    <p className="console-board__footnote" data-testid="tsk4-cancelled-foot">
-                      另有 {cancelledCount} 项已取消
+                  {/* 「今日完成」的范围只讲今天（北京时间）：完成于其他日期的任务不进本列，
+                  脚注点名去向，三列与终态区加起来对得上顶部汇总（Oracle P1-03）。 */}
+                  {column === "done_today" && doneOtherDays > 0 ? (
+                    <p
+                      className="console-board__footnote"
+                      data-testid="tsk4-done-othernote"
+                      title="完成于其他日期的任务不进「今日完成」列，收在列下方的「已取消 / 其他终态」区"
+                    >
+                      另有 {doneOtherDays} 项完成于今天以外，收在下方「已取消 / 其他终态」
                     </p>
                   ) : null}
                 </section>
               );
             })}
           </div>
+          {/* Oracle P1-03：三列之外的终态行的家。可折叠：收起时只报数量与范围，
+          展开后用与列相同的任务卡逐行渲染。没有这种行就不渲染，不造假空区。 */}
+          {terminalRows.length > 0 ? (
+            <details className="tsk4-terminal" data-testid="tsk4-terminal">
+              <summary
+                className="tsk4-terminal__summary"
+                data-testid="tsk4-terminal-summary"
+                title="已取消、完成于今天以外、或状态待核实的任务收在这里；与三列不重复，总数与看板顶部汇总一致"
+              >
+                <span className="tsk4-terminal__label">已取消 / 其他终态</span>
+                <span className="ui-c-num tsk4-terminal__count" data-testid="tsk4-terminal-count">
+                  {terminalRows.length}
+                </span>
+                <span className="tsk4-terminal__hint">展开逐条查看</span>
+              </summary>
+              <div className="tsk4-terminal__list">
+                {terminalRows.map((row) => (
+                  <BoardTaskCard
+                    key={row.taskId}
+                    row={row}
+                    nameMap={board.nameMap}
+                    showCost={costCoverage.any}
+                    employees={employeeChoices}
+                    onOpen={openTask}
+                    onAction={retry}
+                  />
+                ))}
+              </div>
+            </details>
+          ) : null}
         </>
       ) : null}
 

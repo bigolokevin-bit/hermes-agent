@@ -217,7 +217,7 @@ describe("tasks 行内动作与 open 标签", () => {
     expect(error).toContain("req-assign-409");
   });
 
-  it("取消成功后重新拉列表：行离开未开始列，收进已取消脚注", async () => {
+  it("取消成功后重新拉列表：行离开未开始列，收进「已取消 / 其他终态」折叠区逐行可见", async () => {
     let sent: Record<string, unknown> | null = null;
     serveWrites({
       cancel: (body) => {
@@ -233,8 +233,13 @@ describe("tasks 行内动作与 open 标签", () => {
     await click("tsk4-cancel-ok-tk_free");
 
     expect(sent).toEqual({ id: "tk_free" });
-    expect(container.querySelector('[data-testid="tsk4-card-tk_free"]')).toBeNull();
-    expect(mustText("tsk4-cancelled-foot")).toContain("另有 1 项已取消");
+    // Oracle P1-03：取消后行不再消失——离开未开始列，进终态折叠区逐行可定位。
+    const openCol = must(container.querySelector('[data-testid="tsk4-col-open"]'), "未开始列");
+    expect(openCol.textContent).not.toContain("还没人接");
+    const terminal = must(container.querySelector('[data-testid="tsk4-terminal"]'), "终态折叠区");
+    expect(terminal.querySelector('[data-testid="tsk4-card-tk_free"]')).toBeTruthy();
+    expect(terminal.textContent).toContain("还没人接");
+    expect(mustText("tsk4-terminal-count")).toBe("1");
   });
 
   it("取消失败：行的状态文本逐字不变，只多一行原因", async () => {

@@ -14,7 +14,7 @@ vi.mock("@/lib/api", () => ({
 
 import TasksBoardModulePage from "./TasksBoardModulePage";
 import { money, statusLabel } from "./tasksBoard";
-import { must } from "@/test/must";
+import { must, mustText } from "@/test/must";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -110,7 +110,7 @@ describe("TasksBoardModulePage", () => {
     expect(band?.textContent).toContain("1 项被阻塞");
     expect(band?.textContent).toContain("素材去重");
     expect(band?.querySelector('[data-testid="tsk4-blocked-all"]')?.getAttribute("href")).toContain("status=blocked");
-    // 已取消收进「今日完成」列脚注；今天没有已取消时不渲染脚注。
+    // 已取消/非今日完成走「已取消 / 其他终态」折叠区（P1-03）；本组数据没有已取消行。
     expect(container.querySelector('[data-testid="tsk4-cancelled-foot"]')).toBeNull();
     expect(container.textContent).toContain("小鲤 · 1A2B3C4D");
     expect(container.textContent).not.toContain("emp_1a2b3c4d");
@@ -128,7 +128,7 @@ describe("TasksBoardModulePage", () => {
     expect(must(costNote?.parentElement, "文本节点").textContent).toContain("3 条没有回传成本");
   });
 
-  it("今日完成只收今天关闭的，已取消落成脚注不占列", async () => {
+  it("今日完成只收今天关闭的；已取消与非今日完成收进「已取消 / 其他终态」折叠区逐行渲染", async () => {
     const today = new Date().toISOString();
     const yesterday = new Date(Date.now() - 36 * 3600 * 1000).toISOString();
     fetchJSON.mockImplementation((url: string) => {
@@ -153,9 +153,64 @@ describe("TasksBoardModulePage", () => {
     const doneCol = container.querySelector('[data-testid="tsk4-col-done_today"]');
     expect(doneCol?.textContent).toContain("今天关的");
     expect(doneCol?.textContent).not.toContain("昨天关的");
-    expect(container.querySelector('[data-testid="tsk4-cancelled-foot"]')?.textContent).toContain("另有 1 项已取消");
+    // 列脚注只点名去向，不再冒充列内容。
+    expect(container.querySelector('[data-testid="tsk4-done-othernote"]')?.textContent).toContain("1 项完成于今天以外");
+    // Oracle P1-03：已取消与非今日完成不再只报一个数，也不静默丢——
+    // 折叠区里有同名 testid 的任务卡，逐行可定位。
+    const terminal = container.querySelector('[data-testid="tsk4-terminal"]');
+    expect(terminal).toBeTruthy();
+    expect(terminal?.querySelector('[data-testid="tsk4-card-tk_cancel_1"]')).toBeTruthy();
+    expect(terminal?.querySelector('[data-testid="tsk4-card-tk_done_old"]')).toBeTruthy();
+    expect(mustText("tsk4-terminal-count")).toBe("2");
+    expect(container.querySelector('[data-testid="tsk4-cancelled-foot"]')).toBeNull();
     // 三列以外不许冒出第四列
     expect(container.querySelectorAll('[data-testid^="tsk4-col-"]')).toHaveLength(3);
+  });
+
+  it("P1-03: 顶部总数与三列、阻塞带、终态区逐笔对账（含已取消与非今日完成）", async () => {
+    const today = new Date().toISOString();
+    const yesterday = new Date(Date.now() - 36 * 3600 * 1000).toISOString();
+    const row = (taskId: string, title: string, status: string, extra: Record<string, unknown> = {}) => ({
+      taskId, title, status, updatedAt: today, ...extra,
+    });
+    fetchJSON.mockImplementation((url: string) => {
+      if (url.includes("/api/matrix")) return Promise.resolve(resolveDirectory());
+      if (url.includes("/task-detail")) return Promise.resolve(resolveDetail());
+      const status = new URL(url, "http://x").searchParams.get("status") ?? "open";
+      if (status === "open") return Promise.resolve({ items: [row("tk_o1", "未开始一", "open"), row("tk_o2", "未开始二", "open")] });
+      if (status === "in_progress") return Promise.resolve({ items: [row("tk_p1", "进行中一", "in_progress")] });
+      if (status === "blocked") return Promise.resolve({ items: [row("tk_b1", "阻塞一", "blocked")] });
+      if (status === "done") return Promise.resolve({ items: [row("tk_d1", "今天关的", "done", { closedAt: today }), row("tk_d2", "昨天关的", "done", { closedAt: yesterday })] });
+      if (status === "cancelled") return Promise.resolve({ items: [row("tk_c1", "取消一", "cancelled"), row("tk_c2", "取消二", "cancelled")] });
+      return Promise.resolve({ items: [] });
+    });
+    await render("/work");
+    await act(async () => {});
+    const sub = container.querySelector('[data-testid="tsk4-sub"]')?.textContent ?? "";
+    expect(sub).toContain("8 个任务");
+    expect(sub).toContain("2 未开始 · 1 进行中 · 1 今日完成 · 1 阻塞 · 3 已取消/其他终态");
+    // 逐区数卡：三列 + 终态区 + 阻塞带（带报总数），加起来必须等于顶部总数。
+    const cardsIn = (selector: string) => container.querySelectorAll(`${selector} [data-testid^="tsk4-card-"]`).length;
+    const openN = cardsIn('[data-testid="tsk4-col-open"]');
+    const progN = cardsIn('[data-testid="tsk4-col-in_progress"]');
+    const doneN = cardsIn('[data-testid="tsk4-col-done_today"]');
+    const termN = cardsIn('[data-testid="tsk4-terminal"]');
+    const blockedN = Number((mustText("tsk4-blocked-count").match(/^(\d+)/) ?? [])[1]);
+    const totalN = Number((sub.match(/^(\d+) 个任务/) ?? [])[1]);
+    expect(openN + progN + doneN + termN + blockedN).toBe(totalN);
+    expect([openN, progN, doneN, termN, blockedN]).toEqual([2, 1, 1, 3, 1]);
+    // 终态区里确实是那些行：已取消两条 + 昨天关的一条。
+    const terminal = must(container.querySelector('[data-testid="tsk4-terminal"]'), "终态区");
+    expect(terminal.textContent).toContain("取消一");
+    expect(terminal.textContent).toContain("取消二");
+    expect(terminal.textContent).toContain("昨天关的");
+    // 没有行被丢：八个 taskId 每个都在屏上的某个卡里。
+    for (const id of ["tk_o1", "tk_o2", "tk_p1", "tk_b1", "tk_d1", "tk_d2", "tk_c1", "tk_c2"]) {
+      const inColumn = container.querySelector(`[data-testid^="tsk4-col-"] [data-testid="tsk4-card-${id}"]`);
+      const inTerminal = terminal.querySelector(`[data-testid="tsk4-card-${id}"]`);
+      const inBand = container.querySelector(`[data-testid="tsk4-blocked-item-${id}"]`);
+      expect(inColumn || inTerminal || inBand, `${id} 必须可定位`).toBeTruthy();
+    }
   });
 
   it("maps unknown statuses to 待核实 and never invents money", async () => {

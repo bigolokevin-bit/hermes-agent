@@ -33,8 +33,9 @@
 }
 
 /* 2026-11-24 评审：看板并回骨架三列（待分配/进行中/今日完成）。阻塞不占列——
- * 顶部一条告警带承载「N 项被阻塞 + 前 3 条 + 查看全部」；已取消收进「今日完成」
- * 列下方 11px 脚注。两者都不是新套框：只有左侧一条语义色竖线 + 面板底。
+ * 顶部一条告警带承载「N 项被阻塞 + 前 3 条 + 查看全部」；已取消与三列之外的
+ * 终态行收进列下方的「已取消 / 其他终态」折叠区（Oracle P1-03，逐行渲染不再
+ * 只报一个数）。两者都不是新套框：只有左侧一条语义色竖线 + 面板底。
  * 2026-12-16 Oracle 批次 3：align-items:start——列不再随最高列等高拉伸，
  * 空列收进紧凑提示态（data-empty），非空列自然高度，大片空白消失。 */
 [data-testid="tsk4-columns"].console-board {
@@ -109,6 +110,59 @@
   color: var(--color-text-faint-ls);
 }
 
+/* Oracle P1-03：「已取消 / 其他终态」折叠区。与阻塞告警带同一形制语言——
+ * 左侧语义色竖线 + 面板底，不新套框；收起态只占一行（标题+计数+提示），
+ * 展开后逐行渲染与看板列相同的任务卡。窄屏下整区随页面单列流，不横滚。 */
+.tsk4-terminal {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-subtle-ls);
+  border-left: 2px solid var(--color-text-faint-ls);
+  border-radius: var(--radius-ls-1);
+  background: color-mix(in srgb, var(--color-text-ls) 3%, transparent);
+}
+
+.tsk4-terminal__summary {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  cursor: pointer;
+  font-size: var(--font-size-ls-1);
+  line-height: 1.4;
+  color: var(--color-text-ls);
+}
+
+.tsk4-terminal__summary::marker {
+  color: var(--color-text-faint-ls);
+}
+
+.tsk4-terminal__label {
+  font-weight: var(--font-weight-ls-medium);
+}
+
+.tsk4-terminal__count {
+  font-family: var(--font-family-mono-ls);
+  font-size: var(--font-size-ls-0);
+  color: var(--color-text-subtle-ls);
+}
+
+.tsk4-terminal__hint {
+  font-size: var(--font-size-0);
+  color: var(--color-text-faint-ls);
+}
+
+.tsk4-terminal__list {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
 /* 1.2 派人/排期的能力边界声明：常显一块，不随筛选与空集消失。
    读口只有 dueAt，没有候选人与预算字段，所以这里没有建议人选可画。 */
 .tsk4-plan-gap {
@@ -171,17 +225,21 @@
   [data-testid="tsk4-head"] .console-sub {
     flex: 1 1 100%;
   }
-  /* 卡内 meta 行（负责人/优先级/状态）允许换行，不再单行溢出。 */
-  [data-testid="tsk4-columns"] .console-board__meta {
+  /* 卡内 meta 行（负责人/优先级/状态）允许换行，不再单行溢出。
+   * 终态折叠区的卡与列卡同一形制（Oracle P1-03），窄屏规则一并覆盖。 */
+  [data-testid="tsk4-columns"] .console-board__meta,
+  [data-testid="tsk4-terminal"] .console-board__meta {
     flex-wrap: wrap;
   }
   /* 负责人 span 带 truncate（nowrap）：窄屏改回可换行，信息不截。 */
-  [data-testid="tsk4-columns"] .console-board__meta > span {
+  [data-testid="tsk4-columns"] .console-board__meta > span,
+  [data-testid="tsk4-terminal"] .console-board__meta > span {
     white-space: normal;
     overflow-wrap: anywhere;
   }
   /* 更新时间/成本行：不再省略号截断，完整换行显示。 */
-  [data-testid="tsk4-columns"] .console-board__foot > span {
+  [data-testid="tsk4-columns"] .console-board__foot > span,
+  [data-testid="tsk4-terminal"] .console-board__foot > span {
     white-space: normal;
     overflow: visible;
     text-overflow: clip;
