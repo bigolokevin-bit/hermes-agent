@@ -7,7 +7,9 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { OverviewView } from './OverviewPage';
+import { Trend } from './OverviewPage_sections';
 import { trendWindow } from './overview';
+import type { RunStatsBody } from '../duty/types';
 import type { DutyData } from '../duty/useDutyData';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -206,5 +208,69 @@ describe('OM-06 趋势柱与读口逐桶对齐', () => {
     for (const h of heights) expect(h).toMatch(/^\d+(\.\d+)?%$/);
     expect(heights[0]).toBe('4%'); // 0 次运行 → 最小可视 4%，不是 NaN、不是 0 不可见
     expect(heights[1]).toBe('100%'); // 峰值归一
+  });
+});
+
+describe('pass2 P2-02：趋势卡四态共用定高状态容器，高度不随读口跳', () => {
+  const state = () => container.querySelector('[data-trend-state]')?.getAttribute('data-trend-state');
+  const stamp = () => container.querySelector('[data-testid="ov6-trend-stamp"]');
+
+  it('loading → 状态容器 loading + 骨架，不画曲线，脚注恒在', async () => {
+    await render(<Trend stats={{ k: 'loading' }} onRetry={() => {}} />);
+    expect(state()).toBe('loading');
+    expect(container.querySelector('.ov5-trend-state .ov5-skeleton')).toBeTruthy();
+    expect(container.querySelector('[data-testid="ov6-trend-svg"]')).toBeNull();
+    expect(stamp()).toBeTruthy();
+  });
+
+  it('空态（全零桶）与缺态（全 null 桶）各进自己的状态容器，脚注恒在', async () => {
+    await render(
+      <Trend
+        stats={ready({ asOf: '2026-11-23T12:00:00Z', buckets: [] } as unknown as RunStatsBody)}
+        onRetry={() => {}}
+      />,
+    );
+    expect(state()).toBe('empty');
+    expect(stamp()).toBeTruthy();
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await render(
+      <Trend
+        stats={ready({
+          asOf: '2026-11-23T12:00:00Z',
+          buckets: [
+            { bucketStart: '2026-11-22T00:00:00Z', runs: null, failed: null },
+            { bucketStart: '2026-11-23T00:00:00Z', runs: null, failed: null },
+          ],
+        } as unknown as RunStatsBody)}
+        onRetry={() => {}}
+      />,
+    );
+    expect(state()).toBe('missing');
+    expect(container.querySelector('[data-testid="ov6-trend-missing"]')).toBeTruthy();
+    expect(stamp()).toBeTruthy();
+  });
+
+  it('ready → 不挂状态容器，曲线与脚注照旧', async () => {
+    await render(
+      <Trend
+        stats={ready({
+          asOf: '2026-11-23T12:00:00Z',
+          buckets: [
+            { bucketStart: '2026-11-22T00:00:00Z', runs: 3, failed: 0 },
+            { bucketStart: '2026-11-23T00:00:00Z', runs: 5, failed: 1 },
+          ],
+        } as unknown as RunStatsBody)}
+        onRetry={() => {}}
+      />,
+    );
+    expect(container.querySelector('[data-trend-state]')).toBeNull();
+    expect(container.querySelector('[data-testid="ov6-trend-svg"]')).toBeTruthy();
+    expect(stamp()).toBeTruthy();
   });
 });

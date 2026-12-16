@@ -917,6 +917,23 @@
   color: var(--color-text-faint-ls);
 }
 
+/* ---------- pass2 P2-02：三段条紧凑图例 + 趋势定高状态容器 ----------
+   图例只摆数据里真有的语义（分母证明不了时只写「未知 —」）；桌面卡高 157px 不动，
+   图例只在 ≤560 紧凑卡内上屏，桌面明细仍由 hover / focus 浮层承担。 */
+.ov5-seg-legend {
+  display: none;
+}
+
+/* 趋势卡 loading / error / empty / missing 共用：占住 ready 态图表区的高度，
+   读口状态切换时卡片不跳高；容器内不画任何假数据。 */
+.ov5-trend-state {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 268px;
+  min-width: 0;
+}
+
 /* ---------- 卡内行表（今日运行 / 今日成本 / 列表卡） ---------- */
 .ov5-hlist {
   display: grid;
@@ -2030,4 +2047,49 @@ section.ov5-page > textarea[data-testid="ov6-summary-fallback"] {
   .ov5-legend-note { margin-left: 0; }
   .ov5-pagefoot { gap: 4px 10px; }
   .ov5-health .ov5-stamps { flex-basis: 100%; }
+}
+
+/* ---------- ≤560 超窄：KPI 三卡紧凑化（pass2 P2-02） ----------
+   每卡只留「主数字 + 单行 guidance/status + 状态条 + 条图例」，单卡 ~116px、
+   三卡合计 ~360px，处置行回到首屏；第二行副读数收进浮层/脚注保真
+   （DOM 与浮层数据不丢），桌面 1440/1920 的 157px 卡高不受影响。 */
+@media (max-width: 560px) {
+  .ov5-kpis-row { gap: 6px; }
+  .ov5-seg-bd { padding: 8px 12px; }
+  .ov5-seg-hd { min-height: 15px; }
+  .ov5-seg-main { min-height: 34px; margin-top: 2px; }
+  /* 紧凑卡只留一行 guidance：回单行省略，不折行把卡撑高。 */
+  .ov5-seg .ov5-seg-foot {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ov5-seg .ov5-seg-foot + .ov5-seg-foot { display: none; }
+  .ov5-seg .ov5-seg-foot + .ov5-seg-plot { margin-top: 4px; }
+  .ov5-seg-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 10px;
+    margin-top: 4px;
+    color: var(--color-text-faint-ls);
+    font-size: var(--font-size-ls-1);
+    line-height: 14px;
+  }
+  .ov5-seg-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    font-variant-numeric: var(--tabular-ls);
+  }
+  .ov5-seg-legend i { width: 7px; height: 7px; border-radius: 1px; }
+  .ov5-seg-legend i.ok { background: var(--color-success-ls); }
+  .ov5-seg-legend i.bad { background: var(--color-danger-ls); }
+  .ov5-seg-legend i.unknown {
+    background: var(--color-surface-raised-ls);
+    box-shadow: inset 0 0 0 1px var(--color-border-ls);
+  }
+  /* 趋势状态容器随窄屏图表区（128px 图）收高，仍与 ready 态同构不跳。 */
+  .ov5-trend-state { min-height: 196px; }
 }

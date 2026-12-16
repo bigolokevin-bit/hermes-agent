@@ -153,3 +153,28 @@ describe('可上岗段：可判定门取交集（V3 不进分母）', () => {
     expect(text('[data-testid="ov6-kpi-employees-sub"]')).toBe('—');
   });
 });
+
+describe('pass2 P2-02：三段条紧凑图例只摆数据里真有的语义', () => {
+  it('三段都有真计数 → 图例逐枚给真值（0 也是真读数，不省略不编造）', async () => {
+    await render(<OverviewView data={data(evidence())} matrix={ready({ items: [] })} loading={false} onRetry={() => {}} />);
+    const legend = card().querySelector('[data-testid="ov6-kpi-employees-legend"]')!;
+    const legendText = legend.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(legendText).toContain('可上岗 1');
+    expect(legendText).toContain('受限 1');
+    expect(legendText).toContain('未知 0');
+  });
+
+  it('分母证明不了 → 整条未知，图例只写「未知 —」，不给三段编 0', async () => {
+    await render(
+      <OverviewView
+        data={{ ...data(evidence()), employees: { k: 'loading' } } as unknown as DutyData}
+        matrix={ready({ items: [] })}
+        loading={false}
+        onRetry={() => {}}
+      />,
+    );
+    const legend = card().querySelector('[data-testid="ov6-kpi-employees-legend"]')!;
+    expect(legend.textContent?.replace(/\s+/g, ' ').trim()).toBe('未知 —');
+    expect(legend.getAttribute('role')).toBe('img');
+  });
+});

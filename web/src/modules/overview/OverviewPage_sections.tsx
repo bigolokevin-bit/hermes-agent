@@ -133,6 +133,47 @@ function StackBar({ label, segments, fullUnknown }: {
 }
 
 /* ============================================================================
+ * 三段条的紧凑图例（pass2 P2-02）：0/2 这类整条红时没有图例读不出哪段是受限。
+ * 只摆数据里真有的语义：分母证明不了（buckets=null）时整条是 unknown，图例只写
+ * 「未知 —」；三段都有真计数时三枚全摆（0 也是真读数，不编造也不省略）。
+ * ========================================================================== */
+type StackBuckets = { confirmed: number; failing: number; pending: number };
+
+function StackLegend({ buckets }: { buckets: StackBuckets | null }) {
+  if (buckets === null) {
+    return (
+      <div
+        className="ov5-seg-legend"
+        data-testid="ov6-kpi-employees-legend"
+        role="img"
+        aria-label="可上岗 / 受限 / 未知占比：分母证明不了，整段未知"
+      >
+        <span title="分母证明不了（目录缺行、单页触顶或统计对不上账），三段都不算">
+          <i className="unknown" />
+          未知 —
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div className="ov5-seg-legend" data-testid="ov6-kpi-employees-legend">
+      <span title="可判定门全部通过的人数">
+        <i className="ok" />
+        可上岗 {buckets.confirmed}
+      </span>
+      <span title="至少一门可判定门未过的人数">
+        <i className="bad" />
+        受限 {buckets.failing}
+      </span>
+      <span title="本轮没判出（待核实）的人数">
+        <i className="unknown" />
+        未知 {buckets.pending}
+      </span>
+    </div>
+  );
+}
+
+/* ============================================================================
  * 卡内浮层（2026-11-25 用户口径）：卡体只留主数字 + 两行关键副读数 + 一条细条；
  * 更细的读数收进 hover / focus 浮层。一行 = 11px 标签 + 12px 等宽右对齐数值，
  * 缺读口的行写「—」，缺哪个读口只在该行 title 里说一次。
@@ -221,6 +262,7 @@ function KpiCard({
   subs,
   status,
   plot,
+  legend,
   popover,
   issues,
   onRetry,
@@ -235,6 +277,8 @@ function KpiCard({
   status: { tone: 'ok' | 'unknown' | 'bad'; title: string };
   /** 卡底绘图带：高度统一 12px（卡 1 三段条居中，卡 2/3 迷你日序列 + 11px 读数）。 */
   plot: ReactNode;
+  /** 绘图带的紧凑图例：窄屏紧凑卡内可见，桌面仍由浮层承担明细。 */
+  legend?: ReactNode;
   popover: { title: string; sections: PopSection[] };
   issues: KpiIssue[];
   onRetry: () => void;
@@ -327,6 +371,7 @@ function KpiCard({
             </p>
           ))}
           <div className="ov5-seg-plot">{plot}</div>
+          {legend}
           <IssueRows issues={issues} onRetry={onRetry} testid={testid} />
         </CardContent>
       </Card>
@@ -651,6 +696,8 @@ export function KpiStrip({
     monthActual !== null && quota !== null && quota > 0
       ? Math.round((monthActual / quota) * 1000) / 10
       : null;
+  // 月配额剩余：紧凑卡隐藏第二行副读数后，这笔账在浮层里保真（两项都有真读数才算）。
+  const quotaLeft = quota !== null && monthActual !== null ? quota - monthActual : null;
   // 预估月底＝按北京时区本月已过天数线性外推（本月实扣 ÷ 已过天数 × 当月天数）。
   const [bjYear, bjMonth, bjDay] = beijingDayWindow().date.split('-').map(Number);
   const daysInMonth = new Date(Date.UTC(bjYear, bjMonth, 0)).getUTCDate();
@@ -689,6 +736,13 @@ export function KpiStrip({
       title: '能力矩阵各员工 monthlyCostUsd 之和；任一人缺该字段就整项不算',
     },
     {
+      key: 'left',
+      label: '月配额剩余',
+      value: quotaLeft === null ? '—' : usd(quotaLeft),
+      tone: quotaLeft === null ? undefined : quotaLeft < 0 ? 'bad' : 'ok',
+      title: '月配额剩余 = 月配额 − 本月实扣，两项都有真读数才算；紧凑卡隐去的第二行副读数在此保真',
+    },
+    {
       key: 'used',
       label: '已用',
       value: monthPct === null ? '—' : `${monthPct}%`,
@@ -723,7 +777,6 @@ export function KpiStrip({
           : '日账本行数 / 员工分母',
     },
   ];
-  const quotaLeft = quota !== null && monthActual !== null ? quota - monthActual : null;
   const costSub1 =
     monthActual !== null && quota !== null
       ? `本月 ${usd(monthActual)} / ${usd(quota)}${monthPct !== null ? ` · ${monthPct}%` : ''}`
@@ -854,6 +907,7 @@ export function KpiStrip({
               }
             />
           }
+          legend={<StackLegend buckets={buckets} />}
           issues={[
             { label: '员工统计', state: data.employees, gap: OVERVIEW_GAP.employees, onRetry: retryFrom('employees') },
             ...(matrix.k === 'error'
@@ -1142,6 +1196,18 @@ export function Trend({
   const missingDays = points.length - known.length;
   const avg = known.length > 0 ? Math.round((total / known.length) * 10) / 10 : null;
   const failedTotal = source.k === 'ready' ? num(source.data.totals?.failed) : null;
+  // pass2 P2-02：loading / error / empty / missing 共用一个定高状态容器，
+  // 脚注四态恒在——卡片高度不随读口状态跳，读不到也不画假数据。
+  const stateKey =
+    source.k === 'loading'
+      ? 'loading'
+      : source.k === 'error'
+        ? 'error'
+        : points.length === 0 || allZero
+          ? 'empty'
+          : allMissing
+            ? 'missing'
+            : 'ready';
   return (
     <Card className="ov5-block ov5-trend" data-testid="ov6-trend" data-duty-testid="duty-trend">
       <CardContent className="ov5-block-bd">
@@ -1152,9 +1218,11 @@ export function Trend({
           </h2>
           <Source>运行统计</Source>
         </div>
-        {source.k === 'loading' ? (
-          <div className="ov5-skeleton" aria-busy="true" aria-label="趋势加载中"><span /><span /><span /></div>
-        ) : source.k === 'error' ? (
+        {stateKey === 'ready' ? null : (
+          <div className="ov5-trend-state" data-trend-state={stateKey}>
+            {source.k === 'loading' ? (
+              <div className="ov5-skeleton" aria-busy="true" aria-label="趋势加载中"><span /><span /><span /></div>
+            ) : source.k === 'error' ? (
           <div className="ov5-inline-error" role="alert">
             <IconAlert className="ov5-i ov5-i-16" />
             <span>趋势数据没有读出来。</span>
@@ -1167,12 +1235,15 @@ export function Trend({
             <span>{label}还没有运行记录，所以没有趋势可画。</span>
             <Link to="/work?tab=runs">去看运行记录<IconArrowRight className="ov5-i ov5-i-14" /></Link>
           </div>
-        ) : allMissing ? (
-          <div className="ov5-empty-line" data-testid="ov6-trend-missing">
-            <IconAlert className="ov5-i ov5-i-16" />
-            <span>{label}的运行数据没有返回，所以画不出趋势。</span>
+            ) : (
+              <div className="ov5-empty-line" data-testid="ov6-trend-missing">
+                <IconAlert className="ov5-i ov5-i-16" />
+                <span>{label}的运行数据没有返回，所以画不出趋势。</span>
+              </div>
+            )}
           </div>
-        ) : (
+        )}
+        {stateKey === 'ready' ? (
           <>
             <div className="ov5-hnum">
               <span className="ov5-hnum-v">{total}</span>
@@ -1229,13 +1300,13 @@ export function Trend({
                 ) : null}
               </div>
             </div>
-            <BlockFoot items={[{ source: '运行统计', state: source }]} testid="ov6-trend-stamp">
-              {provenZero > 0
-                ? `曲线是每日运行次数；其中 ${provenZero} 天没有单独返回，按合计核对为 0；失败次数见悬停提示。`
-                : '曲线是每日运行次数；失败次数见悬停提示；没有读到的日期留空，不按 0 计算。'}
-            </BlockFoot>
           </>
-        )}
+        ) : null}
+        <BlockFoot items={[{ source: '运行统计', state: source }]} testid="ov6-trend-stamp">
+          {provenZero > 0
+            ? `曲线是每日运行次数；其中 ${provenZero} 天没有单独返回，按合计核对为 0；失败次数见悬停提示。`
+            : '曲线是每日运行次数；失败次数见悬停提示；没有读到的日期留空，不按 0 计算。'}
+        </BlockFoot>
       </CardContent>
     </Card>
   );
