@@ -7,7 +7,8 @@
  *   ⑤ 工具条一行：搜索 + 部门（下拉）+ 状态 + 筛选 + 右侧条数/页码；
  *   ⑥ 页脚状态用 /api/health/sources 真值；表格自然高，不撑满。
  * 契约映射：行壳 height 40（--table-row-h）；数字列右对齐 + tabular-nums；
- * 375 只留 员工 / 可上岗 / 成功率；斑马纹仅分隔线（无条纹源）。 */
+ * 375 留 员工 / 部门·岗位 / 主模型 / 可上岗（成功率等四列整列收起）；
+ * 斑马纹仅分隔线（无条纹源）。 */
 [data-testid="emp-list-nav"] {
   max-width: 100%;
   overflow-x: auto;
@@ -545,17 +546,32 @@
   .emp-band { padding: 6px 10px 4px; }
   .emp-band__note { flex-basis: 100%; font-size: var(--font-size-0); }
   .emp-seg3.console-segbar { margin: 0 10px 8px; }
+  /* 窄屏优先级（Oracle 报告 2026-12）：375 留 员工 / 部门·岗位 / 主模型 / 可上岗
+   * 四列——身份、部门、岗位、主模型是窄屏上唯一能回答「这是谁、干什么、跑什么模型」
+   * 的字段；成功率（整列「无」占一格）、技能、今日预算、近 7 天整列收起。
+   * DOM 顺序不动，只用 order 重排；表头与行同判据，桌面八列不受影响。 */
   .emp-grid {
-    grid-template-columns: minmax(0, 1fr) 56px 52px;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr) 56px;
     column-gap: 8px;
   }
-  .emp-grid--head > :last-child { text-align: right; }
-  .emp-col-dept,
-  .emp-col-model,
-  .emp-col-skills,
-  .emp-col-cost,
-  .emp-col-runs { display: none; }
-  /* 375 只留 员工 / 可上岗 / 成功率：姓名让出宽度，工号短码与多余排序钮收起。 */
+  .emp-grid > .emp-col-skills,
+  .emp-grid > .emp-col-cost,
+  .emp-grid > .emp-col-runs,
+  .emp-grid > .emp-col-rate { display: none; }
+  .emp-grid > .emp-col-dept { order: 2; }
+  .emp-grid > .emp-col-model { order: 3; }
+  .emp-grid > .emp-life { order: 4; }
+  /* 可上岗表头（SortHeader 直挂 columnheader，无列类）与行内 emp-life 同列同序。 */
+  .emp-grid--head > span[role="columnheader"] { order: 4; }
+  /* 恢复的两列在窄屏按格省略，不把网格撑出屏外。 */
+  .emp-grid--head > .emp-col-dept,
+  .emp-grid--head > .emp-col-model {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* 工号短码与多余排序钮收起，姓名让出宽度。 */
   .emp-sub { display: none; }
   .emp-head-who > :not(:first-child) { display: none; }
   .emp-nm { flex: 1 1 auto; min-width: 0; }

@@ -200,6 +200,18 @@ describe("人员与访问 · 人员目录", () => {
     expect(text('[data-testid="identity-people-count"]')).toBe("3 条 · 显示 3");
   });
 
+  it("筛选计数只出现一处：卡头不再重复 filterbar 的读数（375 去重）", async () => {
+    await mount(<IdentityPeoplePage />);
+    // 卡头（IdCard count）与筛选条曾同写「3 条 · 显示 3」，窄屏同一读数重复两遍。
+    // 现在唯一权威处是 filterbar 的 identity-people-count；成员台账卡头不再带计数。
+    const card = must(host.querySelector('[data-testid="identity-people-card"]'), "成员台账卡");
+    expect(card.querySelector(".id-count")).toBeNull();
+    const countText = (must(host.querySelector('[data-testid="identity-people-count"]'), "计数节点").textContent ?? "").replace(/\s+/g, "");
+    expect(countText).toBe("3条·显示3");
+    // 同一读数在全屏只出现一次（卡头那份已移除）。
+    expect((host.textContent ?? "").replace(/\s+/g, "").split("3条·显示3").length - 1).toBe(1);
+  });
+
   it("每行是真读数：部门岗位、月费、日 token、状态、更新时刻，正文没有破折号", async () => {
     await mount(<IdentityPeoplePage />);
 

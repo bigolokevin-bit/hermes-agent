@@ -333,9 +333,10 @@ useEffect(() => {
             <span className="id-chips__hint">绑定状态指台账里的归属后台账号，与角色无关。</span>
           </div>
 
+          {/* 计数只留一处（filterbar 的 identity-people-count）：卡头与筛选条曾同写
+              「N 条 · 显示 M」，375 上同一读数重复两遍。卡头不再带 count。 */}
           <IdCard
             title="成员台账"
-            count={`${summary.total} 条 · 显示 ${visible.length}`}
             testId="identity-people-card"
             flush
             note="行与金额来自成员台账与数字员工矩阵；金额按美元原样呈现，不做换算。"
