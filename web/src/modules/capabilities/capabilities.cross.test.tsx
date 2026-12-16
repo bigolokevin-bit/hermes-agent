@@ -2,7 +2,7 @@
 /**
  * R223 — /capabilities 工具集与筛选交叉一致性（纯测试，零产品码改动）
  *
- * 派工单前提的现查更正（`git grep` 于基线 `07cd6d00`，上游 tip `65882219` = wave-60）：
+ * 派工单前提的现查更正（`git grep` 于基线 `07cd6d00`，服务端 tip `65882219` = wave-60）：
  *  - ① 的「请求逐字带三参」与产品相反：出去的请求就是读口路径本身，无查询串
  *    （R199 `capabilities.requests.test.tsx:275` 已钉 URL 纯净；R216
  *    `capabilities.filter.persist.test.tsx:263` 已钉 kind=mcp&q=网页 叠加时五条裸路径 +

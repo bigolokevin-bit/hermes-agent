@@ -33,6 +33,7 @@
   align-items: baseline;
   gap: 10px;
   flex-shrink: 0;
+  flex-wrap: wrap;
 }
 .cap-native {
   font-size: var(--font-size-ls-1);
@@ -124,6 +125,7 @@
   color: var(--color-text-ls);
   border-top: 1px solid var(--color-border-subtle-ls);
   vertical-align: middle;
+  overflow-wrap: anywhere;
 }
 .cap-t tbody tr:hover td {
   background: var(--color-surface-raised-ls);
@@ -365,6 +367,11 @@
   }
   .cap-kv {
     grid-template-columns: 80px minmax(0, 1fr);
+  }
+  /* 375：搜索框独占一行整宽，placeholder 不被挤成半句。 */
+  .cap-search {
+    flex-basis: 100%;
+    max-width: none;
   }
 }
 /* ---------- 卡头 h2（2026-11-24 技能/工具页） ----------

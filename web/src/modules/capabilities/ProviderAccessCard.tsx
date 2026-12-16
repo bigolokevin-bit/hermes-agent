@@ -136,7 +136,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
     if (mode === "custom") {
       const state = parseValidateReply(reply, (raw) => maskSecret(raw, typed));
       if (state === null) {
-        setKeyNote({ tone: "bad", text: `上游回的形状读不出来：${clip(reply.text, 120)}` });
+        setKeyNote({ tone: "bad", text: `服务端回的形状读不出来：${clip(reply.text, 120)}` });
         return;
       }
       const models = recordOf(reply.json).models;
@@ -150,7 +150,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
     }
     const state = parseValidateReply(reply, (raw) => maskSecret(raw, typed));
     if (state === null) {
-      setKeyNote({ tone: "bad", text: `上游回的形状读不出来：${clip(reply.text, 120)}` });
+      setKeyNote({ tone: "bad", text: `服务端回的形状读不出来：${clip(reply.text, 120)}` });
       return;
     }
     setKeyNote(validateNote(state, envKey ?? "这个键位"));
@@ -175,7 +175,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
     const root = recordOf(created.json);
     const id = textOf(root.id) ?? null;
     if (id === null) {
-      setKeyNote({ tone: "bad", text: `已建好条目，但上游没回 id，无法启用（HTTP ${created.status}）` });
+      setKeyNote({ tone: "bad", text: `已建好条目，但服务端没回 id，无法启用（HTTP ${created.status}）` });
       return;
     }
     const activated = await sendJson(
@@ -257,7 +257,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
       tone: nowSet ? "ok" : "bad",
       text: nowSet
         ? `已写入 ${entry.envKey}：回读 is_set=true${preview ? `（${preview}）` : ""}${urlNote}${covered}`
-        : `上游回 200，但回读 ${entry.envKey} 仍是 is_set=false${urlNote}`,
+        : `服务端回 200，但回读 ${entry.envKey} 仍是 is_set=false${urlNote}`,
     });
   }
 
@@ -290,7 +290,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
       // 回读到的还是旧名：PUT 的 200 不等于生效，这句必须照实说。
       setModelNote({
         tone: "bad",
-        text: `已保存并回读：默认模型 ${saved ?? DASH}，不是 ${next} —— 上游回了 200，这一改没落地。`,
+        text: `已保存并回读：默认模型 ${saved ?? DASH}，不是 ${next} —— 服务端回了 200，这一改没落地。`,
       });
       return;
     }
@@ -308,7 +308,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
 
   /**
    * 真打一次，三段各留一行原话：① 有明文 key 在手就向供应商做一次只读探测；
-   * ② 回读上游此刻生效的模型；③ 发一次最小对话请求——上游答什么就写什么，
+   * ② 回读服务端此刻生效的模型；③ 发一次最小对话请求——服务端答什么就写什么，
    * 没有这个口（实测 405/404）就写「本环境没有测试对话读口」，不拿探测绿冒充回话。
    */
   async function onTest() {
@@ -333,7 +333,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
     if (live.k === "ready" && live.data.model !== null) {
       lines.push(`此刻生效：${live.data.model}${live.data.provider ? ` @ ${live.data.provider}` : ""}`);
     } else {
-      lines.push(`生效读数没拿到：${live.k === "error" || live.k === "missing" ? live.note : "上游没回模型名"}`);
+      lines.push(`生效读数没拿到：${live.k === "error" || live.k === "missing" ? live.note : "服务端没回模型名"}`);
     }
 
     const chat = await sendJson("/api/chat/send", "POST", {
@@ -373,7 +373,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
       ? [{ label: "自定义端点清单", reason: failureCopy("not_wired", { port: "自定义端点清单读口" }).headline }]
       : []),
     ...(info.read.k === "missing" || info.read.k === "error"
-      ? [{ label: "正在生效的模型", reason: "上游没有可用的生效读数" }]
+      ? [{ label: "正在生效的模型", reason: "服务端没有可用的生效读数" }]
       : []),
     ...(currentFallbacks !== null && currentFallbacks.length === 0
       ? [{ label: "回退链", reason: "配置里回退链是空的（真零），留空就不写这一项" }]
@@ -470,7 +470,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
                 </div>
                 {entry !== null ? (
                   <p className="cap-prov-desc">
-                    {entry.description ?? "上游没给这一家的说明。"}
+                    {entry.description ?? "服务端没给这一家的说明。"}
                     {entry.sharedBy.length > 0
                       ? ` 这把 key 同时服务 ${entry.sharedBy.join("、")}。`
                       : ""}
@@ -518,7 +518,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
                   <input
                     className="cap-input"
                     value={customModel}
-                    placeholder="上游必填"
+                    placeholder="服务端必填"
                     autoComplete="off"
                     spellCheck={false}
                     disabled={busy !== ""}

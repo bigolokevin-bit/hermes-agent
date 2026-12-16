@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 覆盖规格 Scenario: 上游有工具组数据
+// 覆盖规格 Scenario: 服务端有工具组数据
 // 覆盖规格 Scenario: 目录含多供应商
 // 覆盖规格 Scenario: 回包不是预期的目录形制
 // 覆盖规格 Scenario: 目录随包价目
@@ -279,7 +279,7 @@ describe("能力与接入 · 技能", () => {
     // 计数核对：页头副行与卡底行数都按台账真值（2 条），不是 0 也不是「—」
     expect(q(".cap-sub")!.textContent).toBe("1 个本机已装 · 2 个提案 · — 个可发现");
     expect(text()).toContain("2 条");
-    // 类型、影响面上游没有 → 两列整列不画
+    // 类型、影响面服务端没有 → 两列整列不画
     // 4.1 起表尾固定多一列「操作」（批准 / 要求补充 / 驳回）。
     expect(headers(1)).toEqual(["提案", "提出人", "状态", "操作"]);
 
@@ -310,7 +310,7 @@ describe("能力与接入 · 技能", () => {
 });
 
 describe("能力与接入 · 工具与 MCP", () => {
-  it("四块、副行对齐骨架；上游不可达时不摆空表，只写缺读口", async () => {
+  it("四块、副行对齐骨架；服务端不可达时不摆空表，只写缺读口", async () => {
     stub({
       "/api/tools/toolsets": { status: 502, body: { code: "console.upstream_unavailable" } },
       "/api/mcp/servers": { status: 404, body: { code: "mcp.read_not_wired" } },
@@ -663,7 +663,7 @@ describe("能力与接入 · 模型凭据写口", () => {
     shapeGuards();
   });
 
-  it("保存失败：上游 detail 原文上屏（不提「保存失败」），且不回显明文 key", async () => {
+  it("保存失败：服务端 detail 原文上屏（不提「保存失败」），且不回显明文 key", async () => {
     stub({
       ...credStubs,
       "POST /api/credentials/pool": {

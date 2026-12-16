@@ -130,7 +130,7 @@ export function CredentialPoolCard({ read, reload, env, retrying = false }: Cred
     const state = parseValidateReply(reply, (raw) => maskSecret(raw, secret));
     setNote(
       state === null
-        ? { tone: "bad", text: `上游回的形状读不出来：${reply.text.slice(0, 120)}` }
+        ? { tone: "bad", text: `服务端回的形状读不出来：${reply.text.slice(0, 120)}` }
         : validateNote(state, validateKey),
     );
   }
@@ -190,7 +190,7 @@ export function CredentialPoolCard({ read, reload, env, retrying = false }: Cred
     if (!landed) {
       setNote({
         tone: "bad",
-        text: `上游回了成功，但回读池里没出现 ${providerKey} 的这一条；输入未清空，请核对后再存`,
+        text: `服务端回了成功，但回读池里没出现 ${providerKey} 的这一条；输入未清空，请核对后再存`,
       });
       return;
     }
@@ -200,7 +200,7 @@ export function CredentialPoolCard({ read, reload, env, retrying = false }: Cred
     setNote({
       tone: "ok",
       text: `已写入并回读：${landed.provider} 第 ${landed.index} 条${
-        landed.tokenPreview ? `（${landed.tokenPreview}）` : "（上游不回显预览）"
+        landed.tokenPreview ? `（${landed.tokenPreview}）` : "（服务端不回显预览）"
       }；下一次取用按池内顺序（env 行优先）`,
     });
   }
@@ -244,7 +244,7 @@ export function CredentialPoolCard({ read, reload, env, retrying = false }: Cred
         tone: "bad",
         text: `删除未生效：${name} 的第 ${index} 条仍在池里${
           reply.requestId ? `（请求编号 ${reply.requestId}）` : ""
-        }；上游回了成功，但没有落地`,
+        }；服务端回了成功，但没有落地`,
       });
       return;
     }

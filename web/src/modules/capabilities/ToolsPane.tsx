@@ -1,7 +1,7 @@
 // 能力与接入 · 工具与 MCP（骨架 console-v4-skeleton.html `data-mod="capabilities"` 工具页）
 //
 // 骨架 4 块：内置工具 / 服务器 / 接入待授权 / 工具命名冲突。四块都在。
-// 两个真读口：工具登记（工具或工具集行）与 MCP 服务器清单。上游此刻不可达时照实写
+// 两个真读口：工具登记（工具或工具集行）与 MCP 服务器清单。服务端此刻不可达时照实写
 // 缺读口：没有读口的列（沙箱、7 天调用、出站、授权状态）整列不画，不摆示例工具名。
 import { useState } from "react";
 import { Pill, type PillTone } from "@/components/console/Pill";
@@ -24,7 +24,7 @@ type WriteNote = { phase: "busy" | "ok" | "fail"; text: string; requestId: strin
 /** MCP 服务器写口（经 BFF 写门 `/agent-api/*`，不再裸写仪表盘）。
  *  三关：登录身份 fail-closed / CSRF 同源+双提交 cookie / Idempotency-Key；
  *  BFF 写后回读清单校验落地，取不到行回 502 `console.write_unverified`。
- *  形状按上游 Pydantic 模型 MCPServerCreate：name 必填，url 与 command 二选一；
+ *  形状按服务端 Pydantic 模型 MCPServerCreate：name 必填，url 与 command 二选一；
  *  重名 409、被插件占用 409、被安全校验拒绝 400、不存在 404。 */
 const SERVER_WRITE_URL = "/agent-api/api/mcp/servers";
 
@@ -74,7 +74,7 @@ type ToolEntry = { name: string; description: string | null };
 
 /** 工具清单的四种形状，文案互不冒充（5.3 口径 3）：
  *  listed = 回包里给了非空 tools[]；empty = 给了空数组（真 0）；
- *  all = 字段在但值为 null（上游语义「不限制工具」）；absent = 根本没有这个字段。 */
+ *  all = 字段在但值为 null（服务端语义「不限制工具」）；absent = 根本没有这个字段。 */
 type ToolListMode = "listed" | "empty" | "all" | "absent";
 
 type ServerRow = {
@@ -498,7 +498,7 @@ export function CapToolsPane() {
                               <summary>详情</summary>
                               <span>
                                 本页认 /api/mcp/servers 回包里的 tools：数组=启用的工具名（配置层），null=不限制。
-                                服务器实际注册的工具目录要连上它跑 tools/list（上游探针 POST /api/mcp/servers/&lt;name&gt;/test），控制台还没接这个探针。
+                                服务器实际注册的工具目录要连上它跑 tools/list（服务端探针 POST /api/mcp/servers/&lt;name&gt;/test），控制台还没接这个探针。
                               </span>
                             </details>
                           </div>
@@ -511,7 +511,7 @@ export function CapToolsPane() {
                       <td colSpan={serverCols}>
                         <div className="cap-filters">
                           <span className="cap-mut cap-micro" data-testid={`cap-server-confirm-text-${row.key}`}>
-                            {`确认移除 ${row.name ?? "（上游未回名称）"}（当前状态：${
+                            {`确认移除 ${row.name ?? "（服务端未回名称）"}（当前状态：${
                               row.status?.label ?? "服务端未回状态"
                             }）？移除后这个服务器的工具在员工侧立即不可见。`}
                           </span>

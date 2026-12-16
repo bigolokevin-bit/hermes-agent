@@ -272,7 +272,7 @@ describe("接入模型供应商 · 第 2 段 填并校验 Key", () => {
     expect(bodyOf("POST", "/api/providers/validate")).toEqual({ key: "DASHSCOPE_API_KEY", value: SECRET });
   });
 
-  it("被拒绝：上游 message 原文上屏，页面不回显明文", async () => {
+  it("被拒绝：服务端 message 原文上屏，页面不回显明文", async () => {
     stub({
       ...BASE,
       "/api/env": { status: 200, body: envBody(false, null) },
@@ -323,7 +323,7 @@ describe("接入模型供应商 · 第 2 段 填并校验 Key", () => {
     typeInto('input[type="password"]', SECRET);
     await act(async () => {});
     click("保存");
-    // 保存成功后上游把这条键位置上了：改 stub 再让页面回读一次 /api/env。
+    // 保存成功后服务端把这条键位置上了：改 stub 再让页面回读一次 /api/env。
     alibabaSet = true;
     alibabaPreview = "«redacted:sk-t...real»";
     routes.set("/api/env", { status: 200, body: envBody(alibabaSet, alibabaPreview) });
@@ -339,7 +339,7 @@ describe("接入模型供应商 · 第 2 段 填并校验 Key", () => {
     expect(text()).not.toContain(SECRET);
   });
 
-  it("保存失败：HTTP 码 + 上游 detail 原文上屏，明文不外泄", async () => {
+  it("保存失败：HTTP 码 + 服务端 detail 原文上屏，明文不外泄", async () => {
     stub({
       ...BASE,
       "/api/env": { status: 200, body: envBody(false, null) },
@@ -358,7 +358,7 @@ describe("接入模型供应商 · 第 2 段 填并校验 Key", () => {
     expect(secretField().value).toBe(SECRET);
   });
 
-  it("上游回 200 但回读仍 is_set=false：说没置上，不报成功", async () => {
+  it("服务端回 200 但回读仍 is_set=false：说没置上，不报成功", async () => {
     stub({
       ...BASE,
       "/api/env": { status: 200, body: envBody(false, null) },
@@ -426,7 +426,7 @@ describe("接入模型供应商 · 自定义供应商", () => {
     await act(async () => {});
     typeInto('input[placeholder="我的网关"]', "我的网关");
     typeInto('input[placeholder="https://…/v1"]', "http://127.0.0.1:4000/v1");
-    typeInto('input[placeholder="上游必填"]', "glm-4.6");
+    typeInto('input[placeholder="服务端必填"]', "glm-4.6");
     typeInto('input[type="password"]', SECRET);
     await act(async () => {});
     // 保存前：明文只活在输入框里（就是刚敲进去的那份草稿），屏上没有第二份。
@@ -466,7 +466,7 @@ describe("接入模型供应商 · 自定义供应商", () => {
     await act(async () => {});
     typeInto('input[placeholder="我的网关"]', "我的网关");
     typeInto('input[placeholder="https://…/v1"]', "http://127.0.0.1:4000/v1");
-    typeInto('input[placeholder="上游必填"]', "glm-4.6");
+    typeInto('input[placeholder="服务端必填"]', "glm-4.6");
     typeInto('input[type="password"]', SECRET);
     await act(async () => {});
     click("保存");
@@ -494,7 +494,7 @@ describe("接入模型供应商 · 第 3 段 选模型并真验证", () => {
     await act(async () => {});
     expect(bodyOf("PUT", "/api/config")).toEqual({ config: { model: "qwen3-max" } });
     expect(text()).toContain("已保存并回读：默认模型 qwen-plus");
-    // 上游回读还是旧名 —— 这一句必须照实说，不能把 PUT 的 200 当成功。
+    // 服务端回读还是旧名 —— 这一句必须照实说，不能把 PUT 的 200 当成功。
     expect(text()).toContain("不是 qwen3-max");
   });
 
@@ -519,7 +519,7 @@ describe("接入模型供应商 · 第 3 段 选模型并真验证", () => {
     expect(text()).toContain("回退链 0 条");
   });
 
-  it("真验证没有对话读口：把上游原话贴上来并写「没有测试对话读口」，不装成功", async () => {
+  it("真验证没有对话读口：把服务端原话贴上来并写「没有测试对话读口」，不装成功", async () => {
     stub({
       ...BASE,
       "/api/env": { status: 200, body: envBody(false, null) },

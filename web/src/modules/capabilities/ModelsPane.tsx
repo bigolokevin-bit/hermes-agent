@@ -9,7 +9,7 @@
 //   · 同一缺失只在卡底「数据可用性」声明一次，正文只留「—」；
 //   · 整列无读口就不画该列，缺的列在卡底点名；
 //   · 一行真读数都没有时保留骨架表头 + 一行声明，不把整表抹掉；
-//   · 写口一律真读写上游，失败把上游原文上屏（见 ProviderAccessCard / credentials）。
+//   · 写口一律真读写服务端，失败把服务端原文上屏（见 ProviderAccessCard / credentials）。
 import { Link } from "react-router";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { Pill } from "@/components/console/Pill";
@@ -45,7 +45,7 @@ type Usage = {
   days: number;
   costUsd: number | null;
   rows: number | null;
-  /** by_model 有拆分才有值；上游给 null 就是没有拆分读口。 */
+  /** by_model 有拆分才有值；服务端给 null 就是没有拆分读口。 */
   byModel: { name: string; calls: number }[] | null;
 };
 
@@ -131,7 +131,7 @@ function parsePrices(body: unknown): PriceRow[] | null {
         currency: textOf(row.currency) ?? "USD",
         effective: textOf(row.effectiveAt) ?? null,
         version: null,
-        source: "上游价目表",
+        source: "服务端价目表",
       });
     }
   }
@@ -415,7 +415,7 @@ export function CapModelsPane() {
         action={<span className="cap-action">只用于估算与预检</span>}
         flush
         availability={[
-          { label: "价目表", reason: "上游没有可用的价目读数" },
+          { label: "价目表", reason: "服务端没有可用的价目读数" },
           { label: "写口「编辑」", reason: "价格写入未开放" },
         ]}
         note="单价在此定义，只用于成本估算与预算预检；实际金额以成本账本为准"

@@ -2,7 +2,7 @@
 /**
  * R216 — /capabilities 筛选参数的到达、存活与清除（纯测试，零产品码改动）
  *
- * 派工单前提的现查更正（`git grep` 于基线 `fb94f95c`，上游 tip `804ad319`）：
+ * 派工单前提的现查更正（`git grep` 于基线 `fb94f95c`，服务端 tip `804ad319`）：
  *  - `?kind=` 本代仍无人读（第 14 条道确认）：全仓命中的只有 React `kind` prop
  *    （`SystemHealthSurface.tsx:454/459/473/485/521`、`ToolsPage.tsx:500-502`、
  *    `RunsModulePage.tsx:1555`）、`data-knn-kind`（knowledge），以及我自己四处测试注释。

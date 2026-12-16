@@ -11,7 +11,7 @@
 // 「稍后重试」（2026-12-04：模型目录就这么被顶成过一次「读不到」）。
 //
 // missing 与 error 都渲染成「—」+ 卡底一行缺读口说明；工程语言（路由、状态码、
-// 上游代号）只进 title，不进句子层。任何情况下都不补 0、不补百分比、不摆示例行。
+// 服务端代号）只进 title，不进句子层。任何情况下都不补 0、不补百分比、不摆示例行。
 import { useCallback, useEffect, useState } from "react";
 import { failureCopy } from "@/components/console/failureCopy";
 
@@ -24,7 +24,7 @@ export type Read<T> =
   | { k: "loading" }
   | { k: "empty"; asOf: string | null }
   | { k: "ready"; data: T; asOf: string | null }
-  /** 真缺读口：上游/路由不存在。不报请求编号，也不给重试。 */
+  /** 真缺读口：服务端/路由不存在。不报请求编号，也不给重试。 */
   | { k: "missing"; note: string; title: string | null; asOf: string | null }
   /** 读取失败（5xx / 超时 / 断网）或回包缺段；`failure` 决定是否给重试。 */
   | { k: "error"; note: string; requestId: string | null; failure: ReadFailure };

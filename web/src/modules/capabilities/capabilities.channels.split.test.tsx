@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // console-capabilities-gates 3.1：已连接清单（网关运行摘要）与可接入清单
-// （渠道目录）做集合互斥，且已连接侧必须带三件证据：平台名 / 上游 state 原文 /
+// （渠道目录）做集合互斥，且已连接侧必须带三件证据：平台名 / 服务端 state 原文 /
 // 采集时刻。目录状态值不认识时单列，不归到任何一边。
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -127,7 +127,7 @@ describe("平台接入状态 3.1：两份清单集合互斥", () => {
     });
     await render();
 
-    // 三件证据：平台名 / 上游状态原文 / 采集时刻。
+    // 三件证据：平台名 / 服务端状态原文 / 采集时刻。
     expect(text("cap-channel-state-feishu")).toContain("connected");
     expect(text("cap-channel-at-feishu")).toContain("01/12 10:30");
     expect(text("cap-channel-state-api_server")).toContain("connected");
@@ -141,7 +141,7 @@ describe("平台接入状态 3.1：两份清单集合互斥", () => {
     expect(q("cap-channel-connectable-feishu")).toBeNull();
 
     // 未识别状态单列，不归边。
-    expect(text("cap-channel-unknown-quantum")).toContain("上游返回了未识别的状态：quantum_entangled");
+    expect(text("cap-channel-unknown-quantum")).toContain("服务端返回了未识别的状态：quantum_entangled");
     expect(q("cap-channel-connectable-quantum")).toBeNull();
     expect(text("cap-channel-connectable-count")).toContain("1 个可接入");
   });
@@ -216,16 +216,16 @@ describe("平台接入状态 3.2：不一致分支与两个读取时刻", () => 
 
     // 两个来源各自的时刻：明细=采集时刻，目录=读取于（不是生成于）。
     expect(text("cap-channel-source-gateway-at")).toContain("01/12 10:30");
-    expect(text("cap-channel-source-catalog-at")).toContain("读取时刻，不是上游生成时刻");
+    expect(text("cap-channel-source-catalog-at")).toContain("读取时刻，不是服务端生成时刻");
   });
 
-  it("明细缺 updated_at 时写「上游未提供采集时刻」，不拿页面时钟顶替", async () => {
+  it("明细缺 updated_at 时写「服务端未提供采集时刻」，不拿页面时钟顶替", async () => {
     stub({
       "/api/hermes-summary": { status: 200, body: { gateway: { platforms: { feishu: { state: "connected" } } } } },
       "/api/messaging/platforms": { status: 200, body: { platforms: [{ id: "feishu", name: "飞书", state: "connected" }] } },
     });
     await render();
-    expect(text("cap-channel-source-gateway-at")).toContain("上游未提供采集时刻");
+    expect(text("cap-channel-source-gateway-at")).toContain("服务端未提供采集时刻");
   });
 });
 

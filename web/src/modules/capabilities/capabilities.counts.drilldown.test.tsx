@@ -2,7 +2,7 @@
 /**
  * R215 — /capabilities 分区计数、行数与行复制控件的三值同源（纯测试，零产品码改动）
  *
- * 派工单前提的现查更正（`git grep` 于基线 `109585f2`，上游 tip `916b943b`）：
+ * 派工单前提的现查更正（`git grep` 于基线 `109585f2`，服务端 tip `916b943b`）：
  *  - `?toolset=` 本代仍无人读（第 13 条道确认）：全仓只命中 legacy
  *    已删除的 `web/src/pages/SkillsPage.tsx`（2026-12-01 随死实现删除）当年的静态 JSX prop `toolset={configToolset}`，以及我自己
  *    五处测试注释（`capabilities.drilldown.test.tsx:6`、`capabilities.export.test.tsx:13`、
@@ -31,7 +31,7 @@
  * 本文件补的真实缺口：
  *  (a) 分区内的复制按钮数——R140 只把「全局按钮数」对撞「两段之和」，从来没有人断言
  *      `tol5-list` 里的按钮数 == 该段行数、`tol5-mcp-section` 同理；这正是 ① 要的三值。
- *  (b) 一段收窄到单一工具集后，该段行数 == 上游那一集的 `tools.length` == 该段按钮数，
+ *  (b) 一段收窄到单一工具集后，该段行数 == 服务端那一集的 `tools.length` == 该段按钮数，
  *      另一段自己的三值同步不动（R184 只数措辞，R140 只数全局）。
  *  (c) 下钻往返的分区面 + 零重取（R140 有分区面无请求计量，R184 有计量无分区面）。
  *  (d) `?row=tools:<存在>` 到达后分区三值仍相等且地址逐字（R91 断言参数与详情，不断言
@@ -224,7 +224,7 @@ describe("R215 ① — 分区内三值同源：段头计数 == 段内行数 == �
     expect(f.scopeN).toBe(f.globalRows);
   });
 
-  it("一段收窄到单一工具集后，该段行数 == 上游那一集的 tools.length == 该段按钮数，另一段自己同步", async () => {
+  it("一段收窄到单一工具集后，该段行数 == 服务端那一集的 tools.length == 该段按钮数，另一段自己同步", async () => {
     await settleTools();
     const webNames = sectionRows("tol5-list")
       .map(rowName)

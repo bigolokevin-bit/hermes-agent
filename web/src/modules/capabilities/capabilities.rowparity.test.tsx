@@ -210,7 +210,7 @@ describe("count and scope parity: cap-page-scope vs table body vs export", () =>
     expect(dataLines).toBe(n);
     expect(q("cap-export-scope-note")?.getAttribute("data-shown")).toBe(String(n));
     expect(lines[lines.length - 1]).toBe(`#${q("cap-export-scope-note")?.textContent?.trim()}`);
-    expect(scopeText).toContain("表内全量渲染");
+    expect(scopeText).toContain("表内全部显示");
   });
 
   it("a paginated read口 says 已加载 in the note, keeps the export at the loaded N and never claims 全量", async () => {
@@ -226,7 +226,7 @@ describe("count and scope parity: cap-page-scope vs table body vs export", () =>
     expect(lines.filter((line) => !line.startsWith("#")).length - 1).toBe(
       container.querySelectorAll("[data-testid^='skl4-row-']").length,
     );
-    expect(container.textContent).not.toContain("表内全量渲染");
+    expect(container.textContent).not.toContain("表内全部显示");
   });
 });
 

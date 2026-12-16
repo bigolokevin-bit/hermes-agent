@@ -1,6 +1,6 @@
 // 能力与接入（/capabilities）四页共用的写口层。
 //
-// 读口的四种结局在 paneApi.ts；这里只管「发一次真写，把上游原话带回来」。
+// 读口的四种结局在 paneApi.ts；这里只管「发一次真写，把服务端原话带回来」。
 // 三条纪律：
 //   1. 失败原文上屏：detail / code / message 逐字取，不改写成人话，HTTP 码挂在末尾；
 //   2. 明文 key 只活在调用栈里一次：进错误原文前先替换成占位串；
@@ -43,12 +43,12 @@ export async function sendJson(url: string, method: string, body?: unknown): Pro
   return { ok: response.ok, status: response.status, json, text, requestId };
 }
 
-/** 屏上任何位置都不许出现明文 key：上游原文里也要先抹掉。 */
+/** 屏上任何位置都不许出现明文 key：服务端原文里也要先抹掉。 */
 export function maskSecret(raw: string, secret: string | null): string {
   return secret && secret.length > 0 ? raw.split(secret).join("[已隐去 key]") : raw;
 }
 
-/** 上游错误原文：detail / code / message 逐字取出，不改写成人话。 */
+/** 服务端错误原文：detail / code / message 逐字取出，不改写成人话。 */
 export function upstreamError(reply: WriteReply, secret: string | null): string {
   if (reply.status === 0) return "连不上控制台服务（请求没有发出去）";
   const root = recordOf(reply.json);
@@ -73,7 +73,7 @@ export function upstreamError(reply: WriteReply, secret: string | null): string 
 
 export type Note = { tone: "ok" | "bad" | "info"; text: string };
 
-/** 「—」之外的第三种结局：上游回话里截前 80 字，多余的用省略号。 */
+/** 「—」之外的第三种结局：服务端回话里截前 80 字，多余的用省略号。 */
 export function clip(value: string, max = 80): string {
   const oneLine = value.replace(/\s+/g, " ").trim();
   return oneLine.length > max ? `${oneLine.slice(0, max)}…` : oneLine;

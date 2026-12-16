@@ -31,7 +31,7 @@
 
 .cap4-count-value {
   color: var(--color-foreground);
-  font-size: 0.9375rem;
+  font-size: var(--font-size-2);
   font-variant-numeric: tabular-nums;
 }
 

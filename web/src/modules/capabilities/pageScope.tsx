@@ -67,7 +67,7 @@ export function derivePageScope({
     shown,
     total: null,
     nextCursor: null,
-    text: `表内全量渲染，共 ${shown} 项`,
+    text: `表内全部显示，共 ${shown} 项`,
     detail: "读口没有回传 total 或 nextCursor；前端未对返回数组做 slice/limit。",
     title: "读口返回数组且没有 total/nextCursor；表内按收到的全部行渲染，不做前端截断。",
   };

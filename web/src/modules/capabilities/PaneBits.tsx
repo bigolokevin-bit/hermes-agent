@@ -95,7 +95,7 @@ export function GapBody({ read, loading, zero, onRetry, retrying = false }: GapB
       {retryable ? (
         <>
           <span className="cap-mut cap-micro" data-testid="cap-read-request-id">
-            请求编号 {read.requestId ?? "上游未提供"}
+            请求编号 {read.requestId ?? "服务端未提供"}
           </span>
           <button
             type="button"

@@ -29,7 +29,7 @@ type SkillRow = {
 type ProposalRow = {
   id: string;
   cells: Record<string, string | null>;
-  /** 提交时刻，用于排序（台账按 submittedAt 倒序，影响面字段上游没有）。 */
+  /** 提交时刻，用于排序（台账按 submittedAt 倒序，影响面字段服务端没有）。 */
   sortKey: string | null;
   /** 审批面要看的三项：来源、生成时刻、当前状态（逐字来自回包，缺则 null）。 */
   source: string | null;
@@ -92,7 +92,7 @@ function parseSkills(body: unknown): SkillRow[] | null {
 }
 
 // 提案台账（/api/skill-proposals → 8104）回传 proposalId / name / summary /
-// status / submittedBy / submittedAt；类型、影响面两项上游没有，对应列整列不画。
+// status / submittedBy / submittedAt；类型、影响面两项服务端没有，对应列整列不画。
 function parseProposals(body: unknown): ProposalRow[] | null {
   const items = listOf(body);
   if (items === null) return null;
@@ -132,7 +132,7 @@ const PROPOSAL_TONE: Record<string, "ok" | "warn" | "mut" | "info" | "bad"> = {
   升级: "info",
 };
 
-/** 提案服务的两种真实动作；「要求补充」上游没有端点，不在此列。 */
+/** 提案服务的两种真实动作；「要求补充」服务端没有端点，不在此列。 */
 type ProposalAction = "approve" | "reject";
 
 const ACTION_LABEL: Record<ProposalAction, string> = { approve: "批准", reject: "驳回" };
@@ -155,7 +155,7 @@ function statusOfWrite(body: unknown): string | null {
 }
 
 /**
- * 提案审核写入：approve 空体放行（上游按具名人类判定，agent 自批会被上游拒），
+ * 提案审核写入：approve 空体放行（服务端按具名人类判定，agent 自批会被服务端拒），
  * reject 必须带非空 reason（BFF 先门从严）。两者都要过 BFF 写门四件：
  * 同源 CSRF 双提交头、Idempotency-Key、X-Console-Write、JSON 体。
  * 成功不乐观改行状态：回包状态先上屏，再按服务端重读一次列表。
@@ -258,7 +258,7 @@ export function CapSkillsPane() {
     proposalRows.some((row) => row.cells[col.key] !== null),
   );
 
-  // 提案审核（4.1）：批准 / 驳回走提案服务真实动作端点；「要求补充」上游无端点。
+  // 提案审核（4.1）：批准 / 驳回走提案服务真实动作端点；「要求补充」服务端无端点。
   const [reason, setReason] = useState("");
   const [results, setResults] = useState<Record<string, WriteResult>>({});
   const reloadProposals = proposals.reload;
@@ -273,7 +273,7 @@ export function CapSkillsPane() {
         [row.id]: outcome.ok
           ? {
               phase: "ok",
-              text: `${label}已写入：服务端返回状态 ${outcome.status ?? "上游未回状态"}（随后按服务端重读提案台账与技能台账，状态以后端为准）`,
+              text: `${label}已写入：服务端返回状态 ${outcome.status ?? "服务端未回状态"}（随后按服务端重读提案台账与技能台账，状态以后端为准）`,
               requestId: outcome.requestId,
             }
           : {
@@ -406,7 +406,7 @@ export function CapSkillsPane() {
         </div>
         <CardFoot
 
-          note="缺读口：能力标签、7 天调用（技能接口只回传名称、描述、分类、启停与累计调用；版本、共享范围、挂载数不在其中，缺的列整列不画）"
+          note="缺读口：能力标签、7 天调用（技能台账只回传名称、描述、分类、启停与累计调用；版本、共享范围、挂载数不在其中，缺的列整列不画）"
           right={`${visible.length} / ${published === null ? DASH : published} 行`}
         />
       </div>
@@ -476,9 +476,9 @@ export function CapSkillsPane() {
                                   className="cap-mut cap-micro"
                                   data-testid={`cap-proposal-meta-${row.id}`}
                                 >
-                                  来源 {row.source ?? "上游无此字段"} · 生成{" "}
-                                  {row.submittedAt ? beijingMinute(row.submittedAt) : "上游无此字段"} · 状态{" "}
-                                  {row.statusText ?? "上游无此字段"}
+                                  来源 {row.source ?? "服务端无此字段"} · 生成{" "}
+                                  {row.submittedAt ? beijingMinute(row.submittedAt) : "服务端无此字段"} · 状态{" "}
+                                  {row.statusText ?? "服务端无此字段"}
                                 </div>
                               ) : null}
                             </td>
@@ -501,7 +501,7 @@ export function CapSkillsPane() {
                               disabled
                               aria-disabled="true"
                               data-available="0"
-                              title="上游无此端点：提案服务只有批准与驳回两个动作，没有「要求补充」"
+                              title="服务端无此端点：提案服务只有批准与驳回两个动作，没有「要求补充」"
                             >
                               要求补充
                             </button>
@@ -557,7 +557,7 @@ export function CapSkillsPane() {
             )}
             <CardFoot
 
-              note="提案只能来自提案台账（类型与影响面上游未回传，两列不出现）；批准与驳回走提案服务真实写口，「要求补充」上游没有对应端点所以按钮不可用"
+              note="提案只能来自提案台账（类型与影响面服务端未回传，两列不出现）；批准与驳回走提案服务真实写口，「要求补充」服务端没有对应端点所以按钮不可用"
               right={
                 proposals.read.k === "ready" || proposals.read.k === "empty"
                   ? `${count(proposed)} 条`

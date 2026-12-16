@@ -2,8 +2,8 @@
 //
 // console-capabilities-gates 4.1 —— 提案行的三个审核动作：
 //   · 批准 / 驳回走提案服务（8104）真实动作端点；
-//   · 「要求补充」上游没有端点 ⇒ 按钮不可点（disabled + aria-disabled + data-available=0 + title）；
-//   · 每条提案上屏「凭什么批」：来源 / 生成时刻 / 当前状态，缺字段写「上游无此字段」；
+//   · 「要求补充」服务端没有端点 ⇒ 按钮不可点（disabled + aria-disabled + data-available=0 + title）；
+//   · 每条提案上屏「凭什么批」：来源 / 生成时刻 / 当前状态，缺字段写「服务端无此字段」；
 //   · 写成功按服务端回包显示状态并重读列表；失败显示原因与请求编号，状态不变、不出现「已批准」。
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -109,7 +109,7 @@ const click = async (sel: string) => {
 };
 
 describe("提案审核 4.1", () => {
-  it("每条提案写出「凭什么批」三项；「要求补充」不可点且点名上游无端点", async () => {
+  it("每条提案写出「凭什么批」三项；「要求补充」不可点且点名服务端无端点", async () => {
     stub({
       "/api/skills": { status: 200, body: { items: [], asOf: "2026-12-01T02:00:00Z" } },
       "/api/skill-proposals": { status: 200, body: { items: [PROPOSAL], nextCursor: null } },
@@ -125,7 +125,7 @@ describe("提案审核 4.1", () => {
     expect(supplement.disabled).toBe(true);
     expect(supplement.getAttribute("aria-disabled")).toBe("true");
     expect(supplement.getAttribute("data-available")).toBe("0");
-    expect(supplement.getAttribute("title")).toContain("上游无此端点");
+    expect(supplement.getAttribute("title")).toContain("服务端无此端点");
 
     // 批准可点；驳回在填理由前不可点。
     expect((q('[data-testid="cap-proposal-approve-ap_1"]') as HTMLButtonElement).disabled).toBe(false);

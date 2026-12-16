@@ -175,7 +175,7 @@ describe("capF state anchors on skills", () => {
     const filtered = readAnchor("capF-state-filter-empty");
     expect(filtered.text).toBe(`当前条件下没有匹配项。已加载的 2 项里没有名称包含「${NO_MATCH}」的条目。`);
 
-    await showSkills(SKILLS_ENTRY, skillRejects(500, "上游网关没有回答"));
+    await showSkills(SKILLS_ENTRY, skillRejects(500, "服务端网关没有回答"));
     const error = readAnchor("capF-state-error");
     // The upstream copy is redacted by the page's own messageFor(); assert the shape, not its wording.
     expect(error.text).toMatch(/^读取失败：技能列表暂时无法读取。原因：.+（可用下方重试）$/s);
@@ -193,7 +193,7 @@ describe("capF state anchors on skills", () => {
   it("keeps the frozen cap4/cap5/cap6/capC/cap-page-scope surfaces out of the anchor sentence", async () => {
     await showSkills(`${SKILLS_ENTRY}&q=${encodeURIComponent(NO_MATCH)}`, skillImpl({ asOf: AS_OF, items: SKILL_ITEMS }));
     const filtered = readAnchor("capF-state-filter-empty");
-    expect(q("cap-page-scope")?.textContent).toContain("表内全量渲染，共 0 项");
+    expect(q("cap-page-scope")?.textContent).toContain("表内全部显示，共 0 项");
     expect(q("cap5-scope-note")?.textContent).toContain("仅在当前已加载 2 项内搜索");
     expect((q("cap6-export") as HTMLButtonElement).disabled).toBe(true);
     expect(q("cap6-export")?.getAttribute("title")).toBe("当前没有可导出的条目。");

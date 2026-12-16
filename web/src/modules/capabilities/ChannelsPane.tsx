@@ -22,7 +22,7 @@ type Platform = {
   key: string;
   name: string;
   connected: boolean | null;
-  /** 上游 `state` 原文（证据字段，不翻译、不猜）。 */
+  /** 服务端 `state` 原文（证据字段，不翻译、不猜）。 */
   stateRaw: string | null;
 };
 type Gateway = {
@@ -34,20 +34,20 @@ type Gateway = {
 
 /** 渠道目录条目（`/api/messaging/platforms` 的 `platforms[]`）。 */
 export type CatalogCredential = {
-  /** 人话名称（上游 `prompt`，缺则退回 `description`）；环境变量名不上屏。 */
+  /** 人话名称（服务端 `prompt`，缺则退回 `description`）；环境变量名不上屏。 */
   name: string;
   required: boolean;
-  /** 上游只回是否已设置，不回明文；字段缺失时 null。 */
+  /** 服务端只回是否已设置，不回明文；字段缺失时 null。 */
   isSet: boolean | null;
 };
 
 export type CatalogRow = {
   id: string;
   name: string;
-  /** 上游 `state` 原文；缺则 null。 */
+  /** 服务端 `state` 原文；缺则 null。 */
   stateRaw: string | null;
   description: string | null;
-  /** 上游 `enabled` / `configured`；缺或非布尔时 null（不猜）。旧夹具可省略。 */
+  /** 服务端 `enabled` / `configured`；缺或非布尔时 null（不猜）。旧夹具可省略。 */
   enabled?: boolean | null;
   configured?: boolean | null;
   credentials?: CatalogCredential[];
@@ -206,7 +206,7 @@ function parseGateway(body: unknown): Gateway | null {
       key,
       name: PLATFORM_LABEL[key.toLowerCase()] ?? key,
       connected: state === "connected" || state === "ok" || state === "running" ? true : state ? false : null,
-      // 证据字段：上游报的状态原文原样保留，页面上与连接时刻一起出。
+      // 证据字段：服务端报的状态原文原样保留，页面上与连接时刻一起出。
       stateRaw: textOf(entry.state),
     };
   });
@@ -320,8 +320,8 @@ export function CapChannelsPane() {
       </ConsoleCard>
 
       {/* 3 已连接平台（来源：网关运行摘要 `gateway.platforms`）。
-          每张瓷片必须带三件证据：平台名 / 上游 state 原文 / 采集时刻；
-          缺哪件就写「上游未提供 X」，不拿一个绿点代替读数。 */}
+          每张瓷片必须带三件证据：平台名 / 服务端 state 原文 / 采集时刻；
+          缺哪件就写「服务端未提供 X」，不拿一个绿点代替读数。 */}
       <div className="cap-tiles" data-testid="cap-channel-tiles">
         {platforms.map((platform) => (
           <div className="cap-tile" key={platform.key} data-testid="cap-channel-row">
@@ -336,11 +336,11 @@ export function CapChannelsPane() {
               )}
             </div>
             <div className="cap-inline" data-testid={`cap-channel-state-${platform.key}`}>
-              <span className="cap-note">上游状态</span>
+              <span className="cap-note">服务端状态</span>
               <span className="cap-grow" />
               <span
                 className="cap-mono cap-mut"
-                title={platform.stateRaw ? undefined : "上游回包没有给出状态值。"}
+                title={platform.stateRaw ? undefined : "服务端回包没有给出状态值。"}
               >
                 {platform.stateRaw ?? "—"}
               </span>
@@ -481,14 +481,14 @@ export function CapChannelsPane() {
             <div className="cap-inline" data-testid="cap-channel-source-gateway-at">
               <span className="cap-note">明细采集时刻</span>
               <span className="cap-grow" />
-              <span className="cap-mono cap-mut">{data?.updatedAt ? updated : "上游未提供采集时刻"}</span>
+              <span className="cap-mono cap-mut">{data?.updatedAt ? updated : "服务端未提供采集时刻"}</span>
             </div>
             <div className="cap-inline" data-testid="cap-channel-source-catalog-at">
               <span className="cap-note">目录本次客户端读取于</span>
               <span className="cap-grow" />
               <span className="cap-mono cap-mut">
                 {catalogAt ? beijingMinute(catalogAt) : "读取时刻未记录"}
-                <span className="cap-mut">（读取时刻，不是上游生成时刻）</span>
+                <span className="cap-mut">（读取时刻，不是服务端生成时刻）</span>
               </span>
             </div>
             {split.catalogConnectedOnly.length === 0 ? null : (
@@ -540,7 +540,7 @@ export function CapChannelsPane() {
                     <span className="cap-tile-name">{row.name}</span>
                     <Pill tone="mut">可接入，尚未连接</Pill>
                     <span className="cap-grow" />
-                    <span className="cap-mono cap-mut" title={row.stateRaw ? undefined : "上游回包没有给出状态值。"}>{row.stateRaw ?? "—"}</span>
+                    <span className="cap-mono cap-mut" title={row.stateRaw ? undefined : "服务端回包没有给出状态值。"}>{row.stateRaw ?? "—"}</span>
                   </li>
                 ))}
               </ul>
@@ -549,7 +549,7 @@ export function CapChannelsPane() {
               <div data-testid="cap-channel-unknown">
                 {split.unknownState.map((row) => (
                   <p className="cap-para cap-mut" key={row.id} data-testid={`cap-channel-unknown-${row.id}`}>
-                    {row.name}：上游返回了未识别的状态：{row.stateRaw ?? "（空值）"}
+                    {row.name}：服务端返回了未识别的状态：{row.stateRaw ?? "（空值）"}
                   </p>
                 ))}
               </div>

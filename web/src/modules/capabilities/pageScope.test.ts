@@ -5,7 +5,7 @@ describe("capability page scope", () => {
   it("says full rendering only when the read port has no page-size signal", () => {
     const scope = derivePageScope({ shown: 3 });
     expect(scope.mode).toBe("full");
-    expect(scope.text).toBe("表内全量渲染，共 3 项");
+    expect(scope.text).toBe("表内全部显示，共 3 项");
     expect(scope.title).toContain("没有 total/nextCursor");
     expect(scope.title).toContain("不做前端截断");
   });

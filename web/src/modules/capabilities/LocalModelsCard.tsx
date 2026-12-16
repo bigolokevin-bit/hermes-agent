@@ -5,7 +5,7 @@ import { DASH, count, recordOf, usePort, type Read } from "./paneApi";
 /**
  * 本机模型（只读）。
  *
- * 2026-12-04 之前，这一族读口在台账里被记成「上游缺席」——当时只打了裸路径
+ * 2026-12-04 之前，这一族读口在台账里被记成「服务端缺席」——当时只打了裸路径
  * `/api/local-models/`（带尾斜杠、无叶子）拿到 404，就当成整族不存在。实测
  * `/api/local-models/{status,hardware,catalog}` 经 9122 同源全部 200，只有
  * `/api/local-models/server`（单模型服务详情）真的 404。于是补这张卡：读的是
@@ -29,7 +29,7 @@ interface RuntimeRead {
 }
 
 interface HardwareRead {
-  /** 上游自带的显存标签，如 36.0 GB。 */
+  /** 服务端自带的显存标签，如 36.0 GB。 */
   label: string;
   usableGb: number;
 }

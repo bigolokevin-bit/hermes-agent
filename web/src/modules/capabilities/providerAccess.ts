@@ -1,6 +1,6 @@
 // 「接入模型供应商」的纯解析层（无 React，可单测）。
 //
-// 上游形状（2026-11-26 对 9122→54458 实测）：
+// 服务端形状（2026-11-26 对 9122→54458 实测）：
 //   GET  /api/env → 字典，键是环境变量名；每条 {is_set, redacted_value, description,
 //        url, category, is_password, provider, provider_label, provider_profiles:[
 //        {provider, provider_label, description, url, primary}], provider_primary, advanced}
@@ -10,8 +10,8 @@
 //   POST /api/providers/validate → {ok, reachable, message}
 //        ok&&reachable     真探过，供应商接受
 //        ok&&!reachable    该供应商没有联网探针：没校验，不是校验通过
-//        !ok               被拒绝，message 是上游原话
-//   POST /api/chat/send → 上游没有这个对话读口（实测 405 / 404），原文照贴。
+//        !ok               被拒绝，message 是服务端原话
+//   POST /api/chat/send → 服务端没有这个对话读口（实测 405 / 404），原文照贴。
 import { listOf, recordOf, textOf } from "./paneApi";
 import type { Note, WriteReply } from "./paneWrite";
 
@@ -22,7 +22,7 @@ export type ProviderEntry = {
   /** 写这把 key 用的环境变量名。 */
   envKey: string;
   isSet: boolean;
-  /** 上游脱敏串，去掉 «redacted: … » 外壳后的截断形式。 */
+  /** 服务端脱敏串，去掉 «redacted: … » 外壳后的截断形式。 */
   preview: string | null;
   description: string | null;
   url: string | null;
@@ -140,7 +140,7 @@ export function parseProviderDirectory(body: unknown): ProviderEntry[] | null {
   // 排序：已配置的排前面，其余按「写哪把 key」再按 slug 聚拢。
   // 按 label 排会把共用同一把 key 的两家（alibaba / alibaba-cn）拆到列表两头——
   // 管理员照着下拉逐个填就会重复填同一把 key；按 envKey+slug 排，共用一把 key 的
-  // 供应商始终相邻，且顺序不再依赖上游怎么起名。
+  // 供应商始终相邻，且顺序不再依赖服务端怎么起名。
   rows.sort((a, b) => {
     if (a.isSet !== b.isSet) return a.isSet ? -1 : 1;
     if (a.envKey !== b.envKey) return a.envKey.localeCompare(b.envKey);
@@ -169,7 +169,7 @@ export function parseValidateReply(
   const message = mask(str(root.message) ?? "");
   if (root.ok === true && root.reachable === true) return { state: "pass", message };
   if (root.ok === true) return { state: "no-probe", message };
-  return { state: "reject", message: message || "上游没给原因" };
+  return { state: "reject", message: message || "服务端没给原因" };
 }
 
 /**
@@ -241,7 +241,7 @@ export function parseCreatedEndpoint(reply: WriteReply): { id: string | null } |
 
 export type ModelSettings = {
   model: string | null;
-  /** 上游有没有给回退链这一项（有些构建根本没有这个键）。 */
+  /** 服务端有没有给回退链这一项（有些构建根本没有这个键）。 */
   hasFallback: boolean;
   fallbacks: string[];
 };
@@ -271,7 +271,7 @@ export function parseModelSettings(body: unknown): ModelSettings | null {
   };
 }
 
-/** 回退链输入 → 上游形制：`provider/model` 拆成对象，裸名只给 model。 */
+/** 回退链输入 → 服务端形制：`provider/model` 拆成对象，裸名只给 model。 */
 export function buildFallbackList(value: string): { provider?: string; model: string }[] | null {
   const parts = value
     .split(/[,\n]/)

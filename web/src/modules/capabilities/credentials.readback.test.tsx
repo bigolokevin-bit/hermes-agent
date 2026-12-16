@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * 凭据池写入以回读为准（审计 2026-12-02 P0-4）：
- * POST 返回 200 只说明上游接受了写请求；结论必须来自随后 GET /api/credentials/pool
+ * POST 返回 200 只说明服务端接受了写请求；结论必须来自随后 GET /api/credentials/pool
  * 的真回读。回读失败或池里没出现新条目时不许说「已写入」，也不许清空明文输入。
  */
 import { act } from "react";

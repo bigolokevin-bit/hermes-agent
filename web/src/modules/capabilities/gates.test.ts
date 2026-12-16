@@ -29,7 +29,7 @@ describe("capability action gates", () => {
     const gates = blocked({
       ...base,
       phase: "denied",
-      reason: "技能读口未接入：上游接口还没有接入，或当前账号无权查看。",
+      reason: "技能读口未接入：服务端接口还没有接入，或当前账号无权查看。",
       gap: "GAP-SKL4-01",
       rowsLoaded: 0,
       rowsVisible: 0,
