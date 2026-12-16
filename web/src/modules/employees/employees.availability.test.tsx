@@ -256,7 +256,7 @@ describe("第四轮 · 技能芯片与「更多」面板", () => {
 });
 
 describe("第五轮 · 列结构与说明带补到骨架同级", () => {
-  it("表头八列按骨架顺序，主模型列不许消失（无列表级读口时格内只给指针「看详情」）", async () => {
+  it("表头八列按骨架顺序，主模型列不许消失（批量读口没给真值时格内只给指针「看详情」）", async () => {
     serve();
     await render();
     await waitFor(() => !!q("employees-table-head"), "head");
@@ -276,17 +276,19 @@ describe("第五轮 · 列结构与说明带补到骨架同级", () => {
     // 表头禁止出现「—」。
     expect(head.textContent).not.toContain("—");
 
-    // 行内也有这 8 格；主模型格只给指针「看详情」（列表级读口不存在，不编模型名、不拿「—」冒充）。
+    // 行内也有这 8 格；批量读口没给真值时主模型格只给指针「看详情」（不编模型名、不拿「—」冒充）。
     const row = q(`emp-l-row-${OK_ID}`) as HTMLElement;
     const cells = row.querySelector(".emp-grid--row") as HTMLElement;
     expect(cells.children.length).toBe(8);
     const modelCell = q(`emp-model-${OK_ID}`) as HTMLElement;
     expect(modelCell.textContent?.trim()).toBe("看详情");
-    // 指针不是「未接入」：列级读口确实没有，但按档真值在详情，格内不写缺读口的警告词。
+    // 指针不是「未接入」：批量口在但没给这一行真值，格内不写缺读口的警告词。
     expect(modelCell.querySelector(".emp-na")).toBeNull();
-    expect(modelCell.getAttribute("title") ?? "").toContain("员工域读口");
-    // 不能只说「没有读口」：按档真值在详情「模型路由」，列表只是不扇出 N 条请求。
+    // 点名：title 说出真值出处是批量读口（/api/model/infos），不再是「整列无读口」旧口径。
+    expect(modelCell.getAttribute("title") ?? "").toContain("model/infos");
+    // 按档真值仍在详情「模型路由」：回落指针必须指向它。
     expect(modelCell.getAttribute("title") ?? "").toContain("模型路由");
+    // 回落指针仍点名单档详情口路径。
     expect(modelCell.getAttribute("title") ?? "").toContain("model/info");
     expect(text("emp-cost-" + OK_ID)).not.toContain("/");
   });
@@ -327,9 +329,9 @@ describe("第五轮 · 列结构与说明带补到骨架同级", () => {
       expect((q(id) as HTMLElement).getAttribute("title") ?? "").toContain("真空集");
       expect((q(id) as HTMLElement).querySelector(".emp-na")).toBeNull();
     }
-    // 同一页里主模型列不再借「未接入」：它没有列表级读口，只给指针；两种文案不可互换。
+    // 同一页里主模型列不再借「未接入」：批量读口没给真值，只给指针；两种文案不可互换。
     expect(text(`emp-model-${OK_ID}`)).toBe("看详情");
-    expect((q(`emp-model-${OK_ID}`) as HTMLElement).getAttribute("title") ?? "").toContain("员工域读口");
+    expect((q(`emp-model-${OK_ID}`) as HTMLElement).getAttribute("title") ?? "").toContain("model/infos");
   });
 
   it("缺读口只声明一次：卡底可用性块点名主模型与日预算上限，正文不再铺散文", async () => {
@@ -342,7 +344,7 @@ describe("第五轮 · 列结构与说明带补到骨架同级", () => {
     expect(block?.getAttribute("data-availability-count")).toBe("2");
     expect(block?.textContent).toContain("主模型");
     expect(block?.textContent).toContain("今日预算上限");
-    // 2026-12-04 订正：主模型并非「全站无读口」，只是这一列不扇出；卡底要把指针写到详情。
+    // 2026-12-16：主模型列已接批量读口 /api/model/infos；卡底说明回落口径，按档真值仍指详情「模型路由」。
     expect(block?.textContent).toContain("模型路由");
     expect(block?.textContent).not.toContain("都不回传主模型字段，故整列写「未接入」并点名缺的口");
     expect(block?.textContent).toContain("看详情");
@@ -370,5 +372,90 @@ describe("第五轮 · 列结构与说明带补到骨架同级", () => {
       const fromLegend = legend.match(new RegExp(`(\\d+) ${label}`))?.[1];
       expect(fromLegend).toBe(fromSummary);
     }
+  });
+});
+
+describe("主模型批量读口（/api/model/infos）接线", () => {
+  // 档案名按 employeeProfileName 的产出逐字钉住（emp_ 前缀剥掉、取尾 8 位小写），
+  // 派生逻辑若改动必须过这里，防止页面与读口各算各的档案名。
+  const PROFILE_OK = "emp-aaaa1111";
+  const PROFILE_LIMITED = "emp-bbbb2222";
+  const PROFILE_STOPPED = "emp-cccc3333";
+
+  function serveModels(items: unknown[] | "throw"): void {
+    mock.mockImplementation(async (url: string) => {
+      const u = String(url);
+      if (u.includes("/api/employees?")) return employees;
+      if (u.endsWith("/api/matrix")) return matrix;
+      if (u.includes("/api/runs?")) return { items: [] };
+      if (u.includes("/api/model/infos?profiles=")) {
+        if (items === "throw") throw new Error("404 model infos not deployed");
+        return { items };
+      }
+      if (u.includes("/api/employee-stats")) return { total: 3, byLifecycle: { active: 2, draft: 1 } };
+      if (u.includes("/api/health/sources")) return { sources: [{ state: "ok" }], asOf: "2026-11-24T06:20:18Z" };
+      if (u.includes("/api/auth/me")) return { org_id: "t_seakoi_pilot" };
+      if (u.includes("/api/workstations")) return { items: [{ bindingType: "dm", status: "active" }] };
+      if (u.includes("/api/effective-config")) return { version: { knowledgeScopes: ["kb"] }, grants: [{ expiresAt: null }] };
+      if (u.includes("/api/approvals?status=all")) return { items: [] };
+      return {};
+    });
+  }
+
+  it("批量成功：可见行去重后一次请求全档，ok 档上屏模型真值，title 带 provider 并指向完整路由", async () => {
+    serveModels([
+      { profile: PROFILE_OK, ok: true, model: "qwen4-max", provider: "bailian" },
+      { profile: PROFILE_LIMITED, ok: true, model: "deepseek-v3", provider: "deepseek" },
+      { profile: PROFILE_STOPPED, ok: true, model: "gpt-5.1", provider: "openai" },
+    ]);
+    await render();
+    await waitFor(() => text(`emp-model-${OK_ID}`) === "qwen4-max", "model leg settled");
+
+    const infosCalls = mock.mock.calls.filter((c) => String(c[0]).includes("/api/model/infos?profiles="));
+    expect(infosCalls, "可见行共享一条批量请求").toHaveLength(1);
+    const infosUrl = String(infosCalls[0][0]);
+    expect(infosUrl, "profiles 去重逗号拼接").toContain(PROFILE_OK);
+    expect(infosUrl).toContain(PROFILE_LIMITED);
+    expect(infosUrl).toContain(PROFILE_STOPPED);
+
+    expect(text(`emp-model-${OK_ID}`), "ok 档上屏模型真值").toBe("qwen4-max");
+    expect(text(`emp-model-${LIMITED_ID}`), "第二档同样上屏").toBe("deepseek-v3");
+    expect(text(`emp-model-${STOPPED_ID}`), "停用档也上屏（列不按生命周期区别）").toBe("gpt-5.1");
+    const title = (q(`emp-model-${OK_ID}`) as HTMLElement).getAttribute("title") ?? "";
+    expect(title, "title 带 provider").toContain("bailian");
+    expect(title, "title 指向详情完整路由").toContain("详情看完整路由");
+    expect(title, "title 点名批量读口").toContain("model/infos");
+  });
+
+  it("单档 ok=false：该行回落指针「看详情」，其余档照常上屏真值", async () => {
+    serveModels([
+      { profile: PROFILE_OK, ok: true, model: "qwen4-max", provider: "bailian" },
+      { profile: PROFILE_LIMITED, ok: false, httpStatus: 503 },
+      { profile: PROFILE_STOPPED, ok: true, model: "gpt-5.1", provider: "openai" },
+    ]);
+    await render();
+    await waitFor(() => text(`emp-model-${OK_ID}`) === "qwen4-max", "model leg settled");
+
+    expect(text(`emp-model-${LIMITED_ID}`), "ok=false 行不编模型名").toBe("看详情");
+    expect(q(`emp-model-${LIMITED_ID}`)?.querySelector(".emp-dim"), "回落用既有指针形制").toBeTruthy();
+    const title = (q(`emp-model-${LIMITED_ID}`) as HTMLElement).getAttribute("title") ?? "";
+    expect(title, "回落 title 点名批量读口").toContain("model/infos");
+    expect(title, "回落 title 指向「模型路由」").toContain("模型路由");
+    expect(text(`emp-model-${OK_ID}`), "同批 ok 档不受牵连").toBe("qwen4-max");
+    expect(text(`emp-model-${STOPPED_ID}`), "同批 ok 档不受牵连").toBe("gpt-5.1");
+  });
+
+  it("整批失败（未部署/404/形制不认）：所有行回落指针，列表与其它列照常", async () => {
+    serveModels("throw");
+    await render();
+    await waitFor(() => pill(OK_ID) !== "—", "gates settled（批量腿在其之前已落定）");
+
+    for (const id of [OK_ID, LIMITED_ID, STOPPED_ID]) {
+      expect(text(`emp-model-${id}`), "整批失败每行都回落指针").toBe("看详情");
+      const title = (q(`emp-model-${id}`) as HTMLElement).getAttribute("title") ?? "";
+      expect(title, "回落 title 点名批量读口").toContain("model/infos");
+    }
+    expect(q("employees-table"), "整批失败不 error 整页").toBeTruthy();
+    expect(text(`emp-skills-${OK_ID}`), "其它列不受牵连").not.toBe("未接入");
   });
 });

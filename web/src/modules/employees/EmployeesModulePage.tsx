@@ -13,7 +13,8 @@ import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { Pill } from "@/components/console/Pill";
 import { SegBar } from "@/components/console/SegBar";
 
-import { fetchJSON } from "@/lib/api";
+import { fetchJSON, type ModelInfoBatchItem, type ModelInfoBatchOkItem } from "@/lib/api";
+import { employeeProfileName } from "@/modules/chat/employeeProfile";
 import { API_UNREACHABLE_MESSAGE, ApiError, errorMessage, humanizeStatus } from "@/lib/api-error";
 import { csrfWriteHeaders } from "@/lib/csrf";
 import { ConsoleSelect } from "@/shell/ConsoleSelect";
@@ -130,6 +131,14 @@ function restoreNoteText(info: RestoreInfo): string {
 }
 
 const PAGE_SIZE = 50;
+/** 批量读口一次 ≤50 档（超了是 400 console.bad_request）；可见行超出时回落指针，不拆批。 */
+const MODEL_BATCH_LIMIT = 50;
+/** 主模型格回落指针的 title：批量读口没给这一行真值——不编模型名、不落「—」，指向详情。 */
+const MODEL_POINTER_TITLE =
+  "主模型批量读口（GET /api/model/infos?profiles=…）没有给出这一行的真值（未部署、整批失败、该档 ok=false 或超出单批 50 档上限），格内不编模型名、不落「—」，回落指针「看详情」；按档真值在员工详情「模型路由」（/api/model/info?profile=…），点这一行进详情看。";
+/** 批量读口回 ok:true 时的 title：带 provider 并指向完整路由。 */
+const modelTitleOf = (item: ModelInfoBatchOkItem, profile: string | null): string =>
+  `主模型 ${item.model}（provider：${item.provider}）；批量读口 GET /api/model/infos；详情看完整路由（员工详情「模型路由」/api/model/info?profile=${profile ?? "…"}）。`;
 
 /** PE-09: 选择集合的空值单例——所有「当场清空」走同一引用，React 能认出无变化。 */
 const EMPTY_SELECTED: ReadonlySet<string> = new Set<string>();
@@ -946,6 +955,12 @@ export function EmployeesModulePage() {
     budgetNote: BUDGET_NOTE,
     runsNote: RUNS_NOTE,
   });
+  // 主模型批量腿（BFF /api/model/infos）：可见行按员工档案去重派生，一次请求全档。
+  // 独立失败：整批失败或单档 ok=false 只让该格回落指针「看详情」，不影响列表与其它列。
+  const [modelBatch, setModelBatch] = useState<{
+    phase: "idle" | "loading" | "ready" | "failed";
+    byProfile: Map<string, ModelInfoBatchItem>;
+  }>({ phase: "idle", byProfile: new Map() });
   // PE-01: URL 里的 cursor 语义 = 「上一页响应给出的下一页游标」。挂载时一次性
   // 取走它当恢复目标（之后由翻页写回，不再回读 URL），失败/换筛选即丢弃。
   const restoreTargetRef = useRef<string | null>(params.get("cursor"));
@@ -1281,6 +1296,56 @@ export function EmployeesModulePage() {
         : sortedItems.filter((row) => (row.department?.trim() || NONE_DEPT) === dept),
     [sortedItems, dept],
   );
+
+  // 主模型批量腿：从当前可见行派生档案（employeeProfileName，去重、排序成稳定键、
+  // 按批量口 50 档上限截断），列表落地后一次请求全档。已取回的档案不再重复请求：
+  // 排序/部门这类本地视图操作不发新请求；形制不认（缺 items）算整批失败，整列回落
+  // 指针，下次视图变化再试。
+  const modelProfileKey = useMemo(() => {
+    const set = new Set<string>();
+    for (const row of visibleItems) {
+      const profile = employeeProfileName(row.employeeId);
+      if (profile) set.add(profile);
+      if (set.size >= MODEL_BATCH_LIMIT) break;
+    }
+    return [...set].sort().join(",");
+  }, [visibleItems]);
+  const modelFetchedRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const profiles = modelProfileKey ? modelProfileKey.split(",") : [];
+    if (state.phase !== "ready" || profiles.length === 0) {
+      modelFetchedRef.current = new Set();
+      setModelBatch({ phase: "idle", byProfile: new Map() });
+      return;
+    }
+    const missing = profiles.filter((profile) => !modelFetchedRef.current.has(profile));
+    if (missing.length === 0) return;
+    let cancelled = false;
+    setModelBatch((prev) => ({ phase: "loading", byProfile: prev.byProfile }));
+    fetchJSON<{ items?: ModelInfoBatchItem[] }>(
+      `/api/model/infos?profiles=${encodeURIComponent(missing.join(","))}`,
+    )
+      .then((body) => {
+        if (cancelled) return;
+        if (!Array.isArray(body?.items)) {
+          setModelBatch({ phase: "failed", byProfile: new Map() });
+          return;
+        }
+        const items = body.items;
+        for (const profile of missing) modelFetchedRef.current.add(profile);
+        setModelBatch((prev) => {
+          const byProfile = new Map(prev.byProfile);
+          for (const item of items) byProfile.set(item.profile, item);
+          return { phase: "ready", byProfile };
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setModelBatch({ phase: "failed", byProfile: new Map() });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [modelProfileKey, state.phase, reload]);
 
   /* 第四轮：三态派生只此一处 —— 页头四个数、说明带图例、表内 pill 全吃它。 */
   const availabilityViews = useMemo(
@@ -1644,7 +1709,7 @@ return (
           {
             label: "主模型",
             reason:
-              "员工域三个读口（/api/employees、/api/matrix、/api/employee-versions）都不回传主模型字段，故整列只给指针「看详情」，不落「—」冒充已有读数；档案级 /api/profiles 只按 Hermes 档案给模型，不按员工区分。按档真值在员工详情「模型路由」（/api/model/info?profile=emp-…，一档一请求）；本列不按行扇出 N 条请求，所以不在这里展示，巡检请点进详情看。",
+              "主模型列接 BFF 批量读口 GET /api/model/infos?profiles=…（可见行按员工档案去重，一次请求，≤50 档）：回 ok:true 的档在格内上屏模型真值，title 带 provider 与「详情看完整路由」；单档 ok=false、整批失败或未部署——该格回落指针「看详情」，不编模型名、不落「—」。按档完整真值在员工详情「模型路由」（/api/model/info?profile=…）。",
           },
           {
             label: "今日预算上限",
@@ -1921,6 +1986,15 @@ return (
                     // 2.4 预算读口：预算档取同一条矩阵腿（budget 三字段），
                     // 不新增按员工查询——预算台账口是 per-employee 查询，N 人会放大成 N 次请求。
                     const budgetState = budgetStateOf(mp, matrixFailed);
+                    // 主模型批量腿：档案→真值。ok:false / 没回 / 整批失败都回落指针，不编模型名。
+                    const modelProfile = employeeProfileName(empId);
+                    const batchItem = modelProfile
+                      ? modelBatch.byProfile.get(modelProfile) ?? null
+                      : null;
+                    const modelItem =
+                      batchItem !== null && batchItem.ok && batchItem.model.trim() !== ""
+                        ? batchItem
+                        : null;
                     return (
                       <li key={empId} data-testid={`employees-row-${empId}`} className="emp-rowwrap">
                         <div className="emp-row">
@@ -2014,9 +2088,13 @@ return (
                             <span
                               className="emp-model emp-col-model mono"
                               data-testid={`emp-model-${empId}`}
-                              title="本列不按行扇出：员工域读口（/api/employees、/api/matrix、/api/employee-versions）都不回传主模型字段，档案级 /api/profiles 也不按员工区分；按档真值在员工详情「模型路由」（/api/model/info?profile=emp-…，一档一请求），点这一行进详情看。"
+                              title={modelItem ? modelTitleOf(modelItem, modelProfile) : MODEL_POINTER_TITLE}
                             >
-                              <span className="emp-dim">看详情</span>
+                              {modelItem ? (
+                                modelItem.model
+                              ) : (
+                                <span className="emp-dim">看详情</span>
+                              )}
                             </span>
                             <span
                               className="emp-skills emp-col-skills"

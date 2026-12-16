@@ -708,6 +708,10 @@ export const api = {
   getSchema: () => fetchJSON<{ fields: Record<string, unknown>; category_order: string[] }>("/api/config/schema"),
   getModelInfo: (profile = getManagementProfile()) =>
     fetchJSON<ModelInfoResponse>(appendProfileParam("/api/model/info", profile)),
+  getModelInfos: (profiles: string[]) =>
+    fetchJSON<ModelInfosResponse>(
+      `/api/model/infos?profiles=${encodeURIComponent(profiles.join(","))}`,
+    ),
   getModelOptions: (
     profileOrOptions?: string | { profile?: string; refresh?: boolean },
   ) => {
@@ -2618,6 +2622,28 @@ export interface ModelInfoResponse {
     max_output_tokens?: number;
     model_family?: string;
   };
+}
+
+/** `/api/model/infos?profiles=a,b,…` 批量读口：逐档回 ok/model/provider 真值，
+ *  或 ok:false + httpStatus。单档单取仍走 /api/model/info；批量口一次 ≤50 档，
+ *  缺 profiles 或超上限是 400 console.bad_request。 */
+export interface ModelInfoBatchOkItem {
+  profile: string;
+  ok: true;
+  model: string;
+  provider: string;
+}
+
+export interface ModelInfoBatchFailedItem {
+  profile: string;
+  ok: false;
+  httpStatus?: number;
+}
+
+export type ModelInfoBatchItem = ModelInfoBatchOkItem | ModelInfoBatchFailedItem;
+
+export interface ModelInfosResponse {
+  items: ModelInfoBatchItem[];
 }
 
 // ── Model options / assignment types ──────────────────────────────────
