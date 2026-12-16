@@ -236,6 +236,9 @@ export function ConsoleTopBar({ collapsed, onToggleCollapse }: ConsoleTopBarProp
   //     不透明底+ z-40 会盖住本栏头 ~25px，返回箭头正落在被盖带里。
   //     24px 恰为超出量（固定 Menu glyph 尺寸驱动，跨根字号恒稳）；
   //     桌面该固定头 display:none，lg:mt-0 收回，冻结的 56px 行高不动。
+  //   · 2026-12-16（375 touch/a11y 专项）：折叠钮桌面档 32→36（≥36 命中地板；
+  //     该钮 lg:hidden，窄屏档由抽屉关闭钮承担，后者在 console-nav.css 抬到
+  //     40px）。56px 行高与侧栏 208px 密度均不动。
   return createPortal(
     <header
       data-testid="shell-topbar"
@@ -247,7 +250,7 @@ export function ConsoleTopBar({ collapsed, onToggleCollapse }: ConsoleTopBarProp
         onClick={onToggleCollapse}
         data-testid="shell-sidebar-collapse"
         aria-label={collapsed ? t.common.expand : t.common.collapse}
-        className="hidden lg:flex lg:h-[32px] lg:w-[32px] text-text-secondary hover:text-midground"
+        className="hidden lg:flex lg:h-[36px] lg:w-[36px] text-text-secondary hover:text-midground"
       >
         {collapsed ? (
           <PanelLeftOpen className="h-[16px]! w-[16px]! shrink-0 block" />

@@ -143,3 +143,23 @@ main[class*="overflow-y-auto"] {
   border-radius: 0;
   padding: 0;
 }
+
+/* ── 375 touch/a11y：壳层控件的键盘焦点环 ─────────────────────────────────
+ * 没有自带 focus-visible 的壳层交互件（顶栏按钮与面包屑链接、Tab 条、侧栏
+ * 芯片动作、语言触发钮与选项、抽屉关闭钮）统一吃令牌契约焦点环。:where()
+ * 把特异性钉在零：已有自带环的规则（如 .console-nav-link:focus-visible 的
+ * 内嵌环）照旧赢，本规则只补空缺；全表不设 outline:none。 */
+:where(
+  .console-topbar button,
+  .console-topbar a,
+  .console-tab,
+  .console-nav a,
+  .sidebar-account button,
+  .sidebar-chip-actions button,
+  .sidebar-locale-trigger,
+  .sidebar-locale-option,
+  #app-sidebar > div:first-child > button
+):focus-visible {
+  outline: var(--focus-ring-ls);
+  outline-offset: var(--focus-ring-offset-ls);
+}

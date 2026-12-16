@@ -492,3 +492,50 @@
   color: var(--fg);
   background: rgba(255, 230, 203, 0.08);
 }
+
+/* ── 375 touch/a11y：抽屉档（<1024，App 的 #app-sidebar 滑出层）命中区抬升 ──
+ * 桌面 208px 档保持 24px 紧凑形不动（头像/姓名/主题/语言/出口同排的密度契约）；
+ * 抽屉档宽 256px、无密度约束，把所有紧凑控件抬到 40px 命中区：账号出口、
+ * 芯片右端主题/语言按钮、语言触发钮与 locale 选项、抽屉头关闭钮。
+ * 只动宽/高/最小宽高，布局、testid、aria 一律不变；芯片固定件合计
+ * 4+26+5+(40+1+40)+5+40+4 = 165px，落在 256−12(px-1.5×2) = 244px 内容宽内，
+ * 375 档不横向溢出。 */
+@media (max-width: 1023px) {
+  .sidebar-account-exit {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  /* 芯片右端全部按钮（ThemeSwitcher 触发钮、语言触发钮、header-right 插件钮）：
+     与桌面档同一条选择器，只在此档换成 40px。 */
+  .sidebar-chip-actions button {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  /* 语言触发钮独立成文：芯片档之外（如折叠轨）也按同一地板兜底。 */
+  .sidebar-locale-trigger {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  /* locale 选项：原 6px 纵向内距 + 13px 字 ≈ 29px 行，抬到 40px 命中区；
+     listbox 仍由 max-height 248px 收口滚动，17 项不撑破抽屉。 */
+  .sidebar-locale-option {
+    min-height: 40px;
+  }
+
+  /* 抽屉头关闭钮（App.tsx 渲染、lg:hidden）：DS Button size="icon" 默认
+     28px 盒低于 32px 地板，此处只读 aside 首行头部的唯一按钮，抬到 40px；
+     aspect-square 保持方形，图标居中，行为不动。 */
+  #app-sidebar > div:first-child > button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
