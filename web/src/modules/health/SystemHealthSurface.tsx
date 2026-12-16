@@ -562,7 +562,7 @@ export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, 
               <table className="sys3-table" data-testid="sys3-table">
                 <thead>
                   <tr>
-                    <th>服务</th><th>状态</th><th>延迟</th><th className="sys-hide-sm">端口</th><th className="sys-row-copy-head">说明</th>
+                    <th scope="col">服务</th><th scope="col">状态</th><th scope="col">延迟</th><th scope="col" className="sys-hide-sm">端口</th><th scope="col" className="sys-row-copy-head">说明</th>
                   </tr>
                 </thead>
                 <tbody>

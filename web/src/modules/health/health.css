@@ -347,11 +347,13 @@ button.sys5-count:hover {
 }
 
 @media (max-width: 720px) {
-  .sys3-table {
-    min-width: 680px;
-  }
-  /* buglist P0-5：撤壳右缘 fade 遮罩。复制列 sticky 钉右后，这层遮罩会盖在
+  /* P1-01：表宽钉到四可见列显宽之和（160+92+88+76=416，端口列本档隐藏），
+   * fixed 布局无余宽再分配，列宽逐档稳定；原 680 会把余宽灌进末列。
+   * buglist P0-5：撤壳右缘 fade 遮罩。复制列 sticky 钉右后，这层遮罩会盖在
    * 钉住列自身上（钮右缘发虚）；横滑提示改由上方 .sys3-scrollhint 文案承担。 */
+  .sys3-table {
+    min-width: 416px;
+  }
 }
 
 /* ≤760：721–760 档基线 min-width 760 仍大于容器、横滚真实存在，横滑提示同档亮出
@@ -628,12 +630,10 @@ button.sys5-count:hover {
   table-layout: fixed;
 }
 
+/* P1-01: 旧六列百分比宽度作废——现行表只有 5 列（服务/状态/延迟/端口/说明），
+ * 第 2–5 列由下方显式像素宽接管（百分比规则与它们同特异性、被后者压住，
+ * 删除属级联零变更）；仅服务列保留百分比锚点，动它桌面列宽会变。 */
 .sys3-table th:nth-child(1) { width: 20%; }
-.sys3-table th:nth-child(2) { width: 10%; }
-.sys3-table th:nth-child(3) { width: 24%; }
-.sys3-table th:nth-child(4) { width: 18%; }
-.sys3-table th:nth-child(5) { width: 14%; }
-.sys3-table th:nth-child(6) { width: 14%; }
 
 .sys6-table th:nth-child(1) { width: 19%; }
 .sys6-table th:nth-child(2) { width: 31%; }
@@ -1062,9 +1062,9 @@ button.sys5-count:hover {
 @media (max-width: 720px) {
   /* 骨架把端口/重启两列标 hide-sm：窄屏收起，避免 375 横向溢出。 */
   .sys-hide-sm { display: none; }
-  /* 粘在右缘的说明列只留复制动作，读数列让位给横滚。 */
+  /* 说明列在移动端只留复制动作，读数列让位给横滚。 */
   .sys-note-line > span { display: none; }
-  /* 说明列只剩复制钮一个子项：回 flex-end 让钮贴滚动壳右缘（sticky 列内左对齐会空一段）。 */
+  /* 说明列只剩复制钮一个子项：回 flex-end。 */
   .sys-note-line { justify-content: flex-end; }
 }
 
@@ -1094,10 +1094,23 @@ button.sys5-count:hover {
 .sys-note-line > span { white-space: nowrap; }
 
 @media (max-width: 720px) {
-  /* 说明列在 375 档只放复制钮（检查时刻已隐藏）：收窄到刚好容下按钮，
-     粘性右列整格落在滚动壳内，左侧留出「服务 + 状态」两列——sticky 列越宽，
-     不透明底越会把横滚中的状态/延迟列整块盖住，首屏就读不到状态。 */
+  /* P1-01（Oracle pass-2）：375 首屏粘性复制列（~162/316px）盖住状态列。
+   * 粘性右轨只保留在桌面；移动端复制格与其表头撤掉 sticky，整表回到
+   * .sys3-scroll 内普通横滚，状态/延迟随横滚露出，不再被不透明底盖住。 */
+  .sys-row-copy-cell,
+  .sys3-table thead .sys-row-copy-head {
+    position: static;
+    right: auto;
+    z-index: auto;
+  }
+  /* 显式列宽（border-box 含 padding）：服务 160 + 状态 92 = 252 落在 375
+   * 首屏内，延迟/端口/说明由横滚露出。端口列本档 display:none，不占宽。 */
+  .sys3-table th:nth-child(1), .sys3-table td:nth-child(1) { width: 160px; }
+  .sys3-table th:nth-child(2), .sys3-table td:nth-child(2) { width: 92px; }
+  .sys3-table th:nth-child(3), .sys3-table td:nth-child(3) { width: 88px; }
   .sys3-table th:nth-child(5), .sys3-table td:nth-child(5) { width: 76px; }
+  /* 复制钮触控目标 ≥32px（原 padding 2px 折合约 20px 高）。 */
+  .sys-row-copy { min-height: 32px; }
 }
 
 /* 版本标识挪到卡底：一行 chips，不再在表格正文里逐行占一格。 */
