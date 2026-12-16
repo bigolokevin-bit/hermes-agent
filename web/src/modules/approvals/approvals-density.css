@@ -170,6 +170,13 @@
   white-space: nowrap;
 }
 
+/* 375：DS Button 的 grid 模板把前缀图标列压到文字列只剩 ~21px，刷新二字
+   被迫折成两行并溢出 27px 按钮高。给刷新钮保底内容宽与 32px 触控高。 */
+.apr5-refresh {
+  min-width: 76px;
+  min-height: 32px;
+}
+
 .apr5-linkbtn {
   display: inline-flex;
   align-items: center;
