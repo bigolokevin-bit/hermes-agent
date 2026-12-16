@@ -225,10 +225,21 @@ export function ConsoleTopBar({ collapsed, onToggleCollapse }: ConsoleTopBarProp
   // 的结果可断言，也不受用户从哪儿进来影响。根页 / 分组落地页（backTo 为 null）不给。
   const backTo = surface?.backTo ?? null;
 
+  // 返回钮与图标按钮的几何（Oracle P1-04，2026-12-16 实机 375 档）：
+  //   · DS Button 的 size="icon" 自带 `p-2 aspect-square [&>svg]:size-3.5`，
+  //     盒落在 28px（< 32px 命中下限），且 variant 的 `[&>svg]:size-3.5`
+  //     （0,1,1）压过 svg 自带的 h-4 w-4（0,1,0）⇒ 图标被缩到 13px。
+  //     故命中盒与图标尺寸都在消费侧用 px 工具类钉死：移动 40 / 桌面 32，
+  //     图标 16px 居中（important 后缀压过 variant，shrink-0 block 防压扁）。
+  //   · 窄屏顶栏下移 mt-[24px]：App.tsx 的 lg:hidden 固定菜单头实测高
+  //     （~77.5px @15px 根字号）超出它自己的 h-14 让位 spacer（52.5px），
+  //     不透明底+ z-40 会盖住本栏头 ~25px，返回箭头正落在被盖带里。
+  //     24px 恰为超出量（固定 Menu glyph 尺寸驱动，跨根字号恒稳）；
+  //     桌面该固定头 display:none，lg:mt-0 收回，冻结的 56px 行高不动。
   return createPortal(
     <header
       data-testid="shell-topbar"
-      className="console-topbar z-1 flex h-[56px] shrink-0 items-center gap-3 border-b bg-background-base px-6"
+      className="console-topbar z-1 mt-[24px] lg:mt-0 flex h-[56px] shrink-0 items-center gap-3 border-b bg-background-base px-6"
     >
       <Button
         ghost
@@ -236,12 +247,12 @@ export function ConsoleTopBar({ collapsed, onToggleCollapse }: ConsoleTopBarProp
         onClick={onToggleCollapse}
         data-testid="shell-sidebar-collapse"
         aria-label={collapsed ? t.common.expand : t.common.collapse}
-        className="hidden lg:flex text-text-secondary hover:text-midground"
+        className="hidden lg:flex lg:h-[32px] lg:w-[32px] text-text-secondary hover:text-midground"
       >
         {collapsed ? (
-          <PanelLeftOpen className="h-4 w-4" />
+          <PanelLeftOpen className="h-[16px]! w-[16px]! shrink-0 block" />
         ) : (
-          <PanelLeftClose className="h-4 w-4" />
+          <PanelLeftClose className="h-[16px]! w-[16px]! shrink-0 block" />
         )}
       </Button>
 
@@ -252,9 +263,9 @@ export function ConsoleTopBar({ collapsed, onToggleCollapse }: ConsoleTopBarProp
           onClick={() => navigate(backTo)}
           data-testid="shell-topbar-back"
           aria-label="返回上一级"
-          className="text-text-secondary hover:text-midground"
+          className="h-[40px] w-[40px] lg:h-[32px] lg:w-[32px] text-text-secondary hover:text-midground"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-[16px]! w-[16px]! shrink-0 block" />
         </Button>
       ) : null}
 

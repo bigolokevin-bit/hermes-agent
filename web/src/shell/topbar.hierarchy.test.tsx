@@ -104,9 +104,11 @@ function crumbs(): { text: string; href: string | null }[] {
 const topbarTitle = () => mustText("shell-topbar-title");
 const hasBack = () => document.querySelector('[data-testid="shell-topbar-back"]') !== null;
 /** 返回钮节点（取不到即抛，不空过）；点击结果由 url-probe 读。 */
-function backButton(): HTMLElement {
+function backButton(): HTMLButtonElement {
   return must(
-    document.querySelector<HTMLElement>('[data-testid="shell-topbar-back"]'),
+    document.querySelector<HTMLButtonElement>(
+      '[data-testid="shell-topbar-back"]',
+    ),
     "[data-testid='shell-topbar-back']",
   );
 }
@@ -306,5 +308,37 @@ describe("层级 · 详情页与根页", () => {
     expect(hasBack()).toBe(false);
     expect(mustText("shell-topbar-crumb")).toBe("此页无所属层级");
     expect(topbarTitle()).not.toBe("此页无所属层级");
+  });
+});
+
+/**
+ * Oracle P1-04（2026-12-16，375 实机：返回箭头被 App 固定菜单头盖住上半）的行为腿。
+ * jsdom 不做布局，盖住/命中盒尺寸量不出来；这里钉的是「控件形制」里可判的三条：
+ * 返回钮必须是真实启用的按钮、带冻结无障碍名、图标作为子节点挂在命中盒内、
+ * 且 DOM 序在面包屑之前（窄屏折叠钮 display:none 后它就是栏内首个控件）。
+ * 几何读数（命中盒 ≥32、图标 16px、窄屏不被盖）由人工 Playwright 腿与
+ * console-chrome 的令牌闸兜，不在这条腿里假装可测。
+ */
+describe("层级 · 返回钮控件形制（P1-04）", () => {
+  it("返回钮是真实启用按钮：tag、无障碍名、未禁用、图标在命中盒内", () => {
+    renderTopBar("/employees");
+    const btn = backButton();
+    expect(btn.tagName).toBe("BUTTON");
+    expect(btn.disabled, "返回钮被禁用 = 命中目标失效").toBe(false);
+    expect(btn.getAttribute("aria-label")).toBe("返回上一级");
+    expect(btn.querySelector("svg"), "图标没有挂在按钮内").not.toBeNull();
+  });
+
+  it("返回钮 DOM 序先于面包屑：窄屏下它是栏内首个可见控件", () => {
+    renderTopBar("/employees");
+    const btn = backButton();
+    const crumb = must(
+      document.querySelector('[data-testid="shell-topbar-crumb"]'),
+      "面包屑节点",
+    );
+    expect(
+      btn.compareDocumentPosition(crumb) & Node.DOCUMENT_POSITION_FOLLOWING,
+      "返回钮不在面包屑之前",
+    ).toBeTruthy();
   });
 });
