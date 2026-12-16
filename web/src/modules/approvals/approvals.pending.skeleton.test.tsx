@@ -115,13 +115,14 @@ describe("待处理 pane 九卡骨架", () => {
       document.querySelectorAll('[data-testid="apr5-ghost-row"]').length,
       "no ghost rows at a loaded+empty queue (skeleton belongs to loading only)",
     ).toBe(0);
-    // 今日办结/近 7 天的空表仍用列轨骨架行（本轮不动），列数与表头一致。
+    // 今日办结/近 7 天：ready+真空同样不摆假骨架行（Oracle UI-03），只留表头与诚实句。
     for (const testId of ["apr5-today-ghost", "apr5-mine-ghost"]) {
-      const ghost = document.querySelector(`[data-testid="${testId}"]`) as HTMLElement;
-      expect(ghost, testId).toBeTruthy();
-      const tableHead = ghost.parentElement?.querySelector(".apr5-th") as HTMLElement | null;
-      if (tableHead) expect(ghost.children.length).toBe(tableHead.children.length);
+      expect(document.querySelector(`[data-testid="${testId}"]`), testId).toBeNull();
     }
+    const today = document.querySelector('[data-testid="apr5-today-card"]') as HTMLElement;
+    expect(today.textContent).toContain("今天还没有办结任何申请。");
+    const mine = document.querySelector('[data-testid="apr5-mine-card"]') as HTMLElement;
+    expect(mine.textContent).toContain("近 7 天没有读到申请");
     // 谁在等：ready 真空不摆骨架行，只留卡底诚实句。
     const waiters = document.querySelector('[data-testid="apr5-waiters-card"]') as HTMLElement;
     expect(waiters.querySelector('[data-testid="apr5-waiters-ghost"]')).toBeNull();
@@ -149,5 +150,34 @@ describe("待处理 pane 九卡骨架", () => {
     const pageText = must(document.querySelector('[data-testid="apr5-page-pending"]'), "文本节点").textContent;
     expect(pageText).not.toContain("/api/");
     expect(pageText).not.toContain("console.");
+  });
+
+  it("loading 相仍有骨架行（今日办结/近 7 天），证明 ghost 只在真实加载时出现", async () => {
+    api.fetchJSON.mockReset();
+    // 队列本身读到空（overview 两腿才会启用）；overview 的无状态列表腿挂起，
+    // 使 overview.phase 保持 loading，验证 ghost 只在真实加载相出现。
+    api.fetchJSON.mockImplementation((url: string) => {
+      const u = String(url);
+      if (u.includes("status=pending")) return Promise.resolve({ items: [] });
+      if (u.includes("/api/approval-stats")) return Promise.resolve({ pending: 0, dueSoon: 0, asOf: "2026-11-24T07:57:29Z" });
+      if (u.includes("/api/approvals")) return new Promise(() => {});
+      return Promise.resolve({});
+    });
+    document.body.replaceChildren();
+    const container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+    await act(async () => {
+      root?.render(
+        <MemoryRouter initialEntries={["/approvals"]}>
+          <ApprovalsPendingModulePage />
+        </MemoryRouter>,
+      );
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(document.querySelector('[data-testid="apr5-today-ghost"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="apr5-mine-ghost"]')).toBeTruthy();
   });
 });

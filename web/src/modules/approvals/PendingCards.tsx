@@ -208,12 +208,12 @@ export function TodayDoneCard({
             </div>
           );
         })
-      ) : (
+      ) : phase === "loading" ? (
         <>
           <GhostRow variant="apr5-t5" columns={5} testId="apr5-today-ghost" />
           <GhostRow variant="apr5-t5" columns={5} />
         </>
-      )}
+      ) : null}
       <CardFoot testId="apr5-today-foot">
         来源：审批无状态列表（单页，不追游标）· 窗口：北京日今日。这里是<strong>本页已加载行内</strong>的计数，不是全量；处理时间由读口给出才计入，平均耗时只对有起止时间的行求均值。
         {phase === "ready" && leg.state === "ok" && done.length === 0 ? " 今天还没有办结任何申请。" : null}
@@ -266,13 +266,13 @@ export function RecentRequestsCard({
             </div>
           );
         })
-      ) : (
+      ) : phase === "loading" ? (
         <>
           <GhostRow variant="apr5-t4" columns={4} testId="apr5-mine-ghost" />
           <GhostRow variant="apr5-t4" columns={4} />
           <GhostRow variant="apr5-t4" columns={4} />
         </>
-      )}
+      ) : null}
       <CardFoot testId="apr5-mine-foot">
         范围：近 7 天提交的申请（含已过期与已消费），来源是同一条单页无状态列表，不追游标。当前审批节点没有读口，该列不渲染；本租户的控制台身份与申请发起人之间也没有绑定，所以不写「我」。
         {phase === "ready" && leg.state === "ok" && requests.length === 0 ? " 近 7 天没有读到申请；最多列最近 6 条。" : null}
