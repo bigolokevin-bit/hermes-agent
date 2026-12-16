@@ -4,7 +4,7 @@
  * 台账不发起任何请求：两个面本来要发的读取（spaces / documents）在各自的落点把结果
  * 上报过来，块的展开与收起、切面与切回都不产生新读取。采集时刻
  * 只取响应顶层 ISO（knAsOfFacts 的六别名），本机时钟不参与；缺失或非 ISO 就是「—」，
- * 原因在 title。403 与 404 在屏上写同一句「读口未接入或没有权限」，GAP 号只进 title。
+ * 原因在 title。403（没有权限）与 404（读口未接入）分列两态，GAP 号只进 title。
  *
  * 形态与 health 车道的 sourceReads 同构（module store + useSyncExternalStore），
  * 但不跨模块 import——知识面自带一份，上游改动波及不到这里。展开态不落 URL，
@@ -35,6 +35,8 @@ export type KnmStatus =
   | "ok"
   | "degraded"
   | "unwired"
+  // 403 是没有权限：不能报成「还没有接通」，否则管理员会去找研发补读口。
+  | "denied"
   // 2026-12-01：登录态失效必须单列。以前它和「缺读口」共用 404 一档，
   // 界面写成「这条读口没有接通」，管理员会去找研发补读口，其实重新登录就好。
   | "needs-auth"
@@ -46,6 +48,7 @@ export const KNM_STATUS_LABEL: Record<KnmStatus, string> = {
   ok: "正常",
   degraded: "降级",
   unwired: "还没有接通",
+  denied: "没有权限",
   "needs-auth": "需重新登录",
   failed: failureCopy("label").headline,
 };
@@ -184,23 +187,26 @@ export function settleKnwOk(id: KnmId, path: string, body: unknown): void {
   });
 }
 
-/** 读取失败：403 与 404 共用同一句人话（反枚举），其它状态归「读不到」；原文只进 title。 */
+/** 读取失败：401/upstream_unauthorized=登录态失效，403=没有权限，404=读口未接入，其它归「读不到」；原文只进 title。 */
 export function settleKnwFail(id: KnmId, path: string, cause: unknown): void {
   const api = cause instanceof ApiError ? cause : null;
-  const authLost = api?.body?.includes("knowledge.upstream_unauthorized") === true;
+  const authLost = api?.status === 401 || api?.body?.includes("knowledge.upstream_unauthorized") === true;
   const upstreamDown = api?.body?.includes("knowledge.upstream_unreachable") === true;
-  const unwired = api?.status === 403 || api?.status === 404;
+  const denied = api?.status === 403;
+  const unwired = api?.status === 404;
   // status 0 = 请求根本没到服务端（断网/网关不通），ApiError 之外抛出的错误也按这一类算。
   const notReached = api === null || api.status === 0;
   // 状态条兜底信号：这条读口是否正以 upstream_unreachable 失败（凭据过期时全页读口都如此）。
   noteUpstreamUnreachable(id, upstreamDown);
   patch(id, {
     path,
-    status: authLost ? "needs-auth" : unwired ? "unwired" : "failed",
+    status: authLost ? "needs-auth" : denied ? "denied" : unwired ? "unwired" : "failed",
     statusReason: authLost
       ? "知识服务的登录态已失效：重新登录后刷新即可读取，不需要等研发补读口。"
       : upstreamDown
         ? "上游知识服务这次没有答上来（不是缺读口）：登录态失效或服务不可达，重试前先确认上游在跑。"
+      : denied
+        ? "当前账号没有读取这条数据的权限；需要管理员授权，不是功能未接入。"
       : unwired
         ? failureCopy("forbidden").headline
         : notReached

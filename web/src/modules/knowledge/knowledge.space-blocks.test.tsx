@@ -9,7 +9,7 @@ import { ApiError } from "@/lib/api-error";
 
 import { KnowledgeSpaceBlocks } from "./KnowledgeSpaceBlocks";
 import { DOCUMENTS_URL, SPACES_URL } from "./knowledge";
-import { resetKnwSources, settleKnwFail, settleKnwOk } from "./sourceReads";
+import { resetKnwSources, settleKnwFail, settleKnwOk, useKnwSources } from "./sourceReads";
 
 // 1.2 的「重试」是用户点出来的请求；这里只替 fetch 层，台账仍是真实现。
 const fetchMock = vi.fn();
@@ -492,5 +492,103 @@ describe("知识空间 3.2 补证：断网原因句与 5xx 分陈", () => {
     const body = text("knw5-block-body-spaces");
     expect(body).toContain("这次读取没有成功");
     expect(body).not.toContain("请求没有到达服务端");
+  });
+});
+
+// 403 与 404 分列：没有权限不能报成未接通，登录态失效仍是需重新登录。
+describe("知识页三态分列：403=没有权限，404=未接通，401/upstream_unauthorized=需重新登录", () => {
+  function LedgerProbe() {
+    const { rows } = useKnwSources();
+    return (
+      <ul data-testid="ledger-probe">
+        {rows.map((row) => (
+          <li key={row.id} data-testid={`ledger-${row.id}`} data-status={row.status}>
+            {row.statusReason ?? ""}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  function drawWithLedger() {
+    act(() => {
+      root.render(
+        <>
+          <KnowledgeSpaceBlocks />
+          <LedgerProbe />
+        </>,
+      );
+    });
+  }
+
+  it("403 console.forbidden：台账与块位都落 denied，不出现未接通文案或 ApplyLink", () => {
+    act(() => {
+      settleKnwFail(
+        "spaces",
+        SPACES_URL,
+        new ApiError("没有权限", { status: 403, body: '{"code":"console.forbidden"}', url: SPACES_URL }),
+      );
+    });
+    drawWithLedger();
+
+    expect(attr("ledger-spaces", "data-status")).toBe("denied");
+    expect(text("ledger-spaces")).toContain("当前账号没有读取这条数据的权限");
+    expect(text("ledger-spaces")).toContain("不是功能未接入");
+    expect(attr("knw5-block-spaces", "data-state")).toBe("denied");
+    expect(text("knw5-block-status-spaces")).toBe("没有权限");
+    const body = text("knw5-block-body-spaces");
+    expect(body).toContain("当前账号没有读取这条数据的权限");
+    expect(body).not.toContain("未接通");
+    expect(body).not.toContain("还没有接通");
+    expect(body).not.toContain("重新登录");
+    expect(container.querySelector('[data-testid="knw5-block-retry-spaces"]')).toBeNull();
+  });
+
+  it("403 一般（无 console.forbidden 代号）同样落 denied，不冒充 404 的未接通", () => {
+    act(() => {
+      settleKnwFail(
+        "doc-search",
+        DOCUMENTS_URL,
+        new ApiError("没有查看这项数据的权限。", { status: 403, body: "{}", url: DOCUMENTS_URL }),
+      );
+    });
+    drawWithLedger();
+
+    expect(attr("ledger-doc-search", "data-status")).toBe("denied");
+    expect(attr("knw5-block-docs", "data-state")).toBe("denied");
+    expect(text("knw5-block-status-docs")).toBe("没有权限");
+  });
+
+  it("404（含 knowledge.not_wired）仍是 unwired；401 与 upstream_unauthorized 仍是 needs-auth", () => {
+    act(() => {
+      settleKnwFail(
+        "spaces",
+        SPACES_URL,
+        new ApiError("这个数据接口还没有接入。", { status: 404, body: '{"code":"knowledge.not_wired"}', url: SPACES_URL }),
+      );
+      settleKnwFail(
+        "doc-search",
+        DOCUMENTS_URL,
+        new ApiError("登录态已失效", { status: 401, body: "{}", url: DOCUMENTS_URL }),
+      );
+    });
+    drawWithLedger();
+    expect(attr("ledger-spaces", "data-status")).toBe("unwired");
+    expect(attr("knw5-block-spaces", "data-state")).toBe("unwired");
+    expect(text("knw5-block-status-spaces")).toBe("还没有接通");
+    expect(attr("ledger-doc-search", "data-status")).toBe("needs-auth");
+    expect(attr("knw5-block-docs", "data-state")).toBe("auth");
+    expect(text("knw5-block-status-docs")).toBe("需重新登录");
+
+    act(() => {
+      settleKnwFail(
+        "doc-search",
+        DOCUMENTS_URL,
+        new ApiError("登录态已失效", { status: 403, body: '{"code":"knowledge.upstream_unauthorized"}', url: DOCUMENTS_URL }),
+      );
+    });
+    drawWithLedger();
+    expect(attr("ledger-doc-search", "data-status")).toBe("needs-auth");
+    expect(attr("knw5-block-docs", "data-state")).toBe("auth");
   });
 });

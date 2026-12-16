@@ -1612,6 +1612,7 @@ function knmSummaryLine(rows: KnmRow[]): string {
     ["正常", count("ok")],
     ["降级", count("degraded")],
     ["还没有接通", count("unwired")],
+    ["没有权限", count("denied")],
     [failureCopy("label").headline, count("failed")],
     ["还没读取", count("idle") + count("loading")],
   ];

@@ -8,9 +8,10 @@
 // 不假装读过也不假装缺读口。权限边界与记忆条目在控制台根本没有路由（0.1 契约实测
 // 404 console.unknown_route），因此恒为「缺读口」声明。
 //
-// 1.2 三态互不冒充：
-//   · 真空集 — 读口接通、回包 0 行：写「真空集」，与「缺读口」「故障」分文案；
-//   · 缺读口 — 403/404（反枚举同一句）：写「缺读口」，不写 0；
+// 1.2 四态互不冒充：
+//   · 真空集 — 读口接通、回包 0 行：写「真空集」，与「缺读口」「没有权限」「故障」分文案；
+//   · 缺读口 — 404：写「缺读口」，不写 0；
+//   · 没有权限 — 403：写「没有权限」，不说成缺读口；
 //   · 故障   — 其它失败：写「故障」+ 台账里的人话原因，并给「重试」。
 // 两个无路由块没有可重试的目标，故不给重试按钮（点了也只会再得 404）。
 // 「重试」是用户显式动作，才发请求；块位渲染本身请求数仍为 0。
@@ -36,6 +37,7 @@ type BlockState =
   | { kind: "ok"; asOf: string | null; count: number | null }
   | { kind: "empty"; asOf: string | null }
   | { kind: "unwired"; reason: string }
+  | { kind: "denied"; reason: string }
   | { kind: "auth"; reason: string }
   | { kind: "error"; message: string; reason: string | null };
 
@@ -45,11 +47,12 @@ const STATUS_LABEL: Record<BlockState["kind"], string> = {
   ok: "已接入",
   empty: "真空集",
   unwired: "还没有接通",
+  denied: "没有权限",
   auth: "需重新登录",
   error: "故障",
 };
 
-/** 台账一行 → 块位状态。403 与 404 同写「缺读口」（反枚举），原文只进 title。 */
+/** 台账一行 → 块位状态。403=没有权限，404=缺读口，二者不互相冒充；原文只进 title。 */
 function stateOf(row: KnmRow | undefined): BlockState {
   if (!row) return { kind: "idle" };
   switch (row.status) {
@@ -64,6 +67,13 @@ function stateOf(row: KnmRow | undefined): BlockState {
       return { kind: "ok", asOf: row.asOf, count: row.rowCount };
     case "unwired":
       return { kind: "unwired", reason: "这条还没有接通：页面不拿 0 或样例顶替。" };
+    case "denied":
+      return {
+        kind: "denied",
+        reason:
+          row.statusReason ??
+          "当前账号没有读取这条数据的权限：需要管理员授权，不是没有接通。",
+      };
     case "needs-auth":
       return {
         kind: "auth",
@@ -182,6 +192,9 @@ function bodyOf(state: BlockState, idleNote: string): ReactNode {
         ? `数据已接通，本次回包 0 条——真空集（不是没有接通，也不是故障），数据截至 ${state.asOf}。`
         : "数据已接通，本次回包 0 条——真空集（不是没有接通，也不是故障）。";
     case "unwired":
+      return state.reason;
+    case "denied":
+      // 不冒充未接通、真空集或登录态失效：权限问题需要管理员授权，重试无用。
       return state.reason;
     case "auth":
       // 不给「重试」按钮：登录态失效时点重试只会再失败一次，会让人以为是服务坏了。
