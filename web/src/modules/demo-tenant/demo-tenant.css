@@ -9,7 +9,7 @@
   padding: 1px 6px;
   vertical-align: middle;
   font-family: var(--font-family-mono-ls);
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   font-weight: var(--font-weight-ls-regular);
   letter-spacing: 0.08em;
 }
@@ -22,7 +22,7 @@
 /* 示例页的假动作位：形制照 .ov5-block-hd a，但不导航。 */
 .dt5-link {
   color: var(--color-text-muted-ls);
-  font-size: 10.5px;
+  font-size: var(--font-size-ls-1);
   text-decoration: none;
   border-bottom: 1px solid var(--color-border-subtle-ls);
   padding-bottom: 1px;
@@ -41,7 +41,7 @@
   overflow: hidden;
   color: var(--color-text-faint-ls);
   font-family: var(--font-family-mono-ls);
-  font-size: 9px;
+  font-size: var(--font-size-ls-0);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -78,7 +78,7 @@
   transform: translateX(-50%);
   color: var(--color-text-muted-ls);
   font-family: var(--font-family-mono-ls);
-  font-size: 9px;
+  font-size: var(--font-size-ls-0);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -101,7 +101,7 @@
   margin: 0 0 2px;
   color: var(--color-text-faint-ls);
   font-family: var(--font-family-mono-ls);
-  font-size: 9.5px;
+  font-size: var(--font-size-ls-0);
 }
 
 .dt5-topline::before {
@@ -117,7 +117,7 @@
 .dt5-version {
   color: var(--color-text-faint-ls);
   font-family: var(--font-family-mono-ls);
-  font-size: 9px;
+  font-size: var(--font-size-ls-0);
   white-space: nowrap;
 }
 
@@ -132,11 +132,11 @@
 @media (max-width: 760px) {
   .dt5-badge {
     margin-left: 6px;
-    font-size: 9px;
+    font-size: var(--font-size-ls-0);
   }
 
   .dt5-now {
     top: -11px;
-    font-size: 8.5px;
+    font-size: var(--font-size-ls-0);
   }
 }

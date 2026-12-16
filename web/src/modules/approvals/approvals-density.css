@@ -305,7 +305,7 @@
 }
 
 .apr5-sortbar [data-testid="apv-sort-wrap"] > div > span {
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-faint-ls);
 }
 
@@ -314,7 +314,7 @@
   padding: 0 6px;
   border: 0;
   border-radius: var(--radius-ls-1);
-  font-size: 10px;
+  font-size: var(--font-size-ls-1);
   color: var(--color-text-subtle-ls);
 }
 
@@ -351,7 +351,7 @@
   border-bottom: 1px solid var(--color-border-subtle-ls);
   background: color-mix(in srgb, var(--color-text-ls) 2%, transparent);
   font-family: var(--font-family-mono-ls);
-  font-size: 9px;
+  font-size: var(--font-size-ls-0);
   letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--color-text-faint-ls);
@@ -489,7 +489,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-family-mono-ls);
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-faint-ls);
 }
 
@@ -515,18 +515,18 @@
 .apr5-lrow__tools [data-testid^="apr-row-copy-"] {
   height: 20px;
   padding: 0 5px;
-  font-size: 10px;
+  font-size: var(--font-size-ls-1);
   line-height: 1;
   white-space: nowrap;
 }
 
 .apr5-lrow__tools [data-testid^="apr-row-copy-status"] {
-  font-size: 10px;
+  font-size: var(--font-size-ls-1);
 }
 
 .apr5-lrow__tools [data-testid^="apr5-row-details-"] > button {
   min-height: 20px;
-  font-size: 10px;
+  font-size: var(--font-size-ls-1);
 }
 
 /* 状态徽标（DOM 最后、grid 归「结果」列）。 */
@@ -563,7 +563,7 @@
 
 .apr5-lrow__preview-grid dt {
   font-family: var(--font-family-mono-ls);
-  font-size: 9.5px;
+  font-size: var(--font-size-ls-0);
   letter-spacing: 0.05em;
   color: var(--color-text-faint-ls);
 }
@@ -671,14 +671,14 @@
 
 .apr5-foot__count {
   font-family: var(--font-family-mono-ls);
-  font-size: 10.5px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-subtle-ls);
   font-variant-numeric: var(--tabular-ls);
 }
 
 .apr5-foot__page {
   font-family: var(--font-family-mono-ls);
-  font-size: 10.5px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-faint-ls);
   white-space: nowrap;
 }
@@ -701,7 +701,7 @@
 .apr5-detail:not(.is-open) [data-testid="apd10-permalink"] {
   height: 22px;
   padding: 0 6px;
-  font-size: 10px;
+  font-size: var(--font-size-ls-1);
   color: var(--color-text-faint-ls);
 }
 
@@ -869,7 +869,7 @@
 }
 
 .apr5-lrow__sub {
-  font-size: 10px;
+  font-size: var(--font-size-ls-1);
   line-height: 1.2;
 }
 
@@ -1028,7 +1028,7 @@
   border-bottom: 1px solid var(--color-border-subtle-ls);
   background: color-mix(in srgb, var(--color-text-ls) 2%, transparent);
   font-family: var(--font-family-mono-ls);
-  font-size: 9px;
+  font-size: var(--font-size-ls-0);
   letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--color-text-faint-ls);
@@ -1152,7 +1152,7 @@
   border-bottom: 1px solid var(--color-border-subtle-ls);
   background: color-mix(in srgb, var(--color-text-ls) 2%, transparent);
   font-family: var(--font-family-mono-ls);
-  font-size: 9px;
+  font-size: var(--font-size-ls-0);
   letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--color-text-faint-ls);
@@ -1257,7 +1257,7 @@
   }
   .apr5-band {
     gap: 2px var(--space-ls-1);
-    font-size: 10.5px;
+    font-size: var(--font-size-ls-1);
   }
   .apr5-pagehead__acts {
     width: 100%;
@@ -1342,7 +1342,7 @@
   border-bottom: 1px solid var(--color-border-subtle-ls);
   background: color-mix(in srgb, var(--color-text-ls) 2%, transparent);
   font-family: var(--font-family-mono-ls);
-  font-size: 9px;
+  font-size: var(--font-size-ls-0);
   letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--color-text-faint-ls);
@@ -1683,14 +1683,14 @@
      把「员工」折成竖排单字。标签本身不允许换行、也不参与压缩。 */
   flex: 0 0 auto;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   padding: 1px 5px;
   border: 1px solid var(--color-border);
   border-radius: 999px;
   color: var(--color-text-muted, var(--color-text-faint));
 }
 .apr5-trailmap__edge {
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-faint);
 }
 .apr5-trailmap__fail {
@@ -1720,4 +1720,136 @@
   font-size: var(--font-size-ls-0);
   line-height: 1.6;
   color: var(--color-text-faint);
+}
+
+/* ==================================================================
+ * 布局车道 2026-12-16（Oracle 审查）：待处理 pane 的主/次栏分层。
+ * 只服务 [data-testid="apr5-page-pending"]；历史页（apr5-lrow/apr5-thead）
+ * 与其它模块不受影响。颜色/字号/间距全部走 -ls 令牌，禁硬编码 hex。
+ *
+ * 形制：
+ * - ≥1440px：.apr5-pending 走 grid——「待处理队列」主栏（含原有 300px
+ *   右栏与辅助卡）＋ 选中详情的「当前决策详情」次栏（.apr5-detail，
+ *   独立一轨，sticky + 内部滚动跟随）。
+ * - <1440px：单列，DOM 序＝视觉序：队列 → 当前决策详情 → 辅助卡，
+ *   375px 不横向溢出（窄档既有 min-width:0 / overflow-wrap 纪律照旧）。
+ * - 详情底部的批准/驳回动作条 sticky 到底部，实底防穿帮、不遮内容。
+ * - 只读诊断段（.apr5-diag）为折叠次级区，原始值/服务读数下沉。
+ * ================================================================== */
+
+/* 次栏标签：选中时给「当前决策详情」一个标题位（未选中不占位）。 */
+.apr5-detail__label {
+  margin: 0;
+  font-family: var(--font-family-mono-ls);
+  font-size: var(--font-size-ls-0);
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--color-text-faint-ls);
+}
+
+/* 辅助卡区（近 7 天 / 发布门 / 发布链 / 校验项）：单列时随 DOM 序落详情之后。 */
+.apr5-stage__aux {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-ls-3);
+}
+
+/* 只读诊断折叠区：决策回放/决策链路/处理记录/相关记录的次级容器。
+ * 默认收起（details 原生），展开后与平铺时同一套 ui-c-section 形制。 */
+.apr5-diag {
+  min-width: 0;
+  border: 1px solid var(--color-border-subtle-ls);
+  border-radius: var(--radius-ls-1);
+  background: color-mix(in srgb, var(--color-text-ls) 1.6%, transparent);
+}
+
+.apr5-diag > summary {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-family: var(--font-family-mono-ls);
+  font-size: var(--font-size-ls-0);
+  letter-spacing: 0.06em;
+  color: var(--color-text-subtle-ls);
+}
+
+.apr5-diag[open] > summary {
+  border-bottom: 1px solid var(--color-border-subtle-ls);
+}
+
+.apr5-diag > :not(summary) {
+  padding-inline: 12px;
+}
+
+.apr5-diag > :last-child {
+  padding-bottom: 10px;
+}
+
+/* 详情底部动作条：批准/驳回（及备注、门控说明）sticky 在详情滚动盒底部，
+ * 主栏再长决策动作也始终可达；实底 + 上分隔线，内容从条下滚过不穿帮。
+ * 它是详情主体的最后一个流内节点，滚到底即归原位，不长期遮挡内容。
+ * 只锚待处理页的逐单动作（apr5-actions），历史页无此形制。 */
+[data-testid="apr5-page-pending"] [data-testid="apr5-actions"] {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-block: 8px;
+  border-top: 1px solid var(--color-border-subtle-ls);
+  background: var(--color-card);
+}
+
+/* ── ≥1440px：主栏（队列+右栏+辅助卡）与次栏（详情）并排 ──
+ * 断点取 1440 而不是 1280：主栏内部还有 300px 右栏（负载/谁在等），
+ * 1280 档再切一轨会把队列挤到 70px 事项列。1440 以下保持单列分层
+ * （队列 → 详情 → 辅助卡），不牺牲队列可读性。
+ * 用显式 grid-template-areas：条件子件（强制态注记/辅助卡区）缺席时
+ * 对应轨留空，不靠自动放置的隐式行序。sr-only 播报位是绝对定位，
+ * 不参与栅格；两个 ConfirmDialog 走 portal，也不参与。 */
+@media (min-width: 1440px) {
+  .apr5-pending {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-areas:
+      "head  head"
+      "trail trail"
+      "warn  warn"
+      "board detail"
+      "aux   detail";
+    align-items: start;
+    column-gap: var(--space-ls-3);
+    row-gap: var(--space-ls-2);
+  }
+
+  .apr5-pending > .apr5-pagehead { grid-area: head; }
+  .apr5-pending > .apr5-trail-row { grid-area: trail; }
+  .apr5-pending > .apr5-warn { grid-area: warn; }
+  .apr5-pending > .apr5-board { grid-area: board; }
+  .apr5-pending > .apr5-stage__aux { grid-area: aux; }
+
+  /* 次栏：独立滚动盒 + sticky，主栏再长决策详情也在手边；
+   * 详情底部的动作条 sticky 到这个滚动盒底部（见上方 apr5-actions）。 */
+  .apr5-pending > .apr5-detail {
+    grid-area: detail;
+    position: sticky;
+    top: var(--space-ls-3);
+    max-height: calc(100vh - var(--space-ls-3) * 2);
+    overflow-y: auto;
+    align-self: start;
+  }
+}
+
+/* 移动端 ≤760px：页面控件/摘要不挤占首屏过多——页头动作行收紧间距，
+ * 队列区与详情区之间留呼吸位；单列已由上面的 grid 回退保证。 */
+@media (max-width: 760px) {
+  .apr5-pending {
+    gap: var(--space-ls-2);
+  }
+
+  .apr5-pagehead__acts {
+    gap: 6px;
+  }
 }

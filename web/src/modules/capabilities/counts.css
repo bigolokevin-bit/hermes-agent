@@ -167,7 +167,7 @@
   font: inherit; color: inherit; text-align: left;
 }
 .cap8-sort:hover, .cap8-sort:focus-visible { text-decoration: underline; }
-.cap8-indicator { font-size: 10px; color: var(--color-muted-foreground); }
+.cap8-indicator { font-size: var(--font-size-ls-0); color: var(--color-muted-foreground); }
 .cap8-sortbar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
   font-size: var(--font-size-1); color: var(--color-foreground);

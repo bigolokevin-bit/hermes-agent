@@ -135,7 +135,7 @@
 
 .met5-hour {
   text-align: center;
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   line-height: 1;
   color: var(--color-muted-foreground);
   font-variant-numeric: tabular-nums;
@@ -887,7 +887,7 @@
 
 .met6-sort::after {
   content: '↕';
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-muted-foreground);
 }
 

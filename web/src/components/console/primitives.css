@@ -80,7 +80,7 @@
   border-radius: 3px;
   padding: 0 6px;
   font-family: var(--font-family-mono-ls);
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   line-height: 16px;
   letter-spacing: 0.04em;
   white-space: nowrap;
@@ -558,7 +558,7 @@
 .console-card__availability > summary::before {
   content: "▸";
   color: var(--color-text-faint-ls);
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
 }
 
 .console-card__availability[open] > summary::before {

@@ -350,11 +350,16 @@ button.sys5-count:hover {
   .sys3-table {
     min-width: 680px;
   }
+  /* buglist P0-5：撤壳右缘 fade 遮罩。复制列 sticky 钉右后，这层遮罩会盖在
+   * 钉住列自身上（钮右缘发虚）；横滑提示改由上方 .sys3-scrollhint 文案承担。 */
+}
+
+/* ≤760：721–760 档基线 min-width 760 仍大于容器、横滚真实存在，横滑提示同档亮出
+ * （原先只在 ≤720 亮，721–760 有滚无提示）。 */
+@media (max-width: 760px) {
   .sys3-scrollhint {
     display: block;
   }
-  /* buglist P0-5：撤壳右缘 fade 遮罩。复制列 sticky 钉右后，这层遮罩会盖在
-   * 钉住列自身上（钮右缘发虚）；横滑提示改由上方 .sys3-scrollhint 文案承担。 */
 }
 
 /* sys4 — row detail */
@@ -693,6 +698,12 @@ button.sys5-count:hover {
 .sys-refresh-error p { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .sys-refresh-retry { border: 0; background: transparent; padding: 0; color: var(--color-primary); font-size: var(--font-size-0); text-decoration: underline; text-underline-offset: 2px; }
 .sys-refresh-retry:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+/* Button 组件 size="sm" 自带 text-[0.7rem]：根字号 15px 下折 10.5px，低于移动端
+ * 11px（0 档令牌）下限。组件在本模块写域外，这里用子串选择器把 .hlt5-page 内
+ * 的 sm 钮提回 0 档令牌；只影响本页，其余页面保持组件原值（收敛归各页车道）。 */
+.hlt5-page button[class*="text-[0.7rem]"] {
+  font-size: var(--font-size-0);
+}
 .sys-refresh-spin { animation: sys-refresh-spin 1s linear infinite; }
 @keyframes sys-refresh-spin { to { transform: rotate(360deg); } }
 
@@ -941,7 +952,7 @@ button.sys5-count:hover {
 
 .hlt5-kpi-k {
   font-family: var(--font-family-mono-ls);
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.2;
   letter-spacing: 0.1em;
   color: var(--color-text-subtle-ls);
@@ -1053,6 +1064,8 @@ button.sys5-count:hover {
   .sys-hide-sm { display: none; }
   /* 粘在右缘的说明列只留复制动作，读数列让位给横滚。 */
   .sys-note-line > span { display: none; }
+  /* 说明列只剩复制钮一个子项：回 flex-end 让钮贴滚动壳右缘（sticky 列内左对齐会空一段）。 */
+  .sys-note-line { justify-content: flex-end; }
 }
 
 /* 服务卡与探针明细：内容直接在 ConsoleCard 里，不再套第二层描边。 */
@@ -1073,13 +1086,18 @@ button.sys5-count:hover {
 .sys3-table th:nth-child(5), .sys3-table td:nth-child(5) { width: 232px; }
 .sys-port { font-family: var(--font-family-mono-ls); color: var(--color-text-subtle-ls); }
 
-.sys-note-line { justify-content: flex-end; white-space: nowrap; }
+/* 说明列内容左锚（时刻紧跟端口列）+ 复制钮右锚：fixed 布局下说明列会吞掉
+ * 全部余宽（1440 实测 429px），flex-end 时时刻与复制钮一起贴右，端口列与时刻
+ * 之间留下一条 ~250px 行中死带；space-between 把死带移到时刻与动作之间，
+ * 行扫描不再被中部空洞打断。≤720 说明列只剩复制钮（见下），回 flex-end。 */
+.sys-note-line { justify-content: space-between; white-space: nowrap; }
 .sys-note-line > span { white-space: nowrap; }
 
 @media (max-width: 720px) {
   /* 说明列在 375 档只放复制钮（检查时刻已隐藏）：收窄到刚好容下按钮，
-     粘性右列整格落在滚动壳内，左侧留出「服务 + 状态」两列。 */
-  .sys3-table th:nth-child(5), .sys3-table td:nth-child(5) { width: 88px; }
+     粘性右列整格落在滚动壳内，左侧留出「服务 + 状态」两列——sticky 列越宽，
+     不透明底越会把横滚中的状态/延迟列整块盖住，首屏就读不到状态。 */
+  .sys3-table th:nth-child(5), .sys3-table td:nth-child(5) { width: 76px; }
 }
 
 /* 版本标识挪到卡底：一行 chips，不再在表格正文里逐行占一格。 */

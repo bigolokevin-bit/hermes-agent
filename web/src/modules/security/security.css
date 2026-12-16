@@ -19,7 +19,7 @@
 .sec5-table th, .sec5-table td { padding: 8px 10px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .sec5-table th { color: var(--color-muted-foreground); font-size: var(--font-size-0); font-weight: 500; }
 .sec5-req { font-family: var(--font-mono); font-size: var(--font-size-0); }
-.sec5-copy { margin-left: 6px; border: 1px solid var(--color-border); border-radius: 4px; background: transparent; color: var(--color-muted-foreground); font-size: 10px; padding: 1px 5px; cursor: pointer; }
+.sec5-copy { margin-left: 6px; border: 1px solid var(--color-border); border-radius: 4px; background: transparent; color: var(--color-muted-foreground); font-size: var(--font-size-ls-1); padding: 1px 5px; cursor: pointer; }
 .sec5-note { margin: 0; color: var(--color-muted-foreground); font-size: var(--font-size-0); }
 .sec5-planned { display: flex; flex-wrap: wrap; gap: 8px; }
 .sec5-planned button { border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-muted); color: var(--color-muted-foreground); font-size: var(--font-size-1); padding: 6px 10px; cursor: not-allowed; }

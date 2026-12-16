@@ -325,7 +325,7 @@
 
 .mtx-th-meta {
   padding-left: 4px;
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-faint-ls);
 }
 
@@ -409,7 +409,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-family-mono-ls);
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.1;
   letter-spacing: 0.02em;
   color: var(--color-text-faint-ls);
@@ -456,7 +456,7 @@
 
 .mtx-more {
   font-family: var(--font-family-mono-ls);
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-subtle-ls);
   white-space: nowrap;
 }
@@ -482,7 +482,7 @@
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: 3px;
   font-family: var(--font-family-mono-ls);
-  font-size: 10px;
+  font-size: var(--font-size-ls-1);
   line-height: 16px;
   white-space: nowrap;
   color: var(--color-text-subtle-ls);
@@ -517,7 +517,7 @@
   align-items: center;
   gap: 5px;
   font-family: var(--font-family-mono-ls);
-  font-size: 10px;
+  font-size: var(--font-size-ls-1);
   line-height: 16px;
   white-space: nowrap;
   color: var(--color-text-subtle-ls);

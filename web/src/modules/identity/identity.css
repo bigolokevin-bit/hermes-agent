@@ -267,7 +267,7 @@
   border: var(--border-ls-1);
   border-radius: var(--radius-ls-1);
   background: color-mix(in srgb, var(--color-text-ls) 6%, transparent);
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   line-height: 1;
   color: var(--color-text-muted-ls);
 }
@@ -288,7 +288,7 @@
 
 .id-who__sub {
   font-family: var(--font-family-mono-ls);
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.1;
   letter-spacing: 0.02em;
   color: var(--color-text-faint-ls);
@@ -471,7 +471,7 @@
     padding: 0 2px;
     white-space: normal;
     text-align: center;
-    font-size: 10px;
+    font-size: var(--font-size-ls-0);
     line-height: 1.15;
     height: auto;
     min-height: 26px;
@@ -562,7 +562,7 @@
   border-radius: 3px;
   background: color-mix(in srgb, var(--color-text-ls) 4%, transparent);
   font-family: var(--font-family-sans-ls);
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   line-height: 16px;
   color: var(--color-text-muted-ls);
   text-overflow: ellipsis;
@@ -735,7 +735,7 @@
   padding: 0 5px;
   border: var(--border-ls-1);
   border-radius: 3px;
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   line-height: 16px;
   white-space: nowrap;
 }
@@ -961,7 +961,7 @@
 
 .id-tree__kid-st {
   flex: none;
-  font-size: 10px;
+  font-size: var(--font-size-ls-1);
   color: var(--color-text-faint-ls);
   white-space: nowrap;
 }
@@ -971,7 +971,7 @@
   display: none;
   max-width: 100%;
   overflow: hidden;
-  font-size: 10px;
+  font-size: var(--font-size-ls-0);
   line-height: 1.1;
   color: var(--color-text-faint-ls);
   text-overflow: ellipsis;

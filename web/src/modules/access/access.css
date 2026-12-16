@@ -309,7 +309,7 @@
   background: transparent;
   padding: 1px 5px;
   color: var(--color-muted-foreground);
-  font-size: 10px;
+  font-size: var(--font-size-ls-1);
   cursor: pointer;
 }
 @media (max-width: 560px) {

@@ -254,7 +254,7 @@
     display: block;
     margin-bottom: 2px;
     color: var(--color-muted-foreground);
-    font-size: 10px;
+    font-size: var(--font-size-ls-0);
     letter-spacing: 0.04em;
   }
 
