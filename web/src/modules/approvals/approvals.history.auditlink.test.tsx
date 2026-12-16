@@ -173,6 +173,65 @@ describe("审批历史 3.1：审计编号列接审计索引", () => {
     expect(document.querySelectorAll('[data-testid="apr5-audit-window"]').length).toBe(1);
   });
 
+  it("pagination: second page via nextCursor supplies the hit; first page alone would miss", async () => {
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("cursor=audit-p2")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            events: [
+              { eventId: "ev_PAGE2_A", action: "approval.decided", approvalId: "ap_auditA" },
+              { eventId: "ev_PAGE2_B", action: "approval.decided", approvalId: "ap_auditB" },
+            ],
+            nextCursor: null,
+            hasMore: false,
+          }),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          events: [{ eventId: "ev_PAGE1_OTHER", action: "approval.decided", approvalId: "ap_somebody" }],
+          nextCursor: "audit-p2",
+          hasMore: true,
+        }),
+      };
+    });
+    await render();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[1][0])).toContain("cursor=audit-p2");
+    const hitA = refs().find((r) => r.text === "ev_PAGE2_A");
+    const hitB = refs().find((r) => r.text === "ev_PAGE2_B");
+    expect(hitA?.href).toBe("/audit?detail=ev_PAGE2_A");
+    expect(hitB?.href).toBe("/audit?detail=ev_PAGE2_B");
+  });
+
+  it("truncated index miss: never says 审计侧无此事件, states partial read, window note is honest", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        events: [{ eventId: "ev_OTHER", approvalId: "ap_other" }],
+        nextCursor: "stuck",
+        hasMore: true,
+      }),
+    });
+    await render();
+
+    const cells = refs();
+    expect(cells.length).toBeGreaterThan(0);
+    expect(cells.every((c) => !c.text.includes("审计侧无此事件") || c.text.includes("未命中不等于审计侧无此事件"))).toBe(true);
+    expect(cells.some((c) => c.text.includes("审计侧无此事件") && !c.text.includes("未命中不等于审计侧无此事件"))).toBe(false);
+    expect(cells.some((c) => c.text.includes("部分事件") && c.text.includes("未命中不等于审计侧无此事件"))).toBe(true);
+    const note = text("apr5-audit-window");
+    expect(note).toContain("部分事件");
+    expect(note).toContain("未命中不等于审计侧无此事件");
+  });
+
   it("审计读失败：决策行照常出，编号列统一写失败原因，不整表消失", async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 503, json: async () => ({}) });
     await render();

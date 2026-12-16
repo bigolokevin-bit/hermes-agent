@@ -30,6 +30,7 @@ import { truncateDisplay } from "./views";
 import { WaitCell } from "./PendingReadouts";
 import { Link } from "react-router";
 import { windowLabel, type AuditIndex } from "./useAuditIndex";
+import { truncatedAuditCopy } from "./ApprovalTrail";
 
 const MISSING_AMOUNT = "服务未提供该数值";
 
@@ -132,29 +133,37 @@ function LedgerAuditRef({ row, index }: { row: ApprovalRow; index: AuditIndex })
       </span>
     );
   }
-  if (index.map.size === 0) {
-    return <span className="apr5-muted" title={`本次窗口（${windowLabel(index)}）内没有取到已决事件，见列表下方说明`}>—</span>;
-  }
   const eventId = row.rawId ? index.map.get(row.rawId) ?? null : null;
-  if (!eventId) {
+  if (eventId) {
     return (
-      <span className="apr5-muted" title="本次窗口内没有这张单的已决事件：审计侧无此事件，不编造编号。">
-        审计侧无此事件
+      <Link
+        className="apr5-minilink apr5-lrow__auditlink"
+        to={`/audit?detail=${encodeURIComponent(eventId)}`}
+        title="在审计里打开这条已决事件"
+        // 5.2 实测缺陷：行主体是 role=button（onClick 打开行内详情），链接不拦截冒泡时
+        // 一次点击会既导航又被行把手改回原页（地址末尾多出 id=<approvalId>），
+        // 人点到编号却停在审批台。这里和勾选框一样把冒泡截住，只放行链接自己。
+        onClick={(event) => event.stopPropagation()}
+      >
+        {eventId}
+      </Link>
+    );
+  }
+  if (index.truncated) {
+    const sentence = truncatedAuditCopy(index.eventsRead);
+    return (
+      <span className="apr5-muted" title={`${sentence}；不编造编号。`}>
+        {sentence}
       </span>
     );
   }
+  if (index.map.size === 0) {
+    return <span className="apr5-muted" title={`本次窗口（${windowLabel(index)}）内没有取到已决事件，见列表下方说明`}>—</span>;
+  }
   return (
-    <Link
-      className="apr5-minilink apr5-lrow__auditlink"
-      to={`/audit?detail=${encodeURIComponent(eventId)}`}
-      title="在审计里打开这条已决事件"
-      // 5.2 实测缺陷：行主体是 role=button（onClick 打开行内详情），链接不拦截冒泡时
-      // 一次点击会既导航又被行把手改回原页（地址末尾多出 id=<approvalId>），
-      // 人点到编号却停在审批台。这里和勾选框一样把冒泡截住，只放行链接自己。
-      onClick={(event) => event.stopPropagation()}
-    >
-      {eventId}
-    </Link>
+    <span className="apr5-muted" title="本次窗口内没有这张单的已决事件：审计侧无此事件，不编造编号。">
+      审计侧无此事件
+    </span>
   );
 }
 

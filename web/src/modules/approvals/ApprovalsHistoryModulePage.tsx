@@ -17,7 +17,7 @@
  * History is a projection of the same records, so it stays read-only here:
  * a decision belongs to 待处理, where the ticket is still open.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { ChevronDown, ChevronUp, RefreshCw, Search } from "lucide-react";
 
@@ -45,6 +45,7 @@ import { useApprovalDetail, useApprovalsList, type ForcedState } from "./useAppr
 import { ApprovalDetailBody } from "./views";
 import { ApprovalLedgerRow } from "./ApprovalLedgerRow";
 import { useDecidedAuditIndex, windowLabel } from "./useAuditIndex";
+import { truncatedAuditCopy } from "./ApprovalTrail";
 import { LedgerEmpty } from "./LedgerEmpty";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { ConsoleSelect } from "@/shell/ConsoleSelect";
@@ -85,6 +86,30 @@ export function ApprovalsHistoryModulePage(): ReactNode {
   const activeValue = status === null ? "all" : status;
 
   const list = useApprovalsList(status, forced);
+
+// 分页页脚按实际已加载页数显示（首屏算 1 页，之后每次追加一页；reload/切状态重置为 1）。
+const prevRowsRef = useRef(0);
+const firstRowKeyRef = useRef<string | null>(null);
+const [loadedPages, setLoadedPages] = useState(0);
+useEffect(() => {
+  if (list.phase !== "ready" || list.loadingMore) {
+    if (list.phase === "loading" || list.phase === "empty") {
+      prevRowsRef.current = 0;
+      firstRowKeyRef.current = null;
+      setLoadedPages(0);
+    }
+    return;
+  }
+  const count = list.rows.length;
+  const firstKey = count > 0 ? list.rows[0].key : null;
+  if (count > prevRowsRef.current && firstKey === firstRowKeyRef.current) {
+    setLoadedPages((pages) => (pages === 0 ? 1 : pages + 1));
+  } else if (count < prevRowsRef.current || firstKey !== firstRowKeyRef.current) {
+    setLoadedPages(count > 0 ? 1 : 0);
+  }
+  prevRowsRef.current = count;
+  firstRowKeyRef.current = firstKey;
+}, [list.phase, list.loadingMore, list.rows]);
 
   // console-approvals-trail 3.1：历史决策的「审计编号」列。索引一次建完（limit=200 一窗），行内不逐行请求。
   const auditIndex = useDecidedAuditIndex();
@@ -807,10 +832,12 @@ export function ApprovalsHistoryModulePage(): ReactNode {
 
               {list.pageFailure ? <InlineFailure failure={list.pageFailure} action="后续记录没有加载成功" onRetry={list.loadMore} /> : null}
 
-              {/* 3.1 ③：审计窗覆盖不到时整列只说明一次，不逐行重复同一句话。 */}
-              {auditIndex.state === "ok" && auditIndex.map.size === 0 ? (
+              {/* 3.1 ③：审计窗覆盖不到时整列只说明一次，不逐行重复同一句话；截断时如实说明只读了部分事件。 */}
+              {auditIndex.state === "ok" && (auditIndex.truncated || auditIndex.map.size === 0) ? (
                 <p className="apr5-audit-window" data-testid="apr5-audit-window">
-                  审计编号列：本次窗口内未取到（窗口 {windowLabel(auditIndex)}）。已决事件不在该窗口，或超过一次读取的上限。
+                  {auditIndex.truncated
+                    ? `审计编号列：${truncatedAuditCopy(auditIndex.eventsRead)}（窗口 ${windowLabel(auditIndex)}，读了 ${auditIndex.pagesRead} 页后仍未取尽）。`
+                    : `审计编号列：本次窗口内未取到（窗口 ${windowLabel(auditIndex)}）。已决事件不在该窗口，或超过一次读取的上限。`}
                 </p>
               ) : null}
             </div>
@@ -858,7 +885,7 @@ export function ApprovalsHistoryModulePage(): ReactNode {
                 </div>
               ) : null}
               <span className="apr5-foot__page" data-testid="apr5-page-indicator">
-                第 1 / {hasMore ? "…" : 1} 页
+                第 {loadedPages === 0 ? 1 : loadedPages} 页{hasMore ? " / …" : ""}（已加载 {list.rows.length} 条）
               </span>
             </div>
           </div>

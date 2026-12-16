@@ -123,6 +123,21 @@ function servePaged() {
 }
 
 describe("approvals.history.paging (R245)", () => {
+  it("page indicator reflects actual loaded pages after load-more (not fixed 第 1)", async () => {
+    servePaged();
+    await render();
+    const before = must(q("apr5-page-indicator"), "文本节点").textContent ?? "";
+    expect(before).toContain("第 1 页");
+    expect(before).toContain("已加载 3 条");
+
+    click("apv-page-more");
+    await waitFor(() => rowIds().join(",") === ["ap_p1", "ap_p2", "ap_p3", "ap_p4"].join(","), "page two appended (deduped)");
+    const after = must(q("apr5-page-indicator"), "文本节点").textContent ?? "";
+    expect(after).toContain("第 2 页");
+    expect(after).toContain("已加载 4 条");
+    expect(after).not.toBe(before);
+  });
+
   it("② after appending page two, switching ?status=rejected resets the cursor, replaces rows and recomputes every count", async () => {
     servePaged();
     await render();

@@ -18,6 +18,8 @@ import { Link } from "react-router";
 
 const AUDIT_WINDOW_DAYS = 30;
 const AUDIT_LIMIT = 200;
+/** 沿 nextCursor 取尽的上限页数：防失控；到上限仍未取尽则标 truncated。 */
+export const AUDIT_MAX_PAGES = 25;
 
 export interface TrailDecision {
   actor: string;
@@ -39,8 +41,8 @@ function obj(v: unknown): Record<string, unknown> | null {
   return v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 }
 
-/** 一次审计查询：`action=approval.decided`，用事件里的 approvalId / resource.id / correlationId 建索引。 */
-export function auditIndexUrl(now: Date = new Date()): string {
+/** 一页审计查询：`action=approval.decided`，可带 cursor 沿 `nextCursor` 续页。 */
+export function auditIndexUrl(now: Date = new Date(), cursor?: string | null): string {
   const to = new Date(now.getTime());
   const from = new Date(now.getTime() - AUDIT_WINDOW_DAYS * 24 * 60 * 60 * 1000);
   const qs = new URLSearchParams();
@@ -48,7 +50,53 @@ export function auditIndexUrl(now: Date = new Date()): string {
   qs.set("from", from.toISOString());
   qs.set("to", to.toISOString());
   qs.set("limit", String(AUDIT_LIMIT));
+  if (cursor) qs.set("cursor", cursor);
   return `/agent-api/api/audit?${qs.toString()}`;
+}
+
+/** 沿 `nextCursor` 分页取尽一窗已决事件；超过上限或游标异常时标 truncated。 */
+export interface AuditFetchResult {
+  map: Map<string, string>;
+  truncated: boolean;
+  /** 实际读到的原始事件条数（截断文案「已取 N 条」）。 */
+  eventsRead: number;
+  pagesRead: number;
+}
+
+export async function fetchDecidedAuditIndex(now: Date = new Date()): Promise<AuditFetchResult> {
+  const map = new Map<string, string>();
+  let eventsRead = 0;
+  let pagesRead = 0;
+  let truncated = false;
+  let cursor: string | null = null;
+  const usedCursors = new Set<string>();
+  for (;;) {
+    const res = await fetch(auditIndexUrl(now, cursor), { credentials: "include" });
+    if (!res.ok) throw new Error(`审计读口返回 ${res.status}`);
+    const body = (await res.json()) as unknown;
+    pagesRead += 1;
+    const events = Array.isArray(obj(body)?.events) ? ((obj(body)!.events as unknown[]) ?? []) : [];
+    eventsRead += events.length;
+    for (const [key, value] of indexDecidedEvents(body)) {
+      if (!map.has(key)) map.set(key, value);
+    }
+    const row = obj(body);
+    const next = str(row?.nextCursor);
+    const hasMore = row?.hasMore === true;
+    if (!next && !hasMore) break;
+    if (!next || usedCursors.has(next) || pagesRead >= AUDIT_MAX_PAGES) {
+      truncated = true;
+      break;
+    }
+    usedCursors.add(next);
+    cursor = next;
+  }
+  return { map, truncated, eventsRead, pagesRead };
+}
+
+/** 截断时的诚实口径：未命中不等于审计侧无此事件。 */
+export function truncatedAuditCopy(eventsRead: number): string {
+  return `本次窗口内只读取了部分事件（已取 ${eventsRead} 条，仍可能超出），未命中不等于审计侧无此事件`;
 }
 
 /** 从审计回包里建 `approvalId → eventId`；一条事件可能同时暴露多个键，全部登记（取首个命中）。 */
@@ -75,7 +123,7 @@ export function indexDecidedEvents(body: unknown): Map<string, string> {
 
 type AuditState =
   | { phase: "loading" }
-  | { phase: "ok"; index: Map<string, string> }
+  | { phase: "ok"; index: Map<string, string>; truncated: boolean; eventsRead: number }
   | { phase: "error"; reason: string };
 
 function reasonOf(error: unknown): string {
@@ -88,15 +136,17 @@ export function ApprovalTrail({ detail }: { detail: TrailInput }) {
 
   useEffect(() => {
     let alive = true;
-    const url = auditIndexUrl();
     setAudit({ phase: "loading" });
-    fetch(url, { credentials: "include" })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`审计读口返回 ${res.status}`);
-        return (await res.json()) as unknown;
-      })
-      .then((body) => {
-        if (alive) setAudit({ phase: "ok", index: indexDecidedEvents(body) });
+    fetchDecidedAuditIndex()
+      .then((result) => {
+        if (alive) {
+          setAudit({
+            phase: "ok",
+            index: result.map,
+            truncated: result.truncated,
+            eventsRead: result.eventsRead,
+          });
+        }
       })
       .catch((error: unknown) => {
         if (alive) setAudit({ phase: "error", reason: reasonOf(error) });
@@ -143,6 +193,10 @@ export function ApprovalTrail({ detail }: { detail: TrailInput }) {
             <Link className="apr5-trailmap__link" to={`/audit?detail=${encodeURIComponent(eventId)}`} data-testid="apr5-trailmap-audit-link">
               {eventId}
             </Link>
+          ) : audit.truncated ? (
+            <span className="apr5-trailmap__muted" data-testid="apr5-trailmap-audit-missing">
+              {truncatedAuditCopy(audit.eventsRead)}。
+            </span>
           ) : (
             <span className="apr5-trailmap__muted" data-testid="apr5-trailmap-audit-missing">审计侧无此事件</span>
           )}

@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApprovalTrail, auditIndexUrl, indexDecidedEvents } from "./ApprovalTrail";
+import { ApprovalTrail, auditIndexUrl, fetchDecidedAuditIndex, indexDecidedEvents } from "./ApprovalTrail";
 import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -116,6 +116,49 @@ describe("console-approvals-trail 2.2 关系链", () => {
     expect(q("apr5-trailmap-audit-link")).toBeNull();
     expect(text("apr5-trailmap-decisions-empty")).toContain("尚无决策记录（真 0）");
     expect(q("apr5-trailmap-decision-list")).toBeNull();
+  });
+
+  it("pagination: hit on page 2 via nextCursor still links (cursor carried, not truncated)", async () => {
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("cursor=c2")) {
+        return { ok: true, json: async () => ({ events: [{ eventId: "ev_P2", approvalId: "ap_TEST_1" }], nextCursor: null, hasMore: false }) };
+      }
+      return { ok: true, json: async () => ({ events: [{ eventId: "ev_P1", approvalId: "ap_OTHER" }], nextCursor: "c2", hasMore: true }) };
+    });
+    await render(<ApprovalTrail detail={{ ...DETAIL_BASE }} />);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[1][0])).toContain("cursor=c2");
+    const link = q("apr5-trailmap-audit-link") as HTMLAnchorElement | null;
+    expect(link?.getAttribute("href")).toBe("/audit?detail=ev_P2");
+    expect(q("apr5-trailmap-audit-missing")).toBeNull();
+  });
+
+  it("pagination cap: 25 pages still has more ⇒ truncated, stops fetching", async () => {
+    fetchMock.mockImplementation(async () => ({
+      ok: true,
+      json: async () => ({ events: [], nextCursor: `c${fetchMock.mock.calls.length}`, hasMore: true }),
+    }));
+    const result = await fetchDecidedAuditIndex();
+    expect(fetchMock).toHaveBeenCalledTimes(25);
+    expect(result.pagesRead).toBe(25);
+    expect(result.truncated).toBe(true);
+  });
+
+  it("truncated miss: never says 审计侧无此事件; states partial window read", async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ events: [], nextCursor: "same", hasMore: true }),
+    });
+    await render(<ApprovalTrail detail={{ ...DETAIL_BASE }} />);
+
+    const miss = text("apr5-trailmap-audit-missing");
+    expect(miss).not.toBe("审计侧无此事件");
+    expect(miss).toContain("部分事件");
+    expect(miss).toContain("已取 0 条");
+    expect(miss).toContain("未命中不等于审计侧无此事件");
+    expect(q("apr5-trailmap-audit-link")).toBeNull();
   });
 
   it("审计读口失败：写「关系链读取失败 + 原因」，不画空图冒充", async () => {
