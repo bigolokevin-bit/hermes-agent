@@ -1152,14 +1152,35 @@ export function ConsumptionStateLine({ detail }: { detail: ApprovalDetail }): Re
   );
 }
 
+/**
+ * 布局车道 2026-12-16（Oracle 审查）：详情主体的只读诊断段外壳。
+ * collapse=true（仅待处理页传入）时收进一个默认折叠的 <details> 次级区；
+ * false（历史页现状）时原样平铺。只换排布，不动 children 的任何 testid、
+ * 读数与请求；嵌套 <details>（相关记录里的「详情」折）HTML 合法。
+ */
+function DiagShell({ collapse, testId, children }: { collapse: boolean; testId: string; children: ReactNode }): ReactNode {
+  if (!collapse) return <>{children}</>;
+  return (
+    <details className="apr5-diag" data-testid={`${testId}-diagnostics`}>
+      <summary>只读诊断 · 决策回放 / 决策链路 / 处理记录 / 相关记录</summary>
+      {children}
+    </details>
+  );
+}
+
 export function ApprovalDetailBody({
   detail,
   actions,
   testId = "apd5-detail",
+  collapseDiagnostics = false,
 }: {
   detail: ApprovalDetail;
   actions?: ReactNode;
   testId?: string;
+  /** 布局车道 2026-12-16：true 时把只读诊断段（决策回放/决策链路/处理记录/
+   * 相关记录）收进一个默认折叠的 <details> 次级区；默认 false，历史页形制不变。
+   * 只换排布，不动任何 testid、读数与请求。 */
+  collapseDiagnostics?: boolean;
 }): ReactNode {
   const details = [
     ...detail.technical,
@@ -1332,6 +1353,7 @@ export function ApprovalDetailBody({
       {/* AP-02 ②: consumedAt 两态——只在该单真的走到「批准/执行」时出现。 */}
       <ConsumptionStateLine detail={detail} />
 
+      <DiagShell collapse={collapseDiagnostics} testId={testId}>
       {/* apd7: the decision replay is a titled read-only block — every entry
         * names who decided (masked handle or 未指派), the verdict, the Beijing
         * minute, and the note; an empty list says so plainly. */}
@@ -1402,6 +1424,7 @@ export function ApprovalDetailBody({
           <span className="text-muted-foreground">审计页没找到对应事件时，可用上面的单号/请求编号在台账里人工检索。</span>
         </p>
       </section>
+      </DiagShell>
 
       <DetailsDisclosure testId={`${testId}-details`} lines={details} />
 

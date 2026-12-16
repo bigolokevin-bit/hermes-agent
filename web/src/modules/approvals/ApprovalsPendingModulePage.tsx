@@ -12,8 +12,11 @@
  * There is no optimistic success: after a decision both the queue and the
  * ticket are re-read, so what the screen says is what the service said.
  *
- * 1440px and up: queue + drawer side by side. Narrower (375px included) the
- * drawer stacks under the queue and nothing scrolls sideways.
+ * Layout lane 2026-12-16 (Oracle review): the pending queue is the main
+ * column; the opened ticket is the secondary 「当前决策详情」 column beside
+ * it at ≥1440px and directly below it in the narrower single column (queue
+ * first, detail second, auxiliary cards last — DOM order = visual order).
+ * Nothing scrolls sideways at 375px.
  *
  * P0-③: the queue is the subject, so the filter controls sit behind one
  * disclosure (collapsed by default) while the two readouts that answer
@@ -774,9 +777,12 @@ export function ApprovalsPendingModulePage(): ReactNode {
     );
     // console-approvals-trail 2.2：详情下方挂只读关系链（提审人 → 审批单 → 审计事件 + 决策记录）。
     // 取数只认审批行本身与一次审计查询，不新增读口、不做逐行 N+1。
+    // 布局车道 2026-12-16：详情主体的只读诊断段（回放/链路/处理记录/相关记录）
+    // 收进折叠次级区（collapseDiagnostics），决策字段与动作条留在明面；历史页
+    // 不传该 prop，形制逐字不变。
     return (
       <>
-        <ApprovalDetailBody detail={detail.detail} actions={actions} />
+        <ApprovalDetailBody detail={detail.detail} actions={actions} collapseDiagnostics />
         <ApprovalTrail
           detail={{
             approvalId: detail.detail.rawId ?? "",
@@ -1308,8 +1314,19 @@ export function ApprovalsPendingModulePage(): ReactNode {
         ) : null}
       </div>
 
+      {/* 布局车道 2026-12-16（Oracle 审查）：队列是主栏，详情是次栏。
+       * 桌面 ≥1440 由 CSS（approvals-density.css 的 .apr5-pending grid）把
+       * aside 放进右列；窄档单列按 DOM 序＝视觉序：队列 → 当前决策详情 →
+       * 辅助卡。aside 从辅助卡之后上移到这里，不增删 testid、不动读写面。 */}
+      <aside className={`apr5-detail${selected || unaddressable ? " is-open" : ""}`} aria-label="申请详情">
+        {selected || unaddressable ? <p className="apr5-detail__label">当前决策详情</p> : null}
+        {selected ? <BackToList onBack={backToList} /> : null}
+        <PermalinkCopy target={selected} />
+        {drawer}
+      </aside>
+
       {list.phase === "ready" || list.phase === "empty" ? (
-        <>
+        <div className="apr5-stage__aux">
           <div className="apr5-g2">
             <RecentRequestsCard rows={overview.rows} phase={overview.phase} leg={overview.rowsLeg} />
             <ReleaseGateCard />
@@ -1319,14 +1336,8 @@ export function ApprovalsPendingModulePage(): ReactNode {
             <ReleaseChainCard />
             <ReleaseChecksCard />
           </div>
-        </>
+        </div>
       ) : null}
-
-      <aside className={`apr5-detail${selected || unaddressable ? " is-open" : ""}`} aria-label="申请详情">
-        {selected ? <BackToList onBack={backToList} /> : null}
-        <PermalinkCopy target={selected} />
-        {drawer}
-      </aside>
 
       <ConfirmDialog
         open={confirming !== null}
