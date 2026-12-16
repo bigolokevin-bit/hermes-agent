@@ -539,3 +539,16 @@
     min-height: 40px;
   }
 }
+
+/* 移动端壳层补充（2026-12-16）：模块页签与匿名态「去登录」命中区保底 32px；
+ * 桌面档不受影响（.console-tab 原值已是 --hit-min-ls）。 */
+@media (max-width: 720px), (pointer: coarse) {
+  .console-tab {
+    min-height: var(--hit-min-ls);
+    padding-left: var(--space-ls-1);
+    padding-right: var(--space-ls-1);
+  }
+  [data-testid="auth5-goto-login"] {
+    min-height: var(--hit-min-ls);
+  }
+}
