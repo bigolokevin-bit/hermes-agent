@@ -2920,17 +2920,33 @@ function SessionCitationsSurface({ nonce }: { nonce: string }): ReactNode {
     // 引用就会记到别的会话头上。读取失败的会话不进「已扫描」。
     const read: { session: SessionSummary; body: unknown }[] = [];
     settled.forEach((item, index) => {
-      if (item.status === "fulfilled") read.push({ session: targets[index], body: item.value });
+    	if (item.status === "fulfilled") read.push({ session: targets[index], body: item.value });
     });
-    if (read.length === 0) {
-      const first = settled.find((item): item is PromiseRejectedResult => item.status === "rejected");
-      throw first?.reason;
+    // 逐条解析：已 fulfilled 但详情形状不对的会话同 rejected 口径——
+    // 不计入已扫描、不给它配引用；全部条目都不可读时抛首个解析错误，整面落故障态。
+    const parsed: { session: SessionSummary; citations: CitationRow[] }[] = [];
+    let firstParseError: unknown = null;
+    for (const entry of read) {
+    	try {
+    		parsed.push({
+    			session: entry.session,
+    			citations: citationsFromDetail(entry.body, entry.session),
+    		});
+    	} catch (error) {
+    		if (firstParseError === null) firstParseError = error;
+    	}
+    }
+    if (parsed.length === 0) {
+    	const first = settled.find(
+    		(item): item is PromiseRejectedResult => item.status === "rejected",
+    	);
+    	throw firstParseError ?? first?.reason;
     }
     return sessionCitations(
-      read.map((entry) => entry.session),
-      read.flatMap((entry) => citationsFromDetail(entry.body, entry.session)),
-      scope,
-      skipped,
+    	parsed.map((entry) => entry.session),
+    	parsed.flatMap((entry) => entry.citations),
+    	scope,
+    	skipped,
     );
   }, `session-cites|${nonce}`);
 

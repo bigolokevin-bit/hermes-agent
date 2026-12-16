@@ -1210,50 +1210,6 @@ export function readCitations(body: unknown): SurfaceValue<CitationRow> {
 }
 
 /**
- * 可引用文档的读数（骨架 spaces pane 的「引用」块）：上游把「可引用」定义成
- * 已发布文档，所以这里的两个数就是 count/total 本身——0 是上游真给的 0，
- * 不是「没读到」。缺字段返回 null，屏面写「未返回」，不补 0、不拿行数推总数。
- * 强制引用策略在上游没有读口：本函数只报 `policyWired`，不给执行结论。
- */
-export interface CiteDigestRow {
-  id: "citable" | "registered";
-  label: string;
-  value: string;
-  hint: string | null;
-}
-
-export interface CiteDigest extends SurfaceValue<CiteDigestRow> {
-  citable: number | null;
-  registered: number | null;
-  policyWired: boolean | null;
-}
-
-export function readCiteDigest(body: unknown): CiteDigest {
-  const envelope = stampOf(body);
-  const record = isRecord(body) ? body : null;
-  const countOf = (raw: unknown): number | null => (typeof raw === "number" && Number.isFinite(raw) ? raw : null);
-  const citable = countOf(record?.count);
-  const registered = countOf(record?.total);
-  const policy = isRecord(record?.policy) ? record.policy : null;
-  const policyWired = typeof policy?.wired === "boolean" ? policy.wired : null;
-  const rows: CiteDigestRow[] = [
-    {
-      id: "citable",
-      label: "可引用文档",
-      value: citable === null ? "未返回" : `${citable.toLocaleString("zh-CN")} 篇`,
-      hint: citable === null ? "上游没有给出可引用文档数" : null,
-    },
-    {
-      id: "registered",
-      label: "登记总数",
-      value: registered === null ? "未返回" : `${registered.toLocaleString("zh-CN")} 篇`,
-      hint: registered === null ? "上游没有给出登记总数" : null,
-    },
-  ];
-  return { rows, ...envelope, scanned: null, citable, registered, policyWired };
-}
-
-/**
  * 可引用文档（citations 读口给的行）：上游从已发布的毕升文档派生「可引用」清单，
  * 行上只有 document_id / name / state / updated_at 这几个字段——这不是引用事件史，
  * 屏上也就只列这几列，不借引用表的列去编引用自、员工或引用时间。
@@ -1335,7 +1291,8 @@ export function countRowsOf(body: unknown): number | null {
 export function readRows(body: unknown, tab: KnowledgeTab): SurfaceValue<KnowledgeRow> {
   const envelope = stampOf(body);
   const rows = rowsOf(body);
-  if (rows === null) return { rows: [], ...envelope, scanned: null };
+  // 读不出行数组 = 形状不对，不是真空：抛错让读面落失败态，不拿空列表冒充响应。
+  if (rows === null) throw new Error("rows answer carries no readable rows array");
   return { rows: rows.map((row) => readRowOf(row, tab)), ...envelope, scanned: null };
 }
 
@@ -1964,7 +1921,8 @@ export function readSpaceDocuments(body: unknown): SurfaceValue<DocRow> {
   const envelope = stampOf(body);
   const rows = rowsOf(body);
   const page = pageOf(body);
-  if (rows === null) return { rows: [], ...envelope, scanned: null, page };
+  // 读不出行数组 = 形状不对，不是真空：抛错让读面落失败态，不拿空列表冒充响应。
+  if (rows === null) throw new Error("space documents answer carries no readable rows array");
   const mapped = rows.map(docOf);
   const newest = newestOf(
     mapped.map((row) => row.atRaw),
@@ -2376,7 +2334,9 @@ export function readLibraryRows(body: unknown): LibraryRow[] | null {
 }
 
 export function readSessions(body: unknown): SessionSummary[] {
-  const rows = rowsOf(body) ?? [];
+  const rows = rowsOf(body);
+  // 读不出行数组 = 形状不对，不是真空：抛错让读面落失败态，不拿空列表冒充响应。
+  if (rows === null) throw new Error("sessions answer carries no readable rows array");
   return rows
     .map((row) => {
       const sessionId = pickString(row.sessionId, row.session_id, row.id);
@@ -2400,7 +2360,8 @@ export function readSessions(body: unknown): SessionSummary[] {
  * or a link that the read did not return.
  */
 export function citationsFromDetail(body: unknown, session: SessionSummary): CitationRow[] {
-  if (!isRecord(body) || !Array.isArray(body.messages)) return [];
+  // 读不出行数组 = 形状不对，不是真空：抛错让读面落失败态，不拿空列表冒充响应。
+  if (!isRecord(body) || !Array.isArray(body.messages)) throw new Error("session detail carries no readable messages array");
   const out: CitationRow[] = [];
   const askedByTurn = new Map<string, string>();
   let lastAsked: string | null = null;
@@ -2520,7 +2481,8 @@ function retrievalOf(row: Rec): RetrievalRow {
 export function readRecords(body: unknown): SurfaceValue<RetrievalRow> {
   const envelope = stampOf(body);
   const rows = rowsOf(body);
-  if (rows === null) return { rows: [], ...envelope, scanned: null };
+  // 读不出行数组 = 形状不对，不是真空：抛错让读面落失败态，不拿空列表冒充响应。
+  if (rows === null) throw new Error("records answer carries no readable rows array");
   const mapped = rows.map(retrievalOf);
   const newest = newestOf(
     mapped.map((row) => row.atRaw),
