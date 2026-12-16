@@ -415,13 +415,14 @@ export function WaitersCard({ rows, phase }: { rows: readonly ApprovalRow[]; pha
             </div>
           ))}
         </div>
-      ) : (
+      ) : phase === "loading" ? (
+        // 骨架行只属于 loading 相；ready 后的真空不摆假行，诚实句在卡底。
         <div className="apr5-waiters">
           <GhostRow variant="apr5-t2" columns={2} testId="apr5-waiters-ghost" />
           <GhostRow variant="apr5-t2" columns={2} />
           <GhostRow variant="apr5-t2" columns={2} />
         </div>
-      )}
+      ) : null}
       {phase === "ready" && entries.length === 0 ? <CardFoot>队列为空，此刻没有人在等。</CardFoot> : null}
     </SkelCard>
   );
@@ -448,9 +449,8 @@ export function ReleaseGateCard(): ReactNode {
       action={<span className="apr5-minilink is-plain">缺读口</span>}
       data-testid="apr5-release-card"
     >
-      <TableHead variant="apr5-t6" columns={["员工", "版本", "校验", "审批人", "发起", "状态"]} />
-      <GhostRow variant="apr5-t6" columns={6} testId="apr5-release-row" />
-      <GhostRow variant="apr5-t6" columns={6} />
+      {/* 缺读口卡没有数据腿：不摆表头/骨架行冒充「即将有数据」，
+          缺口声明逐字走 failureCopy（not_wired），只留这一句诚实话。 */}
       <CardFoot testId="apr5-release-missing">
         {failureCopy("not_wired", { port: "配置发布审批列表" }).headline}
       </CardFoot>

@@ -2,8 +2,10 @@
 // 2026-11-24 待处理 pane 九卡骨架形制契约（本车道新增，不改既有测试语义）。
 //
 // 断言的是「形」而不是业务：骨架 L3319–3535 的九张卡都在、卡头是 h2、
-// 模块内没有第二个 tablist、空态是列轨对齐的灰骨架行、指标带只出现真值
-// （读不到的项不摆「—」）、缺读口只在卡底留一行 11px 声明。
+// 模块内没有第二个 tablist、空态是紧凑的空面板＋诚实句（骨架行只属于
+// loading；2026-12-16 Oracle pass-2：队列/谁在等/发布卡的真空态不再摆
+// 灰骨架行冒充数据）、指标带只出现真值（读不到的项不摆「—」）、
+// 缺读口只在卡底留一行 11px 声明。
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -93,22 +95,42 @@ describe("待处理 pane 九卡骨架", () => {
     expect(page.querySelectorAll("[data-fixture]").length).toBe(0);
   });
 
-  it("空态用与表头同轨的灰骨架行说话，不是居中小灰字", async () => {
+  it("空态用紧凑的空面板与诚实句说话：队列不留灰骨架行，骨架只属于 loading", async () => {
     await mount();
+    // overview 两腿落定后才是 ready 相（骨架测试要钉的是 ready+真空的形制）。
+    await waitFor(
+      () =>
+        document
+          .querySelector('[data-testid="apr5-today-foot"]')
+          ?.textContent?.includes("今天还没有办结任何申请。") === true,
+      "overview ready",
+    );
     const head = document.querySelector(".apr5-qhead") as HTMLElement;
-    const ghosts = Array.from(document.querySelectorAll('[data-testid="apr5-ghost-row"]'));
     expect(head.children.length).toBe(7);
-    expect(ghosts.length).toBe(3);
-    for (const ghost of ghosts) {
-      expect((ghost as HTMLElement).children.length).toBe(head.children.length);
-    }
-    // 其余三张空表也各自有骨架行，列数与表头一致。
-    for (const testId of ["apr5-today-ghost", "apr5-mine-ghost", "apr5-waiters-ghost", "apr5-release-row"]) {
+    // 队列真空：紧凑空面板在场（原因/下一步/刷新逐字），三行灰骨架退场。
+    const empty = document.querySelector('[data-testid="apr5-empty"]') as HTMLElement;
+    expect(empty, "compact empty panel painted").toBeTruthy();
+    expect(empty.textContent).toContain("现在没有需要你处理的申请");
+    expect(
+      document.querySelectorAll('[data-testid="apr5-ghost-row"]').length,
+      "no ghost rows at a loaded+empty queue (skeleton belongs to loading only)",
+    ).toBe(0);
+    // 今日办结/近 7 天的空表仍用列轨骨架行（本轮不动），列数与表头一致。
+    for (const testId of ["apr5-today-ghost", "apr5-mine-ghost"]) {
       const ghost = document.querySelector(`[data-testid="${testId}"]`) as HTMLElement;
       expect(ghost, testId).toBeTruthy();
       const tableHead = ghost.parentElement?.querySelector(".apr5-th") as HTMLElement | null;
       if (tableHead) expect(ghost.children.length).toBe(tableHead.children.length);
     }
+    // 谁在等：ready 真空不摆骨架行，只留卡底诚实句。
+    const waiters = document.querySelector('[data-testid="apr5-waiters-card"]') as HTMLElement;
+    expect(waiters.querySelector('[data-testid="apr5-waiters-ghost"]')).toBeNull();
+    expect(waiters.textContent).toContain("队列为空，此刻没有人在等。");
+    // 配置发布审批：缺读口卡不摆假表头/骨架行，缺口声明逐字保留。
+    const release = document.querySelector('[data-testid="apr5-release-card"]') as HTMLElement;
+    expect(release.querySelector(".apr5-th"), "no fake table head on a never-wired card").toBeNull();
+    expect(release.querySelector(".apr5-gh"), "no fake ghost rows on a never-wired card").toBeNull();
+    expect(release.textContent).toContain("缺读口：配置发布审批列表没有接入，这一项不报。");
   });
 
   it("指标带只用真值：待批 0 上屏，算不出的「最早提交」整项不出现", async () => {

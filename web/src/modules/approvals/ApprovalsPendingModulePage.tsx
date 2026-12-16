@@ -72,7 +72,7 @@ import { TRAIL_DEFS, TrailChips, trailOf } from "./TrailChips";
 import { MineClosedView } from "./MineView";
 import { ApprovalTrail } from "./ApprovalTrail";
 import { ApprovalLedgerRow } from "./ApprovalLedgerRow";
-import { LedgerEmpty, LedgerGhostRow } from "./LedgerEmpty";
+import { LedgerEmpty } from "./LedgerEmpty";
 import { ApprovalMetricBand, QUEUE_CARD_LABEL, earliestSubmitted, overdueCount, useNowOnce } from "./PendingReadouts";
 import { plainMinute } from "./RelativeTime";
 import { batchCandidate, batchCheckboxReason, batchGate } from "./batch";
@@ -1059,18 +1059,16 @@ export function ApprovalsPendingModulePage(): ReactNode {
               <div className="apr5-pad"><ErrorPanel failure={list.failure} onRetry={list.reload} retryTestId="apr5-retry" /></div>
             ) : null}
 
+            {/* 空态不摆灰骨架行冒充「即将有数据」：骨架只属于 loading 相
+                （上方 LoadingPanel）；真空就用紧凑的空面板把「为什么空 /
+                下一步 / 刷新」一次说完，不浪费约 120px 的假行高。 */}
             {list.phase === "empty" ? (
-              <>
-                <LedgerGhostRow columns={7} />
-                <LedgerGhostRow columns={7} />
-                <LedgerGhostRow columns={7} />
-                <LedgerEmpty
-                  testId="apr5-empty"
-                  reason="现在没有需要你处理的申请"
-                  nextStep="员工遇到需要你点头的操作时会提出申请，提出后立刻出现在这里。"
-                  onRefresh={list.reload}
-                />
-              </>
+              <LedgerEmpty
+                testId="apr5-empty"
+                reason="现在没有需要你处理的申请"
+                nextStep="员工遇到需要你点头的操作时会提出申请，提出后立刻出现在这里。"
+                onRefresh={list.reload}
+              />
             ) : null}
 
             {list.phase === "ready" ? (

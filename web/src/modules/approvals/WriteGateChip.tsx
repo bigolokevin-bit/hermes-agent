@@ -31,7 +31,7 @@ export function WriteGateChip(): ReactNode {
     : `来源：${readout.sourceLabel}＋构建期旗标 VITE_AGENT_APPROVAL_WRITE=${FRONTEND_WRITE_FLAG ? "1" : "未设"}；采集时刻为探测真拿到答复的北京时间读数。`;
   return (
     <span
-      className="inline-flex h-6 items-center gap-1 rounded-md border border-white/15 px-2 text-xs text-muted-foreground"
+      className="inline-flex h-auto min-h-6 max-w-full items-start gap-1 whitespace-normal break-words rounded-md border border-white/15 px-2 py-1 text-xs leading-snug text-muted-foreground"
       data-testid="apv-write-gate-chip"
       data-gate-state={readout.gate}
       data-probe-state={snap.state}
