@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// 批量 P0 — 审批待办页的行级勾选 + 批量批准/驳回（逐单顺序提交、失败即停）。
-// 形制照抄 ApprovalsPendingModulePage.test.tsx：fetchJSON 是唯一接缝，
-// 不 stub 任何本应用不会调用的端点；写门控用模块内单点 writeGate 的替身。
+// 批量 P0 — 审批待办页的行级勾选 + 批量批准/驳回（一次请求提交整批，
+// 回执逐项清点、不假成功）。形制照抄 ApprovalsPendingModulePage.test.tsx：
+// fetchJSON 是唯一接缝，不 stub 任何本应用不会调用的端点；写门控用模块内
+// 单点 writeGate 的替身。
 
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -82,23 +83,29 @@ async function render(entry: string, page: ReactNode): Promise<void> {
   });
 }
 
-/** decisionFailures：这些单号的 POST 抛 502；decisionAlwaysFail 覆盖全部。 */
+/** 批量腿场景：batch(ids) 决定那一次 POST 的答复（返回值或 throw）。缺省＝全成功回执。 */
 interface Scenario {
-  fail?: (id: string) => boolean;
+  batch?: (ids: string[]) => unknown;
+}
+
+/** 全成功回执：逐单 ok:true，summary 与逐项一致（计数判据仍是逐项 ok）。 */
+function batchResultsOk(ids: readonly string[]) {
+  return {
+    results: ids.map((id) => ({ approvalId: id, ok: true })),
+    summary: { total: ids.length, succeeded: ids.length, failed: 0 },
+  };
 }
 
 function routeRows(items: readonly Record<string, unknown>[], scenario: Scenario = {}) {
-  return async (url: string): Promise<unknown> => {
+  return async (url: string, init?: RequestInit): Promise<unknown> => {
+    if (url.startsWith("/agent-api/api/approval-batches")) {
+      const body = JSON.parse(String(init?.body)) as { approvalIds?: unknown };
+      const ids = Array.isArray(body.approvalIds) ? (body.approvalIds as string[]) : [];
+      if (scenario.batch) return scenario.batch(ids);
+      return batchResultsOk(ids);
+    }
     if (url.startsWith("/agent-api/api/approval/decision")) {
-      const id = url.slice(url.indexOf("id=") + 3);
-      if (scenario.fail && scenario.fail(id)) {
-        throw new ApiError("downstream not ready", {
-          status: 502,
-          body: '{"detail":"downstream not ready"}',
-          url,
-          requestId: "bat-502",
-        });
-      }
+      // 批量流不再走逐单路由；真被调到也不该发生——保留分支只为可计数。
       return { ok: true };
     }
     if (url.startsWith("/agent-api/api/approval?")) {
@@ -123,6 +130,15 @@ const decisionCalls = (): string[] =>
     .map((call) => String(call[0]))
     .filter((u) => u.startsWith("/agent-api/api/approval/decision"))
     .map((u) => u.slice(u.indexOf("id=") + 3));
+/** 批量写口的调用记录：URL + 解析后的 body（一次请求＝一条）。 */
+const batchCalls = (): { url: string; body: Record<string, unknown>; init: RequestInit }[] =>
+  api.fetchJSON.mock.calls
+    .filter((c) => String(c[0]).startsWith("/agent-api/api/approval-batches"))
+    .map((c) => ({
+      url: String(c[0]),
+      body: JSON.parse(String((c[1] as RequestInit | undefined)?.body ?? "{}")) as Record<string, unknown>,
+      init: (c[1] as RequestInit | undefined) ?? {},
+    }));
 const listCallCount = (): number =>
   api.fetchJSON.mock.calls.filter((c) => String(c[0]).startsWith("/agent-api/api/approvals")).length;
 
@@ -238,10 +254,12 @@ describe("批量门控（单一枚举，逐态一条诚实文案）", () => {
     expect(reject.disabled).toBe(true);
     expect(reject.getAttribute("aria-disabled")).toBe("true");
     expect(reject.getAttribute("title")).toContain("点它不会发起任何请求");
-    // 关掉写门后点它不产生任何决定请求（与逐单 P0-1r 同口径）。
+    // 关掉写门后点它不产生任何请求（批量与逐单同口径）。
     const before = decisionCalls().length;
+    const beforeBatch = batchCalls().length;
     await click(approve, "批量批准（禁用态）");
     expect(decisionCalls().length).toBe(before);
+    expect(batchCalls().length).toBe(beforeBatch);
   });
 
   it("③ empty：没有勾选时批量钮禁用并说明", async () => {
@@ -325,8 +343,8 @@ describe("批量门控（单一枚举，逐态一条诚实文案）", () => {
   });
 });
 
-describe("批量提交：逐单顺序、失败即停", () => {
-  it("④ 全选可批量行→批量批准启用→确认框（无评论输入）→两次 POST 按序、verdict=approve", async () => {
+describe("批量提交：一次请求、按回执逐项清点", () => {
+  it("④ 全选可批量行→批量批准启用→确认框（无评论输入）→一次 POST 到批量路由", async () => {
     writeGateStub.DECISION_GATE.disabled = false;
     await mount(routeRows(FLOW_ROWS));
     await click(qa("apv-select-all"), "select-all");
@@ -338,44 +356,67 @@ describe("批量提交：逐单顺序、失败即停", () => {
     expect(document.querySelector("[role='dialog'] #apr5-comment")).toBeNull();
     await click(confirmDialog(), "确认按钮");
     await waitFor(() => (must(qa("apv-batch-result"), "文本节点").textContent).length > 0, "结果读数出现");
-    expect(decisionCalls()).toEqual(["ap_b1", "ap_b2"]);
-    const writeCalls = api.fetchJSON.mock.calls.filter((c) =>
-      String(c[0]).startsWith("/agent-api/api/approval/decision"),
-    ) as [string, RequestInit][];
-    expect(JSON.parse(String(writeCalls[0]![1].body))).toEqual({ verdict: "approve" });
-    expect(JSON.parse(String(writeCalls[1]![1].body))).toEqual({ verdict: "approve" });
+    const calls = batchCalls();
+    expect(calls.length, "批量＝一次请求，不再逐单发").toBe(1);
+    expect(calls[0]!.body).toEqual({ verdict: "approve", approvalIds: ["ap_b1", "ap_b2"] });
+    expect(calls[0]!.init.method, "写真请求").toBe("POST");
+    expect(decisionCalls(), "逐单 decision 路由零调用").toEqual([]);
+    expect(must(qa("apv-batch-result"), "文本节点").textContent).toContain("已提交 2 单");
   });
 
-  it("⑤ 第一单失败：第二单零调用；已成功 0 单+原因；两行仍勾选", async () => {
+  it("⑤ 服务端部分失败（200 但回执含 ok:false）：成功单移除、失败单保留、文案诚实、重拉队列", async () => {
     writeGateStub.DECISION_GATE.disabled = false;
-    await mount(routeRows(FLOW_ROWS, { fail: () => true }));
+    await mount(
+      routeRows(FLOW_ROWS, {
+        batch: (ids) => ({
+          results: [
+            { approvalId: ids[0]!, ok: true },
+            { approvalId: ids[1]!, ok: false, status: 409, code: "approval.expired", message: "expired upstream" },
+          ],
+          summary: { total: 2, succeeded: 1, failed: 1 },
+        }),
+      }),
+    );
     await click(qa("apv-select-all"), "select-all");
+    const listsBefore = listCallCount();
     await click(qa("apv-batch-approve"), "批量批准");
     await click(confirmDialog(), "确认按钮");
-    await waitFor(() => (must(qa("apv-batch-result"), "文本节点").textContent).includes("第 1 单失败"), "失败读数");
-    expect(decisionCalls(), "失败即停：后续零调用").toEqual(["ap_b1"]);
+    await waitFor(() => (must(qa("apv-batch-result"), "文本节点").textContent).includes("1 单失败"), "失败读数");
     const result = qa("apv-batch-result")!.textContent ?? "";
-    expect(result).toContain("已成功 0 单");
-    expect(result).toContain("审批服务在处理这次批准时出了错");
+    expect(result).toContain("已成功 1 单");
+    expect(result, "失败原因走逐码专句（copy.ts 单点）").toContain("这张审批单已经过期");
+    expect(result, "不假称全部成功").not.toContain("已提交 2 单");
+    expect(box("ap_b1")!.checked, "成功单退出选择集").toBe(false);
+    expect(box("ap_b2")!.checked, "失败单保留勾选").toBe(true);
     expect(document.querySelector("[role='dialog']"), "确认框已关闭").toBeNull();
-    expect(box("ap_b1")!.checked, "失败行保留选中").toBe(true);
-    expect(box("ap_b2")!.checked, "未提交行保留选中").toBe(true);
+    await waitFor(() => listCallCount() === listsBefore + 1, "批量后重拉队列");
   });
 
-  it("⑥ 第二单失败：第一单不回到选择集（防重复决策）", async () => {
+  it("⑥ 首单失败、次单成功：仍按回执清点（1 成 1 败），失败单保留、成功单移除", async () => {
     writeGateStub.DECISION_GATE.disabled = false;
-    await mount(routeRows(FLOW_ROWS, { fail: (id) => id === "ap_b2" }));
+    await mount(
+      routeRows(FLOW_ROWS, {
+        batch: (ids) => ({
+          results: [
+            { approvalId: ids[0]!, ok: false, status: 403, code: "approval.not_approver", message: "not approver" },
+            { approvalId: ids[1]!, ok: true },
+          ],
+          summary: { total: 2, succeeded: 1, failed: 1 },
+        }),
+      }),
+    );
     await click(qa("apv-select-all"), "select-all");
     await click(qa("apv-batch-approve"), "批量批准");
     await click(confirmDialog(), "确认按钮");
-    await waitFor(() => (must(qa("apv-batch-result"), "文本节点").textContent).includes("第 2 单失败"), "失败读数");
-    expect(decisionCalls()).toEqual(["ap_b1", "ap_b2"]);
-    expect(qa("apv-batch-result")?.textContent).toContain("已成功 1 单");
-    expect(box("ap_b1")!.checked, "已成功单退出选择集").toBe(false);
-    expect(box("ap_b2")!.checked, "失败行保留选中").toBe(true);
+    await waitFor(() => (must(qa("apv-batch-result"), "文本节点").textContent).includes("1 单失败"), "失败读数");
+    const result = qa("apv-batch-result")!.textContent ?? "";
+    expect(result).toContain("已成功 1 单；1 单失败");
+    expect(result).toContain("你不在该单审批人名单里");
+    expect(box("ap_b1")!.checked, "失败单保留勾选").toBe(true);
+    expect(box("ap_b2")!.checked, "成功单退出选择集").toBe(false);
   });
 
-  it("⑦ 全部成功：清空选择+成功读数+队列重读", async () => {
+  it("⑦ 全部成功：一次请求后清空选择+成功读数+队列重读", async () => {
     writeGateStub.DECISION_GATE.disabled = false;
     await mount(routeRows(FLOW_ROWS));
     await click(qa("apv-select-all"), "select-all");
@@ -383,10 +424,101 @@ describe("批量提交：逐单顺序、失败即停", () => {
     await click(qa("apv-batch-approve"), "批量批准");
     await click(confirmDialog(), "确认按钮");
     await waitFor(() => (must(qa("apv-batch-result"), "文本节点").textContent).includes("已提交 2 单"), "成功读数");
+    expect(batchCalls().length, "成功也只这一次请求").toBe(1);
     expect(box("ap_b1")!.checked, "选择清空").toBe(false);
     expect(box("ap_b2")!.checked).toBe(false);
     expect(qa("apv-batch-count")?.textContent).toContain("已选 0 单");
     await waitFor(() => listCallCount() === listsBefore + 1, "queue refetch after batch");
+  });
+
+  it("⑧ 整单请求失败（502）：保留全部选择、无假成功、队列仍重拉", async () => {
+    writeGateStub.DECISION_GATE.disabled = false;
+    await mount(
+      routeRows(FLOW_ROWS, {
+        batch: () => {
+          throw new ApiError("downstream not ready", {
+            status: 502,
+            body: '{"detail":"downstream not ready"}',
+            url: "/agent-api/api/approval-batches",
+            requestId: "bat-502",
+          });
+        },
+      }),
+    );
+    await click(qa("apv-select-all"), "select-all");
+    const listsBefore = listCallCount();
+    await click(qa("apv-batch-approve"), "批量批准");
+    await click(confirmDialog(), "确认按钮");
+    await waitFor(() => (must(qa("apv-batch-result"), "文本节点").textContent).length > 0, "失败读数");
+    const result = qa("apv-batch-result")!.textContent ?? "";
+    expect(result).toContain("审批服务在处理这次批准时出了错");
+    expect(result, "无假成功").not.toMatch(/已成功|已提交/);
+    expect(box("ap_b1")!.checked, "失败保留全部选择").toBe(true);
+    expect(box("ap_b2")!.checked, "失败保留全部选择").toBe(true);
+    expect(document.querySelector("[role='dialog']"), "确认框已关闭").toBeNull();
+    await waitFor(() => listCallCount() === listsBefore + 1, "失败后仍重拉队列");
+  });
+
+  it("⑨ 整单请求 403：保留全部选择，「决定没有提交」的诚实文案", async () => {
+    writeGateStub.DECISION_GATE.disabled = false;
+    await mount(
+      routeRows(FLOW_ROWS, {
+        batch: () => {
+          throw new ApiError("forbidden", {
+            status: 403,
+            body: '{"detail":"forbidden"}',
+            url: "/agent-api/api/approval-batches",
+            requestId: "bat-403",
+          });
+        },
+      }),
+    );
+    await click(qa("apv-select-all"), "select-all");
+    await click(qa("apv-batch-approve"), "批量批准");
+    await click(confirmDialog(), "确认按钮");
+    await waitFor(() => (must(qa("apv-batch-result"), "文本节点").textContent).includes("决定没有提交"), "失败读数");
+    expect(box("ap_b1")!.checked, "403 保留全部选择").toBe(true);
+    expect(box("ap_b2")!.checked, "403 保留全部选择").toBe(true);
+  });
+
+  it("⑩ CSRF 缺失：CsrfMissingError 拦在网络前，零批量请求、保留全部选择", async () => {
+    writeGateStub.DECISION_GATE.disabled = false;
+    await mount(routeRows(FLOW_ROWS));
+    await click(qa("apv-select-all"), "select-all");
+    // 确认前抽掉双提交 cookie：写入必须拦在网络之前。
+    document.cookie = "console_csrf=; path=/; max-age=0";
+    await click(qa("apv-batch-approve"), "批量批准");
+    await click(confirmDialog(), "确认按钮");
+    await waitFor(() => (must(qa("apv-batch-result"), "文本节点").textContent).includes("需要登录后才能提交"), "CSRF 失败读数");
+    expect(batchCalls(), "拦在网前：批量请求零次").toEqual([]);
+    expect(decisionCalls(), "更不许退回逐单写").toEqual([]);
+    expect(box("ap_b1")!.checked, "保留全部选择").toBe(true);
+    expect(box("ap_b2")!.checked, "保留全部选择").toBe(true);
+  });
+
+  it("⑪ 200 但回执形状不可核对（ok 非布尔）：不乐观认领任何一单，保留全部选择", async () => {
+    writeGateStub.DECISION_GATE.disabled = false;
+    await mount(
+      routeRows(FLOW_ROWS, {
+        batch: (ids) => ({
+          results: [
+            { approvalId: ids[0]!, ok: "yes" }, // 非 true/false＝坏形状，不得当成功
+            { approvalId: ids[1]!, ok: true },
+          ],
+          summary: { total: 2, succeeded: 2, failed: 0 },
+        }),
+      }),
+    );
+    await click(qa("apv-select-all"), "select-all");
+    const listsBefore = listCallCount();
+    await click(qa("apv-batch-approve"), "批量批准");
+    await click(confirmDialog(), "确认按钮");
+    await waitFor(() => (must(qa("apv-batch-result"), "文本节点").textContent).includes("可核对的批量回执"), "坏形状读数");
+    const result = qa("apv-batch-result")!.textContent ?? "";
+    expect(result, "不假称成功").not.toMatch(/已成功|已提交/);
+    expect(box("ap_b1")!.checked, "一单都不认领").toBe(true);
+    expect(box("ap_b2")!.checked, "一单都不认领").toBe(true);
+    await waitFor(() => listCallCount() === listsBefore + 1, "坏形状也重拉队列");
   });
 
   it("清空选择钮清掉勾选", async () => {
@@ -398,7 +530,7 @@ describe("批量提交：逐单顺序、失败即停", () => {
     expect(box("ap_b1")!.checked).toBe(false);
   });
 
-  it("⑧ 筛选（URL 参数）变化重置选择集", async () => {
+  it("⑫ 筛选（URL 参数）变化重置选择集", async () => {
     writeGateStub.DECISION_GATE.disabled = false;
     await mount(routeRows(FLOW_ROWS), "/approvals?tab=pending");
     await click(qa("apv-select-all"), "select-all");

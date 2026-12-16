@@ -34,6 +34,11 @@ export const LIST_PATH = "/agent-api/api/approvals";
 export const DETAIL_PATH = "/agent-api/api/approval";
 export const DECISION_PATH = "/agent-api/api/approval/decision";
 /**
+ * 批量写口（l2 `POST /v1/approval-batches`、BFF `/api/approval-batches`，
+ * 2026-12-17 上线）：一次请求提交整批，服务端逐单处理、单项失败不中断。
+ */
+export const BATCH_PATH = "/agent-api/api/approval-batches";
+/**
  * AP-02 ① 相邻版本核对腿——BFF 既有端点（apps/console/server.py:59 路由表，
  * 2026-11-23 实测 `?id=emp_…` → 200 items[5]），经 /agent-api 反代，零新增。
  */
@@ -215,6 +220,68 @@ export async function postDecision(id: string, verdict: Verdict, comment?: strin
     },
     body: JSON.stringify(body),
   });
+}
+
+/**
+ * 批量写腿：一次请求提交整批（body `{verdict, approvalIds, comment?}`）。
+ * 写入形制与 postDecision 同一套：CSRF 双提交拦在网络前，空评论不上送。
+ */
+export async function postApprovalBatch(verdict: Verdict, approvalIds: string[], comment?: string): Promise<unknown> {
+  const csrf = csrfWriteHeaders();
+  if (!csrf) {
+    throw new CsrfMissingError();
+  }
+  const body: Record<string, unknown> = { verdict, approvalIds };
+  const note = comment?.trim();
+  if (note) body.comment = note;
+  return fetchJSON<unknown>(BATCH_PATH, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Console-Write": "1",
+      ...csrf,
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+/** 批量回执的单项行：ok=true 即成功；ok=false 带服务的 status/code/message。 */
+export interface ApprovalBatchItem {
+  approvalId: string;
+  ok: boolean;
+  status: number | null;
+  code: string | null;
+  message: string | null;
+}
+
+/**
+ * 按请求顺序严格核对批量回执。null＝缺失/坏形状：results 不是数组、条数或
+ * 顺序对不上 approvalIds、任一项形制坏——调用方必须按整批失败处理，不乐观
+ * 认领任何一单。计数只认逐项 `ok === true`；summary 是服务自报，不作判据。
+ */
+export function approvalBatchResultsFrom(payload: unknown, approvalIds: readonly string[]): ApprovalBatchItem[] | null {
+  const rec = recordOf(payload);
+  if (!rec) return null;
+  const results = rec.results;
+  if (!Array.isArray(results) || results.length !== approvalIds.length) return null;
+  const items: ApprovalBatchItem[] = [];
+  for (let i = 0; i < results.length; i += 1) {
+    const item = recordOf(results[i]);
+    if (!item) return null;
+    const approvalId = item.approvalId;
+    const ok = item.ok;
+    if (typeof approvalId !== "string" || approvalId === "") return null;
+    if (approvalId !== approvalIds[i]) return null; // 响应顺序＝请求顺序，错位即不可信
+    if (ok !== true && ok !== false) return null;
+    items.push({
+      approvalId,
+      ok,
+      status: typeof item.status === "number" && Number.isFinite(item.status) ? item.status : null,
+      code: textOf(item.code),
+      message: textOf(item.message),
+    });
+  }
+  return items;
 }
 
 /** Raised before the network when the session cookie is absent. */

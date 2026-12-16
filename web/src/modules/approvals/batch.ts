@@ -107,7 +107,7 @@ export function batchGateCopy(key: BatchGateKey, count: number): string {
     case "voted":
       return "选中的单里有你已经投过票的：已经处理过的单不会被覆盖，请取消勾选这些单。";
     case "ok":
-      return `逐单顺序提交选中的 ${count} 单：按列表顺序一单一发，任一单失败立即停止；已经处理过的单不会被覆盖。`;
+      return `一次提交选中的 ${count} 单，由审批服务逐单处理；已经处理过的单不会被覆盖。`;
   }
 }
 

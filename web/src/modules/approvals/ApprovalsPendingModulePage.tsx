@@ -36,8 +36,17 @@ import { Spinner } from "@nous-research/ui/ui/components/spinner";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { failureCopy } from "@/components/console/failureCopy";
-import { failureInfo, postDecision, readBackDecisionTicket, type ApprovalsListFilters, type Verdict } from "./api";
-import { writeFailure, type FailureCopy } from "./copy";
+import {
+  approvalBatchResultsFrom,
+  failureInfo,
+  postApprovalBatch,
+  postDecision,
+  readBackDecisionTicket,
+  type ApprovalBatchItem,
+  type ApprovalsListFilters,
+  type Verdict,
+} from "./api";
+import { negativeCodeSentence, writeFailure, type FailureCopy } from "./copy";
 import { submitDecisionWithRecovery } from "./decisionOutcome";
 import type { ApprovalRow } from "./model";
 import { approvalSortKeyOf, sortApprovalRows, type ApprovalSortDir, type ApprovalSortKey } from "./model";
@@ -91,6 +100,18 @@ import {
 } from "./PendingCards";
 
 const VERDICT_LABEL: Record<Verdict, string> = { approve: "批准", reject: "驳回" };
+
+/**
+ * 批量回执里单项失败的原因句：优先逐码专句（copy.ts 单点，AP-06① 词汇），
+ * 其次服务随结果带回的原话，都没有就说没有——不猜、不把码或裸枚举搬上屏。
+ */
+function batchFailureReason(item: ApprovalBatchItem): string {
+  return negativeCodeSentence(item.code) ?? item.message ?? "服务未给出原因";
+}
+
+/** 整批回执核对不上：一单都不认领，状态以重读后的队列为准，不假称成败。 */
+const BATCH_RECEIPT_UNVERIFIED_SENTENCE =
+  "审批服务答复了，但没有给出可核对的批量回执：这一批的处理结果无法从这次答复确认。列表已重新读取，屏上以服务给的最新状态为准。";
 
 // P0-1r 写门控单点见 ./writeGate.ts —— 逐单抽屉与批量条共用同一对象、同一句话。
 
@@ -419,46 +440,53 @@ const [bulkOpen, setBulkOpen] = useState(false);
   }, []);
 
   /**
-   * 逐单顺序提交，失败即停：后面的单零调用。不做乐观更新——成功数只数真返回，
-   * 已成功的单退出选择集（防再点重复决策），失败行与未提交行保留勾选，
-   * 两分支都重读队列，屏上说的永远是服务说的。
+   * 批量写腿：一次请求提交整批（POST /agent-api/api/approval-batches），服务逐单
+   * 处理并带回回执。不做乐观更新——成功只数回执里 `ok === true` 的单；成功的单
+   * 退出选择集（防再点重复决策），失败的单保留勾选；整单请求失败或回执形状核对
+   * 不上时保留全部选择、不认领任何一单。两分支都重读队列，屏上说的永远是服务说的。
    */
   const runBatch = useCallback(
     async (verdict: Verdict) => {
       const rows = selectedBatchRows;
       if (rows.length === 0) return;
+      const ids = rows.map((row) => row.rawId as string);
       setBatchRunning(true);
-      setBatchProgress({ done: 0, total: rows.length });
+      setBatchProgress({ done: ids.length, total: ids.length });
       setBatchResult(null);
-      let done = 0;
-      let failedAt: { index: number; sentence: string } | null = null;
-      for (let i = 0; i < rows.length; i += 1) {
-        const id = rows[i].rawId as string;
-        try {
-          await postDecision(id, verdict);
-          done += 1;
-          setBatchProgress({ done, total: rows.length });
-        } catch (err) {
-          failedAt = { index: i + 1, sentence: writeFailure(err, verdict, failureInfo(err)).sentence };
-          break;
+      try {
+        const payload = await postApprovalBatch(verdict, ids);
+        const items = approvalBatchResultsFrom(payload, ids);
+        if (items === null) {
+          setBatchResult({ sentence: BATCH_RECEIPT_UNVERIFIED_SENTENCE, ok: false });
+        } else {
+          const succeeded = items.filter((item) => item.ok);
+          const failed = items.filter((item) => !item.ok);
+          if (succeeded.length > 0) {
+            const doneIds = new Set(succeeded.map((item) => item.approvalId));
+            setBatchSelected((prev) => {
+              const next = new Set(prev);
+              for (const id of doneIds) next.delete(id);
+              return next;
+            });
+          }
+          const firstFailed = failed[0];
+          if (failed.length === 0) {
+            setBatchResult({ sentence: `批量${VERDICT_LABEL[verdict]}完成：已提交 ${succeeded.length} 单。`, ok: true });
+          } else {
+            setBatchResult({
+              sentence: `已成功 ${succeeded.length} 单；${failed.length} 单失败：${firstFailed ? batchFailureReason(firstFailed) : "服务未给出原因"}`,
+              ok: false,
+            });
+          }
         }
+      } catch (err) {
+        setBatchResult({ sentence: writeFailure(err, verdict, failureInfo(err)).sentence, ok: false });
+      } finally {
+        setBatchRunning(false);
+        setBatchProgress(null);
+        setBatchConfirming(null);
+        list.reload();
       }
-      setBatchRunning(false);
-      setBatchProgress(null);
-      setBatchConfirming(null);
-      if (failedAt === null) {
-        setBatchSelected(new Set());
-        setBatchResult({ sentence: `批量${VERDICT_LABEL[verdict]}完成：已提交 ${done} 单。`, ok: true });
-      } else {
-        const succeeded = new Set(rows.slice(0, done).map((row) => row.rawId as string));
-        setBatchSelected((prev) => {
-          const next = new Set(prev);
-          for (const id of succeeded) next.delete(id);
-          return next;
-        });
-        setBatchResult({ sentence: `已成功 ${done} 单；第 ${failedAt.index} 单失败：${failedAt.sentence}`, ok: false });
-      }
-      list.reload();
     },
     [list, selectedBatchRows],
   );
@@ -1389,8 +1417,8 @@ const [bulkOpen, setBulkOpen] = useState(false);
         description={
           batchConfirming
             ? batchProgress
-              ? `正在逐单提交（第 ${Math.min(batchProgress.done + 1, batchProgress.total)} / ${batchProgress.total} 单）：已提交 ${batchProgress.done} 单；任一单失败会立即停止。`
-              : `确认后所选 ${selectedBatchRows.length} 单按列表顺序逐单提交，各记为你的${VERDICT_LABEL[batchConfirming]}并通知申请人；任一单失败立即停止，已经处理过的单不会被覆盖。`
+              ? `正在提交所选 ${batchProgress.total} 单，等待审批服务回执…`
+              : `确认后所选 ${selectedBatchRows.length} 单将一次提交给审批服务，由服务逐单处理；已经处理过的单不会被覆盖。`
             : undefined
         }
         confirmLabel={batchConfirming ? VERDICT_LABEL[batchConfirming] : "确认"}
