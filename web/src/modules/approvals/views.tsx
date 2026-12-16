@@ -990,7 +990,8 @@ function VersionChainLine({ detail }: { detail: ApprovalDetail }): ReactNode {
 export function ChangeDiffSection({ detail }: { detail: ApprovalDetail }): ReactNode {
   const branch = diffBranchFor(detail);
   const beforeAfterRows =
-    (branch.kind === "version" || branch.kind === "escalation") && branch.state === "rows";
+    (branch.kind === "version" || branch.kind === "escalation" || branch.kind === "owner") &&
+  branch.state === "rows";
   return (
     <section className="ui-c-section" data-testid="apd10-diff" aria-label="变更差异（字段级·只读）">
       <h3 className="ui-c-section-title">变更差异 · 字段级（只读）</h3>
@@ -1036,14 +1037,19 @@ export function ChangeDiffSection({ detail }: { detail: ApprovalDetail }): React
             摘要不可逆，不展示正文。
           </p>
         </>
-      ) : (branch.kind === "version" || branch.kind === "escalation" || branch.kind === "message") &&
+      ) : (branch.kind === "version" ||
+          branch.kind === "escalation" ||
+          branch.kind === "message" ||
+          branch.kind === "owner") &&
         branch.state === "carrier-empty" ? (
         <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="apd10-diff-empty">
           {branch.kind === "escalation"
             ? "服务带回了授权变更结构，其中没有新增授权明细。"
             : branch.kind === "message"
               ? "服务带回了消息凭证结构，其中没有可展示的凭证明细。"
-              : "服务带回了差异结构，其中没有字段级变更。"}
+              : branch.kind === "owner"
+                ? "服务带回了负责人变更结构，其中没有负责人明细。"
+                : "服务带回了差异结构，其中没有字段级变更。"}
         </p>
       ) : (
         <div
@@ -1056,7 +1062,9 @@ export function ChangeDiffSection({ detail }: { detail: ApprovalDetail }): React
                 ? "差异只从这条单据的服务端响应读取；「提高权限」这类变更（原值 grant_escalation）在响应里没有带回授权变更结构（changeDetail / addedGrants 均未出现），响应没有带回字段级前后值，前端不自行补齐。"
                 : branch.kind === "message"
                   ? "差异只从这条单据的服务端响应读取；「对外发送消息」这类变更（原值 message_send）在响应里没有带回消息凭证结构（渠道、会话、运行编号、内容摘要均未出现），响应没有带回字段级前后值，前端不自行补齐。"
-                  : branch.kind === "no-source"
+                  : branch.kind === "owner"
+                    ? "差异只从这条单据的服务端响应读取；「移交负责人」这类变更（原值 employee_owner_transfer）在响应里没有带回负责人变更结构（fromOwnerUserId / toOwnerUserId 均未出现），响应没有带回字段级前后值，前端不自行补齐。"
+                    : branch.kind === "no-source"
                     ? `差异只从这条单据的服务端响应读取；「${branch.label}」这类变更（原值 ${branch.raw}）在服务端没有差异数据源，这条响应没有带回字段级前后值，前端不自行补齐。`
                     : "差异只从这条单据的服务端响应读取；这条单据没有写明变更类型，无法判定它有没有差异数据源，这条响应没有带回字段级前后值，前端不自行补齐。"
           }
@@ -1073,6 +1081,8 @@ export function ChangeDiffSection({ detail }: { detail: ApprovalDetail }): React
             "未接——差异明细未提供（这条单据没有带回授权变更结构），屏上不猜差异内容。"
           ) : branch.kind === "message" ? (
             "未接——差异明细未提供（这条单据没有带回消息凭证结构），屏上不猜差异内容。"
+          ) : branch.kind === "owner" ? (
+            "未接——差异明细未提供（这条单据没有带回负责人变更结构），屏上不猜差异内容。"
           ) : branch.kind === "no-source" ? (
             "未接——差异明细未提供（该变更类型无差异数据源），屏上不猜差异内容。"
           ) : (

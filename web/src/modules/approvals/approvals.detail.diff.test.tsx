@@ -514,6 +514,55 @@ const GOLD_MESSAGE_EMPTY = {
   },
 };
 
+const OWNER_OLD = "u_old";
+const OWNER_NEW = "u_new";
+
+/** employee_owner_transfer 新载体：前后负责人都在（camel + snake 镜像不重数）。 */
+const GOLD_OWNER_ROWS = {
+  ...GOLD_ESCALATION,
+  approvalId: "ap_AP02OWNERROWS0000000001",
+  action: "owner.transfer",
+  binding: { ...GOLD_ESCALATION.binding, changeKind: "employee_owner_transfer" },
+  resource: {
+    employee_id: "emp_86A81CE8FF6F42E187BCF2B540",
+    from_owner_user_id: OWNER_OLD,
+    to_owner_user_id: OWNER_NEW,
+    source: "resource",
+  },
+  detail: {
+    changeDetail: {
+      kind: "employee_owner_transfer",
+      employeeId: "emp_86A81CE8FF6F42E187BCF2B540",
+      fromOwnerUserId: OWNER_OLD,
+      toOwnerUserId: OWNER_NEW,
+      source: "resource",
+    },
+  },
+};
+
+/** employee_owner_transfer 载体在但负责人字段皆缺：carrier-empty。 */
+const GOLD_OWNER_EMPTY = {
+  ...GOLD_ESCALATION,
+  approvalId: "ap_AP02OWNEREMPTY000000001",
+  action: "owner.transfer",
+  binding: { ...GOLD_ESCALATION.binding, changeKind: "employee_owner_transfer" },
+  detail: {
+    changeDetail: {
+      kind: "employee_owner_transfer",
+      employeeId: "emp_86A81CE8FF6F42E187BCF2B540",
+      source: "resource",
+    },
+  },
+};
+
+/** employee_owner_transfer 无载体（旧单只有 binding.changeKind）。 */
+const GOLD_OWNER_NO_CARRIER = {
+  ...GOLD_ESCALATION,
+  approvalId: "ap_AP02OWNERNOCARR00000001",
+  action: "owner.transfer",
+  binding: { ...GOLD_ESCALATION.binding, changeKind: "employee_owner_transfer" },
+};
+
 /** 按 URL 记账的 serve：分支测试要钉「该读的读、不该读的一次都不读」。 */
 function serveTracking(rows: unknown[], versions: unknown = VERSIONS_MEASURED): string[] {
   const urls: string[] = [];
@@ -601,20 +650,20 @@ describe("AP-02 changeKind-bracketed diff — four确定形态", () => {
     expect(versionsCalls(urls)).toEqual([]);
   });
 
-  it("分支③b：其它已知无数据源类型（owner_transfer）仍走 no-source", async () => {
-    const ownerTransfer = {
-      ...GOLD_ESCALATION,
-      approvalId: "ap_AP02OWNERTRANSFER00000001",
-      action: "owner.transfer",
-      binding: { ...GOLD_ESCALATION.binding, changeKind: "owner_transfer" },
-    };
-    const urls = serveTracking([ownerTransfer]);
+  it("分支③b：employee_owner_transfer 无载体改走 owner 分支的「未接」（不再套 no-source 旧话术）", async () => {
+    // 改动理由：域侧为 employee_owner_transfer 扩产了 changeDetail 载体，旧断言把
+    // 负责人移交钉成 no-source 已不成立；无载体时必须走 owner/no-carrier 的「未接」。
+    const detail = approvalDetailFrom(GOLD_OWNER_NO_CARRIER);
+    expect(diffBranchFor(detail!)).toEqual({ kind: "owner", state: "no-carrier" });
+
+    const urls = serveTracking([GOLD_OWNER_NO_CARRIER]);
     await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
-    await openDetail("ap_AP02OWNERTRANSFER00000001");
+    await openDetail("ap_AP02OWNERNOCARR00000001");
 
     const unwired = q("apd10-diff-unwired");
-    expect(unwired!.textContent ?? "").toContain("差异明细未提供（该变更类型无差异数据源）");
-    expect(unwired!.getAttribute("title") ?? "", "原因句点名类型原值").toContain("owner_transfer");
+    expect(unwired!.textContent ?? "").toContain("没有带回负责人变更结构");
+    expect(unwired!.textContent ?? "", "不再宣称负责人移交无数据源").not.toContain("无差异数据源");
+    expect(unwired!.getAttribute("title") ?? "", "原因句点名类型原值").toContain("employee_owner_transfer");
     expect(q("apd10-diff-row-0")).toBeNull();
     expect(versionsCalls(urls)).toEqual([]);
   });
@@ -663,6 +712,90 @@ describe("AP-02 changeKind-bracketed diff — four确定形态", () => {
       "参数摘要：22eadfcebfdaa88b5451bb8622503c876ddfd7418e692056baa29786bb9fb63f（不可逆摘要，非差异）",
     );
     expect(text("apd10-diff")).not.toContain("22eadfcebfdaa88b");
+  });
+});
+
+describe("扩产载体 — employee_owner_transfer 三类各认三态", () => {
+  it("owner rows：负责人行如实展示前后值，camel/snake 镜像不重数，不读版本链", async () => {
+    const diff = approvalDiffFrom(GOLD_OWNER_ROWS);
+    expect(diff, "carrier found").not.toBeNull();
+    expect(diff!.source).toBe("real");
+    expect(diff!.fields, "一行负责人，镜像载体不重数").toHaveLength(1);
+    expect(diff!.fields[0].label).toBe("负责人");
+    expect(diff!.fields[0].before).toBe(OWNER_OLD);
+    expect(diff!.fields[0].after).toBe(OWNER_NEW);
+    expect(diff!.fields[0].raw).toBe(OWNER_OLD);
+    // 仅 snake 镜像（无 detail.changeDetail）也必须识别同一对键。
+    const snakeOnly = {
+      ...GOLD_OWNER_ROWS,
+      detail: undefined,
+      resource: {
+        employee_id: "emp_86A81CE8FF6F42E187BCF2B540",
+        from_owner_user_id: OWNER_OLD,
+        to_owner_user_id: OWNER_NEW,
+        source: "resource",
+      },
+    };
+    const snakeDiff = approvalDiffFrom(snakeOnly);
+    expect(snakeDiff, "snake 镜像载体被识别").not.toBeNull();
+    expect(snakeDiff!.fields).toHaveLength(1);
+    expect(snakeDiff!.fields[0].before).toBe(OWNER_OLD);
+    expect(snakeDiff!.fields[0].after).toBe(OWNER_NEW);
+
+    const detail = approvalDetailFrom(GOLD_OWNER_ROWS);
+    expect(diffBranchFor(detail!)).toEqual({ kind: "owner", state: "rows" });
+
+    const urls = serveTracking([GOLD_OWNER_ROWS]);
+    await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
+    await openDetail("ap_AP02OWNERROWS0000000001");
+
+    const body = text("apd10-diff");
+    expect(body).toContain("负责人");
+    expect(body).toContain(`前：${OWNER_OLD}`);
+    expect(body).toContain(`后：${OWNER_NEW}`);
+    expect(body, "不出现版本行").not.toContain("员工版本");
+    expect(text("apd10-diff-before-0")).toBe(`前：${OWNER_OLD}`);
+    expect(text("apd10-diff-after-0")).toBe(`后：${OWNER_NEW}`);
+    expect(q("apd10-diff-unwired")).toBeNull();
+    expect(q("apd10-diff-empty")).toBeNull();
+    expect(q("apd10-chain-note"), "非版本分支不画版本链核对").toBeNull();
+    expect(versionsCalls(urls), "非版本分支零次读链").toEqual([]);
+  });
+
+  it("owner carrier-empty：载体在但无负责人字段 → 空态句，不画行", async () => {
+    const diff = approvalDiffFrom(GOLD_OWNER_EMPTY);
+    expect(diff).toEqual({ fields: [], source: "absent" });
+    const detail = approvalDetailFrom(GOLD_OWNER_EMPTY);
+    expect(diffBranchFor(detail!)).toEqual({ kind: "owner", state: "carrier-empty" });
+
+    const urls = serveTracking([GOLD_OWNER_EMPTY]);
+    await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
+    await openDetail("ap_AP02OWNEREMPTY000000001");
+
+    expect(text("apd10-diff-empty")).toContain("没有负责人明细");
+    expect(q("apd10-diff-row-0")).toBeNull();
+    expect(q("apd10-diff-unwired")).toBeNull();
+    expect(q("apd10-chain-note")).toBeNull();
+    expect(versionsCalls(urls)).toEqual([]);
+  });
+
+  it("owner no-carrier：无载体 → 未接 + 原因句，不画行不读链", async () => {
+    const diff = approvalDiffFrom(GOLD_OWNER_NO_CARRIER);
+    expect(diff, "无载体仍是 null").toBeNull();
+    const detail = approvalDetailFrom(GOLD_OWNER_NO_CARRIER);
+    expect(diffBranchFor(detail!)).toEqual({ kind: "owner", state: "no-carrier" });
+
+    const urls = serveTracking([GOLD_OWNER_NO_CARRIER]);
+    await renderInto("/approvals?tab=history", <ApprovalsHistoryModulePage />);
+    await openDetail("ap_AP02OWNERNOCARR00000001");
+
+    const unwired = q("apd10-diff-unwired");
+    expect(unwired!.textContent ?? "").toContain("未接");
+    expect(unwired!.textContent ?? "").toContain("没有带回负责人变更结构");
+    expect(unwired!.getAttribute("title") ?? "").toContain("employee_owner_transfer");
+    expect(q("apd10-diff-row-0")).toBeNull();
+    expect(q("apd10-chain-note")).toBeNull();
+    expect(versionsCalls(urls)).toEqual([]);
   });
 });
 

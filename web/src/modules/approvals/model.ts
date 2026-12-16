@@ -335,6 +335,7 @@ const CHANGE_KIND_LABEL: Record<string, string> = {
   employee_version_create: "发布数字员工新版本",
   grant_escalation: "提高权限",
   owner_transfer: "移交负责人",
+  employee_owner_transfer: "移交负责人",
 };
 
 export function changeKindView(raw: string | null): { label: string; raw: string | null } {
@@ -616,6 +617,7 @@ export interface ApprovalDiff {
 export const VERSION_CHANGE_KIND = "employee_version_create";
 export const GRANT_ESCALATION_KIND = "grant_escalation";
 export const MESSAGE_SEND_KIND = "message_send";
+export const OWNER_TRANSFER_KIND = "employee_owner_transfer";
 
 export type DiffBranch =
   /** 员工版本变更：响应载体出字段级行；缺载体时按相邻版本判据说「未提供」。 */
@@ -624,6 +626,8 @@ export type DiffBranch =
   | { kind: "escalation"; state: "rows" | "carrier-empty" | "no-carrier" }
   /** 对外发送：载体带四项凭证；不展示正文，摘要不可逆。 */
   | { kind: "message"; state: "rows" | "carrier-empty" | "no-carrier" }
+  /** 负责人移交：载体带前后负责人；缺载体时走 no-carrier。 */
+  | { kind: "owner"; state: "rows" | "carrier-empty" | "no-carrier" }
   /** 已知但不带差异数据源的变更类型（owner_transfer / confirm / …）。 */
   | { kind: "no-source"; label: string; raw: string }
   /** 单据没写明变更类型：不能猜它有没有差异数据源。 */
@@ -639,6 +643,7 @@ export function diffBranchFor(detail: ApprovalDetail): DiffBranch {
   if (raw === VERSION_CHANGE_KIND) return { kind: "version", state: diffStateOf(detail.diff) };
   if (raw === GRANT_ESCALATION_KIND) return { kind: "escalation", state: diffStateOf(detail.diff) };
   if (raw === MESSAGE_SEND_KIND) return { kind: "message", state: diffStateOf(detail.diff) };
+  if (raw === OWNER_TRANSFER_KIND) return { kind: "owner", state: diffStateOf(detail.diff) };
   if (!raw) return { kind: "unknown-kind" };
   return { kind: "no-source", label: detail.kind.label, raw };
 }
@@ -915,6 +920,8 @@ const DIFF_CHANNEL_KEYS = ["channel"] as const;
 const DIFF_CONVERSATION_KEYS = ["conversationRef", "conversation_ref"] as const;
 const DIFF_RUN_ID_KEYS = ["runId", "run_id"] as const;
 const DIFF_MESSAGE_DIGEST_KEYS = ["messageDigest", "message_digest"] as const;
+const DIFF_FROM_OWNER_KEYS = ["fromOwnerUserId", "from_owner_user_id"] as const;
+const DIFF_TO_OWNER_KEYS = ["toOwnerUserId", "to_owner_user_id"] as const;
 
 const CHANNEL_LABEL: Record<string, string> = {
   feishu: "飞书",
@@ -1040,6 +1047,22 @@ export function approvalDiffFrom(payload: unknown): ApprovalDiff | null {
       const built = hasAdded ? addedGrantFields(addedRaw as unknown[]) : [];
       if (built.length) {
         fields.push(...built);
+        break;
+      }
+      continue;
+    }
+    if (kind === OWNER_TRANSFER_KIND) {
+      const fromOwner = pickText(carrier, DIFF_FROM_OWNER_KEYS);
+      const toOwner = pickText(carrier, DIFF_TO_OWNER_KEYS);
+      if (explicitKind !== OWNER_TRANSFER_KIND && fromOwner === null && toOwner === null) continue;
+      carrierFound = true;
+      if (fromOwner !== null || toOwner !== null) {
+        fields.push({
+          label: "负责人",
+          before: fromOwner ?? "—",
+          after: toOwner ?? "—",
+          raw: fromOwner ?? toOwner,
+        });
         break;
       }
       continue;
