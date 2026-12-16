@@ -95,7 +95,7 @@ describe("AP-01 ① 队列里没有按已加载条数推算的总量", () => {
   it("the pending queue states the loaded count as 非全量, never as a total", async () => {
     await mount(() => ({ items: THREE, nextCursor: null }), "/approvals");
     // 行与请求都可追溯到 BFF 实口：URL 就是 api.ts 的 LIST_PATH＋status/limit。
-    expect(listUrls()[0]).toBe(`/agent-api/api/approvals?status=pending&limit=${PAGE_LIMIT}`);
+    expect(listUrls()[0]).toBe(`/agent-api/api/approvals?status=pending&limit=${PAGE_LIMIT}&withTotal=1`);
     expect(text()).toContain("分母诚实单 1");
     // 分母句在汇总条上屏，且是唯一口径。
     expect(qa("apv6-summary-scope")?.textContent).toBe("已加载 3 条（非全量）");

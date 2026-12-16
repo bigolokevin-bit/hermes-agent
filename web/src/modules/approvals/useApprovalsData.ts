@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { failureInfo, fetchAllApprovals, fetchApprovalStats, fetchDetail, fetchList, isDenied, type ApprovalStats } from "./api";
+import { failureInfo, fetchAllApprovals, fetchApprovalStats, fetchDetail, fetchList, isDenied, type ApprovalsListFilters, type ApprovalStats } from "./api";
 import { readFailure, type FailureCopy } from "./copy";
 import { APPROVAL_DENIED_BODY } from "./stateCopy";
 import type { ApprovalDetail, ApprovalRow } from "./model";
@@ -98,17 +98,42 @@ function forcedCopy(kind: "error" | "denied", forced: ForcedState): FailureCopy 
   };
 }
 
-export function useApprovalsList(status: string | null, forced: ForcedState): ListApi {
+/**
+ * Order-insensitive but value-sensitive key for the filter set. Two renders
+ * with equal filter values must produce the same key, otherwise the effect
+ * below would refetch on every render.
+ */
+function filtersKey(filters: ApprovalsListFilters | undefined): string {
+  if (!filters) return "";
+  return [
+    filters.q ?? "",
+    filters.actor ?? "",
+    filters.risk ?? "",
+    filters.since ?? "",
+    filters.withTotal ? "1" : "0",
+  ].join("\u0000");
+}
+
+export function useApprovalsList(status: string | null, forced: ForcedState, filters?: ApprovalsListFilters): ListApi {
   const [state, setState] = useState<ListState>(INITIAL);
   const seq = useRef(0);
   const nextRef = useRef<string | null>(null);
+  // filters live in a ref so `run` reads the latest set without becoming a
+  // new callback on every render; `filtersKey` below is the reactive leg.
+  const filtersRef = useRef<ApprovalsListFilters | undefined>(filters);
+  filtersRef.current = filters;
+  const fkey = filtersKey(filters);
+  // The filter set this hook last fetched page one for. When the URL filters
+  // change we go back to page one (no cursor) and drop the previous rows, so
+  // a stale filter's rows are never mixed into the new filter's answer.
+  const lastFkey = useRef(fkey);
 
   const run = useCallback(
     (cursor: string | null, append: boolean): void => {
       const ticket = ++seq.current;
       void (async () => {
         try {
-          const page = await fetchList(status, cursor);
+          const page = await fetchList(status, cursor, filtersRef.current);
           if (ticket !== seq.current) return;
           if (!page) throw new UnreadableList();
           nextRef.current = page.next && page.next !== cursor ? page.next : null;
@@ -176,8 +201,17 @@ export function useApprovalsList(status: string | null, forced: ForcedState): Li
       setState({ ...INITIAL, phase: forced, failure: forcedCopy(forced, forced), forced: true });
       return;
     }
+    if (lastFkey.current !== fkey) {
+      // Filter change (URL q/risk/since…): back to page one. Clear the rows of
+      // the previous filter set and any cursor with them — the ticket mechanism
+      // in `run` already drops the in-flight answer of the old set, so it can
+      // never overwrite the new one.
+      lastFkey.current = fkey;
+      nextRef.current = null;
+      setState({ ...INITIAL });
+    }
     run(null, false);
-  }, [forced, run]);
+  }, [forced, fkey, run]);
 
   const reload = useCallback(
     () => {

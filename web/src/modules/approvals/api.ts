@@ -51,15 +51,37 @@ function appendQuery(url: string, key: string, value: string | null | undefined)
 }
 
 /**
+ * Optional server-side filters for the list route (BFF 2026-12 上线):
+ * `q` matches action/reason/approval_id/status(含中文标签)/risk/resource/requested_by;
+ * `actor` is an exact `approval_assignee.user_id`; `risk` is low|medium|high|none;
+ * `since` is an ISO `created_at >=`. `withTotal` asks the server for the
+ * post-filter total under the same WHERE as the paging (response gains `total`).
+ * Every key is omitted when null/empty — an old caller's URL is byte-identical.
+ */
+export interface ApprovalsListFilters {
+  q?: string | null;
+  actor?: string | null;
+  risk?: string | null;
+  since?: string | null;
+  withTotal?: boolean;
+}
+
+/**
  * The list request for one page. `status` is the eight-state filter of T17 and it
  * really is sent: the value lands in the query string, so the server — not the
  * browser — decides which rows come back. `null` asks for every state.
+ * `filters` rides as extra query params; without them the URL is the old shape.
  */
-export function listUrl(status: string | null, cursor: string | null, limit = PAGE_LIMIT): string {
+export function listUrl(status: string | null, cursor: string | null, limit = PAGE_LIMIT, filters?: ApprovalsListFilters): string {
   let url = LIST_PATH;
   url = appendQuery(url, "status", status);
   url = appendQuery(url, "limit", String(limit));
+  if (filters?.withTotal) url = appendQuery(url, "withTotal", "1");
   url = appendQuery(url, "cursor", cursor);
+  url = appendQuery(url, "q", filters?.q);
+  url = appendQuery(url, "actor", filters?.actor);
+  url = appendQuery(url, "risk", filters?.risk);
+  url = appendQuery(url, "since", filters?.since);
   return url;
 }
 
@@ -107,8 +129,8 @@ export async function fetchProcessingRecords(resourceId: string): Promise<AuditP
 }
 
 /** One page of the queue. `null` page = the answer is not a list at all (a failure). */
-export async function fetchList(status: string | null, cursor: string | null): Promise<ApprovalPage | null> {
-  const payload = await fetchJSON<unknown>(listUrl(status, cursor));
+export async function fetchList(status: string | null, cursor: string | null, filters?: ApprovalsListFilters): Promise<ApprovalPage | null> {
+  const payload = await fetchJSON<unknown>(listUrl(status, cursor, PAGE_LIMIT, filters));
   return approvalsPageFrom(payload);
 }
 

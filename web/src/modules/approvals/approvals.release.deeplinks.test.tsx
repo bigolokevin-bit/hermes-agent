@@ -98,7 +98,7 @@ describe("console-release-surface 1.2：深链两种形制同一上线面", () =
     // （GET /agent-api/api/release/overview）。2.2 时这里还是按员工扫审计口，
     // 3.0 起审计扫描退役，employees 台账读口也随 usePrecheck/useEmployees 一起退役。
     const EXISTING = new Set([
-      "/agent-api/api/approvals?status=pending&limit=50",
+      "/agent-api/api/approvals?status=pending&limit=50&withTotal=1",
       "/agent-api/api/approval-stats",
       "/agent-api/api/approvals?limit=50",
       "/agent-api/api/release/overview",

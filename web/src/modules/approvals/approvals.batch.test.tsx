@@ -403,7 +403,7 @@ describe("批量提交：逐单顺序、失败即停", () => {
     await mount(routeRows(FLOW_ROWS), "/approvals?tab=pending");
     await click(qa("apv-select-all"), "select-all");
     expect(qa("apv-batch-count")?.textContent).toContain("已选 2 单");
-    // 打开筛选面板，输入关键字 → ?q= 变化 → 选择/进度/结果全部重置。
+    // 打开筛选面板，输入关键字 → debounce 写回 ?q= → 选择/进度/结果全部重置。
     const toggle = qa("apv-filter-toggle") as HTMLButtonElement;
     await click(toggle, "展开筛选");
     const search = qa("apv8-search") as HTMLInputElement;
@@ -412,8 +412,7 @@ describe("批量提交：逐单顺序、失败即停", () => {
       setter.call(search, "素材");
       search.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await act(async () => {});
-    expect(qa("apv-batch-count")?.textContent).toContain("已选 0 单");
+    await waitFor(() => (qa("apv-batch-count")?.textContent ?? "").includes("已选 0 单"), "debounced 筛选变化重置选择集");
     const b1 = box("ap_b1");
     expect(b1 ? b1.checked : false, "筛选变化后不再保留勾选").toBe(false);
   });

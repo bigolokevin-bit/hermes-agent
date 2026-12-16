@@ -108,25 +108,23 @@ afterEach(() => {
 });
 
 describe("AP-07① 本地过滤器作用域标注 + 跨页需先加载", () => {
-  it("服务端给着下一页游标时，每个本地过滤器的作用域句都追加「需先加载」提示", async () => {
+  it("服务端给着下一页游标时，仍本地的维（actor/排序）作用域句追加「需先加载」", async () => {
     api.fetchJSON.mockImplementation(async () => ({ items: [pendingRow("ap_q1")], nextCursor: "cur-2" }));
     await render("/approvals", <ApprovalsPendingModulePage />);
     await waitFor(() => !document.querySelector(".animate-pulse"), "pending ready");
     await openPanel("apv-filter-toggle");
 
-    // q / actor / since / risk 四条本地维——游标在 ⇒ 各自的作用域句后都钉一句需先加载。
-    for (const id of [
-      "apv8-search-crosspage",
-      "apv-actor-crosspage",
-      "apv-since-crosspage",
-      "apv-risk-crosspage",
-    ]) {
+    // 2026-12：q/risk/since 已改服务端过滤——它们的「需先加载」本地提示随本地过滤
+    // 一起退出（服务端按全量底集过滤，加载更多只扩显示、不扩过滤范围）。
+    for (const id of ["apv8-search-crosspage", "apv-since-crosspage", "apv-risk-crosspage"]) {
+      expect(qa(id), `${id} 服务端维不再带本地跨页提示`).toBeNull();
+    }
+    // actor 与排序仍是本地维——游标在 ⇒ 各自的作用域句后都钉一句需先加载。
+    for (const id of ["apv-actor-crosspage", "apv-sort-crosspage"]) {
       const hint = qa(id);
       expect(hint, `${id} present when hasMore`).toBeTruthy();
       expect(hint!.textContent).toContain("加载更多");
     }
-    // 排序维的作用域句也在面板里（QueueMetaNotes）。
-    expect(qa("apv-sort-crosspage"), "sort crosspage hint").toBeTruthy();
     expect(qa("apv-sort-crosspage")?.textContent).toContain("先点「加载更多」");
   });
 
@@ -145,11 +143,11 @@ describe("AP-07① 本地过滤器作用域标注 + 跨页需先加载", () => {
     ]) {
       expect(qa(id), `${id} absent without a cursor`).toBeNull();
     }
-    // 作用域句本体仍在（标的是「已加载 n 条内」，不依赖游标）。
-    expect(qa("apv8-scope-note")?.textContent).toContain("仅在当前已加载 1 条内搜索");
+    // 作用域句本体仍在：关键字维标的是「服务端生效」，不依赖游标。
+    expect(qa("apv8-scope-note")?.textContent).toContain("服务端生效");
   });
 
-  it("status 明写为服务端生效，本地过滤不得自称服务端", async () => {
+  it("status/关键字/风险/时间明写服务端生效，仍本地的审批人维不自称服务端", async () => {
     api.fetchJSON.mockImplementation(async () => ({ items: [pendingRow("ap_q3")], nextCursor: "cur-3" }));
     await render("/approvals", <ApprovalsPendingModulePage />);
     await waitFor(() => !document.querySelector(".animate-pulse"), "pending ready");
@@ -159,8 +157,12 @@ describe("AP-07① 本地过滤器作用域标注 + 跨页需先加载", () => {
     expect(statusNote, "status 口径句在").toBeTruthy();
     expect(statusNote!.getAttribute("data-apv-status-scope"), "status 标为服务端维").toBe("server");
     expect(statusNote!.textContent).toContain("服务端");
-    // 本地维的作用域属性明确标 local-*，与 status 的 server 不同源。
-    expect(qa("apv8-scope-note")?.getAttribute("data-apv8-scope-note")).toBe("local-search");
+    // 2026-12：关键字/风险/时间已是服务端维，各自的作用域属性同标 server-*；
+    // actor 仍是本地桶（data 属性 local-buckets），与 server-* 不同源。
+    expect(qa("apv8-scope-note")?.getAttribute("data-apv8-scope-note")).toBe("server-search");
+    expect(qa("apv-since-scope-note")?.getAttribute("data-apv-since-scope-note")).toBe("server-filter");
+    expect(qa("apv-risk-scope-note")?.getAttribute("data-apv-risk-scope-note")).toBe("server-filter");
+    expect(qa("apv-actor-scope-note")?.getAttribute("data-apv-actor-scope-note")).toBe("local-buckets");
   });
 
   it("历史页同样明写 status 是服务端维、其余是本地维", async () => {

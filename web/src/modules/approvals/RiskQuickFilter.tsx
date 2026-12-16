@@ -43,12 +43,15 @@ export function RiskQuickFilter({
   risk,
   onPick,
   hasMore = false,
+  serverSide = false,
 }: {
   rows: readonly ApprovalRow[];
   phase: Phase;
   risk: RiskValue | null;
   onPick: (value: RiskValue | null) => void;
   hasMore?: boolean;
+  /** 2026-12：待处理页的风险档改走服务端 `risk=` 过滤；历史页仍是本地过滤。 */
+  serverSide?: boolean;
 }) {
   const ready = phase === "ready";
   // P1-375-2: 375 下整条允许换行（容器已 flex-wrap）；chip 本身豁免收缩并
@@ -89,9 +92,13 @@ export function RiskQuickFilter({
             aria-disabled={!ready}
             title={
               ready
-                ? option.value === "none"
-                  ? "只看没有风险标注的行（本地过滤，不发新请求）"
-                  : `筛选${option.label}风险（本地过滤，不发新请求）`
+                ? serverSide
+                  ? option.value === "none"
+                    ? "只看没有风险标注的行（服务端过滤，从第一页重新读取）"
+                    : `筛选${option.label}风险（服务端过滤，从第一页重新读取）`
+                  : option.value === "none"
+                    ? "只看没有风险标注的行（本地过滤，不发新请求）"
+                    : `筛选${option.label}风险（本地过滤，不发新请求）`
                 : `不能按风险档筛选：${gateReason(phase)}；恢复列表后自动可用。`
             }
             onClick={() => onPick(risk === option.value ? null : option.value)}
@@ -104,11 +111,17 @@ export function RiskQuickFilter({
       <p
         className="min-w-0 break-words text-xs text-muted-foreground"
         data-testid="apv-risk-scope-note"
-        data-apv-risk-scope-note="local-filter"
-        title="实测本页读口带 risk=high 与不带时返回完全相同的行集（同 id 序；risk/window/since 三键同判）——后台不做风险档过滤。为避免假筛选，这里只对已加载的行做前端本地过滤，切换不产生新请求；严重风险（critical）没有独立档位，在「全部」下照常显示。"
+        data-apv-risk-scope-note={serverSide ? "server-filter" : "local-filter"}
+        title={
+          serverSide
+            ? "风险档由服务端过滤（risk=low|medium|high|none，未标注=none）；切换风险档会从第一页重新读取列表。严重风险（critical）没有独立档位。"
+            : "实测本页读口带 risk=high 与不带时返回完全相同的行集（同 id 序；risk/window/since 三键同判）——后台不做风险档过滤。为避免假筛选，这里只对已加载的行做前端本地过滤，切换不产生新请求；严重风险（critical）没有独立档位，在「全部」下照常显示。"
+        }
       >
-        按当前已加载 {rows.length} 条统计，不是全量；风险档切换不发新请求。
-        {hasMore ? (
+        {serverSide
+          ? "风险档在服务端生效；切换后列表从第一页重新读取，计数按过滤后的已加载行计。"
+          : `按当前已加载 ${rows.length} 条统计，不是全量；风险档切换不发新请求。`}
+        {!serverSide && hasMore ? (
           <span data-testid="apv-risk-crosspage" data-apv-risk-crosspage="needs-load">
             {` ${crossPageLoadHint(true)}`}
           </span>

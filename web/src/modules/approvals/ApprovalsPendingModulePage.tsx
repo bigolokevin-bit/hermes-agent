@@ -1,8 +1,9 @@
 /**
  * T16 — approvals 待处理 pane (lane console-approvals).
  *
- * Queue: `GET /agent-api/api/approvals?status=pending&limit=50` (plus
- * `&cursor=` for later pages). Ticket: `GET /agent-api/api/approval?id=`.
+ * Queue: `GET /agent-api/api/approvals?status=pending&limit=50&withTotal=1`
+ * (plus `&cursor=` for later pages; 2026-12 起 URL 的 q/risk/since 也作为服务端
+ * 过滤参数随请求上行，actor/排序仍本地). Ticket: `GET /agent-api/api/approval?id=`.
  * A decision is the BFF's single write route,
  * `POST /agent-api/api/approval/decision?id=`, with `{verdict, comment?}` and
  * the anti-forgery header it asks for. The paths come from
@@ -23,7 +24,7 @@
  * 「现在看的是什么」— the summary bar and the active-filter chips — stay
  * always visible. Filter state is unchanged: it still lives in the URL only.
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ChevronDown, ChevronUp, RefreshCw } from "lucide-react";
 
@@ -35,15 +36,15 @@ import { Spinner } from "@nous-research/ui/ui/components/spinner";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { failureCopy } from "@/components/console/failureCopy";
-import { failureInfo, postDecision, readBackDecisionTicket, type Verdict } from "./api";
+import { failureInfo, postDecision, readBackDecisionTicket, type ApprovalsListFilters, type Verdict } from "./api";
 import { writeFailure, type FailureCopy } from "./copy";
 import { submitDecisionWithRecovery } from "./decisionOutcome";
 import type { ApprovalRow } from "./model";
-import { approvalSortKeyOf, approvalsRowSearchText, sortApprovalRows, type ApprovalSortDir, type ApprovalSortKey } from "./model";
+import { approvalSortKeyOf, sortApprovalRows, type ApprovalSortDir, type ApprovalSortKey } from "./model";
 import { DeniedPanel, ErrorPanel, InlineFailure, LoadingPanel, RequestIdCopyField } from "./states";
 import { APPROVAL_RID_FALLBACK } from "./stateCopy";
 import { useApprovalDetail, useApprovalOverview, useApprovalsList, type ForcedState } from "./useApprovalsData";
-import { actionGates, announcement, crossPageLoadHint } from "./gates";
+import { actionGates, announcement } from "./gates";
 import {
   ACTION_HASH_MISMATCH_REASON,
   DECISION_GATE,
@@ -64,8 +65,8 @@ import { QueueMetaNotes, QueueSortBar } from "./QueueSortBar";
 import { ActorBuckets } from "./ActorBuckets";
 import "./approvals-density.css";
 import { RowDetailCopy } from "./RowDetailCopy";
-import { SinceQuickFilter, isSinceValue, withinSince } from "./SinceQuickFilter";
-import { RiskQuickFilter, isRiskValue, withinRisk, type RiskValue } from "./RiskQuickFilter";
+import { SinceQuickFilter, SINCE_OPTIONS, isSinceValue } from "./SinceQuickFilter";
+import { RiskQuickFilter, isRiskValue, type RiskValue } from "./RiskQuickFilter";
 import { ApprovalDetailBody } from "./views";
 import { ReleaseSurface } from "./ReleaseSurface";
 import { TRAIL_DEFS, TrailChips, trailOf } from "./TrailChips";
@@ -203,17 +204,83 @@ const [bulkOpen, setBulkOpen] = useState(false);
   // AP-05 ②③: 成功侧回填票面（重放/读回落定），role=status，不是弹窗不是错误。
   const [decisionFace, setDecisionFace] = useState<FailureCopy | null>(null);
 
-  const list = useApprovalsList("pending", forced);
+  // R59（2026-12 服务端腿）：q 仍活在 URL，但过滤改由服务端做（action/reason/
+  // 单号/状态标签/风险/资源/发起人）。输入框保留本地草稿，轻量 debounce（250ms）
+  // 后才写回 URL——避免每次击键发一次请求；深链/chip/重置/关联返回直接写 URL，
+  // 草稿跟随 URL。
+  const q = params.get("q") ?? "";
+  const [qDraft, setQDraft] = useState(q);
+  const qTimer = useRef<number | null>(null);
+  const qCommit = useRef<((value: string) => void) | null>(null);
+  qCommit.current = (value: string) => {
+    const draft = new URLSearchParams(params);
+    if (value) draft.set("q", value);
+    else draft.delete("q");
+    setParams(draft, { replace: true });
+  };
+  // 草稿跟随 URL（深链 / chip 移除 / 重置 / 关联返回），并立即取消未提交的 debounce。
+  useEffect(() => {
+    if (qTimer.current !== null) {
+      window.clearTimeout(qTimer.current);
+      qTimer.current = null;
+    }
+    setQDraft(q);
+  }, [q]);
+  useEffect(
+    () => () => {
+      if (qTimer.current !== null) window.clearTimeout(qTimer.current);
+    },
+    [],
+  );
+  const setQ = useCallback((value: string) => {
+    setQDraft(value);
+    if (qTimer.current !== null) window.clearTimeout(qTimer.current);
+    qTimer.current = window.setTimeout(() => {
+      qTimer.current = null;
+      qCommit.current?.(value);
+    }, 250);
+  }, []);
+  // 「清空搜索」是离散动作：不等 debounce，立即写 URL。
+  const clearQ = useCallback(() => {
+    if (qTimer.current !== null) {
+      window.clearTimeout(qTimer.current);
+      qTimer.current = null;
+    }
+    setQDraft("");
+    qCommit.current?.("");
+  }, []);
+
+  // R83/R77（2026-12）：risk/since 都是服务端维，chip 写入仍只是 URL（值上移进列表请求）。
+  const rawRisk = params.get("risk");
+  const risk = isRiskValue(rawRisk) ? rawRisk : null;
+  const rawSince = params.get("since");
+  const since = isSinceValue(rawSince) ? rawSince : null;
+
+  // 2026-12 服务端过滤腿：q/risk/since 进列表请求，withTotal=1 让响应带过滤后 total。
+  // URL 保留相对窗（24h/7d/30d，粘链可复现），服务端契约为 ISO 截止时刻
+  // （created_at >=）——在过滤变化时一次性换算，不在渲染里逐次重算。
+  // actor 不进请求——ActorBuckets 需要按 q/risk/since 的全量底集分桶计数，
+  // 把 actor 传给列表请求会让桶集塌缩成那一个人的行（见下方 actor 本地筛选）。
+  const listFilters = useMemo<ApprovalsListFilters>(() => {
+    const window = since ? SINCE_OPTIONS.find((option) => option.value === since) : undefined;
+    return {
+      q: q.trim() || null,
+      risk,
+      since: window ? new Date(Date.now() - window.ms).toISOString() : null,
+      withTotal: true,
+    };
+  }, [q, risk, since]);
+  const list = useApprovalsList("pending", forced, listFilters);
   // 右栏与页头指标的第二条只读腿：审批统计＋无状态列表（两卡同源，?state= 不发）。
   const overview = useApprovalOverview(forced, list.phase === "empty");
   const detail = useApprovalDetail(selected, forced);
 
   const pendingCount = useMemo(() => list.rows.filter((row) => row.status.pending).length, [list.rows]);
 
-  // AP-01 分母事实（单点）。本 tab 恒发 `status=pending`＝BFF 的单态透传腿
-  // （_approvals_alias_map 只补行别名，不补 total），实测顶层 keys=[items,nextCursor]
-  // ⇒ list.total 恒 null；屏上任何总数措辞都必须引用这一份事实，禁按 rows.length 推算。
-  // 「全部」扇出腿（history 的 status=all/缺省）走同一个 denominatorReadout，两路同形。
+  // AP-01 分母事实（单点）＋ 2026-12 服务端 total 腿：本 tab 恒发 `status=pending`
+  // 且带 `withTotal=1`，服务端回「过滤后、与分页同 WHERE 口径」的顶层 `total`。
+  // total 在场就报真总数；缺席/null 一律诚实回退「已加载 n 条（非全量）」，
+  // 禁按 rows.length 推算。denominatorReadout 单点承担两种形制。
   const denominator = useMemo(
     () => ({
       loaded: list.rows.length,
@@ -224,22 +291,10 @@ const [bulkOpen, setBulkOpen] = useState(false);
     [list.rows.length, list.total, list.next],
   );
   const readout = denominatorReadout(denominator);
-  // AP-07①: 服务端给了下一页游标＝本地过滤的作用域还没到底，各过滤器作用域句据此
-  // 追加「需先加载」提示；status 是唯一真服务端筛选（listUrl 实测只发 status/limit/cursor）。
+  // AP-07①: 服务端给了下一页游标＝已加载行还没到底；actor（唯一仍本地的维）
+  // 的作用域句据此追加「需先加载」提示。status/q/risk/since 已在服务端生效。
   const hasMore = list.next !== null;
 
-  // R59: keyword search is a local filter over the loaded rows (the read
-  // port ignores q/keyword/title — measured), so typing never fetches.
-  const q = params.get("q") ?? "";
-  const setQ = useCallback(
-    (value: string) => {
-      const draft = new URLSearchParams(params);
-      if (value) draft.set("q", value);
-      else draft.delete("q");
-      setParams(draft, { replace: true });
-    },
-    [params, setParams],
-  );
   // R71: 同 history——本地列排序 + URL 复现，缺值恒排末。
   const asort = approvalSortKeyOf(params.get("asort"));
   const adir: ApprovalSortDir = params.get("adir") === "desc" ? "desc" : "asc";
@@ -259,9 +314,9 @@ const [bulkOpen, setBulkOpen] = useState(false);
     },
     [params, setParams, asort, adir],
   );
-  // R74: ?actor= rides the URL like the other filters; picking a bucket never
-  // refetches — the filter runs over the already-loaded rows (read port
-  // ignores actor=, measured).
+  // R74（2026-12 更新）：?actor= 仍骑 URL，但筛选保持本地——BFF 现已支持 actor=，
+  // 可本页故意不把它传给列表请求：ActorBuckets 的桶计数需要 q/risk/since 过滤后
+  // 的全量底集（否则选中一位审批人后，其余桶塌缩成 0，再也切不到另一位）。
   const actor = params.get("actor");
   const pickActor = useCallback(
     (id: string | null) => {
@@ -272,28 +327,17 @@ const [bulkOpen, setBulkOpen] = useState(false);
     },
     [params, setParams],
   );
-  // R77: ?since= rides the same local-filter contract (read port ignores
-  // since=/window=, measured 四组同集合). The comparison instant is captured
-  // in state once per entry — never in the URL, never during render.
-  const rawSince = params.get("since");
-  const since = isSinceValue(rawSince) ? rawSince : null;
-  const [sinceNow, setSinceNow] = useState<number | null>(null);
-  useEffect(() => {
-    if (since) setSinceNow(Date.now());
-  }, [since]);
+  // R77（2026-12）：since 已上移为服务端维（created_at >=），chip 写入仍只是 URL；
+  // 本地比对时刻 sinceNow 随本地过滤一起退出（本页不再按行重算时间窗）。
   const pickSince = useCallback(
     (value: string | null) => {
       const draft = new URLSearchParams(params);
       if (value === null) draft.delete("since");
       else draft.set("since", value);
       setParams(draft, { replace: true });
-      if (value !== null) setSinceNow(Date.now());
     },
     [params, setParams],
   );
-  // R83: ?risk= 是本地风险档维（读口丢参实测复证）；七参互不清除、粘链复现。
-  const rawRisk = params.get("risk");
-  const risk = isRiskValue(rawRisk) ? rawRisk : null;
   const pickRisk = useCallback(
     (value: RiskValue | null) => {
       const draft = new URLSearchParams(params);
@@ -303,22 +347,12 @@ const [bulkOpen, setBulkOpen] = useState(false);
     },
     [params, setParams],
   );
-  // R77: 计数/导出/分桶与列表同源——共同基底=q+时间窗过滤后的已加载行；
-  // actor 维不锁分桶轨（否则选中一位后无法切到另一位）。
-  const actorBaseRows = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    const filtered = needle
-      ? list.rows.filter((row) => approvalsRowSearchText(row).includes(needle))
-      : list.rows;
-    return since && sinceNow !== null
-      ? filtered.filter((row) => withinSince(row.submittedAt, since, sinceNow))
-      : filtered;
-  }, [list.rows, q, since, sinceNow]);
-  // R83: 风险档过滤与 actor 同级；分桶轨基线含 risk 不含 actor。
-  const riskBaseRows = useMemo(
-    () => (risk ? actorBaseRows.filter((row) => withinRisk(row, risk)) : actorBaseRows),
-    [actorBaseRows, risk],
-  );
+  // R77/R83（2026-12）：q/risk/since 已由服务端过滤——已加载行就是这三维过滤后的
+  // 底集，本页不再做第二遍本地过滤（approvalsRowSearchText/withinRisk/withinSince
+  // 已退出本页；历史页仍在用，导出函数本身保留）。actor 维不锁分桶轨：
+  // 选中一位后仍可切到另一位。
+  const actorBaseRows = list.rows;
+  const riskBaseRows = actorBaseRows;
   const visibleRows = useMemo(() => {
     const byActor = actor ? riskBaseRows.filter((row) => row.approverIds.includes(actor)) : riskBaseRows;
     return sortApprovalRows(byActor, asort, adir);
@@ -445,7 +479,9 @@ const [bulkOpen, setBulkOpen] = useState(false);
           : list.phase === "error"
             ? failureCopy("read_failed").headline
             : q
-              ? `关键字过滤中：命中 ${visibleRows.length} / 已加载 ${list.rows.length} 条，其中 ${visibleRows.filter((row) => row.status.pending).length} 条待处理`
+              ? list.total !== null
+                ? `关键字过滤中：服务端命中 ${list.total} 条（已加载 ${list.rows.length} 条），其中 ${visibleRows.filter((row) => row.status.pending).length} 条待处理`
+                : `关键字过滤中：已加载 ${list.rows.length} 条，其中 ${visibleRows.filter((row) => row.status.pending).length} 条待处理`
               : `已加载行中 ${pendingCount} 条待处理${list.next ? "，下面还有更多" : ""}`;
 
   // 骨架副行（同源真读数）：`N 项 · M 项超 2 小时 · 最早 MM-DD HH:MM 起`。
@@ -1017,11 +1053,11 @@ const [bulkOpen, setBulkOpen] = useState(false);
                   data-testid="apv8-search"
                   className="min-w-0 flex-1 rounded-sm border border-border bg-transparent px-2 py-1 text-xs"
                   placeholder="关键字（标题/理由/编号）"
-                  value={q}
+                  value={qDraft}
                   onChange={(e) => setQ(e.target.value)}
                 />
-                {q ? (
-                  <Button size="sm" outlined data-testid="apv8-search-clear" onClick={() => setQ("")}>
+                {qDraft ? (
+                  <Button size="sm" outlined data-testid="apv8-search-clear" onClick={clearQ}>
                     清空搜索
                   </Button>
                 ) : null}
@@ -1029,27 +1065,22 @@ const [bulkOpen, setBulkOpen] = useState(false);
               <p
                 className="min-w-0 break-words text-xs text-muted-foreground"
                 data-testid="apv8-scope-note"
-                data-apv8-scope-note="local-search"
-                title="实测：本页读口带 q/keyword/title 任一参数都与不带时返回同一全量（同集合），后台不做关键字过滤；为避免「假服务端搜索」，这里只做前端本地过滤。"
+                data-apv8-scope-note="server-search"
+                title="关键字由服务端过滤（action/reason/单号/状态标签/风险/资源/发起人）；输入停顿后写回 URL，列表从第一页重新读取，命中总数与分页用同一组过滤条件。"
               >
-                仅在当前已加载 {list.rows.length} 条内搜索；关键字是前端本地过滤，不产生新请求（实测后台 q/keyword/title 参数被忽略）。
-                {hasMore ? (
-                  <span data-testid="apv8-search-crosspage" data-apv8-search-crosspage="needs-load">
-                    {` ${crossPageLoadHint(true)}`}
-                  </span>
-                ) : null}
+                关键字在服务端生效；输入停顿后自动从第一页重新读取，命中总数见汇总条分母句。
               </p>
               <p
                 className="min-w-0 break-words text-xs text-muted-foreground"
                 data-testid="apv-status-note"
                 data-apv-status-scope="server"
-                title="待处理页的数据腿固定读取 pending 队列（实测 status=pending&limit=50 → 200/0）；status 参数在本页不生效，切到「决策历史」页签后按状态筛选。"
+                title="待处理页的数据腿固定读取 pending 队列并带 withTotal=1；q/risk/since 同为服务端过滤；status 参数在本页不生效，切到「决策历史」页签后按状态筛选。"
               >
-                status 是唯一在服务端生效的筛选（读口实测只发 status/limit/cursor）；待办视图只列待办，status 筛选在历史 tab 生效。
+                status / 关键字 / 风险档 / 时间范围都在服务端生效；待办视图只列待办，status 筛选在历史 tab 生效。
               </p>
               <ActorBuckets rows={riskBaseRows} phase={list.phase} actor={actor} onPick={pickActor} hasMore={hasMore} />
-              <SinceQuickFilter phase={list.phase} since={since} loadedCount={list.rows.length} onPick={pickSince} hasMore={hasMore} />
-              <RiskQuickFilter rows={actorBaseRows} phase={list.phase} risk={risk} onPick={pickRisk} hasMore={hasMore} />
+              <SinceQuickFilter phase={list.phase} since={since} loadedCount={list.rows.length} onPick={pickSince} hasMore={hasMore} serverSide />
+              <RiskQuickFilter rows={actorBaseRows} phase={list.phase} risk={risk} onPick={pickRisk} hasMore={hasMore} serverSide />
               {/* P1-A1: 三行元说明（动作矩阵/键盘导航/本地排序范围）收进面板尾——
                   testid 与文案逐字不变，收起时随面板卸载，展开即见。 */}
               <QueueMetaNotes phase={list.phase} loadedCount={list.rows.length} hasMore={hasMore} />
@@ -1098,29 +1129,10 @@ const [bulkOpen, setBulkOpen] = useState(false);
 
             {list.phase === "ready" ? (
               <>
-                {risk && visibleRows.length === 0 ? (
-                  <div className="apr5-inlineempty" data-testid="apv-risk-empty">
-                    <p>该风险档下没有审批。</p>
-                    <p className="apr5-inlineempty__note">
-                      这是当前已加载 {list.rows.length} 条里的真实结果：没有命中该风险档的行（严重风险没有独立档位，在「全部」下照常显示）；可只清空风险档，其余筛选保留。
-                    </p>
-                    <Button size="sm" outlined data-testid="apv-risk-clear" onClick={() => pickRisk(null)}>
-                      清空风险档
-                    </Button>
-                  </div>
-                ) : null}
-                {!risk && since && visibleRows.length === 0 ? (
-                  <div className="apr5-inlineempty" data-testid="apv-since-empty">
-                    <p>该时间范围内没有审批。</p>
-                    <p className="apr5-inlineempty__note">
-                      这是当前已加载 {list.rows.length} 条里的真实结果：没有提交时间落在该时间窗内的行（缺提交时间的行不属于任何窗口）；可放宽范围或清空时间筛选。
-                    </p>
-                    <Button size="sm" outlined data-testid="apv-since-clear" onClick={() => pickSince(null)}>
-                      清空时间范围
-                    </Button>
-                  </div>
-                ) : null}
-                {!risk && !since && actor && visibleRows.length === 0 ? (
+                {/* 2026-12: q/risk/since 已改服务端过滤——无命中时服务端回空集，
+                空态由页级 LedgerEmpty（apr5-empty）承担；行内空态卡只保留仍本地的
+                actor 维（已加载行里筛不出该审批人）。 */}
+                {actor && visibleRows.length === 0 ? (
                   <div className="apr5-inlineempty" data-testid="apv-actor-empty">
                     <p>该审批人下没有审批。</p>
                     <p className="apr5-inlineempty__note">
@@ -1128,17 +1140,6 @@ const [bulkOpen, setBulkOpen] = useState(false);
                     </p>
                     <Button size="sm" outlined data-testid="apv-actor-clear" onClick={() => pickActor(null)}>
                       清空审批人筛选
-                    </Button>
-                  </div>
-                ) : null}
-                {q && !actor && !since && !risk && visibleRows.length === 0 ? (
-                  <div className="apr5-inlineempty" data-testid="apv8-search-empty">
-                    <p>没有匹配的审批。</p>
-                    <p className="apr5-inlineempty__note">
-                      这是前端本地过滤的真实结果：当前已加载 {list.rows.length} 条里没有包含「{q.trim()}」的行；可清空搜索或换服务器筛选条件。
-                    </p>
-                    <Button size="sm" outlined onClick={() => setQ("")}>
-                      清空搜索
                     </Button>
                   </div>
                 ) : null}

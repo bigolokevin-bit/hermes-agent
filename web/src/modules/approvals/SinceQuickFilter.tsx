@@ -39,12 +39,15 @@ export function SinceQuickFilter({
   loadedCount,
   onPick,
   hasMore = false,
+  serverSide = false,
 }: {
   phase: Phase;
   since: SinceValue | null;
   loadedCount: number;
   onPick: (value: SinceValue | null) => void;
   hasMore?: boolean;
+  /** 2026-12：待处理页的时间范围改走服务端 `since=` 过滤；历史页仍是本地过滤。 */
+  serverSide?: boolean;
 }) {
   const ready = phase === "ready";
   // P1-375-2: 同 RiskQuickFilter——时间窗 chip（含「近 24 小时」这类带空格的
@@ -94,11 +97,17 @@ export function SinceQuickFilter({
       <p
         className="min-w-0 break-words text-xs text-muted-foreground"
         data-testid="apv-since-scope-note"
-        data-apv-since-scope-note="local-filter"
-        title="实测本页读口带 since=24h / window=24h / since=<日期> 与不带时返回同一全量（同序同行集），后台不做时间窗过滤；为避免假筛选，这里只对已加载的行做前端本地过滤，切换不产生新请求。没有提交时间的行不属于任何时间窗。"
+        data-apv-since-scope-note={serverSide ? "server-filter" : "local-filter"}
+        title={
+          serverSide
+            ? "时间范围由服务端按提交时间过滤（created_at >=）；切换时间范围会从第一页重新读取列表。缺提交时间的记录不属于任何窗口。"
+            : "实测本页读口带 since=24h / window=24h / since=<日期> 与不带时返回同一全量（同序同行集），后台不做时间窗过滤；为避免假筛选，这里只对已加载的行做前端本地过滤，切换不产生新请求。没有提交时间的行不属于任何时间窗。"
+        }
       >
-        按当前已加载 {loadedCount} 条统计，不是全量；切换时间范围不发新请求。
-        {hasMore ? (
+        {serverSide
+          ? "时间范围在服务端生效；切换后列表从第一页重新读取，计数按过滤后的已加载行计。"
+          : `按当前已加载 ${loadedCount} 条统计，不是全量；切换时间范围不发新请求。`}
+        {!serverSide && hasMore ? (
           <span data-testid="apv-since-crosspage" data-apv-since-crosspage="needs-load">
             {` ${crossPageLoadHint(true)}`}
           </span>

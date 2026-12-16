@@ -146,7 +146,7 @@ afterEach(() => {
 describe("pending queue states", () => {
   it("asks the pending list route and renders what comes back", async () => {
     await mount(queue());
-    expect(urls()[0]).toBe("/agent-api/api/approvals?status=pending&limit=50");
+    expect(urls()[0]).toBe("/agent-api/api/approvals?status=pending&limit=50&withTotal=1");
     expect(text()).toContain("对外发送本周报表");
     expect(text()).toContain("待处理");
     expect(text()).toContain("李思");
@@ -530,7 +530,7 @@ describe("paging", () => {
       (more as HTMLButtonElement).click();
     });
     await waitFor(() => second, "second page requested");
-    expect(urls()).toContain("/agent-api/api/approvals?status=pending&limit=50&cursor=cur_2");
+    expect(urls()).toContain("/agent-api/api/approvals?status=pending&limit=50&withTotal=1&cursor=cur_2");
     expect(text()).toContain("后续记录没有加载成功");
     expect(text()).toContain("请求编号：pg-502");
     expect(text()).toContain("对外发送本周报表");
@@ -538,28 +538,45 @@ describe("paging", () => {
 });
 
 describe("R59 pending queue search (apv8-*)", () => {
-  it("carries the same local search box with a stated scope and no extra fetches", async () => {
+  it("debounces typing into one server-side q= request and states the server scope", async () => {
     await mount(queue(), "/approvals?tab=pending");
     await openFilters();
     expect(document.querySelector('[data-testid="apv8-search"]')).toBeTruthy();
-    expect(document.querySelector('[data-testid="apv8-scope-note"]')?.textContent).toContain("条内搜索");
+    expect(document.querySelector('[data-testid="apv8-scope-note"]')?.textContent).toContain("服务端生效");
+    expect(document.querySelector('[data-testid="apv8-scope-note"]')?.getAttribute("data-apv8-scope-note")).toBe("server-search");
     const box = document.querySelector('[data-testid="apv8-search"]') as HTMLInputElement;
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
     const before = api.fetchJSON.mock.calls.length;
+    // 逐字输入不产生请求风暴：debounce 未到期前零增量。
     await act(async () => {
+      setter.call(box, "本");
+      box.dispatchEvent(new Event("input", { bubbles: true }));
       setter.call(box, "本周");
       box.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    expect(api.fetchJSON.mock.calls.length).toBe(before);
-    expect(document.querySelectorAll('[data-testid^="apr5-row-ap"]').length).toBeGreaterThan(0);
+    expect(api.fetchJSON.mock.calls.length, "击键本身不发请求").toBe(before);
+    await waitFor(() => api.fetchJSON.mock.calls.length === before + 1, "debounce commits one request");
+    const last = urls().at(-1) ?? "";
+    expect(last).toContain(`q=${encodeURIComponent("本周")}`);
+    expect(last).toContain("withTotal=1");
+    expect(last).not.toContain("cursor=");
+    // 清空搜索是离散动作：立即写 URL 并重新从第一页读取。
+    const cleared = document.querySelector('[data-testid="apv8-search-clear"]') as HTMLButtonElement | null;
+    expect(cleared, "clear button appears with a draft").toBeTruthy();
     await act(async () => {
-      setter.call(box, "nomatch-xyz");
-      box.dispatchEvent(new Event("input", { bubbles: true }));
+      cleared!.click();
     });
-    expect(api.fetchJSON.mock.calls.length).toBe(before);
-    expect(document.querySelector('[data-testid="apv8-search-empty"]')?.textContent).toContain("没有匹配的审批");
-    const urls = api.fetchJSON.mock.calls.map((c) => String(c[0]));
-    expect(urls.some((u) => u.includes("q=nomatch"))).toBe(false); // 关键字从不进请求
+    await waitFor(() => api.fetchJSON.mock.calls.length === before + 2, "clear commits immediately");
+    expect((urls().at(-1) ?? "").includes("q=")).toBe(false);
+    expect(document.querySelectorAll('[data-testid^="apr5-row-ap"]').length).toBeGreaterThan(0);
+  });
+
+  it("a pasted ?q= deep link rides the very first request", async () => {
+    await mount(queue(), "/approvals?tab=pending&q=9F3A");
+    expect(urls()[0]).toContain(`q=${encodeURIComponent("9F3A")}`);
+    expect(urls()[0]).toContain("withTotal=1");
+    await openFilters();
+    expect((document.querySelector('[data-testid="apv8-search"]') as HTMLInputElement).value).toBe("9F3A");
   });
 
   // R60: 行内预览与历史页同构——展开只读已加载行，不发请求、不改 URL。
@@ -708,7 +725,7 @@ describe("R74 pending actor buckets (apv-actor-*)", () => {
 describe("R77 pending time range (apv-since-*)", () => {
   const qa = (id: string) => document.querySelector(`[data-testid="${id}"]`);
 
-  it("the pending tab carries the same rail with zero new requests", async () => {
+  it("the pending time rail rides the server filter: chip refetches page one with since=", async () => {
     await mount(queue(), "/approvals?tab=pending");
     await openFilters();
     await waitFor(() => !!qa("apv-since-rail"), "rail");
@@ -716,12 +733,19 @@ describe("R77 pending time range (apv-since-*)", () => {
     await act(async () => {
       (qa("apv-since-24h") as HTMLButtonElement).click();
     });
-    expect(api.fetchJSON.mock.calls.length, "chip never refetches").toBe(before);
+    await waitFor(() => api.fetchJSON.mock.calls.length === before + 1, "chip refetches");
+    const last = urls().at(-1) ?? "";
+    // URL 保留相对窗，服务端请求带换算后的 ISO 截止时刻（created_at >= 契约）。
+    expect(last).toMatch(/since=\d{4}-\d{2}-\d{2}T\d{2}(%3A|:)\d{2}(%3A|:)\d{2}/);
+    expect(last).toContain("withTotal=1");
+    expect(last).not.toContain("cursor="); // 过滤切换重置分页
     await act(async () => {
       (qa("apv-since-all") as HTMLButtonElement).click();
     });
-    expect(api.fetchJSON.mock.calls.length, "clearing never refetches").toBe(before);
-    expect(qa("apv-since-scope-note")?.textContent).toContain("不是全量");
+    await waitFor(() => api.fetchJSON.mock.calls.length === before + 2, "clearing refetches");
+    expect((urls().at(-1) ?? "").includes("since=")).toBe(false);
+    expect(qa("apv-since-scope-note")?.textContent).toContain("服务端生效");
+    expect(qa("apv-since-scope-note")?.getAttribute("data-apv-since-scope-note")).toBe("server-filter");
   });
 });
 
@@ -748,7 +772,7 @@ describe("R79 pending pagination rail (apv-page-*)", () => {
 describe("R83 pending risk rail (apv-risk-*)", () => {
   const qa = (id: string) => document.querySelector(`[data-testid="${id}"]`);
 
-  it("the pending tab carries the same rail with zero new requests", async () => {
+  it("the pending risk rail rides the server filter: chip refetches page one with risk=", async () => {
     await mount(queue(), "/approvals?tab=pending");
     await openFilters();
     await waitFor(() => !!qa("apv-risk-rail"), "rail");
@@ -756,12 +780,18 @@ describe("R83 pending risk rail (apv-risk-*)", () => {
     await act(async () => {
       (qa("apv-risk-high") as HTMLButtonElement).click();
     });
-    expect(api.fetchJSON.mock.calls.length, "chip never refetches").toBe(before);
+    await waitFor(() => api.fetchJSON.mock.calls.length === before + 1, "chip refetches");
+    const last = urls().at(-1) ?? "";
+    expect(last).toContain("risk=high");
+    expect(last).toContain("withTotal=1");
+    expect(last).not.toContain("cursor="); // 过滤切换重置分页
     await act(async () => {
       (qa("apv-risk-all") as HTMLButtonElement).click();
     });
-    expect(api.fetchJSON.mock.calls.length, "clearing never refetches").toBe(before);
-    expect(qa("apv-risk-scope-note")?.textContent).toContain("不是全量");
+    await waitFor(() => api.fetchJSON.mock.calls.length === before + 2, "clearing refetches");
+    expect((urls().at(-1) ?? "").includes("risk=")).toBe(false);
+    expect(qa("apv-risk-scope-note")?.textContent).toContain("服务端生效");
+    expect(qa("apv-risk-scope-note")?.getAttribute("data-apv-risk-scope-note")).toBe("server-filter");
   });
 });
 
@@ -798,8 +828,10 @@ describe("R88 pending permalink (apd10-*)", () => {
 describe("R90 pending filter reset (apv-reset-filters)", () => {
   const qa = (id: string) => document.querySelector(`[data-testid="${id}"]`);
 
-  it("clearing local-only params never refetches on the pending queue", async () => {
+  it("clearing the server-side params refetches page one without them", async () => {
     await mount(queue(), "/approvals?tab=pending&risk=high&q=zz");
+    expect(urls()[0]).toContain("risk=high");
+    expect(urls()[0]).toContain("q=zz");
     const btn = qa("apv-reset-filters") as HTMLButtonElement | null;
     expect(btn, "reset button present").toBeTruthy();
     expect(btn!.disabled, "two active filters").toBe(false);
@@ -808,8 +840,11 @@ describe("R90 pending filter reset (apv-reset-filters)", () => {
     await act(async () => {
       btn!.click();
     });
-    await act(async () => {});
-    expect(api.fetchJSON.mock.calls.length, "local params never hit the server").toBe(before);
+    await waitFor(() => api.fetchJSON.mock.calls.length === before + 1, "reset refetches");
+    const fresh = urls().at(-1) ?? "";
+    expect(fresh).not.toContain("risk=");
+    expect(fresh).not.toContain("q=");
+    expect(fresh).not.toContain("cursor=");
     expect((qa("apv-reset-filters") as HTMLButtonElement).disabled, "reset after reset").toBe(true);
     expect(qa("apv-reset-filters")?.getAttribute("title")).toBe("当前没有可清除的筛选条件");
   });
@@ -818,15 +853,15 @@ describe("R90 pending filter reset (apv-reset-filters)", () => {
 describe("R91 pending filter chips (apv-chip-*)", () => {
   const qa = (id: string) => document.querySelector(`[data-testid="${id}"]`);
 
-  it("removing the search chip on the pending queue never refetches", async () => {
+  it("removing the search chip refetches the queue without q", async () => {
     await mount(queue(), "/approvals?tab=pending&q=9F3A");
     expect(qa("apv-chip-q")?.textContent).toContain("搜索：9F3A");
     const before = api.fetchJSON.mock.calls.length;
     await act(async () => {
       (qa("apv-chip-remove-q") as HTMLButtonElement).click();
     });
-    await act(async () => {});
-    expect(api.fetchJSON.mock.calls.length, "q is local on the queue too").toBe(before);
+    await waitFor(() => api.fetchJSON.mock.calls.length === before + 1, "chip removal refetches");
+    expect((urls().at(-1) ?? "").includes("q=")).toBe(false);
     expect(qa("apv-filter-summary")).toBeNull();
   });
 });
@@ -841,7 +876,12 @@ describe("P0-③ filter disclosure (apv-filter-toggle)", () => {
   });
 
   it("keeps the empty face and the reset door visible while the panel stays collapsed", async () => {
-    await mount(queue(), "/approvals?tab=pending&q=nomatch-xyz");
+    // 服务端过滤腿：q= 由服务端判命中——无命中的回答是空集（phase=empty 的页级空态），
+    // 不再是本地过滤的行内空卡；重置入口与汇总条照旧常显。
+    await mount(
+      async (url) => (String(url).includes("q=") ? { items: [] } : PENDING_PAGE),
+      "/approvals?tab=pending&q=nomatch-xyz",
+    );
     expect(qa("apv-filter-toggle")?.getAttribute("aria-expanded"), "collapsed by default").toBe("false");
     expect(qa("apv-filter-panel"), "panel unmounted while collapsed").toBeNull();
     expect(qa("apv-summary-row"), "汇总条常显").toBeTruthy();
@@ -849,15 +889,19 @@ describe("P0-③ filter disclosure (apv-filter-toggle)", () => {
     expect(btn, "清空/重置入口在折叠态可见").toBeTruthy();
     expect(btn!.disabled, "一个生效筛选").toBe(false);
     expect(qa("apv-filter-summary")?.textContent).toContain("搜索：nomatch-xyz");
-    await waitFor(() => !!qa("apv8-search-empty"), "折叠态的关键字空态可见");
-    expect(qa("apv8-search-empty")?.textContent).toContain("没有匹配的审批");
+    await waitFor(() => !!qa("apv-state-empty"), "服务端过滤后的空集空态可见");
+    expect(qa("apr5-empty")?.textContent).toContain("现在没有需要你处理的申请");
   });
 
-  it("shows the risk-band empty sentence without opening the panel", async () => {
-    await mount(queue(), "/approvals?tab=pending&risk=high");
+  it("shows the server-filtered empty face without opening the panel", async () => {
+    await mount(
+      async (url) => (String(url).includes("risk=high") ? { items: [] } : PENDING_PAGE),
+      "/approvals?tab=pending&risk=high",
+    );
     expect(qa("apv-filter-panel"), "panel unmounted while collapsed").toBeNull();
-    await waitFor(() => !!qa("apv-risk-empty"), "折叠态的风险档空态可见");
-    expect(qa("apv-risk-empty")?.textContent).toContain("该风险档下没有审批。");
+    await waitFor(() => !!qa("apv-state-empty"), "风险档服务端过滤的空集空态可见");
+    expect(qa("apv-state")?.getAttribute("data-phase")).toBe("empty");
+    expect(qa("apr5-empty")?.textContent).toContain("现在没有需要你处理的申请");
   });
 });
 

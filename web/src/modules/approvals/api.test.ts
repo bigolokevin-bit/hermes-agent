@@ -152,6 +152,31 @@ describe("approvals endpoints", () => {
     );
   });
 
+  it("rides the 2026-12 server-side filters and withTotal, encoded, and drops empty ones", () => {
+    // 全参形制：withTotal 跟在 limit 后，过滤键按 q/actor/risk/since 顺序上行。
+    expect(
+      listUrl("pending", "cur_2", 50, {
+        q: "预算 & 对外",
+        actor: "human:7",
+        risk: "high",
+        since: "2026-12-01T00:00:00Z",
+        withTotal: true,
+      }),
+    ).toBe(
+      "/agent-api/api/approvals?status=pending&limit=50&withTotal=1&cursor=cur_2" +
+        `&q=${encodeURIComponent("预算 & 对外")}&actor=${encodeURIComponent("human:7")}&risk=high&since=2026-12-01T00%3A00%3A00Z`,
+    );
+    // 空值键一个都不上 URL：old caller / 无过滤页的形制逐字节不变。
+    expect(listUrl("pending", null, 50, { q: "", risk: null, since: undefined, withTotal: false })).toBe(
+      "/agent-api/api/approvals?status=pending&limit=50",
+    );
+    expect(listUrl("pending", null, 50, {})).toBe("/agent-api/api/approvals?status=pending&limit=50");
+    // withTotal 单独在场（总数腿，无其他过滤）。
+    expect(listUrl("pending", null, 50, { withTotal: true })).toBe(
+      "/agent-api/api/approvals?status=pending&limit=50&withTotal=1",
+    );
+  });
+
   it("names the ticket by id in the query, and the decision route the BFF exposes", () => {
     expect(detailUrl("ap_9F3A")).toBe("/agent-api/api/approval?id=ap_9F3A");
     expect(decisionUrl("ap_9F3A")).toBe("/agent-api/api/approval/decision?id=ap_9F3A");
