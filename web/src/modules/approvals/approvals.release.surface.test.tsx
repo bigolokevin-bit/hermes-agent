@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// console-release-surface 1.1：`?view=release` 必须渲染上线面，而不是与待处理完全同屏。
+// console-release-surface 3.0：`?view=release` 渲染服务端权威上线面（GET release/overview），
+// 而不是与待处理完全同屏；缺口逐条点名（发布记录已有读口，渠道只剩写口缺）。
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -47,15 +48,21 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
-describe("console-release-surface 1.1：?view=release 渲染上线面", () => {
+describe("console-release-surface 3.0：?view=release 渲染服务端权威上线面", () => {
   it("深链落点渲染上线面，不再渲染待处理队列", async () => {
     await render("/approvals?tab=pending&view=release", <ApprovalsPendingModulePage />);
     expect(q("apr5-release-surface")).not.toBeNull();
     expect(q("apr5-page-pending")).toBeNull();
     expect(text("apr5-release-title")).toBe("对外上线");
     expect(text("apr5-release-sub")).toContain("不是待处理队列");
+    // 3.0：数据源声明为服务端权威读口（不再是本地汇总）。
+    expect(text("apr5-release-sub")).toContain("/agent-api/api/release/overview");
     const back = q("apr5-release-back")?.getAttribute("href") ?? "";
     expect(back).toBe("/approvals?tab=pending");
+    // 375 不横溢：根容器沿用 min-w-0 / max-w-full（壳层不替它兜底）。
+    const rootEl = q("apr5-release-surface");
+    expect(rootEl?.className).toContain("min-w-0");
+    expect(rootEl?.className).toContain("max-w-full");
   });
 
   it("只列已实测写口的动作入口，并逐条点名缺哪个口", async () => {
@@ -64,12 +71,15 @@ describe("console-release-surface 1.1：?view=release 渲染上线面", () => {
       expect(q(`apr5-release-action-${key}`)).not.toBeNull();
       expect(text(`apr5-release-port-${key}`)).toContain("写口已实测");
     }
-    const gaps = ["history", "rollback", "channel"].map((key) => text(`apr5-release-gap-${key}`));
+    // 3.0：发布记录已有服务端读口（overview.releases），不再是缺口；
+    // 生效目标已可观察（active 工位），渠道只剩写口缺。
+    expect(q("apr5-release-gap-history")).toBeNull();
+    const gaps = ["rollback", "channel"].map((key) => text(`apr5-release-gap-${key}`));
     for (const gap of gaps) expect(gap).not.toBe("");
-    expect(gaps[0]).toContain("部分可读");
-    expect(gaps[1]).toContain("缺写口");
-    expect(gaps[2]).toContain("缺读口也缺写口");
+    expect(gaps[0]).toContain("缺写口");
+    expect(gaps[1]).toContain("读口已接、写口仍缺");
     expect(text("apr5-release-no-fixtures")).toContain("不写示例行");
+    expect(text("apr5-release-no-fixtures")).toContain("配置已保存");
     // 已有的「配置发布审批」骨架卡仍只声明缺读口，不摆示例行。
     expect(q("apr5-release-card")).not.toBeNull();
     expect(text("apr5-release-missing")).toContain("缺读口");

@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-// console-release-surface 2.3：上线前检查——可取证项参与判定，无读口/无闸项降级为「提示，不参与拦截」，读到失败不冒充通过。
+// console-release-surface 3.0：上线前检查改为服务端权威——五项必过检查直接渲染
+// GET /agent-api/api/release/overview 的 checks[]（pass/fail/unknown 三态）；
+// unknown 同样阻断发布、不得显示成通过；本地预检规则退役，不做补偿/降级合并。
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/api-error";
 import { must } from "@/test/must";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
@@ -39,35 +42,51 @@ async function render(): Promise<void> {
   });
 }
 
-type Fixture = {
-  employee?: unknown | "fail";
-  versions?: unknown[] | "fail";
-  workstations?: unknown[] | "fail";
-};
+/** 服务端实测形状：五项必过检查 version/model/channel/access/budget。 */
+function checks(overrides: Record<string, { state: string; detail?: string }> = {}): unknown[] {
+  const base: Record<string, { state: string; detail: string }> = {
+    version: { state: "pass", detail: "当前版本 v2" },
+    model: { state: "pass", detail: "路由可读" },
+    channel: { state: "pass", detail: "已绑定飞书" },
+    access: { state: "pass", detail: "边界有效" },
+    budget: { state: "pass", detail: "预算有效" },
+  };
+  for (const [key, patch] of Object.entries(overrides)) {
+    base[key] = { state: patch.state, detail: patch.detail ?? "" };
+  }
+  return Object.entries(base).map(([key, value]) => ({
+    key,
+    label: `${key} 检查`,
+    state: value.state,
+    detail: value.detail,
+  }));
+}
 
-function serve(fixture: Fixture): void {
+function employee(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    employeeId: EMP,
+    name: "王芳",
+    title: "值班",
+    lifecycleState: "draft",
+    published: false,
+    currentVersionId: "empv_2",
+    currentVersionNo: 2,
+    checks: checks(),
+    targets: [],
+    ...overrides,
+  };
+}
+
+function serveOverview(overview: Record<string, unknown>): void {
   api.fetchJSON.mockImplementation(async (raw: unknown) => {
     const url = String(raw ?? "");
-    if (url.startsWith("/agent-api/api/employee?")) {
-      if (fixture.employee === "fail") throw new Error("读不到员工");
-      return fixture.employee ?? { employeeId: EMP, lifecycleState: "draft", revision: 4 };
-    }
-    if (url.startsWith("/agent-api/api/employee-versions?")) {
-      if (fixture.versions === "fail") throw new Error("读不到版本");
-      return { items: fixture.versions ?? [{ versionNo: 1 }], nextCursor: null };
-    }
-    if (url.startsWith("/agent-api/api/workstations?")) {
-      if (fixture.workstations === "fail") throw new Error("读不到工位");
-      return { items: fixture.workstations ?? [] };
-    }
-    if (url.startsWith("/agent-api/api/audit?")) return { events: [] };
+    if (url === "/agent-api/api/release/overview") return overview;
     return { items: [], nextCursor: null };
   });
 }
 
 beforeEach(() => {
   api.fetchJSON.mockReset();
-  serve({});
 });
 
 afterEach(async () => {
@@ -78,60 +97,129 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
-describe("2.3 上线前检查", () => {
-  it("可取证三项参与判定：草稿员工缺工位 ⇒ workstation fail 且结论写「会被服务端拒绝」", async () => {
-    serve({ employee: { employeeId: EMP, lifecycleState: "draft" }, versions: [{ versionNo: 1 }], workstations: [] });
+describe("3.0 服务端权威检查", () => {
+  it("五项必过检查逐项渲染：pass/fail/unknown 三态徽章与 detail 都来自服务端", async () => {
+    serveOverview({
+      employees: [employee({ checks: checks({ model: { state: "fail", detail: "主模型路由不可读" } }) })],
+      releases: { state: "ok", items: [] },
+      asOf: "2026-12-16T02:51:04Z",
+    });
     await render();
-    const block = q("apr5-release-precheck");
-    expect(block).not.toBeNull();
-    expect(text("apr5-release-precheck-gate")).toContain("拦截由服务端迁移闸执行");
-    expect(q("apr5-release-check-lifecycle")).not.toBeNull();
-    expect(q("apr5-release-check-version")).not.toBeNull();
-    expect(q("apr5-release-check-workstation")).not.toBeNull();
-    expect(attr("apr5-release-check-lifecycle", "data-check")).toBe("pass");
-    expect(attr("apr5-release-check-version", "data-check")).toBe("pass");
-    expect(attr("apr5-release-check-workstation", "data-check")).toBe("fail");
-    expect(attr("apr5-release-check-workstation", "data-blocks")).toBe("1");
-    expect(text("apr5-release-check-state-workstation")).toContain("未通过");
-    // 每项都必须写得出取证方式
-    for (const key of ["lifecycle", "version", "workstation", "identity", "approval"]) {
-      expect(text(`apr5-release-check-evidence-${key}`)).toContain("取证方式：");
+    for (const key of ["version", "model", "channel", "access", "budget"]) {
+      expect(q(`apr5-release-check-${EMP}-${key}`)).not.toBeNull();
     }
-    expect(text("apr5-release-precheck-verdict")).toContain("会被服务端拒绝");
+    expect(attr(`apr5-release-check-${EMP}-version`, "data-check")).toBe("pass");
+    expect(text(`apr5-release-check-state-${EMP}-version`)).toBe("通过");
+    expect(attr(`apr5-release-check-${EMP}-model`, "data-check")).toBe("fail");
+    expect(text(`apr5-release-check-state-${EMP}-model`)).toBe("未通过");
+    expect(text(`apr5-release-check-detail-${EMP}-model`)).toBe("主模型路由不可读");
+    // 有 fail ⇒ 结论必须说会被拒绝，不得说「都已通过」。
+    expect(text(`apr5-release-checks-verdict-${EMP}`)).toContain("会被服务端拒绝");
+    expect(text(`apr5-release-checks-verdict-${EMP}`)).not.toContain("都已通过");
+    // 本地预检规则退役：结论只认服务端 checks，不再出现旧本地规则的「工位」判据
+    //（employee-versions/effective-config 的读口属回滚面板的另一条腿，与此无关）。
+    expect(text(`apr5-release-checks-verdict-${EMP}`)).not.toContain("工位");
   });
 
-  it("身份绑定读口已接（只读）/ 无闸项降级为提示且不参与拦截", async () => {
-    serve({ employee: { employeeId: EMP, lifecycleState: "draft" }, versions: [{ versionNo: 1 }], workstations: [{ id: "ws", status: "active" }] });
+  it("unknown 阻断且显示为「未能确认」：不冒充通过，结论写明会阻断上线", async () => {
+    serveOverview({
+      employees: [employee({ checks: checks({ channel: { state: "unknown", detail: "渠道读口超时" } }) })],
+      releases: { state: "ok", items: [] },
+      asOf: "2026-12-16T02:51:04Z",
+    });
     await render();
-    for (const key of ["identity", "approval"]) {
-      expect(attr(`apr5-release-check-${key}`, "data-check")).toBe("hint");
-      expect(attr(`apr5-release-check-${key}`, "data-blocks")).toBe("0");
-      expect(text(`apr5-release-check-state-${key}`)).toContain("提示");
-    }
-    // 读口已接：detail 必须说「读口已接」并点名 employee-identity-links，
-    // evidence 保留写口事实（POST/DELETE），且不再出现「无读口」。
-    expect(text("apr5-release-check-detail-identity")).toContain("读口已接");
-    expect(text("apr5-release-check-detail-identity")).toContain("employee-identity-links");
-    expect(text("apr5-release-check-evidence-identity")).toContain("GET /agent-api/api/employee-identity-links?id=");
-    expect(text("apr5-release-check-evidence-identity")).toContain("POST/DELETE /api/employees/{id}/identity-links");
-    expect(text("apr5-release-check-detail-identity")).not.toContain("无读口");
-    expect(text("apr5-release-check-detail-approval")).toContain("无服务端闸");
-    // 可取证项全过 ⇒ 结论不得说「会被拒」
-    expect(text("apr5-release-precheck-verdict")).not.toContain("会被服务端拒绝");
-    expect(text("apr5-release-precheck-verdict")).toContain("服务端仍会在写入时复验");
+    expect(attr(`apr5-release-check-${EMP}-channel`, "data-check")).toBe("unknown");
+    expect(text(`apr5-release-check-state-${EMP}-channel`)).toBe("未能确认");
+    expect(text(`apr5-release-check-state-${EMP}-channel`)).not.toContain("通过");
+    const verdict = text(`apr5-release-checks-verdict-${EMP}`);
+    expect(verdict).toContain("未能确认");
+    expect(verdict).toContain("阻断");
+    expect(verdict).not.toContain("都已通过");
   });
 
-  it("前置读口失败 ⇒ 可取证项落 unknown，不冒充通过（结论写「读不到」）", async () => {
-    serve({ employee: "fail", versions: "fail", workstations: "fail" });
+  it("全 pass ⇒ 结论写「服务端仍会复验」，不写「本地已保证」", async () => {
+    serveOverview({
+      employees: [employee({ lifecycleState: "onboarding" })],
+      releases: { state: "ok", items: [] },
+      asOf: "2026-12-16T02:51:04Z",
+    });
     await render();
-    expect(q("apr5-release-precheck")).not.toBeNull();
-    expect(attr("apr5-release-precheck", "data-precheck")).toBe("ok");
-    for (const key of ["lifecycle", "version", "workstation"]) {
-      expect(attr(`apr5-release-check-${key}`, "data-check")).toBe("unknown");
-      expect(attr(`apr5-release-check-${key}`, "data-blocks")).toBe("1");
-    }
-    // 读不到 ≠ 通过：结论必须提示不可当作已检查
-    expect(text("apr5-release-precheck-verdict")).toContain("读不到");
-    expect(text("apr5-release-precheck-verdict")).not.toContain("都已通过");
+    expect(text(`apr5-release-checks-verdict-${EMP}`)).toContain("服务端仍会复验");
+  });
+
+  it("服务端没回检查项 ⇒ 不拿「没有检查」当作「通过」", async () => {
+    serveOverview({
+      employees: [employee({ checks: [] })],
+      releases: { state: "ok", items: [] },
+      asOf: "2026-12-16T02:51:04Z",
+    });
+    await render();
+    const verdict = text(`apr5-release-checks-verdict-${EMP}`);
+    expect(verdict).toContain("没有检查");
+    expect(verdict).not.toContain("都已通过");
+  });
+
+  it("overview 读失败（502）⇒ 失败态如实展示，不渲染空检查冒充通过", async () => {
+    api.fetchJSON.mockImplementation(async (raw: unknown) => {
+      const url = String(raw ?? "");
+      if (url === "/agent-api/api/release/overview") {
+        throw new ApiError("网关没能连上后端服务。", {
+          status: 502,
+          body: JSON.stringify({ code: "console.upstream_unavailable", message: "upstream 503" }),
+          url,
+          requestId: "req-rel-502",
+        });
+      }
+      return { items: [], nextCursor: null };
+    });
+    await render();
+    expect(q("apr5-release-overview-fail")).not.toBeNull();
+    expect(attr("apr5-release-overview-fail", "data-fail-kind")).toBe("error");
+    expect(q(`apr5-release-check-${EMP}-version`)).toBeNull();
+    expect(q("apr5-release-checks-verdict")).toBeNull();
+  });
+
+  it("overview 401 ⇒ 登录态失败句，不冒充空数据", async () => {
+    api.fetchJSON.mockImplementation(async (raw: unknown) => {
+      const url = String(raw ?? "");
+      if (url === "/agent-api/api/release/overview") {
+        throw new ApiError("重新登录后回到这个页面，即可继续查看。", { status: 401, body: "", url });
+      }
+      return { items: [], nextCursor: null };
+    });
+    await render();
+    expect(attr("apr5-release-overview-fail", "data-fail-kind")).toBe("login");
+    expect(text("apr5-release-overview-fail")).toContain("需重新登录");
+  });
+
+  it("overview 回包缺 employees 形 ⇒ 空员工如实提示；releases 缺形按读不到降级", async () => {
+    api.fetchJSON.mockImplementation(async (raw: unknown) => {
+      const url = String(raw ?? "");
+      if (url === "/agent-api/api/release/overview") return { items: [], nextCursor: null };
+      return { items: [], nextCursor: null };
+    });
+    await render();
+    expect(q("apr5-release-overview-empty")).not.toBeNull();
+    // 员工卡不渲染（没有员工行），也就没有假装出来的检查项。
+    expect(q(`apr5-release-emp-${EMP}`)).toBeNull();
+  });
+
+  it("overview 回包根本不是对象 ⇒ 落失败态，不渲染半套页面", async () => {
+    api.fetchJSON.mockImplementation(async (raw: unknown) => {
+      const url = String(raw ?? "");
+      if (url === "/agent-api/api/release/overview") return "not-a-json-object";
+      return { items: [], nextCursor: null };
+    });
+    await render();
+    expect(q("apr5-release-overview-fail")).not.toBeNull();
+    expect(text("apr5-release-overview-fail")).toContain("回包里没有可解析的发布面数据");
+    expect(q("apr5-release-overview-empty")).toBeNull();
+  });
+
+  it("加载中 ⇒ 加载态 testid 在屏，不提前渲染结论", async () => {
+    api.fetchJSON.mockImplementation(() => new Promise(() => {}) as Promise<unknown>);
+    await render();
+    expect(q("apr5-release-overview-loading")).not.toBeNull();
+    expect(q("apr5-release-overview-fail")).toBeNull();
   });
 });

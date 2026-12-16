@@ -43,6 +43,26 @@ async function open(path: string): Promise<void> {
 function serve(): void {
   api.fetchJSON.mockImplementation(async (raw: unknown) => {
     const url = String(raw ?? "");
+    if (url.startsWith("/agent-api/api/release/overview")) {
+      // 3.0：标题的员工名来自服务端发布面读口的 employees 行。
+      return {
+        employees: [
+          {
+            employeeId: EMP,
+            name: NAME,
+            title: "值班",
+            lifecycleState: "draft",
+            published: false,
+            currentVersionId: null,
+            currentVersionNo: null,
+            checks: [],
+            targets: [],
+          },
+        ],
+        releases: { state: "ok", items: [] },
+        asOf: "2026-12-16T02:51:04Z",
+      };
+    }
     if (url.startsWith("/agent-api/api/employees?")) {
       return { items: [{ employeeId: EMP, name: NAME, lifecycleState: "draft" }] };
     }

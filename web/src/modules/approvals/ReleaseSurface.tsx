@@ -1,28 +1,412 @@
 /**
  * 对外上线面（`/approvals?tab=pending&view=release`）。
  *
- * 深链 `?view=release` 过去与「待处理」完全同屏、无一句说明（console-release-surface 1.1）。
- * 这里渲染的是**上线面**：只列已经实测通过的上线动作入口，并把当前没有读口/写口的事
- * 逐一写明缺哪个口 —— 不造读口、不摆示例行、不把「已保存」说成「已上线」。
+ * 3.0：上线面改为**服务端权威**。数据源与写口都是 BFF 实测接口：
+ *  - 读口 `GET /agent-api/api/release/overview`：每员工的发布状态（published +
+ *    lifecycleState + targets）、五项必过检查（pass/fail/unknown）、生效目标
+ *    （active 工位）、发布动作历史（releases）与 asOf。
+ *  - 写口 `POST /agent-api/api/release/publish`，体 `{employeeId}`；写门三头
+ *    （x-console-write / X-Console-CSRF / Idempotency-Key）沿用仓内其它 BFF
+ *    写口的形制（见 `api.ts` setActiveProfile / updateMessagingPlatform）。
  *
- * 判据源：
- *  - 生命周期切换：`POST /agent-api/api/employee-transitions`（员工配置页「生命周期」节）
- *  - 访问三态：`PATCH /agent-api/api/employee` + `access-members`（配置页「权限与授权」节）
- *  - 实时配置：`PATCH` 六字段（配置页「身份与组织」/「模型与提示词」节）
- *  - 审批决策：`POST /agent-api/api/approval/decision`（待处理队列）
+ * 2.3 的本地预检规则（usePrecheck 读三件拼结论）就此退役：检查由服务端权威
+ * 计算，前端只渲染 pass/fail/unknown 三态；**unknown 同样阻断发布，不得显示
+ * 成通过**，也不做任何本地补偿/降级合并冒充服务端结果。
  *
- * 2.2：动作清单与详情只读审计事件（`docs/contracts/release-surface-observable-fields.md`）。
- * 四字段里只有「操作者」「生效时刻」可从审计真实拿到；「生效目标」「回滚基线」上游不可观察，
- * 一律写「不可观察 + 原因」，不补占位、不用「—」冒充取值。
+ * 诚实边界不变：一次「配置已保存」永远不说成「已上线」；「已上线」只认服务端
+ * published 与发布写口回读；audit.recorded=false 时如实提示审计上报失败及原因，
+ * 不假装已审计；releases 读不到时展示失败原因，不拿空列表冒充「没有记录」。
+ * 对外上线的回滚写口仍然没有——回滚面板继续如实声明，不造假写口。
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { fetchJSON } from "@/lib/api";
+import { ApiError, errorMessage } from "@/lib/api-error";
 import { failureCopy } from "@/components/console/failureCopy";
+import { NOT_LOGGED_IN_COPY, csrfFailureCopy, csrfWriteHeaders } from "@/lib/csrf";
 import { rollbackEmployeeVersion, rollbackFailure } from "@/modules/employee-detail/employeeEdits";
 import { ReleaseGateCard } from "./PendingCards";
 
+export const RELEASE_OVERVIEW_URL = "/agent-api/api/release/overview";
+export const RELEASE_PUBLISH_URL = "/agent-api/api/release/publish";
+
+/* ------------------------------------------------------------------ *
+ * overview 回包解析：只认服务端给的字段；缺形不猜，逐段如实降级。
+ * ------------------------------------------------------------------ */
+
+type CheckState = "pass" | "fail" | "unknown";
+
+interface ReleaseCheck {
+  key: string;
+  label: string;
+  state: CheckState;
+  detail: string;
+}
+
+interface ReleaseTarget {
+  id: string;
+  bindingType: string;
+  channel: string;
+  externalRef: string;
+  status: string;
+}
+
+interface ReleaseEmployeeRow {
+  employeeId: string;
+  name: string;
+  title: string;
+  lifecycleState: string;
+  published: boolean;
+  currentVersionId: string | null;
+  currentVersionNo: number | null;
+  checks: ReleaseCheck[];
+  targets: ReleaseTarget[];
+}
+
+interface ReleaseEventRow {
+  eventId: string | null;
+  occurredAt: string | null;
+  actorType: string | null;
+  actorId: string | null;
+  responsibleHumanId: string | null;
+  action: string;
+  employeeId: string | null;
+  employeeVersionRef: string | null;
+  beforeLifecycleState: string | null;
+  afterLifecycleState: string | null;
+}
+
+interface ReleaseReleases {
+  state: "ok" | "unavailable";
+  items: ReleaseEventRow[];
+  detail: string | null;
+}
+
+interface ReleaseOverview {
+  employees: ReleaseEmployeeRow[];
+  releases: ReleaseReleases;
+  asOf: string | null;
+}
+
+type Load<T> =
+  | { phase: "loading" }
+  | { phase: "ok"; value: T }
+  | { phase: "fail"; kind: "login" | "unwired" | "error"; reason: string };
+
+function statusOf(error: unknown): { kind: "login" | "unwired" | "error"; reason: string } {
+  const status = (error as { status?: unknown } | null)?.status;
+  const reason =
+    (error instanceof Error && error.message.trim() !== "" ? error.message.trim() : "") ||
+    "这次没能读到发布面数据。";
+  if (status === 401) return { kind: "login", reason: "登录态已失效，重新登录后即可读取发布面。" };
+  if (status === 403 || status === 404) return { kind: "unwired", reason };
+  return { kind: "error", reason };
+}
+
+function str(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+}
+
+function atText(at: string | null): string {
+  if (!at) return "记录里没有给出发生时刻";
+  const parsed = new Date(at);
+  if (Number.isNaN(parsed.getTime())) return "记录里没有给出发生时刻";
+  return parsed.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false });
+}
+
+const LIFECYCLE_LABEL: Record<string, string> = {
+  draft: "草稿",
+  onboarding: "入职中",
+  active: "在岗",
+  paused: "暂停",
+  offboarding: "离职中",
+  archived: "已归档",
+};
+
+function lifecycleText(state: string | null): string {
+  if (!state) return "服务端没有给出生命周期";
+  return LIFECYCLE_LABEL[state] ?? state;
+}
+
+/** 发布事件的动作码 → 中文标签；认不出的码原样展示，不猜。 */
+export const RELEASE_EVENT_LABEL: Record<string, string> = {
+  "employee.release.published": "发布上线",
+  "employee.lifecycle.transitioned": "生命周期切换",
+};
+
+function eventActionText(code: string): string {
+  return RELEASE_EVENT_LABEL[code] ?? code;
+}
+
+/** 检查项 state 只认三态；认不出的值一律按「未能确认」处理，绝不显示成通过。 */
+function readCheck(raw: unknown): ReleaseCheck | null {
+  if (raw === null || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const state = str(row.state);
+  return {
+    key: str(row.key) ?? "",
+    label: str(row.label) ?? "（服务端没有给出检查项名称）",
+    state: state === "pass" || state === "fail" ? (state as CheckState) : "unknown",
+    detail: str(row.detail) ?? "",
+  };
+}
+
+const CHECK_STATE_LABEL: Record<CheckState, string> = {
+  pass: "通过",
+  fail: "未通过",
+  unknown: "未能确认",
+};
+
+function readTarget(raw: unknown): ReleaseTarget | null {
+  if (raw === null || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const id = str(row.id);
+  if (id === null) return null;
+  return {
+    id,
+    bindingType: str(row.bindingType) ?? "",
+    channel: str(row.channel) ?? "",
+    externalRef: str(row.externalRef) ?? "",
+    status: str(row.status) ?? "",
+  };
+}
+
+function readEmployee(raw: unknown): ReleaseEmployeeRow | null {
+  if (raw === null || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const employeeId = str(row.employeeId);
+  // 没有员工 id 的行无法寻址，不猜、不摆。
+  if (employeeId === null) return null;
+  const versionNo = row.currentVersionNo;
+  return {
+    employeeId,
+    name: str(row.name) ?? employeeId,
+    title: str(row.title) ?? "",
+    lifecycleState: str(row.lifecycleState) ?? "",
+    published: row.published === true,
+    currentVersionId: str(row.currentVersionId),
+    currentVersionNo:
+      typeof versionNo === "number" && Number.isFinite(versionNo) ? versionNo : null,
+    checks: (Array.isArray(row.checks) ? row.checks : [])
+      .map(readCheck)
+      .filter((check): check is ReleaseCheck => check !== null),
+    targets: (Array.isArray(row.targets) ? row.targets : [])
+      .map(readTarget)
+      .filter((target): target is ReleaseTarget => target !== null),
+  };
+}
+
+function readEvent(raw: unknown): ReleaseEventRow | null {
+  if (raw === null || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const actor = (row.actor ?? null) as Record<string, unknown> | null;
+  return {
+    eventId: str(row.eventId),
+    // 只认 occurredAt；记录里没有就写「没有给出发生时刻」，不拿其它时间冒充。
+    occurredAt: str(row.occurredAt),
+    actorType: actor === null ? null : str(actor.type),
+    actorId: actor === null ? null : str(actor.id),
+    responsibleHumanId: str(row.responsibleHumanId),
+    action: str(row.action) ?? "",
+    employeeId: str(row.employeeId),
+    employeeVersionRef: str(row.employeeVersionRef),
+    beforeLifecycleState: str(row.beforeLifecycleState),
+    afterLifecycleState: str(row.afterLifecycleState),
+  };
+}
+
+/** 整包不是对象 ⇒ null（上层落失败态）；逐段缺形各自如实降级，不互相掩盖。 */
+export function readReleaseOverview(payload: unknown): ReleaseOverview | null {
+  if (payload === null || typeof payload !== "object") return null;
+  const body = payload as Record<string, unknown>;
+  const employees = (Array.isArray(body.employees) ? body.employees : [])
+    .map(readEmployee)
+    .filter((row): row is ReleaseEmployeeRow => row !== null);
+
+  const relRaw = body.releases;
+  const relRec = relRaw !== null && typeof relRaw === "object" ? (relRaw as Record<string, unknown>) : null;
+  let releases: ReleaseReleases;
+  if (relRec !== null && (relRec.state === "ok" || relRec.state === "unavailable")) {
+    releases = {
+      state: relRec.state as "ok" | "unavailable",
+      items: (Array.isArray(relRec.items) ? relRec.items : [])
+        .map(readEvent)
+        .filter((row): row is ReleaseEventRow => row !== null),
+      detail: str(relRec.detail),
+    };
+  } else {
+    // 没有可用的 releases 段：按「读不到」展示，不拿空列表冒充「没有记录」。
+    releases = { state: "unavailable", items: [], detail: "回包里没有可用的 releases 段。" };
+  }
+
+  return { employees, releases, asOf: str(body.asOf) };
+}
+
+function useReleaseOverview(): { state: Load<ReleaseOverview>; reload: () => void } {
+  const [nonce, setNonce] = useState(0);
+  const [state, setState] = useState<Load<ReleaseOverview>>({ phase: "loading" });
+  useEffect(() => {
+    let alive = true;
+    setState({ phase: "loading" });
+    fetchJSON<unknown>(RELEASE_OVERVIEW_URL)
+      .then((body) => {
+        if (!alive) return;
+        const parsed = readReleaseOverview(body);
+        if (parsed === null) {
+          setState({
+            phase: "fail",
+            kind: "error",
+            reason: "回包里没有可解析的发布面数据；不拿空列表冒充。",
+          });
+          return;
+        }
+        setState({ phase: "ok", value: parsed });
+      })
+      .catch((error: unknown) => {
+        if (alive) setState({ phase: "fail", ...statusOf(error) });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [nonce]);
+  return { state, reload: () => setNonce((n) => n + 1) };
+}
+
+/* ------------------------------------------------------------------ *
+ * 发布写口：POST /agent-api/api/release/publish（写门三头 + 幂等键）。
+ * ------------------------------------------------------------------ */
+
+interface PublishResponse {
+  ok?: boolean;
+  employeeId?: string;
+  lifecycleState?: string;
+  previousLifecycleState?: string | null;
+  targets?: unknown[];
+  checks?: unknown[];
+  audit?: { recorded?: boolean; eventId?: string; reason?: string } | null;
+}
+
+type PublishOutcome =
+  | {
+      kind: "success";
+      previousLifecycleState: string | null;
+      auditPresent: boolean;
+      auditRecorded: boolean;
+      auditEventId: string | null;
+      auditReason: string | null;
+    }
+  | { kind: "precheck_failed"; message: string; failures: ReleaseCheck[]; code: string | null; requestId: string | null }
+  | { kind: "already_active"; message: string; code: string | null; requestId: string | null }
+  | { kind: "not_publishable"; message: string; lifecycleState: string | null; code: string | null; requestId: string | null }
+  | { kind: "partial"; message: string; lifecycleState: string | null; upstreamStatus: number | null; code: string | null; requestId: string | null }
+  | { kind: "write_unverified"; message: string; observedLifecycleState: string | null; code: string | null; requestId: string | null }
+  | { kind: "error"; sentence: string; code: string | null; requestId: string | null };
+
+/** 服务端失败码 → 如实分支；认不出的码落通用错误（简洁中文 + code + rid）。 */
+export function parsePublishFailure(cause: unknown): PublishOutcome {
+  if (!(cause instanceof ApiError)) {
+    return { kind: "error", sentence: errorMessage(cause) || "这次发布没有提交成功。", code: null, requestId: null };
+  }
+  let rec: Record<string, unknown> = {};
+  if (cause.body) {
+    try {
+      const parsed: unknown = JSON.parse(cause.body);
+      if (parsed !== null && typeof parsed === "object") rec = parsed as Record<string, unknown>;
+    } catch {
+      /* 非 JSON 回包：落通用失败句 */
+    }
+  }
+  const code = str(rec.code);
+  const message = str(rec.message) ?? "";
+  const requestId = cause.requestId ?? null;
+  const csrfCopy = csrfFailureCopy(cause.status, cause.body, requestId);
+  const ids = { code, requestId };
+  switch (code) {
+    case "release.precheck_failed":
+      return {
+        kind: "precheck_failed",
+        message,
+        failures: (Array.isArray(rec.failures) ? rec.failures : [])
+          .map(readCheck)
+          .filter((check): check is ReleaseCheck => check !== null),
+        ...ids,
+      };
+    case "release.already_active":
+      return { kind: "already_active", message, ...ids };
+    case "release.not_publishable":
+      return { kind: "not_publishable", message, lifecycleState: str(rec.lifecycleState), ...ids };
+    case "release.publish_partial":
+      return {
+        kind: "partial",
+        message,
+        lifecycleState: str(rec.lifecycleState),
+        upstreamStatus:
+          typeof rec.upstreamStatus === "number" && Number.isFinite(rec.upstreamStatus)
+            ? rec.upstreamStatus
+            : null,
+        ...ids,
+      };
+    case "release.write_unverified":
+      return { kind: "write_unverified", message, observedLifecycleState: str(rec.observedLifecycleState), ...ids };
+    default:
+      break;
+  }
+  const sentence = csrfCopy?.sentence ?? (message !== "" ? message : cause.message);
+  return { kind: "error", sentence, code, requestId: csrfCopy?.requestId ?? requestId };
+}
+
+/* ------------------------------------------------------------------ *
+ * 发布按钮的可点性：只认服务端状态，不在本地重算判据。
+ * ------------------------------------------------------------------ */
+
+const PUBLISHABLE_STATES = new Set(["draft", "onboarding", "paused"]);
+
+/** null = 可点；否则是给用户看的禁用说明。 */
+function publishDisabledReason(emp: ReleaseEmployeeRow): string | null {
+  if (emp.published) return "已上线（服务端 published=true），无需重复发布。";
+  if (emp.lifecycleState === "active") {
+    return "已在岗但没有生效目标；本页发布口只服务 草稿/入职中/暂停 三种状态，不在这里猜。";
+  }
+  if (emp.lifecycleState === "offboarding") return "离职中，不能发布上线。";
+  if (emp.lifecycleState === "archived") return "已归档，不能发布上线。";
+  if (PUBLISHABLE_STATES.has(emp.lifecycleState)) return null;
+  return "生命周期状态读不出，不猜能否发布。";
+}
+
+function publishStateText(emp: ReleaseEmployeeRow): string {
+  if (emp.published) return "已上线";
+  switch (emp.lifecycleState) {
+    case "active":
+      return "已上岗但无生效目标";
+    case "onboarding":
+      return "待上岗（未上线）";
+    case "draft":
+      return "未上线（草稿）";
+    case "paused":
+      return "已暂停（未上线）";
+    case "offboarding":
+      return "离职中（未上线）";
+    case "archived":
+      return "已归档";
+    default:
+      return "发布状态未能确认";
+  }
+}
+
+/** 五项必过检查的结论：fail / unknown 都阻断，缺检查项也不当作通过。 */
+function checksVerdict(checks: ReleaseCheck[]): string {
+  if (checks.length === 0) return "服务端没有回检查项：不拿「没有检查」当作「通过」。";
+  if (checks.some((check) => check.state === "fail")) {
+    return "有未通过项：现在执行上线会被服务端拒绝，先把未通过项补齐。";
+  }
+  if (checks.some((check) => check.state === "unknown")) {
+    return "有未能确认项：同样会阻断上线，不当作通过。";
+  }
+  return "必过检查都已通过；发布时服务端仍会复验。";
+}
+
+/* 可执行的上线动作入口（写口在员工配置/队列里，本页只给入口）。 */
 interface ActionRow {
   key: string;
   label: string;
@@ -62,312 +446,344 @@ const ACTION_ROWS: ActionRow[] = [
   },
 ];
 
-/** 动作码写死为常量：契约 `docs/contracts/release-surface-observable-fields.md` 实测过这四个。 */
-export const RELEASE_AUDIT_ACTIONS = [
-  { key: "lifecycle", label: "切换 lifecycle", code: "employee.lifecycle.transitioned" },
-  { key: "access", label: "调访问三态", code: "employee.access_mode_changed" },
-  { key: "live-config", label: "改实时配置", code: "employee.live_config_changed" },
-  { key: "decision", label: "做审批决定", code: "approval.decided" },
-] as const;
+/* ------------------------------------------------------------------ *
+ * 发布结局块：成功/被拒/部分/未确认/错误，各按服务端回包如实渲染。
+ * ------------------------------------------------------------------ */
 
-export const RELEASE_AUDIT_WINDOW_DAYS = 7;
-export const RELEASE_AUDIT_LIMIT = 20;
-
-/**
- * 审计读口：必须带 `action` + `resourceId` + 时间窗（BFF 无过滤直接 400）。
- * `resourceId` 用**裸员工 id** —— 带 `employee:` 前缀实测回空集，所以这里禁止加前缀。
- */
-export function releaseAuditUrl(code: string, employeeId: string, now: Date = new Date()): string {
-  const params = new URLSearchParams({
-    action: code,
-    resourceId: employeeId,
-    from: new Date(now.getTime() - RELEASE_AUDIT_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString(),
-    to: now.toISOString(),
-    limit: String(RELEASE_AUDIT_LIMIT),
-  });
-  return `/agent-api/api/audit?${params.toString()}`;
+function FailureIds({ code, requestId }: { code: string | null; requestId: string | null }): ReactNode {
+  if (code === null && requestId === null) return null;
+  return (
+    <span className="block text-muted-foreground">
+      {code !== null ? <span>错误码 {code}</span> : null}
+      {requestId !== null ? <span className="ml-2">请求编号 {requestId}</span> : null}
+    </span>
+  );
 }
 
-interface AuditRow {
-  eventId: string | null;
-  action: string;
-  actor: string;
-  at: string | null;
-  employeeId: string;
-}
-
-type Load<T> =
-  | { phase: "loading" }
-  | { phase: "ok"; value: T }
-  | { phase: "fail"; kind: "login" | "unwired" | "error"; reason: string };
-
-type PickerRow = { id: string; name: string };
-
-function statusOf(error: unknown): { kind: "login" | "unwired" | "error"; reason: string } {
-  const status = (error as { status?: unknown } | null)?.status;
-  const reason =
-    (error instanceof Error && error.message.trim() !== ""
-      ? error.message.trim()
-      : "") || "这次没能读到审计事件。";
-  if (status === 401) return { kind: "login", reason: "登录态已失效，重新登录后即可读取上线动作。" };
-  if (status === 403 || status === 404) return { kind: "unwired", reason };
-  return { kind: "error", reason };
-}
-
-function str(value: unknown): string | null {
-  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
-}
-
-function readAuditRows(payload: unknown, employeeId: string): AuditRow[] {
-  const events = (payload as { events?: unknown } | null)?.events;
-  if (!Array.isArray(events)) return [];
-  const rows: AuditRow[] = [];
-  for (const raw of events) {
-    if (raw === null || typeof raw !== "object") continue;
-    const row = raw as Record<string, unknown>;
-    const actorRaw = (row.actor ?? null) as Record<string, unknown> | null;
-    const resource = (row.resource ?? null) as Record<string, unknown> | null;
-    rows.push({
-      eventId: str(row.eventId),
-      action: str(row.action) ?? "",
-      actor:
-        str(actorRaw?.id) ??
-        str(actorRaw?.type) ??
-        "记录里没有给出操作者",
-      // 只认 occurredAt；recordedAt 仅作事后录入时间，不冒充生效时刻。
-      at: str(row.occurredAt),
-      employeeId: str(resource?.id) ?? employeeId,
-    });
+function PublishOutcomeBlock({ employeeId, outcome }: { employeeId: string; outcome: PublishOutcome }): ReactNode {
+  switch (outcome.kind) {
+    case "success":
+      return (
+        <div
+          className="min-w-0 rounded border border-border p-2 text-xs"
+          role="status"
+          data-testid={`apr5-release-publish-success-${employeeId}`}
+        >
+          <p data-testid={`apr5-release-publish-success-line-${employeeId}`}>
+            已上线：生命周期 {outcome.previousLifecycleState === null ? "（前态未回传）" : `${lifecycleText(outcome.previousLifecycleState)} → `}
+            在岗；页面已重读服务端发布面。
+          </p>
+          {outcome.auditPresent ? (
+            outcome.auditRecorded ? (
+              <p className="text-muted-foreground" data-testid={`apr5-release-publish-audit-ok-${employeeId}`}>
+                审计已记录{outcome.auditEventId === null ? "" : `（事件 ${outcome.auditEventId}）`}。
+              </p>
+            ) : (
+              <p
+                className="text-warning"
+                data-testid={`apr5-release-publish-audit-fail-${employeeId}`}
+              >
+                审计上报失败{outcome.auditReason === null ? "" : `：${outcome.auditReason}`}。
+                上线以服务端回读为准，但不假装已审计。
+              </p>
+            )
+          ) : (
+            <p className="text-muted-foreground" data-testid={`apr5-release-publish-audit-unknown-${employeeId}`}>
+              服务端没有回传审计结果；不假装已审计。
+            </p>
+          )}
+        </div>
+      );
+    case "precheck_failed":
+      return (
+        <div
+          className="min-w-0 rounded border border-border p-2 text-xs"
+          data-testid={`apr5-release-publish-failures-${employeeId}`}
+        >
+          <p data-testid={`apr5-release-publish-failures-line-${employeeId}`}>
+            上线被服务端拒绝：没有上线。未通过 / 未能确认的项如下：
+          </p>
+          {outcome.message !== "" ? (
+            <p className="text-muted-foreground" data-testid={`apr5-release-publish-failures-msg-${employeeId}`}>
+              {outcome.message}
+            </p>
+          ) : null}
+          {outcome.failures.length === 0 ? (
+            <p className="text-muted-foreground" data-testid={`apr5-release-publish-failures-none-${employeeId}`}>
+              服务端没有回具体未通过项清单；请对照上方五项必过检查核实。
+            </p>
+          ) : (
+            <ul className="mt-1 min-w-0 space-y-1">
+              {outcome.failures.map((check) => (
+                <li
+                  key={check.key}
+                  className="min-w-0 break-words"
+                  data-check={check.state}
+                  data-testid={`apr5-release-publish-failure-${employeeId}-${check.key}`}
+                >
+                  <span className="font-medium">{check.label}</span>
+                  <span className="ml-2" data-testid={`apr5-release-publish-failure-state-${employeeId}-${check.key}`}>
+                    {CHECK_STATE_LABEL[check.state]}
+                  </span>
+                  {check.detail !== "" ? (
+                    <span className="block text-muted-foreground" data-testid={`apr5-release-publish-failure-detail-${employeeId}-${check.key}`}>
+                      {check.detail}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+          <FailureIds code={outcome.code} requestId={outcome.requestId} />
+        </div>
+      );
+    case "already_active":
+      return (
+        <div className="min-w-0 rounded border border-border p-2 text-xs" data-testid={`apr5-release-publish-already-${employeeId}`}>
+          <p data-testid={`apr5-release-publish-already-line-${employeeId}`}>
+            服务端说该员工已经在岗，本次没有重复上线{outcome.message === "" ? "" : `：${outcome.message}`}。发布面已重读。
+          </p>
+          <FailureIds code={outcome.code} requestId={outcome.requestId} />
+        </div>
+      );
+    case "not_publishable":
+      return (
+        <div className="min-w-0 rounded border border-border p-2 text-xs" data-testid={`apr5-release-publish-not-publishable-${employeeId}`}>
+          <p data-testid={`apr5-release-publish-not-publishable-line-${employeeId}`}>
+            服务端说现在不可发布{outcome.message === "" ? "" : `：${outcome.message}`}
+            {outcome.lifecycleState === null ? "" : `（当前生命周期：${lifecycleText(outcome.lifecycleState)}）`}。
+          </p>
+          <FailureIds code={outcome.code} requestId={outcome.requestId} />
+        </div>
+      );
+    case "partial":
+      return (
+        <div
+          className="min-w-0 rounded border border-border p-2 text-xs"
+          data-testid={`apr5-release-publish-partial-${employeeId}`}
+        >
+          <p data-testid={`apr5-release-publish-partial-line-${employeeId}`}>
+            已进入待上岗（{outcome.lifecycleState === null ? "状态未回传" : lifecycleText(outcome.lifecycleState)}），
+            但正式上线未通过——没有上线。发布面已重读。
+          </p>
+          {outcome.message !== "" ? (
+            <p className="text-muted-foreground" data-testid={`apr5-release-publish-partial-msg-${employeeId}`}>
+              {outcome.message}
+            </p>
+          ) : null}
+          {outcome.upstreamStatus !== null ? (
+            <p className="text-muted-foreground">上游状态 {outcome.upstreamStatus}。</p>
+          ) : null}
+          <FailureIds code={outcome.code} requestId={outcome.requestId} />
+        </div>
+      );
+    case "write_unverified":
+      return (
+        <div
+          className="min-w-0 rounded border border-border p-2 text-xs"
+          data-testid={`apr5-release-publish-unverified-${employeeId}`}
+        >
+          <p data-testid={`apr5-release-publish-unverified-line-${employeeId}`}>
+            上线后回读未确认{outcome.message === "" ? "" : `：${outcome.message}`}。不当作已上线，也不盲目重发。
+          </p>
+          <p className="text-muted-foreground" data-testid={`apr5-release-publish-unverified-observed-${employeeId}`}>
+            {outcome.observedLifecycleState === null
+              ? "服务端没有回传观察到的生命周期。"
+              : `观察到的生命周期：${lifecycleText(outcome.observedLifecycleState)}。`}
+          </p>
+          <FailureIds code={outcome.code} requestId={outcome.requestId} />
+        </div>
+      );
+    case "error":
+    default:
+      return (
+        <div className="min-w-0 rounded border border-border p-2 text-xs" data-testid={`apr5-release-publish-error-${employeeId}`}>
+          <p data-testid={`apr5-release-publish-error-line-${employeeId}`}>{outcome.sentence}</p>
+          <FailureIds code={outcome.code} requestId={outcome.requestId} />
+        </div>
+      );
   }
-  return rows.sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
 }
-
-function atText(at: string | null): string {
-  if (!at) return "记录里没有给出发生时刻";
-  const parsed = new Date(at);
-  if (Number.isNaN(parsed.getTime())) return "记录里没有给出发生时刻";
-  return parsed.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false });
-}
-
-function useEmployees(): Load<PickerRow[]> {
-  const [state, setState] = useState<Load<PickerRow[]>>({ phase: "loading" });
-  useEffect(() => {
-    let alive = true;
-    fetchJSON<unknown>("/agent-api/api/employees?limit=50")
-      .then((body) => {
-        if (!alive) return;
-        const items = ((body as { items?: unknown } | null)?.items ?? []) as unknown;
-        const rows = (Array.isArray(items) ? items : [])
-          .map((raw) => {
-            const row = (raw ?? {}) as Record<string, unknown>;
-            // 实测 GET /agent-api/api/employees 的行键是 employeeId（不是 id）；
-            // 两个都认，免得再次出现「台账 200 却一枚 chip 都渲染不出来」。
-            return { id: str(row.employeeId) ?? str(row.id) ?? "", name: str(row.name) ?? "" };
-          })
-          .filter((row) => row.id !== "");
-        setState({ phase: "ok", value: rows });
-      })
-      .catch((error: unknown) => {
-        if (alive) setState({ phase: "fail", ...statusOf(error) });
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return state;
-}
-
-function useReleaseActions(employeeId: string): Load<AuditRow[]> {
-  const [state, setState] = useState<Load<AuditRow[]>>({ phase: "loading" });
-  useEffect(() => {
-    if (employeeId === "") return;
-    let alive = true;
-    setState({ phase: "loading" });
-    const now = new Date();
-    Promise.all(
-      RELEASE_AUDIT_ACTIONS.map((action) =>
-        fetchJSON<unknown>(releaseAuditUrl(action.code, employeeId, now)).then((body) =>
-          readAuditRows(body, employeeId),
-        ),
-      ),
-    )
-      .then((groups) => {
-        if (!alive) return;
-        const rows = groups.flat().sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
-        setState({ phase: "ok", value: rows });
-      })
-      .catch((error: unknown) => {
-        if (alive) setState({ phase: "fail", ...statusOf(error) });
-      });
-    return () => {
-      alive = false;
-    };
-  }, [employeeId]);
-  return state;
-}
-
-/** 与域侧 `services/domain/lifecycle.py` 的 LEGAL 表同口径（2.3 只读镜像，不新增判定）。 */
-const LEGAL_NEXT: Record<string, string[]> = {
-  draft: ["onboarding"],
-  onboarding: ["active"],
-  active: ["paused", "offboarding"],
-  paused: ["active", "offboarding"],
-  offboarding: ["archived"],
-  archived: [],
-};
-
-const LIFECYCLE_LABEL: Record<string, string> = {
-  draft: "草稿",
-  onboarding: "入职中",
-  active: "在岗",
-  paused: "暂停",
-  offboarding: "离职中",
-  archived: "已归档",
-};
-
-type CheckState = "pass" | "fail" | "hint" | "loading" | "unknown";
-
-interface CheckItem {
-  key: string;
-  label: string;
-  state: CheckState;
-  detail: string;
-  /** 取证方式：读哪个口 / 哪张表；无读口的项写「无读口」。 */
-  evidence: string;
-  /** true = 参与「上线前检查」结论（服务端闸会因此拒）；false = 只提示。 */
-  blocks: boolean;
-}
-
-function usePrecheck(employeeId: string): Load<CheckItem[]> {
-  const [state, setState] = useState<Load<CheckItem[]>>({ phase: "loading" });
-  useEffect(() => {
-    if (employeeId === "") return;
-    let alive = true;
-    setState({ phase: "loading" });
-    const id = encodeURIComponent(employeeId);
-    Promise.allSettled([
-      fetchJSON<unknown>(`/agent-api/api/employee?id=${id}`),
-      fetchJSON<unknown>(`/agent-api/api/employee-versions?id=${id}&limit=1`),
-      fetchJSON<unknown>(`/agent-api/api/workstations?id=${id}`),
-    ])
-      .then(([empRes, verRes, wsRes]) => {
-        if (!alive) return;
-        const emp =
-          empRes.status === "fulfilled"
-            ? ((empRes.value as Record<string, unknown> | null) ?? null)
-            : null;
-        const verItems =
-          verRes.status === "fulfilled"
-            ? (((verRes.value as { items?: unknown } | null)?.items ?? []) as unknown)
-            : null;
-        const wsItems =
-          wsRes.status === "fulfilled"
-            ? (((wsRes.value as { items?: unknown } | null)?.items ?? []) as unknown)
-            : null;
-
-        const lifecycle = emp ? (str(emp.lifecycleState) ?? null) : null;
-        const versions = verItems === null ? null : Array.isArray(verItems) ? verItems.length : null;
-        const activeWorkstation =
-          wsItems === null
-            ? null
-            : Array.isArray(wsItems)
-              ? wsItems.some((raw) => str((raw as Record<string, unknown>)?.status) === "active")
-              : null;
-
-        const items: CheckItem[] = [
-          {
-            key: "lifecycle",
-            label: "生命周期可迁移",
-            state:
-              lifecycle === null
-                ? "unknown"
-                : (LEGAL_NEXT[lifecycle] ?? []).length > 0
-                  ? "pass"
-                  : "fail",
-            detail:
-              lifecycle === null
-                ? "生命周期读不到，不猜当前态。"
-                : `当前「${LIFECYCLE_LABEL[lifecycle] ?? lifecycle}」，可迁移到：${
-                    (LEGAL_NEXT[lifecycle] ?? []).map((s) => LIFECYCLE_LABEL[s] ?? s).join(" / ") ||
-                    "无处可去（已归档）"
-                  }。`,
-            evidence: "读口：GET /agent-api/api/employee?id=（字段 lifecycleState）+ 域侧 LEGAL 表同源镜像（同一张状态迁移表）。",
-            blocks: true,
-          },
-          {
-            key: "version",
-            label: "有生效版本",
-            state: versions === null ? "unknown" : versions > 0 ? "pass" : "fail",
-            detail:
-              versions === null
-                ? "版本读口没有返回可用行。"
-                : versions > 0
-                  ? `已有 ${versions} 个版本行。`
-                  : "还没有版本；服务端在「入职中」迁移时会拒。",
-            evidence: "读口：GET /agent-api/api/employee-versions?id=（行数 > 0 为过）。",
-            blocks: true,
-          },
-          {
-            key: "workstation",
-            label: "有活跃工位",
-            state: activeWorkstation === null ? "unknown" : activeWorkstation ? "pass" : "fail",
-            detail:
-              activeWorkstation === null
-                ? "工位读口没有返回可用行。"
-                : activeWorkstation
-                  ? "已有 active 工位。"
-                  : "没有 active 工位；服务端在「入职中」「在岗」迁移时会拒。",
-            evidence: "读口：GET /agent-api/api/workstations?id=（任一 status=active 为过）。",
-            blocks: true,
-          },
-          {
-            key: "identity",
-            label: "身份绑定有效",
-            state: "hint",
-            detail:
-              "读口已接：GET /api/employee-identity-links?id= 可列出该员工的身份绑定（配置页「身份与组织」节的只读列表）；本项仍不拦截，服务端在「在岗」迁移时依旧会校验并可能拒。",
-            evidence: "读口：GET /agent-api/api/employee-identity-links?id=（写口：POST/DELETE /api/employees/{id}/identity-links）。",
-            blocks: false,
-          },
-          {
-            key: "approval",
-            label: "未决审批已清",
-            state: "hint",
-            detail:
-              "无服务端闸：没有「未决审批必须清零才能上线」的判定点，本项只提示，不代表可以跳过审批。",
-            evidence: "无读口也无闸（审批决策只作用于自身单据）。",
-            blocks: false,
-          },
-        ];
-        setState({ phase: "ok", value: items });
-      })
-      .catch((error: unknown) => {
-        if (alive) setState({ phase: "fail", ...statusOf(error) });
-      });
-    return () => {
-      alive = false;
-    };
-  }, [employeeId]);
-  return state;
-}
-
-const IMMUTABLE_FIELDS: { key: string; label: string; reason: string }[] = [
-  {
-    key: "target",
-    label: "生效目标（渠道 / 对客面）",
-    reason: "不可观察：上游没有渠道或对客面实体，审计的资源只能指到员工、授权、任务，指不到「对外面」。",
-  },
-  {
-    key: "baseline",
-    label: "回滚基线（上一生效版本）",
-    reason: "不可观察：版本读口只有当前版本与历史列表，没有「上一生效版本」指针；也没有对外上线的回滚写口。",
-  },
-];
-
 
 /* ------------------------------------------------------------------ *
- * 2.4 回滚：上线回滚（无写口，阻塞声明）+ 版本内容回滚
- *     （POST /api/employee-version-rollback：用旧版内容新建一个版本）
+ * 员工卡：发布状态 / 五项必过检查 / 生效目标 / 发布记录 / 发布按钮。
+ * ------------------------------------------------------------------ */
+
+interface EmployeeCardProps {
+  emp: ReleaseEmployeeRow;
+  selected: boolean;
+  releases: ReleaseReleases;
+  events: ReleaseEventRow[];
+  outcome: PublishOutcome | null;
+  pending: boolean;
+  onPublish: (employeeId: string) => void;
+}
+
+function EmployeeReleaseCard({ emp, selected, releases, events, outcome, pending, onPublish }: EmployeeCardProps): ReactNode {
+  const disabledReason = publishDisabledReason(emp);
+  const disabled = disabledReason !== null || pending;
+  return (
+    <section
+      className="min-w-0 max-w-full rounded border border-border p-3"
+      data-testid={`apr5-release-emp-${emp.employeeId}`}
+      data-selected={selected ? "1" : undefined}
+      aria-label={`员工 ${emp.name} 的发布面`}
+    >
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h4 className="min-w-0 break-words text-sm font-medium" data-testid={`apr5-release-emp-name-${emp.employeeId}`}>
+          {emp.name}
+          {emp.title === "" ? "" : ` · ${emp.title}`}
+        </h4>
+        <span className="text-xs text-muted-foreground">
+          生命周期：{lifecycleText(emp.lifecycleState === "" ? null : emp.lifecycleState)}
+        </span>
+        <span
+          className="rounded border border-border px-1.5 py-0.5 text-xs"
+          data-published={emp.published ? "true" : "false"}
+          data-testid={`apr5-release-emp-state-${emp.employeeId}`}
+        >
+          {publishStateText(emp)}
+        </span>
+      </div>
+
+      <p className="mt-1 min-w-0 break-words text-xs text-muted-foreground" data-testid={`apr5-release-emp-version-${emp.employeeId}`}>
+        {emp.currentVersionNo === null
+          ? "服务端没有回传当前版本。"
+          : `当前版本 v${emp.currentVersionNo}${emp.currentVersionId === null ? "" : `（${emp.currentVersionId}）`}。`}
+      </p>
+
+      <div className="mt-2 min-w-0" data-testid={`apr5-release-checks-${emp.employeeId}`} aria-label="五项必过检查（服务端权威）">
+        <p className="text-xs text-muted-foreground">
+          必过检查由服务端权威计算；「未能确认」同样阻断上线，不当作通过。
+        </p>
+        <ul className="mt-1 min-w-0 space-y-1">
+          {emp.checks.map((check) => (
+            <li
+              key={check.key}
+              className="min-w-0 break-words text-xs"
+              data-check={check.state}
+              data-testid={`apr5-release-check-${emp.employeeId}-${check.key}`}
+            >
+              <span className="font-medium">{check.label}</span>
+              <span className="ml-2" data-testid={`apr5-release-check-state-${emp.employeeId}-${check.key}`}>
+                {CHECK_STATE_LABEL[check.state]}
+              </span>
+              {check.detail !== "" ? (
+                <span className="block text-muted-foreground" data-testid={`apr5-release-check-detail-${emp.employeeId}-${check.key}`}>
+                  {check.detail}
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-1 text-xs text-muted-foreground" data-testid={`apr5-release-checks-verdict-${emp.employeeId}`}>
+          {checksVerdict(emp.checks)}
+        </p>
+      </div>
+
+      <div className="mt-2 min-w-0" data-testid={`apr5-release-targets-${emp.employeeId}`} aria-label="生效目标">
+        <p className="text-xs text-muted-foreground">生效目标（服务端返回的 active 工位）：</p>
+        {emp.targets.length === 0 ? (
+          <p className="mt-1 text-xs" data-testid={`apr5-release-targets-empty-${emp.employeeId}`}>
+            没有生效目标（服务端回 0 个 active 工位）。
+          </p>
+        ) : (
+          <ul className="mt-1 min-w-0 space-y-1">
+            {emp.targets.map((target, index) => (
+              <li
+                key={target.id}
+                className="min-w-0 break-words text-xs"
+                data-testid={`apr5-release-target-${emp.employeeId}-${index}`}
+              >
+                {target.channel === "" ? "渠道未回传" : target.channel} · {target.bindingType === "" ? "绑定类型未回传" : target.bindingType} ·{" "}
+                {target.externalRef === "" ? "外部引用未回传" : target.externalRef}
+                {target.status === "" ? "" : `（${target.status}）`}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="mt-2 min-w-0" data-testid={`apr5-release-rel-${emp.employeeId}`} aria-label="发布记录">
+        <p className="text-xs text-muted-foreground">发布记录：</p>
+        {releases.state === "unavailable" ? (
+          <p className="mt-1 text-xs" data-testid={`apr5-release-rel-unavailable-${emp.employeeId}`}>
+            发布记录读取失败：{releases.detail ?? "服务端没有给出原因。"}——不拿空列表冒充「没有记录」。
+          </p>
+        ) : events.length === 0 ? (
+          <p className="mt-1 text-xs" data-testid={`apr5-release-rel-empty-${emp.employeeId}`}>
+            该员工没有发布动作记录。
+          </p>
+        ) : (
+          <ul className="mt-1 min-w-0 space-y-1">
+            {events.map((event, index) => (
+              <li
+                key={event.eventId ?? `no-${index}`}
+                className="min-w-0 break-words text-xs"
+                data-testid={`apr5-release-rel-row-${emp.employeeId}-${index}`}
+              >
+                <span data-testid={`apr5-release-rel-at-${emp.employeeId}-${index}`}>{atText(event.occurredAt)}</span>
+                <span className="ml-2" data-testid={`apr5-release-rel-actor-${emp.employeeId}-${index}`}>
+                  {event.actorId === null
+                    ? event.responsibleHumanId === null
+                      ? "记录里没有给出操作者"
+                      : `责任人 ${event.responsibleHumanId}`
+                    : `${event.actorType === null ? "" : `${event.actorType} · `}${event.actorId}`}
+                </span>
+                <span className="ml-2" data-testid={`apr5-release-rel-action-${emp.employeeId}-${index}`}>
+                  {eventActionText(event.action)}
+                </span>
+                <span className="block text-muted-foreground" data-testid={`apr5-release-rel-transition-${emp.employeeId}-${index}`}>
+                  {event.beforeLifecycleState === null && event.afterLifecycleState === null
+                    ? "前后状态未回传"
+                    : `${lifecycleText(event.beforeLifecycleState)} → ${lifecycleText(event.afterLifecycleState)}`}
+                </span>
+                {event.eventId !== null ? (
+                  <Link
+                    className="underline"
+                    to={`/audit?detail=${encodeURIComponent(event.eventId)}`}
+                    data-testid={`apr5-release-rel-link-${emp.employeeId}-${index}`}
+                  >
+                    {event.eventId}
+                  </Link>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
+        <button
+          type="button"
+          className="rounded border border-border px-2 py-1 text-xs disabled:opacity-50"
+          data-testid={`apr5-release-publish-${emp.employeeId}`}
+          disabled={disabled}
+          title={pending ? "正在提交发布请求…" : (disabledReason ?? undefined)}
+          onClick={() => onPublish(emp.employeeId)}
+        >
+          {pending ? "发布中…" : "发布上线"}
+        </button>
+        {pending ? (
+          <span className="text-xs text-muted-foreground" data-testid={`apr5-release-publish-pending-${emp.employeeId}`}>
+            正在提交发布请求…
+          </span>
+        ) : disabledReason !== null ? (
+          <span className="text-xs text-muted-foreground" data-testid={`apr5-release-publish-note-${emp.employeeId}`}>
+            {disabledReason}
+          </span>
+        ) : null}
+      </div>
+      {outcome === null ? null : <div className="mt-2 min-w-0">
+        <PublishOutcomeBlock employeeId={emp.employeeId} outcome={outcome} />
+      </div>}
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * 版本内容回滚（POST /api/employee-version-rollback：用旧版内容新建一个版本）。
+ * 对外上线的回滚写口仍然没有——下方如实声明，不造假写口。
  * ------------------------------------------------------------------ */
 
 /** 回滚列表的一行：只取 id / 编号 / 生效时间 / 变更说明，不猜其它字段。 */
@@ -485,7 +901,7 @@ function RollbackPanel({ employeeId, data, onApplied }: RollbackProps): ReactNod
           </span>
         </div>
         <p className="mt-1 text-xs text-muted-foreground" data-testid="apr5-release-rollback-launch-reason">
-          原因：没有对外上线（发布）的回滚写口，也没有「上一上线版本」指针（2.1 契约已逐项取证）。
+          原因：没有对外上线（发布）的回滚写口，也没有「上一上线版本」指针（契约已逐项取证）。
           下面能回滚的是员工版本内容，不是对外上线记录；两者不混为一谈。
         </p>
       </div>
@@ -599,22 +1015,86 @@ function RollbackPanel({ employeeId, data, onApplied }: RollbackProps): ReactNod
   );
 }
 
+/* ------------------------------------------------------------------ *
+ * 页面主体。
+ * ------------------------------------------------------------------ */
+
 export function ReleaseSurface(): ReactNode {
   const [params, setParams] = useSearchParams();
   const employeeId = (params.get("employeeId") ?? "").trim();
   const pickedAction = (params.get("action") ?? "").trim();
-  const employees = useEmployees();
-  const actions = useReleaseActions(employeeId);
-  const precheck = usePrecheck(employeeId);
+  const overview = useReleaseOverview();
   const [rollbackNonce, setRollbackNonce] = useState(0);
   const rollback = useRollback(employeeId, rollbackNonce);
-  const now = new Date();
-  const windowFrom = new Date(now.getTime() - RELEASE_AUDIT_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  const [publishing, setPublishing] = useState<string | null>(null);
+  const [outcomes, setOutcomes] = useState<Record<string, PublishOutcome>>({});
+  const publishSeq = useRef(0);
+
+  const overviewState = overview.state;
+  const employees = overviewState.phase === "ok" ? overviewState.value.employees : [];
   // 从值班台「去上线」跳进来时，标题要能看出是哪个员工（上下文走 URL 参数，这里只做展示）。
-  const pickedName =
-    employeeId !== "" && employees.phase === "ok"
-      ? employees.value.find((row) => row.id === employeeId)?.name ?? ""
-      : "";
+  const pickedName = employees.find((row) => row.employeeId === employeeId)?.name ?? "";
+
+  const publish = async (id: string): Promise<void> => {
+    const csrf = csrfWriteHeaders();
+    if (!csrf) {
+      // 无会话不发送写请求（与仓内其它 BFF 写口同例）：如实落失败态。
+      setOutcomes((prev) => ({
+        ...prev,
+        [id]: { kind: "error", sentence: NOT_LOGGED_IN_COPY, code: null, requestId: null },
+      }));
+      return;
+    }
+    setPublishing(id);
+    setOutcomes((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    publishSeq.current += 1;
+    try {
+      const res = await fetchJSON<PublishResponse>(RELEASE_PUBLISH_URL, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "x-console-write": "1",
+          "Idempotency-Key": `release-publish-${Date.now()}-${publishSeq.current}`,
+          ...csrf,
+        },
+        body: JSON.stringify({ employeeId: id }),
+      });
+      const audit = res?.audit ?? null;
+      setOutcomes((prev) => ({
+        ...prev,
+        [id]: {
+          kind: "success",
+          previousLifecycleState: str(res?.previousLifecycleState),
+          auditPresent: audit !== null,
+          auditRecorded: audit?.recorded === true,
+          auditEventId: audit === null ? null : str(audit.eventId),
+          auditReason: audit === null ? null : str(audit.reason),
+        },
+      }));
+      // 成功不乐观改屏：重读服务端发布面，屏上说的是服务说的。
+      overview.reload();
+    } catch (cause) {
+      const outcome = parsePublishFailure(cause);
+      setOutcomes((prev) => ({ ...prev, [id]: outcome }));
+      // 改变了服务端状态的失败（已在岗/部分成功/未确认/不可发布）也要重读，
+      // 让卡片反映服务当前状态，而不是停在点击前的旧读数。
+      if (
+        outcome.kind === "already_active" ||
+        outcome.kind === "not_publishable" ||
+        outcome.kind === "partial" ||
+        outcome.kind === "write_unverified"
+      ) {
+        overview.reload();
+      }
+    } finally {
+      setPublishing(null);
+    }
+  };
 
   return (
     <div className="min-w-0 max-w-full space-y-4" data-testid="apr5-release-surface">
@@ -627,12 +1107,113 @@ export function ReleaseSurface(): ReactNode {
         </Link>
       </div>
       <p className="max-w-prose min-w-0 break-words text-xs text-muted-foreground" data-testid="apr5-release-sub">
-        这里是「对外上线」面，不是待处理队列：队列里的审批决定仍在待处理里做。下面只列已经实测可用的上线动作入口，
-        以及三件当前没有读口或写口的事 —— 缺什么就写明缺哪个口，不摆示例行。
+        这里是「对外上线」面，不是待处理队列：队列里的审批决定仍在待处理里做。发布状态、五项必过检查、
+        生效目标与发布记录都以服务端读口 GET /agent-api/api/release/overview 为准；发布动作走
+        POST /agent-api/api/release/publish，由服务端在写入时复验。一次「配置已保存」不会被说成「已上线」。
       </p>
+
+      {overviewState.phase === "ok" && overviewState.value.asOf !== null ? (
+        <p className="text-xs text-muted-foreground" data-testid="apr5-release-asof">
+          数据截至 {atText(overviewState.value.asOf)}（服务端时刻）。
+        </p>
+      ) : null}
+
+      <div className="flex min-w-0 flex-wrap items-center gap-2" data-testid="apr5-release-picker">
+        <span className="text-xs text-muted-foreground">按员工看：</span>
+        {overviewState.phase === "ok" && employees.length > 0 ? (
+          employees.map((row) => {
+            const active = row.employeeId === employeeId;
+            return (
+              <button
+                key={row.employeeId}
+                type="button"
+                className="rounded border border-border px-2 py-0.5 text-xs"
+                data-testid={`apr5-release-pick-${row.employeeId}`}
+                aria-pressed={active}
+                onClick={() => {
+                  const next = new URLSearchParams(params);
+                  if (active) next.delete("employeeId");
+                  else next.set("employeeId", row.employeeId);
+                  setParams(next, { replace: true });
+                }}
+              >
+                {row.name || row.employeeId}
+              </button>
+            );
+          })
+        ) : overviewState.phase === "fail" ? (
+          <span className="text-xs text-muted-foreground" data-testid="apr5-release-picker-fail">
+            发布面这次没有读到：{overviewState.reason}
+          </span>
+        ) : overviewState.phase === "ok" ? (
+          <span className="text-xs text-muted-foreground" data-testid="apr5-release-picker-empty">
+            服务端没有回可选的员工行。
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground" data-testid="apr5-release-picker-loading">
+            正在读取发布面…
+          </span>
+        )}
+      </div>
+
+      {overviewState.phase === "loading" ? (
+        <p className="text-xs text-muted-foreground" data-testid="apr5-release-overview-loading">
+          正在读取服务端发布面…
+        </p>
+      ) : overviewState.phase === "fail" ? (
+        <p
+          className="rounded border border-dashed border-border p-3 text-xs"
+          data-testid="apr5-release-overview-fail"
+          data-fail-kind={overviewState.kind}
+        >
+          {overviewState.kind === "login"
+            ? "需重新登录："
+            : overviewState.kind === "unwired"
+              ? "读口未接通："
+              : "这次没能读到："}
+          {overviewState.reason}
+        </p>
+      ) : employees.length === 0 ? (
+        <p
+          className="rounded border border-dashed border-border p-3 text-xs"
+          data-testid="apr5-release-overview-empty"
+        >
+          服务端没有回员工行：不凭想象列员工。
+        </p>
+      ) : (
+        <section className="min-w-0 max-w-full space-y-3" data-testid="apr5-release-employees" aria-label="员工发布面">
+          {employees.map((emp) => (
+            <EmployeeReleaseCard
+              key={emp.employeeId}
+              emp={emp}
+              selected={emp.employeeId === employeeId}
+              releases={overviewState.phase === "ok" ? overviewState.value.releases : { state: "unavailable", items: [], detail: null }}
+              events={
+                overviewState.phase === "ok"
+                  ? overviewState.value.releases.items.filter((event) => event.employeeId === emp.employeeId)
+                  : []
+              }
+              outcome={outcomes[emp.employeeId] ?? null}
+              pending={publishing === emp.employeeId}
+              onPublish={(id) => void publish(id)}
+            />
+          ))}
+        </section>
+      )}
+
+      {employeeId === "" ? (
+        <p className="text-xs text-muted-foreground" data-testid="apr5-release-rb-needs-scope">
+          版本内容回滚按员工走：先在上方选一位员工，再读它的版本历史。
+        </p>
+      ) : (
+        <RollbackPanel employeeId={employeeId} data={rollback} onApplied={() => setRollbackNonce((n) => n + 1)} />
+      )}
 
       <section className="min-w-0 space-y-2" data-testid="apr5-release-actions" aria-label="可执行的上线动作">
         <h3 className="text-sm font-medium">可执行的上线动作</h3>
+        <p className="text-xs text-muted-foreground" data-testid="apr5-release-actions-note">
+          发布上线在本页直接走服务端写口（上方员工卡）；下面这些写口仍在员工配置 / 待处理队列里做。
+        </p>
         <ul className="min-w-0 space-y-2">
           {ACTION_ROWS.map((row) => (
             <li
@@ -655,237 +1236,48 @@ export function ReleaseSurface(): ReactNode {
         </ul>
       </section>
 
-      <section
-        className="min-w-0 space-y-2"
-        data-testid="apr5-release-precheck"
-        data-precheck={precheck.phase}
-        aria-label="上线前检查"
-      >
-        <h3 className="text-sm font-medium">上线前检查</h3>
-        <p className="text-xs text-muted-foreground" data-testid="apr5-release-precheck-gate">
-          拦截由服务端迁移闸执行：条件不满足时服务端以 409 守卫失败拒绝，生命周期不写、审计不落；本块只提前
-          提示，不代替服务端拒绝。
-        </p>
-        {precheck.phase === "loading" ? (
-          <p className="text-xs text-muted-foreground" data-testid="apr5-release-precheck-loading">
-            正在核对可取证的前置项…
-          </p>
-        ) : precheck.phase === "fail" ? (
-          <p className="text-xs" data-testid="apr5-release-precheck-fail" data-fail-kind={precheck.kind}>
-            前置项读不到：{precheck.reason}。不拿「未检查」当作「通过」。
-          </p>
-        ) : (
-          <>
-            <ul className="space-y-1" data-testid="apr5-release-precheck-list">
-              {precheck.value.map((item) => (
-                <li
-                  key={item.key}
-                  className="text-xs"
-                  data-testid={`apr5-release-check-${item.key}`}
-                  data-check={item.state}
-                  data-blocks={item.blocks ? "1" : "0"}
-                >
-                  <span className="font-medium">{item.label}</span>
-                  <span className="ml-2" data-testid={`apr5-release-check-state-${item.key}`}>
-                    {item.state === "pass"
-                      ? "通过"
-                      : item.state === "fail"
-                        ? "未通过（服务端会拒）"
-                        : "提示，不参与拦截"}
-                  </span>
-                  <span className="block text-muted-foreground" data-testid={`apr5-release-check-detail-${item.key}`}>
-                    {item.detail}
-                  </span>
-                  <span className="block text-muted-foreground" data-testid={`apr5-release-check-evidence-${item.key}`}>
-                    取证方式：{item.evidence}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="text-xs text-muted-foreground" data-testid="apr5-release-precheck-verdict">
-              {precheck.value.some((item) => item.blocks && item.state === "fail")
-                ? "有可取证的前置项未通过：按当前条件执行上线会被服务端拒绝，先把未通过项补齐。"
-                : precheck.value.some((item) => item.blocks && item.state === "unknown")
-                  ? "有前置项读不到：不当作通过，执行前请先核实。"
-                  : "可取证的前置项都已通过；服务端仍会在写入时复验（身份绑定读口已接，但本面不据此拦截）。"}
-            </p>
-          </>
-        )}
-      </section>
-
-      <RollbackPanel employeeId={employeeId} data={rollback} onApplied={() => setRollbackNonce((n) => n + 1)} />
-
-      <section className="min-w-0 space-y-2" data-testid="apr5-release-log" aria-label="上线动作记录">
-        <h3 className="text-sm font-medium">上线动作记录</h3>
-        <p className="text-xs text-muted-foreground" data-testid="apr5-release-log-scope">
-          范围：按员工读取审计事件（最近 {RELEASE_AUDIT_WINDOW_DAYS} 天窗口，每次最多 {RELEASE_AUDIT_LIMIT} 条）。
-          只显示契约里可观察的两列（操作者 / 生效时刻）；生效目标与回滚基线在下方写明不可观察。
-        </p>
-
-        <div className="flex min-w-0 flex-wrap items-center gap-2" data-testid="apr5-release-picker">
-          <span className="text-xs text-muted-foreground">按员工看：</span>
-          {employees.phase === "ok" && employees.value.length > 0 ? (
-            employees.value.map((row) => {
-              const active = row.id === employeeId;
-              return (
-                <button
-                  key={row.id}
-                  type="button"
-                  className="rounded border border-border px-2 py-0.5 text-xs"
-                  data-testid={`apr5-release-pick-${row.id}`}
-                  aria-pressed={active}
-                  onClick={() => {
-                    const next = new URLSearchParams(params);
-                    if (active) next.delete("employeeId");
-                    else next.set("employeeId", row.id);
-                    setParams(next, { replace: true });
-                  }}
-                >
-                  {row.name || row.id}
-                </button>
-              );
-            })
-          ) : employees.phase === "fail" ? (
-            <span className="text-xs text-muted-foreground" data-testid="apr5-release-picker-fail">
-              员工台账这次没有读到：{employees.reason}（未选员工前不读审计）
-            </span>
-          ) : employees.phase === "ok" ? (
-            <span className="text-xs text-muted-foreground" data-testid="apr5-release-picker-empty">
-              员工台账里没有可选的员工。
-            </span>
-          ) : (
-            <span className="text-xs text-muted-foreground" data-testid="apr5-release-picker-loading">
-              正在读取员工台账…
-            </span>
-          )}
-        </div>
-
-        {employeeId === "" ? (
-          <p className="text-xs text-muted-foreground" data-testid="apr5-release-needs-scope">
-            先选一位员工：上线动作按员工归属，没有员工就查不到动作，本页不凭想象列行。
-          </p>
-        ) : actions.phase === "loading" ? (
-          <p className="text-xs text-muted-foreground" data-testid="apr5-release-log-loading">
-            正在读取所选员工的上线动作…
-          </p>
-        ) : actions.phase === "fail" ? (
-          <p
-            className="rounded border border-dashed border-border p-3 text-xs"
-            data-testid="apr5-release-log-fail"
-            data-fail-kind={actions.kind}
-          >
-            {actions.kind === "login" ? "需重新登录：" : actions.kind === "unwired" ? "读口未接通：" : "这次没能读到："}
-            {actions.reason}
-          </p>
-        ) : actions.value.length === 0 ? (
-          <p className="rounded border border-dashed border-border p-3 text-xs" data-testid="apr5-release-log-empty">
-            所选窗口内没有上线动作。
-            <span className="block text-muted-foreground" data-testid="apr5-release-log-empty-cond">
-              窗口 {windowFrom.toISOString()} → {now.toISOString()}；过滤：动作码{" "}
-              {RELEASE_AUDIT_ACTIONS.map((action) => action.code).join(" / ")}；员工 {employeeId}。
-            </span>
-          </p>
-        ) : (
-          <div
-            className="overflow-x-auto"
-            data-testid="apr5-release-log-scroll"
-            data-scroll="x"
-            tabIndex={0}
-            aria-label="上线动作记录表格（容器内横向滚动，窄屏不把列压成单字）"
-          >
-          <table className="w-full min-w-[520px] text-xs" data-testid="apr5-release-log-table">
-            <thead>
-              <tr className="text-left text-muted-foreground">
-                <th className="p-1">动作</th>
-                <th className="p-1">操作者</th>
-                <th className="p-1">生效时刻</th>
-                <th className="p-1">审计编号</th>
-              </tr>
-            </thead>
-            <tbody>
-              {actions.value.map((row, index) => (
-                <tr key={`${row.eventId ?? "na"}-${index}`} data-testid={`apr5-release-log-row-${index}`}>
-                  <td className="p-1">
-                    <span>{RELEASE_AUDIT_ACTIONS.find((action) => action.code === row.action)?.label ?? row.action}</span>
-                    <span className="block text-muted-foreground">员工 {row.employeeId}</span>
-                  </td>
-                  <td className="p-1" data-testid={`apr5-release-log-actor-${index}`}>
-                    {row.actor}
-                  </td>
-                  <td className="p-1" data-testid={`apr5-release-log-at-${index}`}>
-                    {atText(row.at)}
-                  </td>
-                  <td className="p-1">
-                    {row.eventId ? (
-                      <Link
-                        className="underline"
-                        to={`/audit?detail=${encodeURIComponent(row.eventId)}`}
-                        data-testid={`apr5-release-log-link-${index}`}
-                      >
-                        {row.eventId}
-                      </Link>
-                    ) : (
-                      <span className="text-muted-foreground">记录里没有给出事件编号</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        )}
-
-        <ul className="min-w-0 space-y-2" data-testid="apr5-release-unobservable">
-          {IMMUTABLE_FIELDS.map((field) => (
-            <li
-              key={field.key}
-              className="min-w-0 rounded border border-dashed border-border p-3 text-xs"
-              data-testid={`apr5-release-unobservable-${field.key}`}
-            >
-              <b className="mr-2">{field.label}</b>
-              <span className="text-muted-foreground">{field.reason}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <ReleaseGateCard />
 
-      <section className="min-w-0 space-y-2" data-testid="apr5-release-gaps" aria-label="暂无读口或写口的上线环节">
-        <h3 className="text-sm font-medium">暂无读口或写口的上线环节</h3>
+      <section className="min-w-0 space-y-2" data-testid="apr5-release-gaps" aria-label="暂无写口的上线环节">
+        <h3 className="text-sm font-medium">暂无写口的上线环节</h3>
         <ul className="min-w-0 space-y-2">
-          <li
-            className="min-w-0 rounded border border-dashed border-border p-3 text-xs"
-            data-testid="apr5-release-gap-history"
-          >
-            <b className="mr-2">上线记录</b>
-            <span className="text-muted-foreground">
-              部分可读：上面只列四个已实测动作码在窗口内的审计事件；更早的历史与其它动作码需另翻审计，本页不拼台账。
-            </span>
-          </li>
           <li
             className="min-w-0 rounded border border-dashed border-border p-3 text-xs"
             data-testid="apr5-release-gap-rollback"
           >
-            <b className="mr-2">回滚</b>
+            <b className="mr-2">发布回滚</b>
             <span className="text-muted-foreground">
-              缺写口：没有回滚写口，也就没有「上一生效版本」可回；本页不给回滚按钮，避免点了没反应。
+              缺写口：没有对外上线（发布）的回滚写口，也没有「上一上线版本」指针可回；本页不给发布回滚按钮，
+              避免点了没反应。上方回滚面板里的版本内容回滚是另一件事，两者不混为一谈。
             </span>
           </li>
           <li
             className="min-w-0 rounded border border-dashed border-border p-3 text-xs"
             data-testid="apr5-release-gap-channel"
           >
-            <b className="mr-2">通道绑定</b>
+            <b className="mr-2">渠道绑定</b>
             <span className="text-muted-foreground">
-              缺读口也缺写口：渠道绑定不属于本 change，渠道可达性只能作上线前检查项，本页不展示绑定状态。
+              读口已接、写口仍缺：生效目标现在可观察（发布面读口返回 active 工位，渠道可达性也是五项必过检查之一）；
+              渠道绑定的写口还没有，本页不给绑定编辑入口。
             </span>
           </li>
         </ul>
         <p className="text-xs text-muted-foreground" data-testid="apr5-release-no-fixtures">
-          本页不写示例行，也不把一次「已保存」说成一次「已上线」；三者补口后另立 change。
+          本页不写示例行；「已上线」只认服务端的 published 与发布写口回读，一次「配置已保存」不会被说成「已上线」。
         </p>
       </section>
+
+      <ul className="min-w-0 space-y-2" data-testid="apr5-release-unobservable">
+        <li
+          className="min-w-0 rounded border border-dashed border-border p-3 text-xs"
+          data-testid="apr5-release-unobservable-baseline"
+        >
+          <b className="mr-2">回滚基线（上一生效版本）</b>
+          <span className="text-muted-foreground">
+            不可观察：版本读口只有当前版本与历史列表，没有「上一生效版本」指针；也没有对外上线的回滚写口。
+          </span>
+        </li>
+      </ul>
     </div>
   );
 }

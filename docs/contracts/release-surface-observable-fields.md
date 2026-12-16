@@ -1,6 +1,6 @@
 # 对外上线动作：可观察字段契约
 
-日期：2026-12-01 ｜ 归属：`console-release-surface` 2.1 ｜ 状态：**冻结口径，2.2 起按此渲染**
+日期：2026-12-01 ｜ 归属：`console-release-surface` 2.1 ｜ 状态：**冻结口径；2026-12-16 起 3.0 按服务端权威发布面渲染（见 §五，本节以下 2.1/2.2 口径中与之冲突处按 §五 执行）**
 
 本契约回答一个问题：一个「对外上线」动作，页面上到底能写出哪几个字段、每个字段凭什么写。
 
@@ -50,7 +50,7 @@
 
 | 字段 | 状态 | 原因（为什么写不出取证方式） |
 |---|---|---|
-| **生效目标（渠道 / 对客面）** | **当前不可观察** | 控制台与上游都不存在「渠道 / 对客面 / 通道绑定」实体：无 `/api/channels` 族、无 connector 族、审计 `resource.type` 只有 `employee` / `task` / `grant` 之类，没有可指向的对外面。审计能回答「对哪个员工做了什么」，回答不了「哪个渠道收到了」。2.1 不定义该字段；等渠道绑定写口另立 change 后再补。 |
+| **生效目标（渠道 / 对客面）** | **3.0 起可观察（原「当前不可观察」作废）** | SB2 上线 `GET /agent-api/api/release/overview`：每员工返回 `targets[]`（`id`/`bindingType`/`channel`/`externalRef`/`status`，即 active 工位）。2.1 时「控制台与上游都不存在渠道/对客面实体」的取证结论已被该读口推翻；渠道绑定的**写口**仍缺（见 §五）。 |
 | **回滚基线（上一生效版本）** | **当前不可观察** | 版本读口只给 `currentVersionId` 与历史列表（`GET /api/employee-versions`），没有「上一生效版本」指针或「回滚目标」字段；写侧也没有「对外上线回滚」动作（审计里 `employee.version.rolled_back` 属员工版本回滚的既存标签，**不是**对外上线回滚口）。审计事件里的 `employeeVersionRef` 只是「那一刻的版本引用」，不能反推成「可回滚到它」。 |
 
 **连带结论**：既然「生效目标」与「回滚基线」不可观察，本 change 内任何「已上线 / 已回滚 / 已恢复」的对客叙述都缺乏证据基础 —— 页面只允许写「已保存 / 已记录（审计编号 …）」。
@@ -79,3 +79,69 @@ curl -s -H "X-Tenant-Id: t_seakoi_pilot" -H "X-Internal-Token: $TOK" \
 ```
 
 实测动作分布（同一员工最近 40 条，2026-12-01）：`employee.live_config_changed` 2、`employee.access_mode_changed` 1、`employee.version.created` 1、`employee.updated` 8、`employee.lifecycle.denied` 2、`grant.create.denied` 1、`budget.ledger_entry_applied` 24、`budget.ledger_ensured` 1。
+
+---
+
+## 五、3.0（2026-12-16）：服务端权威发布面（SB2 实测）
+
+发布面（`/approvals?view=release`）不再由前端汇总 + 前端本地预检规则拼结论，改为服务端权威接口。**前端不做任何本地补偿/降级合并冒充服务端结果。**
+
+### 读口：`GET /agent-api/api/release/overview`（登录态）
+
+```json
+{
+  "employees": [{
+    "employeeId": "emp_…", "name": "…", "title": "…",
+    "lifecycleState": "draft|onboarding|active|paused|offboarding|archived",
+    "published": true,
+    "currentVersionId": "empv_…", "currentVersionNo": 2,
+    "checks": [
+      {"key": "version", "label": "配置版本存在", "state": "pass|fail|unknown", "detail": "当前版本 v2"},
+      {"key": "model", "label": "主模型路由可读", "state": "…", "detail": "…"},
+      {"key": "channel", "label": "生效渠道已绑定", "state": "…", "detail": "…"},
+      {"key": "access", "label": "访问边界有效", "state": "…", "detail": "…"},
+      {"key": "budget", "label": "预算有效", "state": "…", "detail": "…"}
+    ],
+    "targets": [{"id": "ws_…", "bindingType": "dm|group|app|…", "channel": "feishu|…", "externalRef": "…", "status": "active"}]
+  }],
+  "releases": {
+    "state": "ok|unavailable",
+    "items": [{"eventId": "…", "occurredAt": "…", "actor": {"type": "…", "id": "…"}, "responsibleHumanId": "…", "action": "…", "employeeId": "…", "employeeVersionRef": "…", "beforeLifecycleState": "…", "afterLifecycleState": "…"}],
+    "detail": "审计读口返回 HTTP 503"
+  },
+  "asOf": "2026-12-16T02:51:04Z"
+}
+```
+
+- **五项必过检查**（version / model / channel / access / budget）由服务端权威计算；`state` 三态：`pass`=通过、`fail`=未通过、`unknown`=未能确认。**`unknown` 同样阻断发布，页面不得显示成通过。**
+- **生效目标现可观察**：`targets[]` 即 active 工位（active workstations），页面逐条列出 channel / bindingType / externalRef；`published = true` 当且仅当 `lifecycleState=active` 且至少一个生效目标。
+- **发布记录**：`releases.items` 取代 2.2 的逐动作码扫审计口；每行展示发生时刻（只认 `occurredAt`）、操作者（`actor.type·actor.id`，缺则 `responsibleHumanId`，再缺写「记录里没有给出操作者」）、动作、前后生命周期。`releases.state==="unavailable"` 时页面展示 `detail` 的读取失败原因，**不拿空列表冒充「没有记录」**。
+- 502/401/403/5xx 按既有失败态三态展示（login / unwired / error），不冒充空数据。
+
+### 写口：`POST /agent-api/api/release/publish`
+
+体 `{"employeeId": "emp_…"}`；要求 `credentials:"include"`、`content-type: application/json`、头 `x-console-write: 1`、`...csrfWriteHeaders()`（无 CSRF cookie 时不发送写请求，如实落「需要登录后才能提交。」）、唯一 `Idempotency-Key`（`release-publish-${Date.now()}-${seq}`）。
+
+| 响应 | 页面行为 |
+|---|---|
+| 200 `{ok:true, lifecycleState:"active", previousLifecycleState, targets, checks, audit:{recorded, eventId?, reason?}}` | 显示已上线 + 审计结果；重读 overview。**`audit.recorded===false` 必须如实提示审计上报失败及原因，不假装已审计**（audit 段缺失写「没有回传审计结果」）。 |
+| 409 `release.precheck_failed`（带 `failures[]`） | 展示未通过/未能确认项，**不显示为已上线**；不改服务端状态、不重发。 |
+| 409 `release.already_active`（带 `targets`） | 如实写「已经在岗，本次没有重复上线」，重读 overview。 |
+| 409 `release.not_publishable`（带 `lifecycleState`） | 如实写不可发布与当前生命周期，重读 overview。 |
+| 409/502 `release.publish_partial`（`lifecycleState:"onboarding"`, `upstreamStatus`） | 如实写「已进入待上岗，但正式上线未通过——没有上线」，重读 overview。 |
+| 502 `release.write_unverified`（`observedLifecycleState`） | 如实写「上线后回读未确认」+ 观察到的生命周期；不当作已上线、不盲目重发，重读 overview。 |
+| 400/401/403/CSRF 错、`console.upstream_unavailable` 等 | 简洁中文 + code（+ rid 如可得）；403 CSRF 走 `csrfFailureCopy` 公共句。 |
+
+可发布状态：`draft` / `onboarding` / `paused` 按钮可点；`published` / `active` / `offboarding` / `archived` 与读不出的生命周期一律禁用并给说明；请求中禁用。
+
+### 审计动作码（发布面相关）
+
+- `employee.release.published` —— 发布上线成功落审计。
+- `employee.lifecycle.transitioned` —— 生命周期切换（含发布引起的 onboarding→active）。
+- 认不出的 action 码原样展示，不猜标签。
+
+### 不变项
+
+- 对外上线的**回滚写口仍然没有**：页面继续如实声明，不造假写口；「回滚基线（上一生效版本）」仍不可观察（§二）。
+- 一次「配置已保存」永远不说成「已上线」；「已上线」只认服务端 `published` 与发布写口回读。
+- A4 链节 `?employeeId=` / 值班台上下文入口行为保持（深链两种形制落同一上线面，见 `approvals.release.deeplinks.test.tsx` / `approvals.release.link.test.tsx`）。
