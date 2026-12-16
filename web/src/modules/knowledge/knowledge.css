@@ -2693,3 +2693,61 @@
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
 }
+
+/* ── 移动端/触控命中区 + 焦点环（审计读数：刷新/搜索 27.5、新建 30.6、复制 27.5/22.5、space 钮 22.5/23.3、引用记录 18.6）──
+   延续上方 UX r1 P1-5 的 E4 路子：按钮补 min-height（主行动作 40），行内文字链接视觉不动、
+   用伪元素纵向外扩；与 767.98 档的 44px 兜底不重叠（.knw5-drill/.knw5-copy 等保持原值不缩回）。
+   只做纵向扩展，375 档不新增横向溢出；桌面 1440/1920 布局不变。 */
+@media (max-width: 720px), (pointer: coarse) {
+  /* 主行动作：刷新与全局搜索提交、空间新建主钮提到 40。 */
+  .knw5-refresh,
+  [data-testid="kn6-search-submit"],
+  [data-testid="kn8-global-submit"],
+  .kn-form-btn--primary {
+    min-height: 40px;
+  }
+  .kn-form-btn,
+  .knI-copy,
+  .knG-copy {
+    min-height: 36px;
+  }
+  /* 空间切换钮（22.5 档）：视觉不动，伪元素外扩命中区。 */
+  .kn-space-toggle {
+    position: relative;
+  }
+  .kn-space-toggle::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -11px;
+    bottom: -11px;
+  }
+  /* 行内/引用文字链接（18.6 与 23.3 档）：纵向外扩，不改行高与列宽。 */
+  .knw5-link,
+  a.knw5-rowlink {
+    position: relative;
+  }
+  .knw5-link::after,
+  a.knw5-rowlink::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -10px;
+    bottom: -10px;
+  }
+}
+
+/* 焦点环（所有指针类型）：只补原本缺 :focus-visible 的元素；已有环的选择器（kn-space-toggle、
+   kn-form-btn、knw5-input、knB-link 等）不动。 */
+.knw5-refresh:focus-visible,
+[data-testid="kn6-search-submit"]:focus-visible,
+[data-testid="kn8-global-submit"]:focus-visible,
+.knI-copy:focus-visible,
+.knG-copy:focus-visible,
+.knw5-link:focus-visible,
+a.knw5-rowlink:focus-visible {
+  outline: var(--focus-ring-ls);
+  outline-offset: var(--focus-ring-offset-ls);
+}

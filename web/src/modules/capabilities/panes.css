@@ -606,3 +606,12 @@
     width: 100%;
   }
 }
+
+/* ── 移动端/触控命中区（审计读数：搜索/select/input 28）──
+   输入控件在模块内提到 36；.cap-input 已有 :focus-visible 环（见上），不重复补。
+   只做纵向补高，375 档不新增横向溢出；桌面 1440/1920 布局不变。 */
+@media (max-width: 720px), (pointer: coarse) {
+  .cap-input {
+    min-height: 36px;
+  }
+}

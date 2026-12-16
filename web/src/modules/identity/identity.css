@@ -991,3 +991,36 @@
 .id-scope dt { color: var(--color-muted-foreground); }
 .id-scope dd { margin: 0; }
 .id-scope-more summary { cursor: pointer; color: var(--color-muted-foreground); }
+
+/* ── 移动端/触控命中区（审计读数：页头钮 28、筛选 chips 26、input/select 28、行链接 16.8/副链接 15）──
+   钮与输入控件补高到 36（主行动作 40）；行内文字链接视觉不动，用伪元素上下外扩命中区。
+   只做纵向扩展（left/right 为 0），375 档不新增横向溢出；桌面 1440/1920 布局不变。 */
+@media (max-width: 720px), (pointer: coarse) {
+  .id-btn {
+    min-height: 36px;
+  }
+  .id-btn--pri {
+    min-height: 40px;
+  }
+  .id-input,
+  .id-select {
+    min-height: 36px;
+  }
+  /* 绑定状态筛选 chips（primitives 的 26px 档）在模块内提到 36。 */
+  .id-chips .console-chip-btn {
+    min-height: 36px;
+  }
+  .id-rowlink,
+  .id-link {
+    position: relative;
+  }
+  .id-rowlink::after,
+  .id-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -11px;
+    bottom: -11px;
+  }
+}

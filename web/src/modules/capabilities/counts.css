@@ -357,3 +357,12 @@
 .cap-row-copy-result { display: inline-flex; min-width: 0; max-width: 100%; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cap-row-copy-status { min-width: 0; color: var(--color-muted-foreground); font-size: var(--font-size-0); overflow-wrap: anywhere; }
 .cap-row-copy-fallback { box-sizing: border-box; flex: 1 1 240px; min-width: 0; max-width: 100%; border: 1px solid var(--color-border); border-radius: 6px; padding: 4px 6px; color: var(--color-muted-foreground); font-size: var(--font-size-1); overflow-wrap: anywhere; }
+
+/* ── 焦点环（所有指针类型）：只补原本缺 :focus-visible 的元素。
+   .cap8-sort 原有 hover/focus 下划线设计保留，另补焦点环；
+   .cap7-toggle 恒与 .cap-row-copy-btn 同用（后者已有环），不重复补。 ── */
+.cap5-clear:focus-visible,
+.cap8-sort:focus-visible {
+  outline: var(--focus-ring-ls);
+  outline-offset: var(--focus-ring-offset-ls);
+}

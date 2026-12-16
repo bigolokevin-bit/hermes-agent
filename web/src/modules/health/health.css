@@ -1198,3 +1198,55 @@ button.sys5-count:hover {
   gap: var(--space-ls-2);
   padding: 0 var(--space-ls-3) var(--space-ls-3);
 }
+
+/* ── 移动端/触控命中区 + 焦点环（审计读数：刷新 28.3、状态筛选 22、搜索 24、批量 28.3、导出/复制 28.6、口径展开 15）──
+   按钮补 min-height（刷新是主行动作，40）；行内复制钮视觉不动、用伪元素纵向外扩。
+   只做纵向扩展，375 档不新增横向溢出；桌面 1440/1920 布局不变。 */
+@media (max-width: 720px), (pointer: coarse) {
+  [data-testid="sys-refresh"],
+  [data-testid="sys3-refresh"] {
+    min-height: 40px;
+  }
+  .hlt5-ops button,
+  button.sys5-count,
+  .sys-search-input,
+  .sys-search-clear,
+  .sys7-export,
+  .sys6-toggle,
+  .sys3-planned,
+  [data-testid="sys-notes-toggle"] {
+    min-height: 36px;
+  }
+  /* 行内复制钮（请求编号）：视觉不动，纵向外扩命中区。 */
+  .hlt5-copy,
+  .sys6-rid button {
+    position: relative;
+  }
+  .hlt5-copy::after,
+  .sys6-rid button::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -10px;
+    bottom: -10px;
+  }
+}
+
+/* 焦点环（所有指针类型）：只补原本缺 :focus-visible 的元素；已有环的选择器
+   （.sys9-src-link/.sys13-sort/.sys-row-copy/.sys-state-rid button/.sys-refresh-retry 等）不动。 */
+[data-testid="sys-refresh"]:focus-visible,
+[data-testid="sys3-refresh"]:focus-visible,
+.hlt5-ops button:focus-visible,
+button.sys5-count:focus-visible,
+.sys-search-input:focus-visible,
+.sys-search-clear:focus-visible,
+.sys7-export:focus-visible,
+.sys6-toggle:focus-visible,
+.sys3-planned:focus-visible,
+[data-testid="sys-notes-toggle"]:focus-visible,
+.hlt5-copy:focus-visible,
+.sys6-rid button:focus-visible {
+  outline: var(--focus-ring-ls);
+  outline-offset: var(--focus-ring-offset-ls);
+}
