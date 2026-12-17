@@ -23,7 +23,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-ls-2);
-  padding: 10px var(--space-ls-3);
+  padding: var(--space-2) var(--space-ls-3);
   border-bottom: 1px solid var(--color-border-subtle-ls);
 }
 
@@ -45,13 +45,13 @@
 }
 
 .console-card__body {
-  padding: var(--console-card-pad) 14px;
+  padding: var(--space-4) var(--space-3);
   min-width: 0;
 }
 
 .console-segbar {
   display: flex;
-  gap: 1px;
+  gap: var(--space-1);
   width: 100%;
   height: 5px;
   overflow: hidden;
@@ -75,10 +75,10 @@
 .emp-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   border: 1px solid var(--color-border-ls);
   border-radius: var(--radius-hairline);
-  padding: 0 6px;
+  padding: 0 var(--space-2);
   font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-0);
   line-height: 16px;
@@ -105,7 +105,7 @@
 .stat-value {
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--space-1);
   font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-6);
   line-height: 1.1;
@@ -152,14 +152,14 @@
   align-items: center;
   gap: var(--space-ls-2);
   min-width: 0;
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-2);
 }
 
 .console-input,
 .console-select {
   height: 28px;
   min-width: 0;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border: var(--border-strong-ls);
   border-radius: var(--radius-1);
   background: var(--color-sunken-ls);
@@ -180,9 +180,9 @@
 .console-chip-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   height: 26px;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-1);
   background: transparent;
@@ -217,7 +217,7 @@
 .console-board__col {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -225,8 +225,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 6px;
-  padding: 2px 2px 6px;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--color-border-subtle-ls);
 }
 
@@ -247,10 +247,10 @@
 .console-board__card {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-1);
   width: 100%;
   min-width: 0;
-  padding: 7px 8px;
+  padding: var(--space-2) var(--space-2);
   border: var(--border-ls-1);
   border-radius: var(--radius-1);
   background: var(--color-surface-raised-ls);
@@ -287,7 +287,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
   font-size: var(--font-size-ls-0);
   line-height: 1.35;
@@ -303,7 +303,7 @@
 
 .console-board__empty {
   margin: 0;
-  padding: 10px 8px;
+  padding: var(--space-2) var(--space-2);
   border: 1px dashed var(--color-border-subtle-ls);
   border-radius: var(--radius-1);
   font-size: var(--font-size-ls-0);
@@ -318,13 +318,13 @@
   gap: 0 var(--space-ls-2);
   min-width: 0;
   min-height: var(--table-row-h-ls);
-  padding: 0 10px;
+  padding: 0 var(--space-2);
   border-bottom: 1px solid var(--color-border-subtle-ls);
 }
 
 .console-grid-head {
   min-height: 26px;
-  padding: 0 10px;
+  padding: 0 var(--space-2);
   border-bottom: 1px solid var(--color-border-subtle-ls);
   font-size: var(--font-size-ls-0);
   color: var(--color-text-subtle-ls);
@@ -347,7 +347,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -383,7 +383,7 @@
 .console-bars {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -427,7 +427,7 @@
 .console-kv {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 4px var(--space-ls-3);
+  gap: var(--space-1) var(--space-ls-3);
   margin: 0;
   min-width: 0;
   font-size: var(--font-size-ls-0);
@@ -452,7 +452,7 @@
   display: flex;
   gap: var(--space-ls-2);
   min-width: 0;
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--color-border-subtle-ls);
   border-left: 2px solid var(--color-danger-ls);
   border-radius: var(--radius-1);
@@ -463,7 +463,7 @@
 }
 
 .console-notice__sub {
-  margin-top: 2px;
+  margin-top: var(--space-1);
   font-size: var(--font-size-ls-0);
   color: var(--color-text-muted-ls);
 }
@@ -474,7 +474,7 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
   font-size: var(--font-size-ls-1);
 }
@@ -522,7 +522,7 @@
 }
 /* 卡底口径行：骨架做法是卡内最后一行 11px 弱色，只有一条上分隔线。 */
 .console-card__note {
-  padding: 6px var(--space-ls-3);
+  padding: var(--space-2) var(--space-ls-3);
   border-top: 1px solid var(--color-border-subtle-ls);
   font-size: var(--font-size-ls-0);
   line-height: 1.4;
@@ -546,7 +546,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-ls-2);
-  padding: 6px var(--space-ls-3);
+  padding: var(--space-2) var(--space-ls-3);
   cursor: pointer;
   list-style: none;
 }
@@ -575,7 +575,7 @@
   padding: 0 var(--space-ls-3) var(--space-ls-2) calc(var(--space-ls-3) + 12px);
   list-style: none;
   display: grid;
-  gap: 2px;
+  gap: var(--space-1);
 }
 
 .console-card__availability > ul > li {

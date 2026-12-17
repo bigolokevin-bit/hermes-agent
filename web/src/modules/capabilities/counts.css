@@ -2,9 +2,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--space-2) var(--space-3);
   min-width: 0;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   background: color-mix(in srgb, var(--color-muted) 45%, transparent);
@@ -14,8 +14,8 @@
   display: inline-flex;
   min-width: 0;
   align-items: baseline;
-  gap: 6px;
-  padding: 2px 8px;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border-right: 1px solid var(--color-border);
 }
 
@@ -57,16 +57,16 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
 }
 .cap5-search-field {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 220px;
   flex: 1 1 260px;
-  padding: 7px 10px;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   background: var(--color-card);
@@ -90,11 +90,11 @@
 .cap5-clear {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   background: transparent;
-  padding: 6px 9px;
+  padding: var(--space-2) var(--space-2);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-1);
   cursor: pointer;
@@ -113,7 +113,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-2);
 }
@@ -127,7 +127,7 @@
 .cap6-export-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -140,21 +140,21 @@
 .cap7-detail {
   border-top: 1px dashed var(--color-border);
   background: color-mix(in srgb, var(--color-muted) 45%, transparent);
-  padding: 10px 16px 12px;
+  padding: var(--space-2) var(--space-4) var(--space-3);
 }
 
 .cap7-detail-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 16px;
+  gap: var(--space-2) var(--space-4);
   margin: 0;
 }
 
 .cap7-field { min-width: 0; }
 .cap7-field dt { color: var(--color-muted-foreground); font-size: var(--font-size-0); }
-.cap7-field dd { margin: 2px 0 0; overflow-wrap: anywhere; font-size: var(--font-size-2); }
+.cap7-field dd { margin: var(--space-1) 0 0; overflow-wrap: anywhere; font-size: var(--font-size-2); }
 .cap7-missing { color: var(--color-muted-foreground); }
-.cap7-toggle { margin-top: 4px; border: 0; background: transparent; color: var(--color-primary); font-size: var(--font-size-1); cursor: pointer; padding: 0; }
+.cap7-toggle { margin-top: var(--space-1); border: 0; background: transparent; color: var(--color-primary); font-size: var(--font-size-1); cursor: pointer; padding: 0; }
 
 @media (max-width: 720px) {
   .cap7-detail-grid { grid-template-columns: 1fr; }
@@ -162,19 +162,19 @@
 
 /* cap8 sortable columns */
 .cap8-sort {
-  display: inline-flex; align-items: center; gap: 4px;
+  display: inline-flex; align-items: center; gap: var(--space-1);
   padding: 0; border: 0; background: transparent; cursor: pointer;
   font: inherit; color: inherit; text-align: left;
 }
 .cap8-sort:hover, .cap8-sort:focus-visible { text-decoration: underline; }
 .cap8-indicator { font-size: var(--font-size-ls-0); color: var(--color-muted-foreground); }
 .cap8-sortbar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-2);
   font-size: var(--font-size-1); color: var(--color-foreground);
 }
 .cap8-sortlabel { color: var(--color-muted-foreground); }
 @media (max-width: 560px) {
-  .cap8-sortbar { gap: 4px 8px; }
+  .cap8-sortbar { gap: var(--space-1) var(--space-2); }
 }
 
 .capA-export-note {
@@ -193,7 +193,7 @@
 .capC-copy-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: var(--space-2);
   min-width: 0;
 }
 .capC-copy-status {
@@ -206,8 +206,8 @@
   flex: 1 1 100%;
   width: 100%;
   min-height: 5.5rem;
-  margin-top: 0.4rem;
-  padding: 0.55rem 0.65rem;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   background: var(--color-muted);
@@ -241,7 +241,7 @@
 /* cap-row deep link */
 .cap-row-link,
 .cap-row-close {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   border: 0;
   background: transparent;
   color: var(--color-primary);
@@ -257,12 +257,12 @@
   min-width: 0;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--space-2);
   border: 1px solid var(--color-border);
   border-left: 3px solid var(--color-warning);
   border-radius: var(--radius-2);
   background: var(--color-muted);
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-2);
   color: var(--color-foreground);
   font-size: var(--font-size-1);
   overflow-wrap: anywhere;
@@ -290,7 +290,7 @@
   min-width: 0;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--space-2);
   margin: 0;
   color: var(--color-muted-foreground);
   font-size: var(--font-size-0);
@@ -304,9 +304,9 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 10px;
-  padding-top: 10px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
   border-top: 1px dashed var(--color-border);
 }
 .cap7-copy .capC-copy-wrap { flex-wrap: wrap; }
@@ -319,7 +319,7 @@
   max-width: 100%;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: var(--space-1);
 }
 .cap-export-scope-note {
   max-width: 100%;
@@ -351,12 +351,12 @@
 }
 
 /* cap-row-copy-<i> — one list row's plain-text projection (R128) */
-.cap-row-copy-wrap { display: inline-flex; min-width: 0; max-width: 100%; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cap-row-copy-wrap { display: inline-flex; min-width: 0; max-width: 100%; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .cap-row-copy-btn { display: inline-flex; align-items: center; margin-top: 0; white-space: nowrap; }
 .cap-row-copy-btn:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
-.cap-row-copy-result { display: inline-flex; min-width: 0; max-width: 100%; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cap-row-copy-result { display: inline-flex; min-width: 0; max-width: 100%; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .cap-row-copy-status { min-width: 0; color: var(--color-muted-foreground); font-size: var(--font-size-0); overflow-wrap: anywhere; }
-.cap-row-copy-fallback { box-sizing: border-box; flex: 1 1 240px; min-width: 0; max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-2); padding: 4px 6px; color: var(--color-muted-foreground); font-size: var(--font-size-1); overflow-wrap: anywhere; }
+.cap-row-copy-fallback { box-sizing: border-box; flex: 1 1 240px; min-width: 0; max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-2); padding: var(--space-1) var(--space-2); color: var(--color-muted-foreground); font-size: var(--font-size-1); overflow-wrap: anywhere; }
 
 /* ── 焦点环（所有指针类型）：只补原本缺 :focus-visible 的元素。
    .cap8-sort 原有 hover/focus 下划线设计保留，另补焦点环；

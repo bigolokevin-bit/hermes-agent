@@ -36,6 +36,10 @@ const SCOPE = new Set([
   "src/modules/duty/duty.css",
   "src/modules/metrics/metrics.css",
   "src/modules/health/health.css",
+  "src/modules/capabilities/counts.css",
+  "src/modules/capabilities/panes.css",
+  "src/components/console/primitives.css",
+  "src/shell/console-nav.css",
 ]);
 /** 其余文件的离阶台账（批十实测，只准降）。 */
 const BASELINE = new Map([

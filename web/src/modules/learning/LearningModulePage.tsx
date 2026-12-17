@@ -139,7 +139,10 @@ export function LearningModulePage() {
         </div>
       );
     }
-    if (phase === "error") {
+    // 批 14：403/404/401 已在 learning.ts 归到 failureCopy('forbidden')；
+  // 权限问题重试没有第二个结果，这一支不给「重新读取」。
+  const denied = failure !== null && (failure.status === 401 || failure.status === 403 || failure.status === 404);
+  if (phase === "error") {
       return (
         <div className="flex min-w-0 flex-col items-start gap-2 px-4 py-6" data-testid="edlearn-error" role="alert">
           <div className="flex min-w-0 items-center gap-2 text-sm">
@@ -156,7 +159,8 @@ export function LearningModulePage() {
               {`请求编号：${failure.requestId}`}
             </p>
           ) : null}
-          <button
+          {denied ? null : (
+<button
             type="button"
             onClick={reload}
             className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-midground"
@@ -165,6 +169,7 @@ export function LearningModulePage() {
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />
             重新读取
           </button>
+)}
         </div>
       );
     }
