@@ -22,7 +22,7 @@
 
 .sidebar-brand-name {
   font-family: var(--serif);
-  font-size: 18px;
+  font-size: var(--font-size-4);
   font-weight: 600;
   line-height: 0.95;
   letter-spacing: 0.09em;
@@ -60,7 +60,7 @@
   align-items: center;
   justify-content: center;
   font-family: var(--font-family-mono-ls);
-  font-size: 18px;
+  font-size: var(--font-size-4);
   line-height: 1;
   letter-spacing: 0.02em;
   color: var(--color-text-ls);
@@ -95,7 +95,7 @@
   padding: 4px 12px 4px 22px;
   border-left: 2px solid transparent;
   font-family: var(--font-family-sans-ls);
-  font-size: 12.5px;
+  font-size: var(--font-size-2);
   line-height: 1.35;
   letter-spacing: 0.01em;
   color: var(--color-text-muted-ls);
@@ -337,7 +337,7 @@
 
 .sidebar-account-name {
   overflow: hidden;
-  font-size: 12.5px;
+  font-size: var(--font-size-2);
   font-weight: 500;
   line-height: 1.2;
   text-overflow: ellipsis;

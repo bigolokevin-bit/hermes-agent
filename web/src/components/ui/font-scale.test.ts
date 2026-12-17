@@ -60,10 +60,19 @@ function scan(): { hits: Hit[]; files: number; declarations: number } {
   return { hits, files: cssFiles("").length, declarations };
 }
 
-/** 全仓字面量站点冻结基线（批2 §8.1-A 0 档入册、228 处 11px 类换令牌后 382→154，2026-12-04 现查）；迁移后必须继续下调。 */
-const BASELINE_LITERAL = 154;
-/** 离阶（不等于六档）字面量站点冻结基线（批2 后 382→154；余 154 处含 1 处 0.7em 相对值，全部为真离阶）。 */
-const BASELINE_OFF_LADDER = 154;
+/**
+ * 全仓字面量站点冻结基线。批八（2026-12-18，字阶归一）现查：382→154→**3**。
+ * 批八把余下的 49 处离阶站点（11.5px×8、12.5px×4、26px×5、22px×2、18px×2、15px×2、
+ * 21px、19px、17px、1.0625rem、1.05rem、access.css 的 0.66~0.78rem×10、skills 0.9375rem）
+ * 与 metrics.css 的 7 处 font-weight:650 全部换回档位，只剩三处**结构上不该被令牌化**的写法：
+ *   · index.css:95 var(--theme-base-size)——主题基线字号，是主题契约的入口，不是选档；
+ *   · components/console/primitives.css:117 0.6em / modules/knowledge/knowledge.css:918 0.7em
+ *     ——相对父级的 em 比例（后缀、注释角标），换成固定档位就不再随父字号缩放。
+ * 三者都留在这里当**读数**，不当豁免：数字还得是 3，涨一个就红。
+ */
+const BASELINE_LITERAL = 3;
+/** 离阶（不等于六档）站点冻结基线：同上，仅剩这三处非 px/rem 定值的相对写法。 */
+const BASELINE_OFF_LADDER = 3;
 /** 基元层与令牌层允许的字面量站点数——恒为 0，不参与棘轮。 */
 const MY_SCOPE = /^(styles|components\/ui)\//;
 
@@ -98,22 +107,17 @@ describe("字阶棘轮门（字号集合 ⊆ 令牌档：六档 + 0 微字档）
     for (const h of hits) byFile.set(h.file, (byFile.get(h.file) ?? 0) + 1);
     const top = [...byFile.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
     // 这四个文件是收敛主力，若归属突然变化说明有人绕过台账动手，先红再对。
-    // 台账重算（2026-12-04，§8.1-A 落地后现跑：0 档令牌化 228 处 11px 类站点）：
-    //   top-4 = overview.css 52 / approvals-density.css 22 / metrics.css 12 / access.css 10
-    //   （console-nav.css 同 10 并列第四，按 cssFiles 遍历序 access 先入榜；后接 demo-tenant 8 /
-    //    employee-detail 7 / identity 7）。
-    //   换榜原因：上一版榜首 health 36、employee-detail 24 的存量几乎全是 11px 类
-    //   （health 34/36、employee-detail 17/24），A 案换令牌后跌出四强；metrics/access 的存量
-    //   以 10px/9px 为主不受本波影响，排名相对上移。属**波次推进的正常换血**，非台账外动手：
-    //   全仓非令牌站点 382→154、离阶同步 154，与逐值对账一致（pending-decisions-20261204.md §8.1）。
-    //   注意：本清单按落地面 css 集合取 top-4；若落地面含线外未入面文件（如 analytics/audit 族），
-    //   以该面重算为准，属合并波次同步债，逐面刷新本注记即可，勿改判定逻辑。
+    // 台账重算（2026-12-18，批八字阶归一后现跑）：全仓非令牌站点 154→3，每文件各 1 处，
+    //   故 top-4 只剩三席 = index.css（var(--theme-base-size)）/
+    //   components/console/primitives.css（0.6em）/ modules/knowledge/knowledge.css（0.7em）。
+    //   上一版榜首 overview 52 / approvals-density 22 / metrics 12 / access 10 已全部令牌化，
+    //   属**收敛到位的正常换榜**，不是台账外动手：离阶同步 154→3，与逐值对账一致。
+    //   再往下掉到 0 时，本清单会因 slice 取不满而变短——届时删掉本条并同步基线即可，勿改判定逻辑。
     expect(top.map(([f]) => f).sort()).toEqual(
       [
-        "modules/access/access.css",
-        "modules/approvals/approvals-density.css",
-        "modules/metrics/metrics.css",
-        "modules/overview/overview.css",
+        "components/console/primitives.css",
+        "index.css",
+        "modules/knowledge/knowledge.css",
       ].sort(),
     );
   });

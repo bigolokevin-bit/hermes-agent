@@ -260,7 +260,7 @@
 }
 
 .ov5-seg .ov5-kpi-value {
-  font-size: 26px;
+  font-size: var(--font-size-6);
   line-height: 1.1;
   white-space: nowrap;
 }
@@ -597,7 +597,7 @@
   flex: none;
   color: var(--color-text-ls);
   font-family: var(--font-family-mono-ls);
-  font-size: 26px;
+  font-size: var(--font-size-6);
   font-variant-numeric: var(--tabular-ls);
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -634,7 +634,7 @@
 .ov5-kpi-foot {
   margin: 0;
   color: var(--color-text-muted-ls);
-  font-size: 11.5px;
+  font-size: var(--font-size-0);
   line-height: 1.45;
 }
 
@@ -976,7 +976,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--color-text-muted-ls);
-  font-size: 11.5px;
+  font-size: var(--font-size-0);
 }
 
 .ov5-ht b {
@@ -1166,7 +1166,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 
 .ov5-hnum-v {
   font-family: var(--font-family-mono-ls);
-  font-size: 26px;
+  font-size: var(--font-size-6);
   font-variant-numeric: var(--tabular-ls);
   letter-spacing: -0.02em;
 }
@@ -1184,7 +1184,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   overflow: hidden;
   margin: 0;
   color: var(--color-text-muted-ls);
-  font-size: 11.5px;
+  font-size: var(--font-size-0);
   line-height: 1.45;
 }
 
@@ -1639,7 +1639,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--color-text-muted-ls);
-  font-size: 12.5px;
+  font-size: var(--font-size-2);
   line-height: 1.35;
 }
 

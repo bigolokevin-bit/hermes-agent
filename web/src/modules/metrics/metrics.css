@@ -15,8 +15,8 @@
 }
 
 .met5-head h1 {
-  font-size: 22px;
-  font-weight: 650;
+  font-size: var(--font-size-4);
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
@@ -71,13 +71,13 @@
 .met5-value {
   margin-top: 2px;
   font-size: var(--font-size-6);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
 .met5-value-small {
-  font-size: 17px;
+  font-size: var(--font-size-4);
 }
 
 .met5-hint {
@@ -251,14 +251,14 @@
 
 .met6-head h2 {
   font-size: var(--font-size-4);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .met6-head p {
   margin-top: 4px;
   max-width: 68ch;
   color: var(--color-muted-foreground);
-  font-size: 12.5px;
+  font-size: var(--font-size-2);
 }
 
 .met6-grid {
@@ -274,13 +274,13 @@
 
 .met6-label {
   color: var(--color-muted-foreground);
-  font-size: 11.5px;
+  font-size: var(--font-size-0);
   letter-spacing: 0.02em;
 }
 
 .met6-value {
-  font-size: 26px;
-  font-weight: 650;
+  font-size: var(--font-size-6);
+  font-weight: 600;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
@@ -301,7 +301,7 @@
 .met6-hint,
 .met6-source {
   color: var(--color-muted-foreground);
-  font-size: 11.5px;
+  font-size: var(--font-size-0);
   overflow-wrap: anywhere;
 }
 
@@ -312,7 +312,7 @@
 
 .met6-gap {
   color: var(--color-muted-foreground);
-  font-size: 11.5px;
+  font-size: var(--font-size-0);
   overflow-wrap: anywhere;
 }
 
@@ -362,7 +362,7 @@
   align-items: baseline;
   padding-top: 4px;
   border-top: 1px solid var(--color-border);
-  font-size: 11.5px;
+  font-size: var(--font-size-0);
   min-width: 0;
 }
 
@@ -408,7 +408,7 @@
 
 .met6-cat-head h3 {
   font-size: var(--font-size-3);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .met6-table-scroll {
@@ -488,12 +488,12 @@
 
 .met6-budget-pct.is-over {
   color: var(--color-danger);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .met6-budget-pct.is-warn {
   color: var(--color-warning);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .met6-budget-badge {
@@ -742,7 +742,7 @@
 
   /* 两列档每张卡约 175px：数值降字号、允许折行，标签与金额不被挤断。 */
   .met6-value {
-    font-size: 19px;
+    font-size: var(--font-size-5);
   }
 
   .met6-value-small {
@@ -1187,7 +1187,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 11.5px;
+  font-size: var(--font-size-0);
   color: var(--color-foreground);
 }
 @media (max-width: 767px) {

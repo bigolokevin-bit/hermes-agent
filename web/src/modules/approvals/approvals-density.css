@@ -1448,7 +1448,7 @@
 
 .apr5-load__n {
   font-family: var(--font-family-mono-ls);
-  font-size: 26px;
+  font-size: var(--font-size-6);
   line-height: 1;
   font-variant-numeric: var(--tabular-ls);
   color: var(--color-text-ls);
@@ -1627,7 +1627,7 @@
 }
 .apr5-mine__title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-size-3);
   font-weight: 600;
 }
 .apr5-mine__reason,

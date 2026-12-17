@@ -1,10 +1,5 @@
 [
   {
-    "module": "access",
-    "reason": "V4 只读访问控制页从未接线；/access 已改指向 identity 的 roles 页签",
-    "evidence": "App.tsx:1408-1411 `/access` -> Navigate /identity?tab=roles；modules/access 之外 import 说明符 0 命中（2026-12-04 实测）"
-  },
-  {
     "module": "models",
     "reason": "V4 模型模块页是死代码；/models 直接 Navigate /capabilities?tab=models（真页面是 capabilities/panes.tsx）",
     "evidence": "App.tsx:1365-1370 `/models` -> Navigate /capabilities?tab=models；modules/models 之外只 import fetchJson.ts（.ts 支撑件，tenant/metrics 的测试用），ModelsModulePage.tsx 0 引用。实测：改该页读口门禁全绿、屏幕零变化（225a538580）"

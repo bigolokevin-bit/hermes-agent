@@ -961,7 +961,7 @@ button.sys5-count:hover {
 
 .hlt5-kpi-v {
   font-family: var(--font-family-mono-ls);
-  font-size: 21px;
+  font-size: var(--font-size-5);
   line-height: 1.15;
   font-variant-numeric: var(--tabular-ls);
   color: var(--color-text-ls);

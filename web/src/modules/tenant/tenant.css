@@ -17,7 +17,7 @@
 
 .ten4-head h1 {
   margin: 0;
-  font-size: var(--font-size-6);
+  font-size: var(--font-size-4);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -111,7 +111,7 @@
   align-items: baseline;
   gap: 6px;
   margin: 4px 0 0;
-  font-size: 15px;
+  font-size: var(--font-size-3);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -214,7 +214,7 @@
 }
 
 .ten4-quota-value strong {
-  font-size: 22px;
+  font-size: var(--font-size-5);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }

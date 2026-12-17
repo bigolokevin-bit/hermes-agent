@@ -24,14 +24,14 @@
 }
 
 .acc4-title h1 {
-  font-size: 1.05rem;
+  font-size: var(--font-size-4);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .acc4-title > span {
   color: var(--color-muted-foreground);
-  font-size: 0.76rem;
+  font-size: var(--font-size-1);
 }
 
 .acc4-seg {
@@ -50,7 +50,7 @@
   border: 0;
   background: transparent;
   cursor: pointer;
-  font-size: 0.76rem;
+  font-size: var(--font-size-1);
   padding: var(--space-ls-1) var(--space-ls-3);
   text-decoration: none;
 }
@@ -84,7 +84,7 @@
   min-height: var(--table-row-h-ls);
   padding: var(--space-ls-2) var(--space-ls-3);
   border-bottom: 1px solid var(--color-border);
-  font-size: 0.78rem;
+  font-size: var(--font-size-1);
 }
 
 .acc4-row:last-child { border-bottom: 0; }
@@ -101,7 +101,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--color-muted-foreground);
-  font-size: 0.7rem;
+  font-size: var(--font-size-0);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -114,7 +114,7 @@
   align-items: flex-start;
   gap: var(--space-ls-2);
   padding: var(--space-ls-4) var(--space-ls-3);
-  font-size: 0.78rem;
+  font-size: var(--font-size-1);
   line-height: 1.5;
 }
 
@@ -124,7 +124,7 @@
 .acc4-req {
   color: var(--color-muted-foreground);
   font-family: var(--font-mono, monospace);
-  font-size: 0.66rem;
+  font-size: var(--font-size-0);
   overflow-wrap: anywhere;
 }
 
@@ -133,7 +133,7 @@
   align-items: center;
   gap: var(--space-ls-1);
   color: var(--color-primary);
-  font-size: 0.72rem;
+  font-size: var(--font-size-0);
   text-decoration: none;
 }
 
@@ -141,7 +141,7 @@
 
 .acc4-note {
   color: var(--color-muted-foreground);
-  font-size: 0.68rem;
+  font-size: var(--font-size-0);
   line-height: 1.5;
 }
 

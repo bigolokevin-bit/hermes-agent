@@ -37,7 +37,7 @@
 
 .skl4-head h1 {
   font-family: var(--font-mondwest, inherit);
-  font-size: var(--font-size-5);
+  font-size: var(--font-size-4);
   line-height: 1.4;
 }
 
@@ -127,7 +127,7 @@
 
 .skl4-error-title,
 .skl4-empty-title {
-  font-size: 0.9375rem;
+  font-size: var(--font-size-3);
   font-weight: 600;
 }
 
