@@ -191,6 +191,11 @@
       "/api/release",
       "release.write",
       "release:write"
+    ],
+    [
+      "/api/audit-export",
+      "audit.export",
+      "audit:export"
     ]
   ]
 }
