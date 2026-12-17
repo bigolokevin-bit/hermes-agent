@@ -163,3 +163,14 @@ main[class*="overflow-y-auto"] {
   outline: var(--focus-ring-ls);
   outline-offset: var(--focus-ring-offset-ls);
 }
+
+/* ── E3 reduced-motion：状态骨架的动效归零 ─────────────────────────────────
+ * StatePlaceholder 的幽灵条故意用内联 animation 简写（与 .animate-pulse 的
+ * 加载信号解耦，见其文件注释），内联优先级高于样式表，只有 !important 能在
+ * prefers-reduced-motion 下压住它；令牌层的 --duration-ls-* 归零不覆盖内联
+ * 字面量。判据（可复跑）：g1 batch2 探针 reduced-motion 段。 */
+@media (prefers-reduced-motion: reduce) {
+  [data-state-placeholder] > * {
+    animation: none !important;
+  }
+}
