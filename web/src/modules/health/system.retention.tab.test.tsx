@@ -15,11 +15,12 @@
 //   两枚预览参数；整个组件对 `?window=`（合法或非法）全盲 —— 派工①「请求带 window」
 //   与产品相反，是「?window= 只被 audit/duty/runs 读」家族的又一站（retention 侧新测：
 //   `git grep 'get("window")|searchParams'` 在 RetentionModulePage.tsx 与 retention.ts 均 0 命中）。
-// - 它唯一的一次取数是 `:297` 的 `fetchJSON(RETENTION_PATH, undefined, { allowUnauthorized: true })`
-//   —— 常量路径 `/agent-api/api/retention`（`retention.ts:26`），不带 query、不带 cursor。
-// - 本部署后端对该路径 404 `{"code":"console.unknown_route"}`（`retention.ts:5-12` 记账的
-//   「四区全部未接入」态）⇒ probeOf 判 unwired：四区卡片全列「未接入」、汇总句
-//   「4 个区块都未接入：这个环境没有可读的保留策略源。」、无读取时刻锚（asOf 为 null）。
+// - 它唯一的一批取数是 S10 双读：`fetchJSON(POLICY_PATH, …)` + `fetchJSON(ARCHIVES_PATH, …)`
+//   （allowUnauthorized，均不带 query、不带 cursor；常量见 `retention.ts` 的
+//   `/agent-api/api/audit-retention-policy` 与 `/agent-api/api/audit-archives`）。
+// - 本部署后端对这两条路径 404 `{"code":"console.unknown_route"}` ⇒ probeOf 判 unwired：
+//   策略卡不出场、汇总句「审计保留策略未接入：这个环境没有可读的保留策略源；运行记录、
+//   会话日志、上传物本来就没有保留读口。」、未接入清单 4 枚（audit/runs/sessions/uploads）。
 //
 // 已覆盖、这里只回证据不重写（文件:行）：
 // - `audit/RetentionModulePage.test.tsx`（aud 道）：:78 四区列未接入且缺值不记 0、
@@ -61,7 +62,7 @@ vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
 import { ApiError } from "@/lib/api-error";
 import AuditEventsModulePage from "@/modules/audit/AuditEventsModulePage";
 import RetentionModulePage from "@/modules/audit/RetentionModulePage";
-import { RETENTION_PATH } from "@/modules/audit/retention";
+import { ARCHIVES_PATH, POLICY_PATH } from "@/modules/audit/retention";
 import { ConsoleModulePage } from "@/shell/console";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -116,7 +117,8 @@ const pageText = (): string => must(q("ret4-page"), "ret4-page").textContent ?? 
 const countAll = (selector: string): number => document.querySelectorAll(selector).length;
 const urls = (): string[] =>
   api.fetchJSON.mock.calls.map((call) => String(call[0])).filter((url) => url !== "undefined");
-const retentionAsks = (): number => urls().filter((url) => url === RETENTION_PATH).length;
+const retentionAsks = (): number =>
+  urls().filter((url) => url === POLICY_PATH || url === ARCHIVES_PATH).length;
 const auditAsks = (): number =>
   urls().filter((url) => /^\/agent-api\/api\/audit\?/.test(url)).length;
 const lastAuditRead = (): string =>
@@ -174,12 +176,12 @@ const W30_PAGE2 = {
   nextCursor: null,
 };
 
-/** 本部署的真实后端形态：retention 恒 404 console.unknown_route（未接入）。 */
+/** 本部署的真实后端形态：S10 两条路由恒 404 console.unknown_route（未接入）。 */
 function unknownRoute(): ApiError {
   return new ApiError("missing route", {
     status: 404,
     body: JSON.stringify({ code: "console.unknown_route", message: "unknown console API route" }),
-    url: RETENTION_PATH,
+    url: POLICY_PATH,
     requestId: "rid-unwired",
   });
 }
@@ -187,7 +189,7 @@ function unknownRoute(): ApiError {
 function installHandler(): void {
   api.fetchJSON.mockImplementation(async (url: unknown) => {
     const text = String(url ?? "undefined");
-    if (text === RETENTION_PATH) throw unknownRoute();
+    if (text === POLICY_PATH || text === ARCHIVES_PATH) throw unknownRoute();
     if (text.includes("audit-detail")) return { audit: {} };
     if (cursorsOf(text).includes("cur_rows2")) return W30_PAGE2;
     return W30_PAGE1;
@@ -237,19 +239,26 @@ describe("R246 - the retention pane beside the events pane on one /system addres
   it("① 深链 ?tab=retention&window=7d：整页换成保留面，唯一一问不带任何参数，地址一字不改", async () => {
     await render("/system?tab=retention&window=7d");
     await waitFor(() => q("ret4-page") !== null, "retention face mounted");
-    await waitFor(() => retentionAsks() === 1, "the one retention ask landed");
+    await waitFor(() => retentionAsks() === 2, "the two S10 asks landed");
     expect(q("ret4-page")?.getAttribute("data-page")).toBe("retention");
-    // 派工①的 window 前提与产品相反：唯一一问就是常量路径，没有 query、没有 cursor。
-    expect(urls(), "请求线路逐字：只有 RETENTION_PATH").toEqual([RETENTION_PATH]);
+    // 派工①的 window 前提与产品相反：唯一两问就是 S10 常量路径，没有 query、没有 cursor。
+    expect(urls(), "请求线路逐字：只有 POLICY_PATH 与 ARCHIVES_PATH").toEqual([POLICY_PATH, ARCHIVES_PATH]);
     expect(cursorsOf(urls()[0] ?? ""), "线路上没有游标").toEqual([]);
     expect(auditAsks(), "events 面根本没被问").toBe(0);
     // 页面不重写地址：window 原样躺在地址里，只是没人读它。
     expect(address()).toBe("/system?tab=retention&window=7d");
     // 计数面用产品真有的两枚对撞（sys-evt-count 不存在——第 35 站，只在 DOM 断言整族缺席）：
-    expect(textOf("ret4-summary")).toBe("4 个区块都未接入：这个环境没有可读的保留策略源。");
-    expect(countAll("[data-testid^='ret4-section-']"), "汇总说的 4 与屏上区块卡同数").toBe(4);
-    expect(q("ret4-asof"), "未接入态没有读取时刻锚").toBeNull();
-    expect(q("ret4-unwired-note"), "未接入说明卡在场").not.toBeNull();
+    expect(textOf("ret4-summary")).toBe(
+      "审计保留策略未接入：这个环境没有可读的保留策略源；运行记录、会话日志、上传物本来就没有保留读口。",
+    );
+    // 容器卡自身 testid 也是 ret4-unwired- 前缀（ret4-unwired-areas），计数时排除它：
+    // 汇总说的 4 个区块 = 4 张区块行卡，不含容器。
+    expect(
+      countAll("[data-testid^='ret4-unwired-']:not([data-testid='ret4-unwired-areas'])"),
+      "汇总说的 4 与屏上未接入区块卡同数",
+    ).toBe(4);
+    expect(q("ret4-policy"), "未接入态没有策略卡").toBeNull();
+    expect(q("ret4-unwired-areas"), "未接入清单卡在场").not.toBeNull();
     expect(pageText(), "缺值记未接入，不记裸 0（口径归 aud 道 :78）").not.toContain("0 条");
     expect(countAll("[data-testid^='sys-evt']"), "sys-evt 整族缺席").toBe(0);
     // retention 是整页替换：没有 tab 条、没有任何事件面节点、没有健康表。
@@ -257,7 +266,7 @@ describe("R246 - the retention pane beside the events pane on one /system addres
     expect(countAll("[data-testid^='aud01-']"), "事件面节点一个都不在").toBe(0);
     expect(q("sys3-table"), "健康表不在场（互斥的 live 槽）").toBeNull();
     expect(q("ret4-tech-details"), "技术折叠锚在场").not.toBeNull();
-    expect(retentionAsks(), "看过一圈仍只花过那一问").toBe(1);
+    expect(retentionAsks(), "看过一圈仍只花过那两问").toBe(2);
   });
 
   it("② events↔retention 往返：retention 首读之后分文不花；回程 events 花自己一整批且从第 1 页重来", async () => {
@@ -274,7 +283,7 @@ describe("R246 - the retention pane beside the events pane on one /system addres
     // retention 的别名 tab visible:false（routes.ts:257）——没有钮可点，往返走深链导航。
     await goto("/system?tab=retention&window=30d", "deep-link into retention");
     await waitFor(() => q("ret4-page") !== null, "retention face mounted");
-    await waitFor(() => retentionAsks() === 1, "one retention ask");
+    await waitFor(() => retentionAsks() === 2, "two retention asks");
     expect(auditAsks(), "离开 events 方向零流量：events 没有被补问").toBe(auditBeforeLeave);
     expect(countAll("[data-testid^='aud01-']"), "事件面整片随短路消失").toBe(0);
     expect(address()).toBe("/system?tab=retention&window=30d");
@@ -303,15 +312,17 @@ describe("R246 - the retention pane beside the events pane on one /system addres
   it("③ 非法 ?window=__nope__ 落在 retention 面：令牌不上线路、地址逐字不改、页锚在、仍是句子不是裸 0", async () => {
     await render("/system?tab=retention&window=__nope__");
     await waitFor(() => q("ret4-page") !== null, "retention face mounted");
-    await waitFor(() => retentionAsks() === 1, "the one retention ask landed");
+    await waitFor(() => retentionAsks() === 2, "the two S10 asks landed");
     // events 侧的非法窗由 R123 :437 钉过（折回默认档提问）；retention 侧更彻底：
     // 它根本不读 window，非法令牌既不上线路也不进任何面文。
-    expect(urls(), "线路只有常量路径，__nope__ 从未出网").toEqual([RETENTION_PATH]);
+    expect(urls(), "线路只有两条 S10 常量路径，__nope__ 从未出网").toEqual([POLICY_PATH, ARCHIVES_PATH]);
     expect(address(), "地址逐字不改——没人重写它，也没有折档改写").toBe(
       "/system?tab=retention&window=__nope__",
     );
     expect(q("ret4-page"), "页级锚在").not.toBeNull();
-    expect(textOf("ret4-summary")).toBe("4 个区块都未接入：这个环境没有可读的保留策略源。");
+    expect(textOf("ret4-summary")).toBe(
+      "审计保留策略未接入：这个环境没有可读的保留策略源；运行记录、会话日志、上传物本来就没有保留读口。",
+    );
     expect(pageText(), "可读空态：句子不是裸 0").not.toContain("0 条");
     expect(pageText(), "非法令牌不进任何面文").not.toContain("__nope__");
     expect(auditAsks(), "非法窗也没惊动 events").toBe(0);

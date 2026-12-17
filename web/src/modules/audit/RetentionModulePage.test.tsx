@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
-// 数据保留与清理（/system?tab=retention 的只读面）：缺源按未接入列四区而不是记 0、
-// 真回答按原样显示（北京时间到分、字节、占用比例不进位）、四态齐且 403 与 404 同体、
-// 两个写动作只占位（disabled + aria-disabled + data-planned + title）。
-
+/**
+ * RetentionModulePage — S10 双读 + 受门控写的诚实状态面 (ret4-*).
+ *
+ * The page reads BOTH /agent-api/api/audit-retention-policy and
+ * /agent-api/api/audit-archives on mount; the policy answer drives the page
+ * phase, the archives answer lives inside its own card. Writes go through
+ * lib/gatedWrite (global fetch + console_csrf cookie): success re-reads both
+ * routes, 405 latches 「本环境写口未开放」, 403/409 stay honest, and with no
+ * session cookie nothing is sent at all.
+ */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -10,35 +16,62 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
 
+import { ARCHIVES_PATH, POLICY_PATH } from "@/modules/audit/retention";
+
+import RetentionModulePage from "./RetentionModulePage";
+
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
-
-import RetentionModulePage from "@/modules/audit/RetentionModulePage";
-import { must } from "@/test/must";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root | null = null;
 
-async function waitFor(cond: () => boolean, label = "condition"): Promise<void> {
-  const start = Date.now();
-  while (!cond()) {
-    if (Date.now() - start > 3000) throw new Error(`waitFor: ${label} never became true`);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 5));
-    });
-  }
+const policyStub = {
+  hotDays: 90,
+  archiveDays: 365,
+  legalHold: false,
+  configured: false,
+  updatedAt: null,
+  updatedBy: null,
+};
+
+const archivesStub = { items: [] as unknown[] };
+
+function mockReads(policy: unknown, archives: unknown): void {
+  api.fetchJSON.mockImplementation((path: string) => {
+    if (path === POLICY_PATH) return Promise.resolve(policy);
+    if (path === ARCHIVES_PATH) return Promise.resolve(archives);
+    return Promise.reject(
+      new ApiError("unexpected path", {
+        status: 404,
+        body: JSON.stringify({ code: "console.unknown_route" }),
+        url: path,
+      }),
+    );
+  });
 }
 
-async function render(entry = "/system?tab=retention"): Promise<void> {
-  await act(async () => {
-    root?.unmount();
+function unknownRoute(path: string): ApiError {
+  return new ApiError("missing route", {
+    status: 404,
+    body: JSON.stringify({ code: "console.unknown_route", message: "route not registered" }),
+    url: path,
+    requestId: "rid-404",
   });
+}
+
+function httpError(status: number, body: Record<string, unknown>, path: string): ApiError {
+  return new ApiError("http failure", { status, body: JSON.stringify(body), url: path, requestId: `rid-${status}` });
+}
+
+function render(entry: string): void {
+  root?.unmount();
   document.body.replaceChildren();
   const container = document.createElement("div");
-  document.body.append(container);
+  document.body.appendChild(container);
   root = createRoot(container);
-  await act(async () => {
+  act(() => {
     root?.render(
       <MemoryRouter initialEntries={[entry]}>
         <RetentionModulePage />
@@ -47,238 +80,252 @@ async function render(entry = "/system?tab=retention"): Promise<void> {
   });
 }
 
-const q = (id: string): HTMLElement | null => document.querySelector(`[data-testid="${id}"]`);
-/** A field wrapper carries its label; the value is the `dd` inside it. */
-const val = (id: string): string | null => q(id)?.querySelector("dd")?.textContent ?? null;
-const text = (): string => document.body.textContent ?? "";
-const calls = (): number => api.fetchJSON.mock.calls.length;
+async function waitFor(cond: () => boolean, label: string): Promise<void> {
+  const deadline = Date.now() + 3000;
+  while (!cond()) {
+    if (Date.now() > deadline) throw new Error(`timeout waiting for ${label}`);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+  }
+}
 
-function unknownRoute(): ApiError {
-  return new ApiError("missing route", {
-    status: 404,
-    body: JSON.stringify({ code: "console.unknown_route", message: "unknown console API route" }),
-    url: "/agent-api/api/retention",
-    requestId: "rid-unwired",
+function q(testId: string): Element | null {
+  return document.querySelector(`[data-testid="${testId}"]`);
+}
+
+function countAll(prefix: string): number {
+  return document.querySelectorAll(`[data-testid^="${prefix}"]`).length;
+}
+
+function text(): string {
+  return document.body.textContent ?? "";
+}
+
+function type(input: Element | null, value: string): void {
+  const el = input as HTMLInputElement | null;
+  if (!el) throw new Error("input not found");
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")?.set;
+  act(() => {
+    setter?.call(el, value);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
   });
+}
+
+function submit(formId: string): void {
+  const form = document.querySelector(`form[data-testid="${formId}"]`);
+  act(() => {
+    form?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  });
+}
+
+function fetchReply(ok: boolean, status: number, body: Record<string, unknown>): void {
+  vi.stubGlobal("fetch", vi.fn(async () => ({
+    ok,
+    status,
+    text: async () => JSON.stringify(body),
+    headers: { get: (name: string) => (name === "x-console-request-id" ? `rid-${status}` : null) },
+  })));
 }
 
 beforeEach(() => {
   api.fetchJSON.mockReset();
-  api.fetchJSON.mockRejectedValue(unknownRoute());
+  vi.unstubAllGlobals();
+  document.cookie = "console_csrf=; Max-Age=0; path=/";
 });
 
-afterEach(async () => {
-  await act(async () => {
-    root?.unmount();
-  });
+afterEach(() => {
+  root?.unmount();
   root = null;
   document.body.replaceChildren();
 });
 
-describe("an environment with no retention route", () => {
-  it("lists all four areas as 未接入 and never prints a 0 for a missing number", async () => {
-    await render();
-    await waitFor(() => q("ret4-unwired-note") !== null, "unwired note");
-
-    expect(api.fetchJSON).toHaveBeenCalledTimes(1);
-    expect(String(api.fetchJSON.mock.calls[0][0])).toBe("/agent-api/api/retention");
-
-    for (const key of ["audit", "runs", "sessions", "uploads"]) {
-      expect(q(`ret4-section-${key}`)).not.toBeNull();
-      expect(q(`ret4-unwired-${key}`)?.textContent).toContain("未接入");
-      for (const field of ["days", "last", "next", "used", "limit", "share"]) {
-        const cell = q(`ret4-${field}-${key}`);
-        expect(cell, `${field}/${key}`).not.toBeNull();
-        expect(val(`ret4-${field}-${key}`)).toBe("—");
-        expect(cell!.querySelector("dd")?.getAttribute("data-missing")).toBe("true");
-        expect(cell!.querySelector("dd")?.getAttribute("title")).toBeTruthy();
-      }
-    }
-    expect(q("ret4-summary")?.textContent).toContain("4 个区块都未接入");
-    // No *value cell* may carry a fabricated zero — the reason sentence may
-    // name the zeros this page refuses to print, which is not a measurement.
-    const values = Array.from(document.querySelectorAll('[data-testid^="ret4-section-"] dd')).map((dd) => dd.textContent ?? "");
-    expect(values.length).toBe(24);
-    for (const value of values) expect(value).toBe("—");
+describe("RetentionModulePage — 双读状态面", () => {
+  it("configured:false 显示默认值 + 未配置标记，不冒充已保存策略", async () => {
+    mockReads(policyStub, archivesStub);
+    render("/system?tab=retention");
+    await waitFor(() => q("ret4-policy") !== null, "policy card");
+    expect(q("ret4-policy-unconfigured")).not.toBeNull();
+    expect(q("ret4-policy-defaults-note")).not.toBeNull();
+    expect(text()).toContain("审计保留策略已接入（服务默认值，尚未配置）");
+    expect(text()).toContain("90 天");
+    expect(text()).toContain("365 天");
+    expect(q("ret4-archives-empty")).not.toBeNull();
   });
 
-  it("keeps both write actions as declared, disabled placeholders", async () => {
-    await render();
-    await waitFor(() => q("ret4-planned") !== null, "planned block");
-
-    for (const id of ["ret4-planned-cleanup", "ret4-planned-policy"]) {
-      const button = q(id) as HTMLButtonElement | null;
-      expect(button, id).not.toBeNull();
-      expect(button!.disabled).toBe(true);
-      expect(button!.getAttribute("aria-disabled")).toBe("true");
-      expect(button!.getAttribute("data-planned")).toBe("true");
-      expect(button!.getAttribute("title")).toBeTruthy();
-    }
-    const before = calls();
-    await act(async () => {
-      (q("ret4-planned-cleanup") as HTMLButtonElement).click();
-      (q("ret4-planned-policy") as HTMLButtonElement).click();
-    });
-    expect(calls()).toBe(before);
-    expect(text()).not.toContain("清理完成");
-    expect(text()).not.toContain("已保存");
+  it("configured:true 不显示未配置标记", async () => {
+    mockReads({ ...policyStub, configured: true, updatedBy: "admin" }, archivesStub);
+    render("/system?tab=retention");
+    await waitFor(() => q("ret4-policy") !== null, "policy card");
+    expect(q("ret4-policy-unconfigured")).toBeNull();
+    expect(q("ret4-policy-defaults-note")).toBeNull();
+    expect(text()).toContain("admin");
   });
 
-  it("shows the gap only inside a title and the technical fold, never as surface copy", async () => {
-    await render();
-    await waitFor(() => q("ret4-unwired-note") !== null, "unwired note");
-    const surface = document.querySelector('[data-testid="ret4-sections"]');
-    expect(must(surface, "文本节点").textContent).not.toContain("GAP-");
-    expect(must(surface, "文本节点").textContent).not.toContain("404");
-    expect(q("ret4-unwired-audit")?.getAttribute("title")).toContain("GAP-13");
-    const toggle = q("ret4-tech-details")?.querySelector("button");
-    expect(toggle, "technical toggle").not.toBeNull();
-    await act(async () => {
-      toggle!.click();
-    });
-    expect(q("ret4-tech-details")?.textContent).toContain("console.unknown_route");
-  });
-});
-
-describe("a real answer", () => {
-  it("prints days, Beijing clean-up times, bytes and a share that never rounds up to 100", async () => {
-    api.fetchJSON.mockResolvedValue({
-      sections: [
+  it("归档目录有行时渲染行与计数", async () => {
+    mockReads(policyStub, {
+      items: [
         {
-          key: "audit",
-          retentionDays: 180,
-          lastCleanupAt: "2026-11-19T12:05:00Z",
-          nextRunAt: "2026-11-20T01:00:00Z",
-          usedBytes: 996,
-          limitBytes: 1000,
+          archiveId: "arc_demo",
+          periodStart: "2026-01-01T00:00:00Z",
+          periodEnd: "2026-01-02T00:00:00Z",
+          rowCount: 2,
+          fileSha256: "a".repeat(64),
+          storageRef: "/tmp/arc_demo.jsonl.gz",
+          createdAt: "2026-01-03T00:00:00Z",
+          createdBy: "10001",
         },
-        { key: "runs", days: 30, usedBytes: 0, limitBytes: 1024 },
       ],
-      asOf: "2026-11-19T12:10:00Z",
     });
-    await render();
-    await waitFor(() => val("ret4-days-audit") === "180 天", "audit days");
+    render("/system?tab=retention");
+    await waitFor(() => q("ret4-archive-list") !== null, "archive rows");
+    expect(q("ret4-archive-id")?.textContent).toBe("arc_demo");
+    expect(text()).toContain("2 行");
+    expect(q("ret4-archives-empty")).toBeNull();
+  });
 
-    expect(val("ret4-last-audit")).toBe("2026-11-19 20:05");
-    expect(val("ret4-next-audit")).toBe("2026-11-20 09:00");
-    expect(val("ret4-used-audit")).toBe("996 B");
-    expect(val("ret4-limit-audit")).toBe("1000 B");
-    expect(val("ret4-share-audit")).toBe("99%");
-    expect(val("ret4-used-runs")).toBe("0 B");
-    expect(val("ret4-share-runs")).toBe("0%");
-    expect(q("ret4-summary")?.textContent).toContain("已接入 2 / 4");
-    expect(q("ret4-asof")?.textContent).toContain("2026-11-19 20:10");
-    // The two areas the answer skipped stay on screen, marked 未接入.
+  it("策略路由 404 unknown_route → 未接入面 + 诚实摘要，不拿 0 顶替", async () => {
+    api.fetchJSON.mockImplementation((path: string) => Promise.reject(unknownRoute(path)));
+    render("/system?tab=retention");
+    await waitFor(() => q("ret4-unwired-areas") !== null, "unwired areas");
+    expect(q("ret4-unwired-audit")).not.toBeNull();
+    expect(q("ret4-unwired-runs")).not.toBeNull();
     expect(q("ret4-unwired-sessions")).not.toBeNull();
     expect(q("ret4-unwired-uploads")).not.toBeNull();
-  });
-});
-
-describe("four states", () => {
-  it("403 and 404 land on the same denied body with the same copyable id", async () => {
-    const denied = (status: number) =>
-      new ApiError("denied", {
-        status,
-        body: JSON.stringify({ code: status === 403 ? "console.forbidden" : "console.not_found" }),
-        url: "/agent-api/api/retention",
-        requestId: "rid-denied",
-      });
-    api.fetchJSON.mockRejectedValueOnce(denied(403));
-    await render();
-    await waitFor(() => q("ret4-denied") !== null, "denied 403");
-    const first = q("ret4-denied")!.outerHTML;
-    expect(q("ret4-denied-request-id")?.textContent).toContain("rid-denied");
-    expect(first).not.toContain("console.forbidden");
-
-    api.fetchJSON.mockRejectedValueOnce(denied(404));
-    await render();
-    await waitFor(() => q("ret4-denied") !== null, "denied 404");
-    expect(q("ret4-denied")!.outerHTML).toBe(first);
-    expect(q("ret4-section-audit")).toBeNull();
+    expect(countAll("ret4-unwired-")).toBeGreaterThanOrEqual(4);
+    expect(text()).toContain("审计保留策略未接入：这个环境没有可读的保留策略源");
+    expect(q("ret4-policy")).toBeNull();
   });
 
-  it("a failure carries a human sentence, the request id and a retry that asks again", async () => {
-    api.fetchJSON.mockRejectedValue(
-      new ApiError("boom", {
-        status: 503,
-        body: JSON.stringify({ code: "console.upstream_unavailable" }),
-        url: "/agent-api/api/retention",
-        requestId: "rid-err",
-      }),
+  it("策略 403 → 一个统一的不可见面板，不泄露区域数据", async () => {
+    api.fetchJSON.mockImplementation((path: string) =>
+      Promise.reject(httpError(403, { code: "console.forbidden" }, path)),
     );
-    await render();
+    render("/system?tab=retention");
+    await waitFor(() => q("ret4-denied") !== null, "denied panel");
+    expect(q("ret4-policy")).toBeNull();
+    expect(text()).toContain("暂时看不到数据保留与清理");
+  });
+
+  it("策略 500 → 错误面板 + 重试真的再读一次", async () => {
+    api.fetchJSON.mockImplementation((path: string) =>
+      Promise.reject(httpError(500, { code: "console.internal" }, path)),
+    );
+    render("/system?tab=retention");
     await waitFor(() => q("ret4-error") !== null, "error panel");
-    expect(q("ret4-error")!.textContent).toContain("数据保留与清理没能读出来");
-    expect(q("ret4-error")!.textContent).not.toContain("503");
-    expect(q("ret4-error-request-id")?.textContent).toContain("rid-err");
-
-    api.fetchJSON.mockRejectedValue(unknownRoute());
-    const before = calls();
-    await act(async () => {
-      (q("ret4-error-retry") as HTMLButtonElement).click();
+    const before = api.fetchJSON.mock.calls.length;
+    act(() => {
+      (q("ret4-error-retry") as HTMLButtonElement | null)?.click();
     });
-    await waitFor(() => q("ret4-unwired-note") !== null, "unwired after retry");
-    expect(calls()).toBe(before + 1);
+    await waitFor(() => api.fetchJSON.mock.calls.length > before, "retry re-read");
   });
 
-  it("paints a skeleton while the request is outstanding", async () => {
-    let settle: (value: unknown) => void = () => undefined;
-    api.fetchJSON.mockReturnValue(
-      new Promise((resolve) => {
-        settle = resolve;
-      }),
-    );
-    await render();
-    await waitFor(() => q("ret4-loading") !== null, "skeleton");
-    expect(q("ret4-sections")).toBeNull();
-    expect(text()).not.toContain("180 天");
-    await act(async () => {
-      settle({ sections: [] });
-      await Promise.resolve();
+  it("归档读口未接入时策略面照常，归档卡内联诚实未接入", async () => {
+    api.fetchJSON.mockImplementation((path: string) => {
+      if (path === POLICY_PATH) return Promise.resolve(policyStub);
+      return Promise.reject(unknownRoute(path));
     });
-    await waitFor(() => q("ret4-unwired-note") !== null, "unwired after settle");
+    render("/system?tab=retention");
+    await waitFor(() => q("ret4-archives-unwired") !== null, "archives unwired");
+    expect(q("ret4-policy")).not.toBeNull();
+    expect(q("ret4-archives-empty")).toBeNull();
+    expect(text()).toContain("这个环境没有归档目录的读口");
   });
-});
 
-describe("forced preview states", () => {
-  it("renders loading without requesting the service", async () => {
-    await render("/system?tab=retention&state=loading");
+  it("强制预览腿：state=loading 与 state=unwired 不发请求", async () => {
+    render("/system?tab=retention&state=loading");
     expect(q("ret4-loading")).not.toBeNull();
-    expect(q("ret4-sections")).toBeNull();
-    expect(calls()).toBe(0);
-  });
-
-  it("renders an honest empty state without turning it into a zero", async () => {
-    await render("/system?tab=retention&state=empty");
-    expect(q("ret4-empty")?.textContent).toContain("当前没有可展示的保留策略记录");
-    expect(q("ret4-empty")?.textContent).toContain("不代表保留天数是 0");
-    expect(q("ret4-sections")).toBeNull();
-    expect(calls()).toBe(0);
-  });
-
-  it("renders a preview error with the supplied request id and a copy control", async () => {
-    await render("/system?tab=retention&state=error&rid=abc12345");
-    expect(q("ret4-error")).not.toBeNull();
-    expect(q("ret4-error")?.textContent).toContain("数据保留与清理没能读出来");
-    expect(q("ret4-error-request-id")?.textContent).toContain("abc12345");
-    expect(q("ret4-error-request-id-value")?.querySelector("button")?.getAttribute("aria-label")).toContain("复制");
-    expect(q("ret4-error-retry")).not.toBeNull();
-    expect(calls()).toBe(0);
+    expect(api.fetchJSON).not.toHaveBeenCalled();
+    render("/system?tab=retention&state=unwired");
+    expect(q("ret4-unwired-areas")).not.toBeNull();
+    expect(api.fetchJSON).not.toHaveBeenCalled();
   });
 });
 
-describe("threshold prompts", () => {
-  it("marks over-limit and at-limit areas from the service numbers", async () => {
-    api.fetchJSON.mockResolvedValue({
-      sections: [
-        { key: "audit", days: 180, usedBytes: 1200, limitBytes: 1000 },
-        { key: "runs", days: 30, usedBytes: 1000, limitBytes: 1000 },
-      ],
-    });
-    await render();
-    await waitFor(() => q("ret4-over-audit") !== null, "over audit");
-    expect(q("ret4-over-audit")?.textContent).toContain("已超限");
-    expect(q("ret4-over-runs")?.textContent).toContain("已达阈值");
-    expect(q("ret4-over-sessions")).toBeNull();
+describe("RetentionModulePage — 受门控写", () => {
+  it("保存策略成功 → 写状态 ok 并重读两条路由", async () => {
+    document.cookie = "console_csrf=test-csrf-token";
+    mockReads(policyStub, archivesStub);
+    fetchReply(true, 200, { configured: true });
+    render("/system?tab=retention");
+    await waitFor(() => q("ret4-policy") !== null, "policy card");
+    const before = api.fetchJSON.mock.calls.length;
+    submit("ret4-policy-form");
+    await waitFor(() => q("ret4-write-status")?.getAttribute("data-kind") === "ok", "write ok");
+    expect(api.fetchJSON.mock.calls.length).toBeGreaterThanOrEqual(before + 2);
+  });
+
+  it("表单校验：热存天数非法时不发送", async () => {
+    document.cookie = "console_csrf=test-csrf-token";
+    mockReads(policyStub, archivesStub);
+    fetchReply(true, 200, {});
+    render("/system?tab=retention");
+    await waitFor(() => q("ret4-policy-hot-input") !== null, "form seeded");
+    type(q("ret4-policy-hot-input"), "0");
+    submit("ret4-policy-form");
+    await waitFor(() => q("ret4-policy-form-error") !== null, "validation error");
+    expect(text()).toContain("热存天数要填 1 到 3650 之间的整数");
+    expect(q("ret4-write-status")).toBeNull();
+  });
+
+  it("405 → 只读闩：横幅 + 表单禁用，不报告成功", async () => {
+    document.cookie = "console_csrf=test-csrf-token";
+    mockReads(policyStub, archivesStub);
+    fetchReply(false, 405, { code: "console.read_only", message: "写入口未开放" });
+    render("/system?tab=retention");
+    await waitFor(() => q("ret4-policy") !== null, "policy card");
+    submit("ret4-policy-form");
+    await waitFor(() => q("ret4-write-readonly") !== null, "readonly banner");
+    expect(q("ret4-write-status")?.getAttribute("data-kind")).toBe("readonly");
+    expect((q("ret4-policy-save") as HTMLButtonElement | null)?.disabled).toBe(true);
+    expect((q("ret4-archive-save") as HTMLButtonElement | null)?.disabled).toBe(true);
+    expect(text()).toContain("本环境的写口未开放");
+  });
+
+  it("403 → forbidden 诚实文案 + 服务原文", async () => {
+    document.cookie = "console_csrf=test-csrf-token";
+    mockReads(policyStub, archivesStub);
+    fetchReply(false, 403, { code: "console.forbidden", message: "需要 audit.manage" });
+    render("/system?tab=retention");
+    await waitFor(() => q("ret4-policy") !== null, "policy card");
+    submit("ret4-policy-form");
+    await waitFor(() => q("ret4-write-status") !== null, "write status");
+    expect(q("ret4-write-status")?.getAttribute("data-kind")).toBe("forbidden");
+    expect(q("ret4-write-message")?.textContent).toContain("需要 audit.manage");
+    expect(q("ret4-write-readonly")).toBeNull();
+  });
+
+  it("409 → conflict 法务保留文案", async () => {
+    document.cookie = "console_csrf=test-csrf-token";
+    mockReads(policyStub, archivesStub);
+    fetchReply(false, 409, { code: "audit.legal_hold", message: "legal hold active" });
+    render("/system?tab=retention");
+    await waitFor(() => q("ret4-policy") !== null, "policy card");
+    submit("ret4-archive-form");
+    await waitFor(() => q("ret4-write-status")?.getAttribute("data-kind") === "conflict", "conflict");
+    expect(text()).toContain("法务保留");
+  });
+
+  it("无会话 cookie → no_session，fetch 一次都不发", async () => {
+    mockReads(policyStub, archivesStub);
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    render("/system?tab=retention");
+    await waitFor(() => q("ret4-policy") !== null, "policy card");
+    submit("ret4-policy-form");
+    await waitFor(() => q("ret4-write-status")?.getAttribute("data-kind") === "no_session", "no session");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(text()).toContain("需要登录后才能提交");
+  });
+
+  it("生成归档成功 → ok 并重读", async () => {
+    document.cookie = "console_csrf=test-csrf-token";
+    mockReads(policyStub, { items: [] });
+    fetchReply(true, 201, { archiveId: "arc_new" });
+    render("/system?tab=retention");
+    await waitFor(() => q("ret4-archive-form") !== null, "archive form");
+    submit("ret4-archive-form");
+    await waitFor(() => q("ret4-write-status")?.getAttribute("data-kind") === "ok", "archive ok");
+    expect(text()).toContain("归档已生成");
   });
 });

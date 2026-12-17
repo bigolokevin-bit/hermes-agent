@@ -202,6 +202,15 @@ const CapChannelsConsolePage = lazy(() =>
     default: m.CapChannelsPane,
   })),
 );
+/* S9 capability governance (BFF-ROUTE-MATRIX rows 60-67): a minimal
+ * management surface mounted beside the capabilities module, reached through
+ * `?tab=governance` exactly like the retention/security tabs — routes.ts is a
+ * frozen count law and stays untouched. */
+const CapabilityGovernanceConsolePage = lazy(() =>
+  import("@/modules/capabilities/GovernancePage").then((m) => ({
+    default: m.CapabilityGovernancePage,
+  })),
+);
 const HealthConsolePage = lazy(() =>
   import("@/modules/health/HealthPage").then((m) => ({ default: m.HealthPage })),
 );
@@ -1299,17 +1308,7 @@ export default function App() {
                         />
                         <Route
                           path="/capabilities"
-                          element={
-                            <ConsoleModulePage
-                              module="capabilities"
-                              live={{
-                                skills: <CapSkillsConsolePage />,
-                                tools: <CapToolsConsolePage />,
-                                models: <CapModelsConsolePage />,
-                                channels: <CapChannelsConsolePage />,
-                              }}
-                            />
-                          }
+                          element={<CapabilitiesAwareTabs />}
                         />
                         {!overriddenPaths.has("/employees") && (
                           <Route
@@ -1720,6 +1719,27 @@ function SystemAwareTabs(): ReactNode {
           }}
         />
       }
+    />
+  );
+}
+
+/* S9 governance tab: same reachability model as the retention/security tabs —
+ * a deep link or `?tab=governance` on the capabilities module swaps in the
+ * management surface; anything else keeps the existing four live panes. */
+function CapabilitiesAwareTabs(): ReactNode {
+  const [sp] = useSearchParams();
+  if (sp.get("tab") === "governance") {
+    return <CapabilityGovernanceConsolePage />;
+  }
+  return (
+    <ConsoleModulePage
+      module="capabilities"
+      live={{
+        skills: <CapSkillsConsolePage />,
+        tools: <CapToolsConsolePage />,
+        models: <CapModelsConsolePage />,
+        channels: <CapChannelsConsolePage />,
+      }}
     />
   );
 }

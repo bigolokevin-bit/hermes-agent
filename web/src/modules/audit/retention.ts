@@ -1,115 +1,92 @@
 /**
- * retention surface data layer — 数据保留与清理（只读，/system?tab=retention）.
+ * retention surface data layer — 数据保留与清理（/system?tab=retention）.
  *
- * LIVE PROBE (2026-11-19, session cookie via 127.0.0.1:8092, value never logged):
- *   GET /api/retention          -> 404 {"code":"console.unknown_route", …}
- *   GET /api/retention-policy   -> 404 console.unknown_route
- *   GET /api/data-retention     -> 404 console.unknown_route
- *   GET /api/storage            -> 404 console.unknown_route
- *   GET /api/storage-usage      -> 404 console.unknown_route
- *   GET /api/audit-retention    -> 404 console.unknown_route
- *   GET /api/cleanup            -> 404 console.unknown_route
- *   GET /api/maintenance        -> 404 console.unknown_route
- * The BFF route table (`apps/console/BFF-ROUTE-MATRIX.md`) carries no retention
- * or clean-up row at all, so on this deployment the honest answer per section is
- * 「未接入」 with a reason — never a fabricated 0-day policy, a guessed clean-up
- * time, or a 0-byte occupancy.
+ * S10 wiring (BFF-ROUTE-MATRIX rows 36-43): the audit-domain retention reads
+ * and writes now exist.
+ *   GET  /agent-api/api/audit-retention-policy -> RetentionPolicy
+ *   PUT  /agent-api/api/audit-retention-policy {hotDays, archiveDays?, legalHold?}
+ *   GET  /agent-api/api/audit-archives         -> {items: ArchiveRow[]}
+ *   POST /agent-api/api/audit-archives         {maxRows?}  (409 while legalHold)
+ * Reads need `audit.manage`; writes pass the console write gate (CSRF /
+ * Idempotency-Key / X-Console-Write / Content-Type). When the deployment's
+ * write flag is off the BFF answers 405 `console.read_only` — that is an
+ * honest 「本环境写口未开放」 state, never a fake success.
  *
- * A future 200 is read defensively: an absent field stays absent (rendered `—`
- * with its reason) and never becomes 0. A route that is missing (404 with
- * `console.unknown_route`) is NOT the same thing as an access denial: the first
- * paints the 未接入 surface, the second the one denied body shared by 403/404.
+ * A policy the service has not configured yet comes back with its default
+ * values and `configured:false`; the page shows the defaults but says they
+ * are not a saved policy. A field the answer did not carry stays `—` (never
+ * 0). A route that is missing (404 `console.unknown_route`) is 未接入, not a
+ * denial; any other 403/404 is the shared denied body.
+ *
+ * The runs / sessions / uploads areas have NO retention route on this BFF —
+ * they stay honestly 未接入 with their reason; the page never invents days
+ * or occupancy for them.
  */
 import { ApiError } from "@/lib/api-error";
+import { gatedWrite, type WriteOutcome } from "@/lib/gatedWrite";
 
-/** The one read this page would use once the surface is wired. */
+/** S10 reads and writes, as routed by the BFF. */
+export const POLICY_PATH = "/agent-api/api/audit-retention-policy";
+export const ARCHIVES_PATH = "/agent-api/api/audit-archives";
+
+/** The legacy single-path constant; kept so old pins fail loudly, not silently. */
 export const RETENTION_PATH = "/agent-api/api/retention";
 
-/** The gap ledger id for this surface; it only ever rides in a `title`. */
+/** The gap ledger id for the still-unwired areas; it only ever rides in a `title`. */
 export const GAP = "GAP-13";
-
-export const UNWIRED_REASON =
-  "这个控制台还没有接通保留策略的读取，所以这里不显示天数、清理时间或占用；不拿 0 天或 0 字节去顶替。";
 
 export const FIELD_REASON = "服务没有给出这一项，本页不替它猜，也不记作 0。";
 
-export type SectionKey = "audit" | "runs" | "sessions" | "uploads";
+export const UNCONFIGURED_NOTE =
+  "服务还没有保存过保留策略：下面显示的是服务默认值，不是你或管理员定下的策略。";
 
-export interface SectionSpec {
-  key: SectionKey;
-  label: string;
-}
-
-/** The four areas the surface must cover, in a fixed order. */
-export const SECTIONS: readonly SectionSpec[] = [
-  { key: "audit", label: "审计事件" },
-  { key: "runs", label: "运行记录" },
-  { key: "sessions", label: "会话日志" },
-  { key: "uploads", label: "上传物" },
+/** Areas this BFF has no retention route for; they stay honestly 未接入. */
+export const UNWIRED_AREAS: readonly { key: string; label: string; reason: string }[] = [
+  {
+    key: "runs",
+    label: "运行记录",
+    reason: "服务只提供审计域的保留策略与归档，运行记录没有保留读口，这一块按未接入记，不填默认值。",
+  },
+  {
+    key: "sessions",
+    label: "会话日志",
+    reason: "服务只提供审计域的保留策略与归档，会话日志没有保留读口，这一块按未接入记，不填默认值。",
+  },
+  {
+    key: "uploads",
+    label: "上传物",
+    reason: "服务只提供审计域的保留策略与归档，上传物没有保留读口，这一块按未接入记，不填默认值。",
+  },
 ];
 
-export interface SectionRow {
-  key: SectionKey;
-  label: string;
-  /** Retention in days; null when the answer did not carry it. */
-  days: number | null;
-  /** Raw instants from the answer; the page formats them in Beijing time. */
-  lastCleanup: string | null;
-  nextRun: string | null;
-  usedBytes: number | null;
-  limitBytes: number | null;
-  /** True when this area has no source at all (route missing / row absent). */
-  unwired: boolean;
-  /** Why it reads 未接入 or why a field is `—`. Never contains a wire key name. */
-  note: string;
+export interface RetentionPolicy {
+  /** Hot (online) retention days; null when the answer did not carry it. */
+  hotDays: number | null;
+  /** Archive retention days; null when absent. */
+  archiveDays: number | null;
+  /** Legal hold flag; null when the answer did not carry it. */
+  legalHold: boolean | null;
+  /** False (or null) → the service shows defaults, not a saved policy. */
+  configured: boolean | null;
+  updatedAt: string | null;
+  updatedBy: string | null;
 }
 
-export interface RetentionAnswer {
-  sections: SectionRow[];
-  answered: SectionKey[];
-  asOf: string | null;
+export interface ArchiveRow {
+  archiveId: string | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+  rowCount: number | null;
+  fileSha256: string | null;
+  storageRef: string | null;
+  createdAt: string | null;
+  createdBy: string | null;
 }
-
-const LIST_KEYS = ["sections", "items", "policies", "retention", "data", "list", "records"] as const;
-const KEY_KEYS = ["key", "section", "area", "id", "name"] as const;
-const DAYS_KEYS = ["retentionDays", "retention_days", "days", "keepDays", "keep_days", "ttlDays", "ttl_days"] as const;
-const LAST_KEYS = [
-  "lastCleanupAt",
-  "last_cleanup_at",
-  "lastPurgeAt",
-  "last_purge_at",
-  "lastRunAt",
-  "last_run_at",
-  "cleanedAt",
-  "cleaned_at",
-] as const;
-const NEXT_KEYS = [
-  "nextRunAt",
-  "next_run_at",
-  "nextCleanupAt",
-  "next_cleanup_at",
-  "scheduledAt",
-  "scheduled_at",
-] as const;
-const USED_KEYS = ["usedBytes", "used_bytes", "usageBytes", "usage_bytes", "sizeBytes", "size_bytes", "used", "usage", "size"] as const;
-const LIMIT_KEYS = [
-  "limitBytes",
-  "limit_bytes",
-  "thresholdBytes",
-  "threshold_bytes",
-  "quotaBytes",
-  "quota_bytes",
-  "limit",
-  "threshold",
-  "quota",
-] as const;
-const ASOF_KEYS = ["asOf", "as_of", "generatedAt", "generated_at"] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** A string or a finite number; anything else is absent. */
 function text(value: unknown): string | null {
   if (typeof value === "string") {
     const trimmed = value.trim();
@@ -130,102 +107,40 @@ function numeric(value: unknown): number | null {
   return null;
 }
 
-function pick(rec: Record<string, unknown>, keys: readonly string[]): unknown {
-  for (const key of keys) if (key in rec) return rec[key];
-  return undefined;
-}
-
-function listIn(payload: unknown): unknown[] | null {
-  if (Array.isArray(payload)) return payload;
-  if (!isRecord(payload)) return null;
-  for (const key of LIST_KEYS) {
-    const value = payload[key];
-    if (Array.isArray(value)) return value;
-  }
-  return null;
-}
-
-/** The service's own area name folded onto the four canonical keys. */
-export function sectionKeyOf(raw: unknown): SectionKey | null {
-  const value = text(raw);
-  if (!value) return null;
-  const flat = value.toLowerCase().replace(/[^a-z]/g, "");
-  if (flat.startsWith("audit") || flat === "events" || flat === "eventlog") return "audit";
-  if (flat.startsWith("run") || flat.startsWith("execution")) return "runs";
-  if (flat.startsWith("session") || flat.startsWith("conversation") || flat === "chatlogs") return "sessions";
-  if (flat.startsWith("upload") || flat.startsWith("file") || flat.startsWith("attachment") || flat.startsWith("object")) {
-    return "uploads";
-  }
-  return null;
-}
-
-function rowOf(raw: unknown, label: string, key: SectionKey): SectionRow {
-  const rec = isRecord(raw) ? raw : {};
-  return {
-    key,
-    label,
-    days: numeric(pick(rec, DAYS_KEYS)),
-    lastCleanup: text(pick(rec, LAST_KEYS)),
-    nextRun: text(pick(rec, NEXT_KEYS)),
-    usedBytes: numeric(pick(rec, USED_KEYS)),
-    limitBytes: numeric(pick(rec, LIMIT_KEYS)),
-    unwired: false,
-    note: "",
-  };
-}
-
 /**
- * Reads an answer into the four canonical sections. A section the answer says
- * nothing about is still listed — marked 未接入 with the reason — because a
- * missing area on screen would read as "nothing to retain".
+ * Read a policy answer defensively. `null` only when the payload is not an
+ * object at all (a shape failure the page shows as an error, not as a policy).
  */
-export function readRetention(payload: unknown): RetentionAnswer | null {
-  const list = listIn(payload);
-  if (list === null) return null;
-  const rows = new Map<SectionKey, SectionRow>();
-  for (const item of list) {
-    const rec = isRecord(item) ? item : {};
-    const key = sectionKeyOf(pick(rec, KEY_KEYS));
-    if (!key || rows.has(key)) continue;
-    const label = SECTIONS.find((s) => s.key === key)?.label ?? key;
-    rows.set(key, rowOf(rec, label, key));
-  }
-  const sections = SECTIONS.map((spec) => {
-    const found = rows.get(spec.key);
-    if (found) return found;
-    return {
-      key: spec.key,
-      label: spec.label,
-      days: null,
-      lastCleanup: null,
-      nextRun: null,
-      usedBytes: null,
-      limitBytes: null,
-      unwired: true,
-      note: `服务的回答里没有这一区（${spec.label}）的保留信息，这一块按未接入记，不填默认值。`,
-    } satisfies SectionRow;
-  });
-  const asOfRaw = isRecord(payload) ? pick(payload, ASOF_KEYS) : undefined;
+export function readPolicy(payload: unknown): RetentionPolicy | null {
+  if (!isRecord(payload)) return null;
   return {
-    sections,
-    answered: sections.filter((s) => !s.unwired).map((s) => s.key),
-    asOf: text(asOfRaw),
+    hotDays: numeric(payload.hotDays),
+    archiveDays: numeric(payload.archiveDays),
+    legalHold: typeof payload.legalHold === "boolean" ? payload.legalHold : null,
+    configured: typeof payload.configured === "boolean" ? payload.configured : null,
+    updatedAt: text(payload.updatedAt),
+    updatedBy: text(payload.updatedBy),
   };
 }
 
-/** The unreachable surface, as the page paints it: four sections, all 未接入. */
-export function unwiredSections(reason: string = UNWIRED_REASON): SectionRow[] {
-  return SECTIONS.map((spec) => ({
-    key: spec.key,
-    label: spec.label,
-    days: null,
-    lastCleanup: null,
-    nextRun: null,
-    usedBytes: null,
-    limitBytes: null,
-    unwired: true,
-    note: reason,
-  }));
+/** Read an archives answer defensively; `null` when `items` is not a list. */
+export function readArchives(payload: unknown): ArchiveRow[] | null {
+  if (!isRecord(payload)) return null;
+  const items = payload.items;
+  if (!Array.isArray(items)) return null;
+  return items.map((item) => {
+    const rec = isRecord(item) ? item : {};
+    return {
+      archiveId: text(rec.archiveId),
+      periodStart: text(rec.periodStart),
+      periodEnd: text(rec.periodEnd),
+      rowCount: numeric(rec.rowCount),
+      fileSha256: text(rec.fileSha256),
+      storageRef: text(rec.storageRef),
+      createdAt: text(rec.createdAt),
+      createdBy: text(rec.createdBy),
+    };
+  });
 }
 
 /** The error code inside a BFF failure body, when it carries one. */
@@ -252,7 +167,7 @@ export interface ProbeOutcome {
 }
 
 /**
- * What an answer means for this page.
+ * What a read failure means for this page.
  * - `console.unknown_route` 404: this deployment has no retention route → 未接入.
  * - any other 403/404: not reachable for this account → ONE denied body.
  * - everything else: a real failure, with its own sentence and trace id.
@@ -286,6 +201,27 @@ export function failureSentence(status: number): string {
   return "保留策略这次没有读出来，请稍后重试。";
 }
 
+/**
+ * The sentence a WRITE owes a person. The server's own message rides through
+ * verbatim on top of this; 405 is an honest 「写口未开放」, never a retry hint.
+ */
+export function writeFailureSentence(outcome: WriteOutcome): string {
+  switch (outcome.kind) {
+    case "no_session":
+      return "需要登录后才能提交：这次没有保存任何修改。";
+    case "readonly":
+      return "本环境的写口未开放（控制台处于只读模式），这次修改没有保存。";
+    case "forbidden":
+      return "你没有执行这次修改的权限，这次没有保存任何修改；需要时请联系工作区管理员。";
+    case "conflict":
+      return "服务拒绝了这次归档：法务保留（legal hold）生效期间不允许归档。这次没有生成归档。";
+    case "network":
+      return "请求没有到达控制台服务（网络或网关不通），这次修改没有保存。";
+    default:
+      return "这次修改没有被服务接受，没有保存。";
+  }
+}
+
 /** Beijing wall clock to the minute, or null when the instant cannot be read. */
 export function beijingMinute(value: string | null | undefined): string | null {
   if (typeof value !== "string" || value.trim() === "") return null;
@@ -306,50 +242,44 @@ export function beijingMinute(value: string | null | undefined): string | null {
   }
 }
 
-/** Bytes in binary units, one decimal max; null stays null (never 0 B). */
-export function formatBytes(value: number | null): string | null {
-  if (value === null || !Number.isFinite(value) || value < 0) return null;
-  if (value === 0) return "0 B";
-  const units = ["B", "KB", "MB", "GB", "TB"] as const;
-  let size = value;
-  let unit = 0;
-  while (size >= 1024 && unit < units.length - 1) {
-    size /= 1024;
-    unit += 1;
-  }
-  const rounded = unit === 0 ? String(Math.round(size)) : String(Math.round(size * 10) / 10);
-  return `${rounded} ${units[unit]}`;
-}
-
 /**
- * Occupancy share as a whole percent. Never rounds a partial figure up to 100:
- * 99.6% reads 99%, and 100% only when the usage really reached the threshold.
- * Either side missing → null, because a ratio with no denominator is not 0%.
+ * Validate the policy-edit form the way the BFF validator will
+ * (`_validate_audit_retention_policy_put`): hotDays required int 1..3650;
+ * archiveDays optional int with hot ≤ archive ≤ 36500. Returns an honest
+ * sentence, or null when the form may be sent.
  */
-export function occupancyShare(used: number | null, limit: number | null): number | null {
-  if (used === null || limit === null) return null;
-  if (!(limit > 0)) return null;
-  if (used <= 0) return 0;
-  if (used >= limit) return 100;
-  return Math.min(99, Math.max(1, Math.floor((used / limit) * 100)));
+export function policyFormError(hotDaysRaw: string, archiveDaysRaw: string): string | null {
+  const hot = Number(hotDaysRaw.trim());
+  if (!Number.isInteger(hot) || hot < 1 || hot > 3650) {
+    return "热存天数要填 1 到 3650 之间的整数。";
+  }
+  const archiveTrimmed = archiveDaysRaw.trim();
+  if (archiveTrimmed === "") return null;
+  const archive = Number(archiveTrimmed);
+  if (!Number.isInteger(archive) || archive < 1 || archive > 36500) {
+    return "归档天数要填 1 到 36500 之间的整数，或者留空。";
+  }
+  if (archive < hot) return "归档天数不能小于热存天数。";
+  return null;
 }
 
-export interface PlannedAction {
-  id: "cleanup" | "policy";
-  label: string;
-  reason: string;
+/** Validate the archive-create form (maxRows optional, 1..100000). */
+export function archiveFormError(maxRowsRaw: string): string | null {
+  const trimmed = maxRowsRaw.trim();
+  if (trimmed === "") return null;
+  const n = Number(trimmed);
+  if (!Number.isInteger(n) || n < 1 || n > 100000) {
+    return "归档行数上限要填 1 到 100000 之间的整数，或者留空用服务默认。";
+  }
+  return null;
 }
 
-/** Write-shaped controls, declared here so the page can never claim they work. */
-export const PLANNED_ACTIONS: readonly PlannedAction[] = [
-  {
-    id: "cleanup",
-    label: "立即清理",
-    reason: "清理执行面还没有接通：这个按钮不会真的清理任何数据，接线后才会启用。",
-  },
-  {
-    id: "policy",
-    label: "修改策略",
-    reason: "保留策略的写入面还没有接通：这个按钮不会保存任何修改，接线后才会启用。",
-  },
-];
+/** PUT the policy through the write gate. */
+export function savePolicy(body: { hotDays: number; archiveDays?: number; legalHold?: boolean }): Promise<WriteOutcome> {
+  return gatedWrite(POLICY_PATH, "PUT", body, "retention-policy");
+}
+
+/** POST a new archive through the write gate; 409 while legalHold is on. */
+export function createArchive(maxRows?: number): Promise<WriteOutcome> {
+  return gatedWrite(ARCHIVES_PATH, "POST", maxRows === undefined ? {} : { maxRows }, "audit-archive");
+}
