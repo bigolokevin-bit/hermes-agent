@@ -18,7 +18,8 @@
     "check": "pnpm run typecheck && pnpm run test && pnpm run lint",
     "check:test-helpers": "node scripts/check-test-helpers.mjs",
     "check:failure-copy": "node scripts/check-failure-copy.mjs",
-    "check:orphans": "node scripts/check-orphan-modules.mjs --self-test && node scripts/check-orphan-modules.mjs"
+    "check:orphans": "node scripts/check-orphan-modules.mjs --self-test && node scripts/check-orphan-modules.mjs",
+    "release-gate": "node scripts/release-gate.mjs --self-test"
   },
   "dependencies": {
     "@hermes/shared": "workspace:*",
