@@ -1,0 +1,9 @@
+== 2026-12-17T05:37:59Z pre-restart baseline on :8092 (pid 3152, cwd seakoi-agent-os @ ba438d234c101191b742e76d658e261915e2f682, branch lane/L5-kb-http, env CONSOLE_AUTH_ENABLED=true CONSOLE_TENANT_ID=t_seakoi_pilot CONSOLE_CHAT_WRITE_ENABLED=1, CONSOLE_APPROVAL_WRITE_ENABLED unset) ==
+/api/auth/me -> 404 | {"code": "console.unknown_route", "message": "unknown console API route"}
+/api/tenants -> 404 | {"code": "console.unknown_route", "message": "unknown console API route"}
+/api/employees -> 200 | {"items":[{"employeeId":"emp_2952D7334F8E4368949E640C8D","name":"桥测B·错密重试","title":"验
+/api/console-sessions -> 200 | {"items":[{"sessionId":"cs_01M80F82TJCHKCKQWPBSE8K54R","tenantId":"t_seakoi_pilot","employeeId":"emp
+/api/knowledge -> 404 | {"code": "console.unknown_route", "message": "unknown console API route"}
+/api/roles -> 404 | {"code": "console.unknown_route", "message": "unknown console API route"}
+/api/config-proposal -> 404 | {"code": "console.unknown_route", "message": "unknown console API route"}
+/api/approval-batches -> 404 | {"code": "console.unknown_route", "message": "unknown console API route"}

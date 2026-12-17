@@ -1,0 +1,23 @@
+== 2026-12-17T05:41:10Z post-restart, pid 32599, cwd=/Users/kevin_studio/Projects/bff-v4-serve @ b2ed74c8fc339422251ec1b41bfa4b1a418c062a, python3.15, env mirrors launchd template (sekoi.env sourced, CONSOLE_INTERNAL_TOKEN=$SEAKOI_DOMAIN_INTERNAL_TOKEN, proxies unset) ==
+-- startup banner (log):
+-- direct :8092
+/api/auth/me -> 200 | {"user_id": "1", "email": "", "display_name": "opsadmin", "org_id": "t_seakoi_pilot", "provider": "bisheng", "
+/api/tenants -> 404 | {"detail":"Not Found"}
+tr: Illegal byte sequence
+/api/employees -> 200 | {"items":[{"employeeId":"emp_2952D7334F8E4368949E640C8D","name":"桥测B·错密重试","title":"验收桥测
+/api/console-sessions -> 200 | {"items":[{"sessionId":"cs_01M80F82TJCHKCKQWPBSE8K54R","tenantId":"t_seakoi_pilot","employeeId":"emp_86A81CE8F
+/api/knowledge -> 404 | {"code": "console.unknown_route", "message": "unknown console API route"}
+/api/roles -> 404 | {"detail":"Not Found"}
+/api/config-proposal -> 400 | {"code": "console.missing_param", "message": "employeeId is required"}
+/api/approval-batches -> 404 | {"code": "console.unknown_route", "message": "unknown console API route"}
+-- via 9122 mirror /agent-api
+/agent-api/api/auth/me -> 200 | {"user_id": "1", "email": "", "display_name": "opsadmin", "org_id": "t_seakoi_pilot", "provider": "bisheng", "
+/agent-api/api/tenants -> 404 | {"detail":"Not Found"}
+tr: Illegal byte sequence
+/agent-api/api/employees -> 200 | {"items":[{"employeeId":"emp_2952D7334F8E4368949E640C8D","name":"桥测B·错密重试","title":"验收桥测
+-- anon check :8092/api/auth/me
+401
+-- spoof header check
+{"user_id": "1", "email": "", "display_name": "opsadmin", "org_id": "t_seakoi_pilot", "provider": "bisheng", "expires_at": 0}
+-- static entry hash (9122 served)
+assets/index-BB0QV6LI.js
