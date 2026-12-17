@@ -1599,8 +1599,8 @@
 }
 
 .apr5-trail__chip[data-selected="1"] {
-  border-color: var(--color-text-strong-ls, var(--color-text-ls));
-  color: var(--color-text-strong-ls, var(--color-text-ls));
+  border-color: var(--color-text-ls);
+  color: var(--color-text-ls);
   background: var(--color-surface-raised-ls, transparent);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1635,7 +1635,7 @@
   margin: 0;
   font-size: var(--font-size-1);
   line-height: 1.6;
-  color: var(--color-text-muted, var(--color-text-faint));
+  color: var(--color-text-muted, var(--color-text-faint-ls));
 }
 .apr5-mine__hint .apr5-minilink {
   margin: 0 3px;
@@ -1663,7 +1663,7 @@
   margin: 0;
   font-size: var(--font-size-ls-0);
   line-height: 1.6;
-  color: var(--color-text-muted, var(--color-text-faint));
+  color: var(--color-text-muted, var(--color-text-faint-ls));
 }
 .apr5-trailmap__nodes {
   display: flex;
@@ -1694,11 +1694,11 @@
   padding: 1px 5px;
   border: 1px solid var(--color-border);
   border-radius: 999px;
-  color: var(--color-text-muted, var(--color-text-faint));
+  color: var(--color-text-muted, var(--color-text-faint-ls));
 }
 .apr5-trailmap__edge {
   font-size: var(--font-size-ls-0);
-  color: var(--color-text-faint);
+  color: var(--color-text-faint-ls);
 }
 .apr5-trailmap__fail {
   font-size: var(--font-size-ls-0);
@@ -1720,13 +1720,13 @@
   overflow-wrap: anywhere;
 }
 .apr5-muted {
-  color: var(--color-text-faint);
+  color: var(--color-text-faint-ls);
 }
 .apr5-audit-window {
   margin: 6px 0 0;
   font-size: var(--font-size-ls-0);
   line-height: 1.6;
-  color: var(--color-text-faint);
+  color: var(--color-text-faint-ls);
 }
 
 /* ==================================================================

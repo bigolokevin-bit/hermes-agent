@@ -22,8 +22,8 @@
   margin: 0;
   color: var(--color-text-ls);
   font-size: var(--font-size-ls-4);
-  font-weight: var(--font-weight-ls-semibold);
-  line-height: var(--line-height-ls-4);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-ls-3);
 }
 .ov5-summary-line,
 .ov5-summary-attn {
@@ -122,7 +122,7 @@
   margin: 0;
   color: var(--color-text-muted-ls);
   font-size: var(--font-size-ls-2);
-  font-weight: var(--font-weight-ls-semibold);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.02em;
   line-height: var(--line-height-ls-3);
 }
@@ -206,7 +206,7 @@
 }
 
 .ov5-seg:focus-visible {
-  outline: 2px solid var(--color-accent-ls, var(--fg-3));
+  outline: 2px solid var(--color-text-subtle-ls);
   outline-offset: 2px;
 }
 

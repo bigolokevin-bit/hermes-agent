@@ -8,22 +8,22 @@
  * 压过普通元素规则（UI-RUBRIC 实测：无 !important 时 th 计算高 50px），
  * 只有 !important 才命中 40/36 契约。 */
 [data-tab] :is(th, td) {
-  padding-inline: var(--space-3);
+  padding-inline: var(--space-ls-3);
   padding-block: 0 !important;
-  line-height: var(--line-height-2) !important;
+  line-height: var(--line-height-ls-2) !important;
   vertical-align: middle;
 }
 
 /* 行高 40px 档。 */
 [data-tab] tbody > tr {
-  height: var(--table-row-h);
+  height: var(--table-row-h-ls);
 }
 
 /* 表头：12px / 500 / 次级色。 */
 [data-tab] thead th {
-  font-size: var(--font-size-1);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-muted);
+  font-size: var(--font-size-ls-1);
+  font-weight: var(--font-weight-ls-medium);
+  color: var(--color-text-muted-ls);
 }
 
 /* 数字列右对齐 + 等宽数字。基线里数字单元格已带 tabular-nums 工具类
@@ -40,12 +40,12 @@
 .duty-trend-table tbody > tr,
 [data-tab] table table :is(th, td) {
   padding-block: 0 !important;
-  line-height: var(--line-height-1) !important;
+  line-height: var(--line-height-ls-1) !important;
 }
 
 .duty-trend-table tbody > tr,
 [data-tab] table table tbody > tr {
-  height: var(--table-row-h-compact);
+  height: var(--table-row-h-compact-ls);
 }
 
 /* 375 允许横滚不撑破：models / duty-usage 的表自带 overflow-x-auto 壳
@@ -63,12 +63,12 @@
  * （基线 gap-x-5 为 20px 非法档）、卡内 chip 间隙 6px 归 8px 档，
  * 并给时间/RID 数字字段补 tabular-nums。列对齐在卡片流不适用。 */
 [data-tab="events"] dl {
-  column-gap: var(--space-4);
-  row-gap: var(--space-1);
+  column-gap: var(--space-ls-4);
+  row-gap: var(--space-ls-1);
 }
 
 [data-tab="events"] dd {
-  gap: var(--space-2);
+  gap: var(--space-ls-2);
 }
 
 [data-tab="events"] [data-testid="aud3-time"] {
@@ -83,7 +83,7 @@
  * [data-audj-value] 钩子，一次命中。375px：卡片 flex-wrap 自然折行、
  * 无固定列宽，无需新横滚壳（audK-list 行不撑破，实测见探针）。 */
 [data-testid="audK-list"] > [role="listitem"] {
-  min-height: var(--table-row-h);
+  min-height: var(--table-row-h-ls);
 }
 
 :is([data-audj-value], [data-testid$="-request-value"]) {
@@ -97,14 +97,14 @@
  * 375 由既有 mtx5-scroll overflow-x-auto + min-w-[720px] 承载，不撑破；
  * 斑马纹无源（divide-y 分隔线）。 */
 [data-testid^="mtx5-row-"] {
-  min-height: var(--table-row-h);
+  min-height: var(--table-row-h-ls);
 }
 
 [data-testid="mtx5-scroll"] div:has(> span[data-testid^="mtx5-col-"]) {
-  min-height: var(--table-row-h);
-  font-size: var(--font-size-1) !important;
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-muted) !important;
+  min-height: var(--table-row-h-ls);
+  font-size: var(--font-size-ls-1) !important;
+  font-weight: var(--font-weight-ls-medium);
+  color: var(--color-text-muted-ls) !important;
 }
 
 /* UI-A 2026-11-21 /collab：委托列表无 HTML table（col5-row-* 是 GRID li 行壳，
@@ -113,11 +113,11 @@
  * （列为 from/to/scope/action/status/validity 文本）；计数行 col5-counts 是
  * 整句文案非列，制式数字留给文案车道；斑马纹无源（divide-y）。 */
 [data-testid^="col5-row-"] {
-  min-height: var(--table-row-h);
+  min-height: var(--table-row-h-ls);
 }
 
 [data-testid^="col5-chain-node-"] {
-  min-height: var(--table-row-h-compact);
+  min-height: var(--table-row-h-compact-ls);
 }
 
 /* UI-A 2026-11-21 wave-106 增补：collab 时间制式收口。数字/时间列右对齐仍不适用

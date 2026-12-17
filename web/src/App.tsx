@@ -996,8 +996,8 @@ export default function App() {
         style={{
           background:
             "var(--component-header-background, var(--background-base))",
-          borderImage: "var(--component-header-border-image)",
-          clipPath: "var(--component-header-clip-path)",
+          borderImage: "var(--component-header-border-image, none)",
+          clipPath: "var(--component-header-clip-path, none)",
         }}
       >
         <Button
@@ -1066,8 +1066,8 @@ export default function App() {
             style={{
               background:
                 "var(--component-sidebar-background, var(--background-base))",
-              clipPath: "var(--component-sidebar-clip-path)",
-              borderImage: "var(--component-sidebar-border-image)",
+              clipPath: "var(--component-sidebar-clip-path, none)",
+              borderImage: "var(--component-sidebar-border-image, none)",
             }}
           >
             <div

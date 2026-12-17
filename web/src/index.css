@@ -167,7 +167,7 @@ code { font-size: var(--font-size-3); }
      text-secondary token (defaults to midground 80%) so legacy call
      sites that use `text-muted-foreground` get a readable color
      instead of the old 55%-transparent default. */
-  --color-muted-foreground: var(--color-text-secondary);
+  --color-muted-foreground: var(--color-text-secondary, color-mix(in srgb, var(--midground) 80%, transparent));
   --color-accent: color-mix(in srgb, var(--midground-base) 10%, var(--background-base));
   --color-accent-foreground: var(--midground);
   --color-destructive: #fb2c36;

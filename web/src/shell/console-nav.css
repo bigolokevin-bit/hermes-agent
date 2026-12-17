@@ -27,16 +27,16 @@
   line-height: 0.95;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--fg);
+  color: var(--color-text-ls);
 }
 
 .sidebar-brand-sub {
-  font-family: var(--mono);
+  font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-0);
   line-height: 1;
   letter-spacing: 0.19em;
   text-transform: uppercase;
-  color: var(--fg-3);
+  color: var(--color-text-subtle-ls);
 }
 
 .sidebar-brand-mark {
@@ -45,7 +45,7 @@
      钉成 19×19 会把鱼压扁。 */
   width: auto;
   height: 20px;
-  color: var(--fg);
+  color: var(--color-text-ls);
 }
 
 /* 折叠档品牌：56px 图标轨里放鱼形标（2026-11-25 用户要求换 logo，
@@ -59,11 +59,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--mono);
+  font-family: var(--font-family-mono-ls);
   font-size: 18px;
   line-height: 1;
   letter-spacing: 0.02em;
-  color: var(--fg);
+  color: var(--color-text-ls);
 }
 
 /* ── 导航：分组 / 条目 / 徽标 ─────────────────────────────────────────── */
@@ -77,11 +77,11 @@
 .console-nav-group-h {
   display: block;
   padding: 12px 14px 4px;
-  font-family: var(--mono);
+  font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-0);
   line-height: 1.3;
   letter-spacing: 0.2em;
-  color: var(--fg-2);
+  color: var(--color-text-muted-ls);
 }
 
 /* 条目：12.5px、34px 行高，左侧 2px 引导条（选中/悬停点亮），
@@ -94,11 +94,11 @@
   min-height: 34px;
   padding: 4px 12px 4px 22px;
   border-left: 2px solid transparent;
-  font-family: var(--sans);
+  font-family: var(--font-family-sans-ls);
   font-size: 12.5px;
   line-height: 1.35;
   letter-spacing: 0.01em;
-  color: var(--fg-2);
+  color: var(--color-text-muted-ls);
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -107,20 +107,20 @@
 }
 
 .console-nav-link:hover {
-  color: var(--fg);
+  color: var(--color-text-ls);
   /* 悬停底色跟着前景色走：写死暖白 rgba 只在当前深色主题成立，
      亮色主题上线后会变成一层看不见（或发脏）的底。 */
-  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  background: color-mix(in srgb, var(--color-text-ls) 5%, transparent);
 }
 
 .console-nav-link[aria-current="page"] {
-  color: var(--fg);
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-  border-left-color: var(--fg);
+  color: var(--color-text-ls);
+  background: color-mix(in srgb, var(--color-text-ls) 8%, transparent);
+  border-left-color: var(--color-text-ls);
 }
 
 .console-nav-link:focus-visible {
-  outline: var(--focus-ring);
+  outline: var(--focus-ring-ls);
   outline-offset: -2px;
 }
 
@@ -140,25 +140,25 @@
   min-width: 20px;
   height: 16px;
   padding: 0 5px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-border-subtle-ls);
   border-radius: 3px;
-  background: var(--panel-2);
-  font-family: var(--mono);
-  font-size: var(--font-size-0);
+  background: var(--color-surface-raised-ls);
+  font-family: var(--font-family-mono-ls);
+  font-size: var(--font-size-ls-0);
   font-variant-numeric: tabular-nums;
   /* 注意：letter-spacing 只影响字形间距，不是新的颜色/几何令牌。 */
   letter-spacing: 0.02em;
-  color: var(--fg-3);
+  color: var(--color-text-subtle-ls);
 }
 
 .console-nav-link:hover .console-nav-badge,
 .console-nav-link[aria-current="page"] .console-nav-badge {
-  color: var(--fg);
+  color: var(--color-text-ls);
 }
 
 /* 待办类徽标（审批与发布门）：非零时用警示色，0 仍是弱色。 */
 .console-nav-badge.is-alert {
-  color: var(--warn);
+  color: var(--color-warning-ls);
 }
 
 /* 折叠档（lg:w-14 / 56px 图标轨）：条目只留一枚 20px 图标。
@@ -189,23 +189,23 @@
   .console-nav.is-collapsed .console-nav-link {
     justify-content: center;
     padding: 4px 0;
-    color: var(--fg-3);
+    color: var(--color-text-subtle-ls);
   }
 
   .console-nav.is-collapsed .console-nav-link:hover {
-    color: var(--fg);
+    color: var(--color-text-ls);
   }
 
   /* 选中项：图标必须 --fg，不能被上面那条 .is-collapsed .console-nav-link
    * 的 --fg-3 覆盖（0,3,0 > 0,2,0，故这里显式再钉一次）。 */
   .console-nav.is-collapsed .console-nav-link[aria-current="page"] {
-    color: var(--fg);
+    color: var(--color-text-ls);
   }
 
   /* 折叠档没有分组标题，组间靠一条 1px --line 分隔（比展开档的 --line-3
    * 略实一档，因为这里没有小标题可读，需要可见的层级线索）。 */
   .console-nav.is-collapsed .console-nav-section + .console-nav-section {
-    border-top-color: var(--line);
+    border-top-color: var(--color-border-subtle-ls);
   }
 }
 
@@ -214,7 +214,7 @@
   display: grid;
   gap: 4px;
   padding: 9px 14px 10px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-border-subtle-ls);
 }
 
 .sidebar-usage-row {
@@ -226,34 +226,34 @@
 }
 
 .sidebar-usage-k {
-  font-family: var(--mono);
+  font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-0);
   letter-spacing: 0.16em;
-  color: var(--fg-4);
+  color: var(--color-text-faint-ls);
 }
 
 .sidebar-usage-v {
-  font-family: var(--mono);
+  font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-1);
   letter-spacing: 0.03em;
   font-variant-numeric: tabular-nums;
-  color: var(--fg-3);
+  color: var(--color-text-subtle-ls);
   white-space: nowrap;
 }
 
 /* 未到数的读数语：11px 弱色，占位与真值同高，几何不跳。 */
 .sidebar-usage-pending {
-  font-family: var(--sans);
-  font-size: var(--font-size-0);
+  font-family: var(--font-family-sans-ls);
+  font-size: var(--font-size-ls-0);
   letter-spacing: 0.02em;
-  color: var(--fg-4);
+  color: var(--color-text-faint-ls);
 }
 
 .sidebar-usage-bar {
   height: 4px;
   overflow: hidden;
   border-radius: 1px;
-  background: color-mix(in srgb, var(--fg) 14%, transparent);
+  background: color-mix(in srgb, var(--color-text-ls) 14%, transparent);
 }
 
 .sidebar-usage-bar > i {
@@ -270,12 +270,12 @@
   min-width: 0;
   min-height: 38px;
   padding: 4px;
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-ls-1);
   text-align: left;
 }
 
 .sidebar-account:hover {
-  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  background: color-mix(in srgb, var(--color-text-ls) 5%, transparent);
 }
 
 .sidebar-avatar {
@@ -285,13 +285,13 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--color-border-ls);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-  font-family: var(--mono);
-  font-size: var(--font-size-0);
+  background: color-mix(in srgb, var(--color-text-ls) 8%, transparent);
+  font-family: var(--font-family-mono-ls);
+  font-size: var(--font-size-ls-0);
   letter-spacing: 0.04em;
-  color: var(--fg);
+  color: var(--color-text-ls);
 }
 
 .sidebar-account-meta {
@@ -304,7 +304,7 @@
 /* 身份未解析：只留一颗虚线缩写圆点 + 「读取中…」，不画底色盒/边框盒。 */
 .sidebar-avatar.is-pending {
   border-style: dashed;
-  border-color: var(--line);
+  border-color: var(--color-border-subtle-ls);
   background: transparent;
 }
 
@@ -316,18 +316,18 @@
   justify-content: center;
   width: 30px;
   height: 30px;
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--color-border-ls);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-  font-family: var(--mono);
-  font-size: var(--font-size-0);
+  background: color-mix(in srgb, var(--color-text-ls) 8%, transparent);
+  font-family: var(--font-family-mono-ls);
+  font-size: var(--font-size-ls-0);
   letter-spacing: 0.04em;
-  color: var(--fg);
+  color: var(--color-text-ls);
 }
 
 .sidebar-rail-identity.is-pending {
   border-style: dashed;
-  border-color: var(--line);
+  border-color: var(--color-border-subtle-ls);
   background: transparent;
 }
 
@@ -342,17 +342,17 @@
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--fg);
+  color: var(--color-text-ls);
 }
 
 .sidebar-account-sub {
   overflow: hidden;
-  font-family: var(--mono);
+  font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-0);
   letter-spacing: 0.03em;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--fg-3);
+  color: var(--color-text-subtle-ls);
 }
 
 .sidebar-account-exit {
@@ -365,15 +365,15 @@
   min-width: 24px;
   min-height: 24px;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-ls-1);
   background: none;
-  color: var(--fg-3);
+  color: var(--color-text-subtle-ls);
   cursor: pointer;
 }
 
 .sidebar-account-exit:hover {
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-  color: var(--fg);
+  background: color-mix(in srgb, var(--color-text-ls) 8%, transparent);
+  color: var(--color-text-ls);
 }
 
 /* 芯片右端的紧凑动作（主题 / 语言）：与头像、姓名同一行，不另起一行。
@@ -438,16 +438,16 @@
   min-height: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-ls-1);
   background: none;
-  color: var(--fg-3);
+  color: var(--color-text-subtle-ls);
   cursor: pointer;
 }
 
 .sidebar-locale-trigger:hover,
 .sidebar-locale-trigger[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-  color: var(--fg);
+  background: color-mix(in srgb, var(--color-text-ls) 8%, transparent);
+  color: var(--color-text-ls);
 }
 
 .sidebar-locale-menu {
@@ -463,10 +463,10 @@
   margin: 0;
   padding: 4px 0;
   list-style: none;
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--color-border-ls);
   border-radius: var(--r);
-  background: var(--panel-2);
-  box-shadow: var(--shadow-2);
+  background: var(--color-surface-raised-ls);
+  box-shadow: var(--shadow-ls-2);
 }
 
 .sidebar-locale-option {
@@ -475,22 +475,22 @@
   padding: 6px 12px;
   border: 0;
   background: none;
-  color: var(--fg-2);
-  font-family: var(--sans);
-  font-size: var(--font-size-1);
+  color: var(--color-text-muted-ls);
+  font-family: var(--font-family-sans-ls);
+  font-size: var(--font-size-ls-1);
   line-height: 1.3;
   text-align: left;
   cursor: pointer;
 }
 
 .sidebar-locale-option:hover {
-  background: color-mix(in srgb, var(--fg) 6%, transparent);
-  color: var(--fg);
+  background: color-mix(in srgb, var(--color-text-ls) 6%, transparent);
+  color: var(--color-text-ls);
 }
 
 .sidebar-locale-option[aria-selected="true"] {
-  color: var(--fg);
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  color: var(--color-text-ls);
+  background: color-mix(in srgb, var(--color-text-ls) 8%, transparent);
 }
 
 /* ── 375 touch/a11y：抽屉档（<1024，App 的 #app-sidebar 滑出层）命中区抬升 ──

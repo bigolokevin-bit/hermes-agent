@@ -480,7 +480,7 @@ button.sys5-count:hover {
   padding: 4px 10px;
   font-size: var(--font-size-1);
   color: var(--color-foreground);
-  background: var(--color-background);
+  background: var(--color-background, var(--background));
 }
 .sys7-export:hover:not(:disabled) { background: var(--color-muted); }
 .sys7-export:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -723,7 +723,7 @@ button.sys5-count:hover {
   height: 24px;
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-ls-1);
-  background: var(--color-sunken-ls, var(--color-background));
+  background: var(--color-sunken-ls, var(--background));
   padding: 0 8px;
   color: var(--color-text-ls);
   font-size: var(--font-size-ls-1);

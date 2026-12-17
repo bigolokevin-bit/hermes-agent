@@ -173,4 +173,10 @@ main[class*="overflow-y-auto"] {
   [data-state-placeholder] > * {
     animation: none !important;
   }
+  /* g7：Tailwind .animate-pulse（加载骨架/光标闪烁等 19 处消费）此前无任何
+   * RM 覆盖，reduce 偏好下仍持续闪烁（E3 违规）。此处全局归零其 animation，
+   * 静态样式（bg/尺寸）不动，恢复偏好后自动还原。不改任何颜色/几何值。 */
+  .animate-pulse {
+    animation: none;
+  }
 }
