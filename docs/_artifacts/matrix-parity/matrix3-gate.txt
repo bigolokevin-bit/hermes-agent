@@ -1,0 +1,4 @@
+PASS employees-matrix       @1440  tabs=1 h1=1 svg=9 dash=3 len=1133 h=1000
+PASS employees-matrix       @375  tabs=1 h1=1 svg=9 dash=3 len=1150 h=812
+
+闸：2 PASS / 0 FAIL  → /Users/kevin_studio/Projects/forks/hermes-agent/docs/_artifacts/parity-probe/probe.json
