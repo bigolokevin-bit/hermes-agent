@@ -302,18 +302,23 @@ export function OverviewView({
   }
 
   if (allError) {
+    // 批 11：整页失败要分「读不到」与「没权限」。403/404 合并句（反枚举，不泄露资源是否存在）
+    // 取自 failureCopy('forbidden')：重试 403 不会有第二个结果，所以这一支不给重试按钮。
+    const denied = firstError?.status === 403 || firstError?.status === 404;
     return (
       <section className="ov5-page" data-testid="ov6-page">
         <Card className="ov5-error-card" data-testid="ov6-error" role="alert">
           <CardContent>
             <div className="ov5-inline-error">
               <IconAlert className="ov5-i ov5-i-20" />
-              <b>总览没能读出来</b>
+              <b>{denied ? failureCopy('forbidden', { subject: '总览里的这组数据' }).headline : '总览没能读出来'}</b>
             </div>
-            <p>这次聚合的所有来源都没有返回数据，页面没有编造任何数字。</p>
+            <p>{denied ? '重试不会改变这个结果：请换用有查看权限的账号，或让管理员补齐对应的读口。' : '这次聚合的所有来源都没有返回数据，页面没有编造任何数字。'}</p>
             <AsofLine states={coreStates} />
             <RequestId id={firstError?.requestId ?? null} />
-            <Button size="sm" outlined onClick={() => onRetry()} prefix={<IconRefresh className="ov5-i ov5-i-14" />} data-testid="ov6-retry">重试</Button>
+            {denied ? null : (
+              <Button size="sm" outlined onClick={() => onRetry()} prefix={<IconRefresh className="ov5-i ov5-i-14" />} data-testid="ov6-retry">重试</Button>
+            )}
           </CardContent>
         </Card>
       </section>

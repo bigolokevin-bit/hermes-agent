@@ -259,4 +259,22 @@ describe('OverviewView', () => {
     expect(container.querySelector('[data-testid="ov6-error"]')?.textContent).toContain('req-ov6-1');
     expect(container.textContent).toContain('没有编造任何数字');
   });
+
+it('renders the denied block without a retry when every core source is 403', async () => {
+  // 批 11：403/404 与 5xx 分开——权限问题重试没有第二个结果，整页不给重试按钮。
+  const data = dataFixture();
+  for (const key of ['employees', 'stats', 'todayStats', 'approvalStats', 'budgetDay'] as const) {
+    (data as unknown as Record<string, unknown>)[key] = {
+      k: 'error', status: 403, message: '没有权限', requestId: 'req-ov6-403',
+    };
+  }
+  await render(
+    <OverviewView data={data} matrix={{ k: 'loading' }} loading={false} onRetry={() => {}} />,
+  );
+  const err = container.querySelector('[data-testid="ov6-error"]');
+  expect(err?.textContent).toContain('当前读不到');
+  expect(err?.textContent).toContain('没有查看权限');
+  expect(err?.textContent).toContain('req-ov6-403');
+  expect(container.querySelector('[data-testid="ov6-retry"]')).toBeNull();
+});
 });
