@@ -1,7 +1,8 @@
 .hlt5-page {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  /* G1 batch3：块间距落到冻结刻度 24（原 14px 不在 {8,12,16,24,32} 内）。 */
+  gap: var(--space-ls-6);
   min-width: 0;
   overflow-x: clip;
   color: var(--color-foreground);
