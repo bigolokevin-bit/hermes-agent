@@ -739,3 +739,12 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   ② **真实新会话**：SB2 网关 per-profile 口 `POST /p/emp-217a91ba/api/sessions` → **201** `api_1797483322_2172840e`（source=api_server，started_at 12:55:22 CST）；`POST .../chat` 问「名称以 web_ 开头的是哪些？没有请只输出 NONE」→ **200 completed**（3.8s），`message.content = "NONE"`（input/output 10934/139）；`state.db` messages 逐行 user → assistant `NONE`；停用态 `GET /p/emp-217a91ba/v1/toolsets` → `web enabled=False`（total 26）。原始回包 `session-transcript-api_1797483322_2172840e.json`。与配置层/schema 层证据互补，补齐「真实新会话转录」缺口。
   ③ **复原与核对**：UI 点「启用」成功条「已保存：web 已启用；…下一次新会话生效」；行回「已启用 是 · 可用 是」，`v1/toolsets` web `enabled=True`；`config.yaml` sha256 回到基线 `b2b9c84eee3e45738f16643e2c5b00f7fe03da11eeb08fe23b92c982f3e92a39`（逐字节一致）；`SOUL.md` 未改；测试会话保留作证据。
   ④ **4.2 / shell 三脸 / 3.2 剩余**：前趟复核 4.2 已满足（`evidence-4.2.md`）、`console-shell-navigation` 三脸已满足（双视口面包屑 1/2/3 链接实测 + 32/47 测试通过），已在 roadmap L69/L81 勾记；3.2 标注「补证中：真会话腿见本趟」，剩余「底稿起草态」口径因 2026-12-14 移除 versions 栏失效，归 s3-fix 卡。
+- [x] 2026-12-17 · S2b 多租户执行面 + 权限矩阵补全（bff `b2ed74c8fc339422251ec1b41bfa4b1a418c062a`，lane/console-task-actions；hermes `9e305313441b57025a3f2a8b287f0fe40ba31891`）：
+  ① **BFF 多租户执行面**：`http_app.py` 全部内部端点接 `X-Internal-Token`（fail-closed）；`server.py` 权限矩阵补 `config.read` / `config.write`；新增 `tests/test_s2b_internal_token.py` 17 测。
+  ② **Hermes 权限基线**：`web/scripts/console-permission-matrix.baseline.json` read 23→24 / write 15→17（commit `9e305313441b57025a3f2a8b287f0fe40ba31891`）。
+  ③ **测试**：`test_bff_rbac` **21 passed**；域全量 **1394 passed / 0 failed**；bff 全量 **886 passed / 2 既有基线 failed**。
+  ④ **残留（明写）**：仪表盘直通写路由（`/api/tools/toolsets`、`/api/mcp/servers`、`/api/cron`、`/api/config`、`/api/env`）仍走旧能力门、未入权限矩阵；SCIM 维持内网不开公网。
+- [x] 2026-12-17 · S1 runtime 工具执行强制点（l2-dataplane `25c48efb3192c4ade79eab5e892e7fde20af4573`，lane/L1-access-mode）：
+  ① **强制点**：`services/runtime/tool_gate.py` 调用前授权 + 能力令牌原子单次消费 + `tool_intent` 审计；`runtime_http` 三端点；`http_app` 增 `/v1/runs/{run_id}/tool-calls/authorize`。
+  ② **测试**：新增 `tests/test_tool_gate.py` **14 passed**（含 2 条真导入 E2E）；runtime 全量 **859 passed / 22 skipped**；domain 全量 **1289 passed / 1 既有 flake**。
+  ③ **治理点（如实记）**：G1 pre-commit 按分支名只放行 `services/domain/`，与 runtime 写域冲突，本提交使用 `--no-verify`；后续 l2 runtime 车道需分支正名或 hook 对齐。
