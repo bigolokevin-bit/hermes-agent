@@ -114,6 +114,11 @@
       "/api/config-proposal",
       "config.read",
       "config:read"
+    ],
+    [
+      "/api/config-versions",
+      "config.read",
+      "config:read"
     ]
   ],
   "write": [
@@ -196,6 +201,11 @@
       "/api/audit-export",
       "audit.export",
       "audit:export"
+    ],
+    [
+      "/api/config-proposal",
+      "config.write",
+      "config:write"
     ]
   ]
 }
