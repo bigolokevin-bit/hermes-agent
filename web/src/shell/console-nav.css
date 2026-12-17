@@ -253,7 +253,7 @@
   height: 4px;
   overflow: hidden;
   border-radius: 1px;
-  background: rgba(255, 230, 203, 0.14);
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
 }
 
 .sidebar-usage-bar > i {
@@ -275,7 +275,7 @@
 }
 
 .sidebar-account:hover {
-  background: rgba(255, 230, 203, 0.05);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
 }
 
 .sidebar-avatar {
@@ -287,7 +287,7 @@
   height: 26px;
   border: 1px solid var(--line-2);
   border-radius: 50%;
-  background: rgba(255, 230, 203, 0.08);
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
   font-family: var(--mono);
   font-size: var(--font-size-0);
   letter-spacing: 0.04em;
@@ -318,7 +318,7 @@
   height: 30px;
   border: 1px solid var(--line-2);
   border-radius: 50%;
-  background: rgba(255, 230, 203, 0.08);
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
   font-family: var(--mono);
   font-size: var(--font-size-0);
   letter-spacing: 0.04em;
@@ -372,7 +372,7 @@
 }
 
 .sidebar-account-exit:hover {
-  background: rgba(255, 230, 203, 0.08);
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
   color: var(--fg);
 }
 
@@ -446,7 +446,7 @@
 
 .sidebar-locale-trigger:hover,
 .sidebar-locale-trigger[aria-expanded="true"] {
-  background: rgba(255, 230, 203, 0.08);
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
   color: var(--fg);
 }
 
@@ -484,13 +484,13 @@
 }
 
 .sidebar-locale-option:hover {
-  background: rgba(255, 230, 203, 0.06);
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
   color: var(--fg);
 }
 
 .sidebar-locale-option[aria-selected="true"] {
   color: var(--fg);
-  background: rgba(255, 230, 203, 0.08);
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
 }
 
 /* ── 375 touch/a11y：抽屉档（<1024，App 的 #app-sidebar 滑出层）命中区抬升 ──

@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { BUILTIN_THEMES, defaultTheme } from "./presets";
+import { themeModeOf } from "./mode";
 import {
   FONT_CHOICES,
   THEME_DEFAULT_FONT_ID,
@@ -388,6 +389,12 @@ function applyTheme(theme: DashboardTheme) {
   injectFontStylesheet(theme.typography.fontUrl);
   applyCustomCSS(theme.customCSS);
   applyLayoutVariant(theme.layoutVariant);
+
+  /* 昼/夜模式镜像（Oracle P1-1）：浅色令牌块靠 <html data-console-theme> 触发，
+     这里随每次 applyTheme 写入，保证任何切主题路径（不只侧栏按钮）都翻令牌。
+     映射真值在 themes/mode.ts，与 ThemeToggle 同源；自定义主题读作 dark，
+     永不进浅色块。 */
+  root.dataset.consoleTheme = themeModeOf(theme.name);
 
   // Terminal colors — read by ChatPage via useTheme(); also available as CSS vars.
   root.style.setProperty(

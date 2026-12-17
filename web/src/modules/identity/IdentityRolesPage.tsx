@@ -159,13 +159,31 @@ export function IdentityRolesPage() {
   const roles = useMemo(() => roleBuckets(members), [members]);
   /** 角色定义真源：平台读口到了就用它的行；没到才退回成员台账的显式角色字段。 */
   const rolesReady = data?.rolesReady === true && (data?.roles?.length ?? 0) > 0;
-  const matrixRows = useMemo(
+  /**
+   * Oracle P1-4（2026-12-17）：矩阵与「按角色」卡共用同一行源。此前矩阵读平台
+   * 角色读口、名册卡只看成员台账的 role 字段，平台角色到了而成员没写角色时
+   * 两张卡互相矛盾（矩阵有行、名册却声称「未读到角色定义」）。rosterRows 是
+   * 超集：name/count 供矩阵，members/scope 供名册；平台读口到了但不回传成员
+   * 名单，members 为空、名册成员格留破折号，不再另起一套行。
+   */
+  const rosterRows = useMemo(
     () =>
       rolesReady
-        ? (data?.roles ?? []).map((role) => ({ name: role.name, count: role.userCount }))
-        : roles.map((role) => ({ name: role.name, count: role.members.length })),
+        ? (data?.roles ?? []).map((role) => ({
+            name: role.name,
+            count: role.userCount,
+            members: [] as MemberRow[],
+            scope: role.department ?? null,
+          }))
+        : roles.map((role) => ({
+            name: role.name,
+            count: role.members.length,
+            members: role.members,
+            scope: null,
+          })),
     [rolesReady, data, roles],
   );
+  const matrixRows = rosterRows;
 
   const namedGroups = groups.filter((group) => !group.unassigned);
   const namedCount = namedGroups.length;
@@ -442,8 +460,16 @@ export function IdentityRolesPage() {
                 count="成员归属"
                 testId="identity-role-roster-card"
                 flush
-                note="角色清单取成员台账里写明的角色。"
-                availability={[{ label: "角色范围", reason: "角色的范围与门禁没有数据" }]}
+                note={
+                  rolesReady
+                    ? "角色清单与权限矩阵同源，取平台角色读口；读口没有回传成员名单时留破折号。"
+                    : "角色清单取成员台账里写明的角色。"
+                }
+                availability={
+                  rolesReady
+                    ? [{ label: "门禁", reason: "角色的门禁与条件权限没有数据" }]
+                    : [{ label: "角色范围", reason: "角色的范围与门禁没有数据" }]
+                }
               >
                 <div className="id-tw">
                   <table className="id-table id-table--role-roster" data-testid="identity-role-roster-table">
@@ -461,32 +487,40 @@ export function IdentityRolesPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {roles.length === 0 ? (
+                      {rosterRows.length === 0 ? (
                         <tr className="id-row-empty">
-                          <td colSpan={5}>未读到角色定义</td>
+                          {/* P1-4：colSpan 原误写 5（名册只有 4 列）；平台读口到了但回传空时，
+                              文案不能再声称「未读到角色定义」。 */}
+                          <td colSpan={ROSTER_COLS.length}>
+                            {rolesReady ? "平台没有返回角色定义" : "未读到角色定义"}
+                          </td>
                         </tr>
                       ) : (
-                        roles.map((role) => {
+                        rosterRows.map((role) => {
                           const hidden = role.members.length - CHIP_MAX;
                           return (
                             <tr key={role.name}>
                               <td>{role.name}</td>
                               <td>
-                                <span className="id-chips">
-                                  {role.members.slice(0, CHIP_MAX).map((member) => (
-                                    <span className="id-chip" key={member.id} title={member.name}>
-                                      {member.name}
-                                    </span>
-                                  ))}
-                                  {hidden > 0 ? (
-                                    <span className="id-chip id-chip--more" title={`还有 ${hidden} 名成员`}>
-                                      +{hidden}
-                                    </span>
-                                  ) : null}
-                                </span>
+                                {role.members.length > 0 ? (
+                                  <span className="id-chips">
+                                    {role.members.slice(0, CHIP_MAX).map((member) => (
+                                      <span className="id-chip" key={member.id} title={member.name}>
+                                        {member.name}
+                                      </span>
+                                    ))}
+                                    {hidden > 0 ? (
+                                      <span className="id-chip id-chip--more" title={`还有 ${hidden} 名成员`}>
+                                        +{hidden}
+                                      </span>
+                                    ) : null}
+                                  </span>
+                                ) : (
+                                  <span title="平台角色读口没有回传成员名单。">{DASH}</span>
+                                )}
                               </td>
-                              <td className="id-right id-mono">{role.members.length}</td>
-                              <td className="id-hidesm id-mono">{DASH}</td>
+                              <td className="id-right id-mono">{role.count ?? DASH}</td>
+                              <td className="id-hidesm id-mono">{role.scope ?? DASH}</td>
                             </tr>
                           );
                         })

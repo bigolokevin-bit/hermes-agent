@@ -141,6 +141,12 @@ describe("SessionsList 真行列表", () => {
     expect(q("se2-sessions-id-0")?.getAttribute("title")).toBe(ROW_A.sessionId);
     expect(q("se2-sessions-count-0")?.textContent).toBe("3 条");
     expect(q("se2-sessions-count-1")?.textContent).toBe("0 条");
+    // P1-3（Oracle 审查 2026-12-17）：列头行 <md 隐藏，窄屏单元格内补可见列名；
+    // 标签在值本体 span 之外，值上的 textContent 契约（「3 条」）保持原样。
+    const countCell0 = q("se2-sessions-count-0")?.parentElement;
+    expect(countCell0?.classList.contains("se6-count-cell")).toBe(true);
+    expect(countCell0?.querySelector(".se6-count-label")?.textContent).toBe("消息数");
+    expect(countCell0?.textContent).toContain("消息数");
     expect(q("se2-sessions-time-0")?.textContent).toMatch(/21:04/);
     // 有下一页才出现按钮：本页 nextCursor=null ⇒ 不渲染
     expect(q("se2-sessions-more")).toBeNull();

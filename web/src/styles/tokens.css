@@ -168,3 +168,31 @@
   --btn-hit-min:32px;
   --focus-ring:2px solid var(--color-primary);
 }
+
+/* ============================================================================
+ * 浅色主题落点（Oracle 全站 UI 审查 P1-1，2026-12-17）。
+ * 触发钩子是 <html data-console-theme="light">：由 shell/ThemeToggle.tsx 与
+ * themes/context.tsx applyTheme 末段共同写入（同一映射，真值在 themes/mode.ts）。
+ * 只有 nous-blue 浅色预设会写 "light"；其余内置主题与用户 YAML 自定义主题一律
+ * 读作 dark，永不进本块 —— 深色脸与自定义主题因此原值不动。
+ * 名字沿用骨架原名，只改「指向」：-ls 层与 UI-A 语义层都是 var() 链，
+ * 本块覆盖 --bg/--fg/... 后全链路（shell、面包屑、模块页）自动随主题翻色。
+ * 值从 applyTheme 写入 :root 的 --background-base / --foreground-base 派生
+ * （跟随主题调色板，不是第二套硬编码配色），fallback 为 Nous-blue 调色板原值。
+ * 对比度实测（#E8F2FD 底，WCAG 相对亮度）：--fg 16.9:1、--fg-2 6.4:1、
+ * --fg-3 4.8:1、--fg-4 4.6:1；覆盖前暖白字在同底仅 1.04-1.06:1（审查原值）。
+ * ========================================================================== */
+[data-console-theme="light"] {
+  --bg: var(--background-base, #e8f2fd);
+  --panel: color-mix(in srgb, var(--background-base, #e8f2fd) 86%, white);
+  --panel-2: color-mix(in srgb, var(--background-base, #e8f2fd) 70%, white);
+  --sunk: color-mix(in srgb, var(--foreground-base, #170d02) 6%, var(--background-base, #e8f2fd));
+  --line: color-mix(in srgb, var(--foreground-base, #170d02) 16%, transparent);
+  --line-2: color-mix(in srgb, var(--foreground-base, #170d02) 32%, transparent);
+  --line-3: color-mix(in srgb, var(--foreground-base, #170d02) 8%, transparent);
+  --line-strong: color-mix(in srgb, var(--foreground-base, #170d02) 48%, transparent);
+  --fg: var(--foreground-base, #170d02);
+  --fg-2: color-mix(in srgb, var(--foreground-base, #170d02) 68%, transparent);
+  --fg-3: color-mix(in srgb, var(--foreground-base, #170d02) 60%, transparent);
+  --fg-4: color-mix(in srgb, var(--foreground-base, #170d02) 58%, transparent);
+}

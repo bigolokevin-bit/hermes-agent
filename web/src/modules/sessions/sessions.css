@@ -6,7 +6,38 @@
  *    编号用等宽字体但不撑宽容器（截断交给 JS 的 shortSessionId，这里只兜底换行）。
  * 2. 触控目标 ≥44px：筛选框、加载更多、重试按钮在窄屏统一抬到 44px。
  * 3. 不做抽屉/焦点圈闭（那属 modules/employee-detail 的 SessionDrawer，写域外）。
+ *
+ * Oracle P1-2（2026-12-17）：本表与 SessionsList.tsx 不再写白色工具类/白色
+ * rgb()，一律走 tokens.css 的 -ls 语义令牌 —— 浅色主题（nous-blue）下自动
+ * 翻色，深色脸原值不动。
  */
+
+/* 语义文字四档（对应 -ls 令牌），TSX 里替代 text-white/* 工具类。 */
+.se6-fg {
+  color: var(--color-text-ls);
+}
+.se6-fg-muted {
+  color: var(--color-text-muted-ls);
+}
+.se6-fg-subtle {
+  color: var(--color-text-subtle-ls);
+}
+.se6-fg-faint {
+  color: var(--color-text-faint-ls);
+}
+/* 部分加载警示：语义警告色，不再用 amber 字面类。 */
+.se6-warn {
+  color: var(--color-warning-ls);
+}
+/* 描边按钮（重试/展开/复制/加载更多共用）：边与字都走令牌。 */
+.se6-btn {
+  border: 1px solid var(--color-border-ls);
+  color: var(--color-text-ls);
+  background: transparent;
+}
+.se6-btn:hover {
+  background: color-mix(in srgb, var(--color-text-ls) 10%, transparent);
+}
 
 .se6-sessions {
   display: flex;
@@ -20,15 +51,15 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid rgb(255 255 255 / 0.1);
+  border-bottom: 1px solid var(--color-border-subtle-ls);
 }
 
 .se6-sessions__filter {
   flex: 1 1 14rem;
   min-width: 0;
   border-radius: 0.375rem;
-  border: 1px solid rgb(255 255 255 / 0.15);
-  background: rgb(255 255 255 / 0.04);
+  border: 1px solid var(--color-border-ls);
+  background: color-mix(in srgb, var(--color-text-ls) 4%, transparent);
   padding: 0.375rem 0.625rem;
   font-size: var(--font-size-2);
   color: inherit;
@@ -36,7 +67,7 @@
 }
 
 .se6-sessions__filter::placeholder {
-  color: rgb(255 255 255 / 0.4);
+  color: var(--color-text-faint-ls);
 }
 
 .se6-sessions__note {
@@ -44,13 +75,38 @@
   margin: 0;
   font-size: var(--font-size-1);
   line-height: 1.4;
-  color: rgb(255 255 255 / 0.45);
+  color: var(--color-text-subtle-ls);
   overflow-wrap: anywhere;
+}
+
+/* 列头行（≥md 才显示）：描边与字色走令牌，替代 border-white/10 text-white/45。 */
+.se6-sessions__head {
+  border-bottom: 1px solid var(--color-border-subtle-ls);
+  color: var(--color-text-subtle-ls);
 }
 
 .se6-sessions__row {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* 行分隔线：替代 divide-white/5（深色下与 rgba(255,255,255,.05) 等价观感）。 */
+.se6-sessions__list > li + li {
+  border-top: 1px solid color-mix(in srgb, var(--color-text-ls) 5%, transparent);
+}
+
+/* 消息数单元格：窄屏（<md，列头隐藏）时补可见列名「消息数」，
+   值本体（data-testid 的 span）文本保持纯净，既有断言不动。 */
+.se6-count-cell {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.se6-count-label {
+  font-size: var(--font-size-1);
+  color: var(--color-text-subtle-ls);
 }
 
 .se6-sessions__actions {
@@ -68,12 +124,21 @@
   padding: 0.375rem 0.75rem;
   font-size: var(--font-size-1);
   border-radius: 0.375rem;
-  border: 1px solid rgb(255 255 255 / 0.15);
-  color: rgb(255 255 255 / 0.8);
+  border: 1px solid var(--color-border-ls);
+  color: var(--color-text-ls);
 }
 
 .se6-sessions__button:hover {
-  background: rgb(255 255 255 / 0.1);
+  background: color-mix(in srgb, var(--color-text-ls) 10%, transparent);
+}
+
+/* 行内详情容器与消息条目：描边走令牌，替代 border-white/10 与 border-white/5。 */
+.se6-detail {
+  border-top: 1px solid var(--color-border-subtle-ls);
+}
+
+.se6-msg {
+  border-top: 1px solid color-mix(in srgb, var(--color-text-ls) 5%, transparent);
 }
 
 @media (max-width: 480px) {

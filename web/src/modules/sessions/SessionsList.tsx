@@ -229,7 +229,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
 
   if (state.phase === "loading") {
     return (
-      <div className="p-6 text-sm text-white/60" data-testid="se2-sessions-loading">
+      <div className="p-6 text-sm se6-fg-muted" data-testid="se2-sessions-loading">
         正在读取{globalScope ? "会话列表" : "该员工的会话列表"}…
       </div>
     );
@@ -245,23 +245,23 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
     const phase = state.phase as Exclude<ListPhase, "ready" | "empty" | "loading">;
     return (
       <div className="flex flex-col gap-2 p-6 text-sm" data-testid={`se2-sessions-${phase}`}>
-        <p className="font-medium text-white/80">{title[phase]}</p>
-        <p className="text-white/60">{state.message}</p>
+        <p className="font-medium se6-fg">{title[phase]}</p>
+        <p className="se6-fg-muted">{state.message}</p>
         {phase === "unwired" ? (
-          <details className="text-xs text-white/50">
+          <details className="text-xs se6-fg-subtle">
             <summary className="cursor-pointer">详情</summary>
             {UNWIRED_DETAIL}
           </details>
         ) : null}
         {state.requestId ? (
-          <p className="font-mono text-xs text-white/40" data-testid="se2-sessions-request-id">
+          <p className="font-mono text-xs se6-fg-faint" data-testid="se2-sessions-request-id">
             请求编号 {state.requestId}
           </p>
         ) : null}
         <div>
           <button
             type="button"
-            className="rounded border border-white/15 px-3 py-1 text-xs text-white/75 hover:bg-white/10"
+            className="se6-btn rounded px-3 py-1 text-xs"
             data-testid="se2-sessions-retry"
             onClick={() => load(null)}
           >
@@ -275,8 +275,8 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
   if (state.phase === "empty") {
     return (
       <div className="flex flex-col gap-1 p-6 text-sm" data-testid="se2-sessions-empty">
-        <p className="text-white/80">{globalScope ? "当前没有可查会话。" : "该员工暂无可查会话。"}</p>
-        <details className="text-xs text-white/50">
+        <p className="se6-fg">{globalScope ? "当前没有可查会话。" : "该员工暂无可查会话。"}</p>
+        <details className="text-xs se6-fg-subtle">
           <summary className="cursor-pointer">详情</summary>
           {globalScope
             ? "本页未按员工筛选，读的是全部会话；没有行是服务端的真实空集 —— 不是加载失败，也不在这里造会话。"
@@ -328,7 +328,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
           </details>
         </div>
       </div>
-      <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,0.7fr)_minmax(0,1fr)] gap-2 border-b border-white/10 px-4 py-2 text-xs text-white/45 md:grid">
+      <div className="se6-sessions__head hidden grid-cols-[minmax(0,1.4fr)_minmax(0,0.7fr)_minmax(0,1fr)] gap-2 px-4 py-2 text-xs md:grid">
         <span title="会话编号短形；悬停看完整编号">会话</span>
         <span title="该会话累计消息条数；上游没回传时显示「—」，不折成 0">消息数</span>
         <span title="口径：updatedAt（Asia/Shanghai 切到分钟）">最近活动</span>
@@ -338,7 +338,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
         role="list"
         aria-busy={loadingMore}
         aria-label="已加载的会话"
-        className="divide-y divide-white/5"
+        className="se6-sessions__list"
         data-testid="se2-sessions-list"
       >
         {visible.map((row, index) => (
@@ -356,15 +356,20 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
             >
               {shortSessionId(row.sessionId)}
             </span>
-            <span
-              className="text-xs text-white/60"
-              data-testid={`se2-sessions-count-${index}`}
-              title={row.messageCount === null ? "上游没有回传该会话的消息数。" : undefined}
-            >
-              {formatMessageCount(row.messageCount)}
+            <span className="se6-count-cell">
+              {/* P1-3（Oracle 审查 2026-12-17）：列头行在 <md 隐藏，窄屏这里补可见列名。
+                  标签放在值本体 span 之外：data-testid 的 textContent 契约（「3 条」等）不变。 */}
+              <span className="se6-count-label md:hidden">消息数</span>
+              <span
+                className="text-xs se6-fg-muted"
+                data-testid={`se2-sessions-count-${index}`}
+                title={row.messageCount === null ? "上游没有回传该会话的消息数。" : undefined}
+              >
+                {formatMessageCount(row.messageCount)}
+              </span>
             </span>
             <span
-              className="font-mono text-xs text-white/60"
+              className="font-mono text-xs se6-fg-muted"
               data-testid={`se2-sessions-time-${index}`}
               title={row.updatedAt ?? undefined}
             >
@@ -373,7 +378,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
             {/* SE-04：行内展开＝详情读口消费面（messages 的 requestId/引用） */}
             <button
               type="button"
-              className="se6-sessions__button justify-self-end rounded border border-white/15 px-3 py-1 text-xs text-white/80"
+              className="se6-sessions__button justify-self-end"
               data-testid={`se4-expand-${index}`}
               aria-expanded={expandedId === row.sessionId}
               onClick={() => toggleRow(row.sessionId)}
@@ -382,27 +387,27 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
             </button>
             {expandedId === row.sessionId && detail ? (
               <div
-                className="mt-2 w-full border-t border-white/10 pt-2 text-sm md:col-span-4"
+                className="se6-detail mt-2 w-full pt-2 text-sm md:col-span-4"
                 data-testid={`se4-detail-${index}`}
                 role="group"
                 aria-label="会话详情消息"
               >
                 {detail.phase === "loading" ? (
-                  <p className="text-white/60" data-testid="se4-detail-loading">
+                  <p className="se6-fg-muted" data-testid="se4-detail-loading">
                     正在读取该会话的消息…
                   </p>
                 ) : null}
                 {detail.phase === "error" ? (
                   <div data-testid="se4-detail-error">
-                    <p className="text-white/80">{detail.message}</p>
+                    <p className="se6-fg">{detail.message}</p>
                     {detail.more ? (
-                      <details className="mt-1 text-xs text-white/50">
+                      <details className="mt-1 text-xs se6-fg-subtle">
                         <summary className="cursor-pointer">详情</summary>
                         {detail.more}
                       </details>
                     ) : null}
                     {detail.requestId ? (
-                      <p className="font-mono text-xs text-white/40" data-testid="se4-detail-rid">
+                      <p className="font-mono text-xs se6-fg-faint" data-testid="se4-detail-rid">
                         请求编号 {detail.requestId}
                       </p>
                     ) : null}
@@ -410,7 +415,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
                 ) : null}
                 {detail.phase === "ready" && detail.view ? (
                   <>
-                    <p className="text-xs text-white/45" data-testid="se4-detail-note">
+                    <p className="text-xs se6-fg-subtle" data-testid="se4-detail-note">
                       消息按上游顺序全量列出（无分页）。
                       {detail.view.messageCount !== null ? ` 上游报消息数 ${detail.view.messageCount}。` : " 上游没有回传消息数。"}
                       <details className="mt-1">
@@ -419,7 +424,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
                       </details>
                     </p>
                     {detail.view.messages.length === 0 ? (
-                      <p className="text-white/60" data-testid="se4-detail-empty">
+                      <p className="se6-fg-muted" data-testid="se4-detail-empty">
                         这条会话里一条消息都没有。
                       </p>
                     ) : null}
@@ -429,29 +434,29 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
                       return (
                         <div
                           key={`${msg.seq ?? "x"}-${mi}`}
-                          className="border-t border-white/5 py-2"
+                          className="se6-msg py-2"
                           data-testid={`se4-msg-${mi}`}
                         >
-                          <p className="text-xs text-white/50">
+                          <p className="text-xs se6-fg-subtle">
                             {msg.role === "user" ? "用户" : msg.role === "assistant" ? "助手" : "未知角色"}
                             {msg.seq !== null ? ` · #${msg.seq}` : ""}
                             {msg.createdAt ? ` · ${formatSessionTime(msg.createdAt)}` : ""}
                           </p>
-                          <p className="mt-1 min-w-0 break-words text-white/85">
+                          <p className="mt-1 min-w-0 break-words se6-fg">
                             {msg.content ?? "（上游没有回传内容）"}
                           </p>
                           {msg.requestId ? (
                             <p className="mt-1 flex flex-wrap items-center gap-2">
                               <span
                                 id={ridNode}
-                                className="font-mono text-xs text-white/40"
+                                className="font-mono text-xs se6-fg-faint"
                                 data-testid={`se4-msg-rid-${mi}`}
                               >
                                 请求编号 {msg.requestId}
                               </span>
                               <button
                                 type="button"
-                                className="se6-sessions__button rounded border border-white/15 px-2 py-1 text-xs text-white/70"
+                                className="se6-sessions__button"
                                 data-testid={`se4-msg-rid-copy-${mi}`}
                                 onClick={() =>
                                   copyRequestId(ridKey, msg.requestId ?? "", document.getElementById(ridNode))
@@ -465,17 +470,17 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
                               </button>
                             </p>
                           ) : (
-                            <p className="mt-1 text-xs text-white/40" data-testid={`se4-msg-norid-${mi}`}>
+                            <p className="mt-1 text-xs se6-fg-faint" data-testid={`se4-msg-norid-${mi}`}>
                               请求编号 —（上游未回传）
                             </p>
                           )}
                           {msg.role === "assistant" ? (
                             msg.citations ? (
-                              <p className="mt-1 text-xs text-white/60" data-testid={`se4-msg-cites-${mi}`}>
+                              <p className="mt-1 text-xs se6-fg-muted" data-testid={`se4-msg-cites-${mi}`}>
                                 引用（{msg.citations.length}）：{msg.citations.join("、")}
                               </p>
                             ) : (
-                              <p className="mt-1 text-xs text-white/40" data-testid={`se4-msg-nocite-${mi}`}>
+                              <p className="mt-1 text-xs se6-fg-faint" data-testid={`se4-msg-nocite-${mi}`}>
                                 这次回答没有带回引用。
                               </p>
                             )
@@ -492,24 +497,24 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
       </ul>
       {queryActive && visible.length === 0 ? (
         <div
-          className="px-4 py-3 text-sm text-white/70"
+          className="px-4 py-3 text-sm se6-fg"
           data-testid="se6-sessions-filter-empty"
         >
           本页没有匹配「{query.trim()}」的会话；换个关键词或清空筛选。
-          <details className="mt-1 text-xs text-white/50">
+          <details className="mt-1 text-xs se6-fg-subtle">
             <summary className="cursor-pointer">详情</summary>
             本页已加载的 {state.rows.length} 条里没有匹配「{query.trim()}」的会话。换个关键词或清空筛选；全局搜索待后端。
           </details>
         </div>
       ) : null}
       <div className="se6-sessions__actions">
-        <p className="text-xs text-white/45" data-testid="se2-sessions-note" title={LIST_NOTE_DETAIL}>
+        <p className="text-xs se6-fg-subtle" data-testid="se2-sessions-note" title={LIST_NOTE_DETAIL}>
           只读列表，排序由上游给定；只有「加载更多」。
         </p>
         {state.nextCursor ? (
           <button
             type="button"
-            className="se6-sessions__button rounded border border-white/15 px-3 py-1 text-xs text-white/80 disabled:opacity-50"
+            className="se6-sessions__button disabled:opacity-50"
             data-testid="se2-sessions-more"
             disabled={loadingMore}
             aria-controls={listId}
@@ -520,7 +525,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
         ) : null}
       </div>
       {state.message ? (
-        <p className="px-4 pb-3 text-xs text-amber-300/80" data-testid="se2-sessions-partial-warning">
+        <p className="px-4 pb-3 text-xs se6-warn" data-testid="se2-sessions-partial-warning">
           {state.message}
         </p>
       ) : null}

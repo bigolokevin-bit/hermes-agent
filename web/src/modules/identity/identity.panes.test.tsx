@@ -596,6 +596,13 @@ describe("人员与访问 · 角色与权限", () => {
     expect(cells(rows[1])).toEqual(["平台审批人", "—", "—", "—", "—", "—", "—", "2"]);
     expect(gaps("identity-matrix-card")).toEqual(["权限矩阵"]);
     expect(text('[data-testid="identity-matrix-card"]')).not.toContain("404");
+    // P1-4：「按角色」卡与矩阵同源 —— 平台角色到了，名册不得再声称「未读到角色定义」；
+    // 读口不回传成员名单 ⇒ 成员格留破折号，人数/范围取读口原值。
+    const rosterRows = [...host.querySelectorAll('[data-testid="identity-role-roster-table"] tbody tr')];
+    expect(rosterRows).toHaveLength(2);
+    expect(cells(rosterRows[0])).toEqual(["Agent Console Viewer", "—", "1", "—"]);
+    expect(cells(rosterRows[1])).toEqual(["平台审批人", "—", "2", "产品部"]);
+    expect(text('[data-testid="identity-role-roster-card"]')).not.toContain("未读到角色定义");
   });
 
   it("按部门聚合真台账：部门 / 成员数 / 成员 chip / 在职待激活", async () => {
@@ -651,6 +658,10 @@ describe("人员与访问 · 角色与权限", () => {
       "范围",
     ]);
     expect(host.querySelectorAll('[data-testid="identity-role-roster-table"] tbody tr')).toHaveLength(1);
+    // P1-4：名册空占位行的 colSpan 原误写 5（名册只有 4 列），钉成 ROSTER_COLS 实数。
+    expect(
+      host.querySelector('[data-testid="identity-role-roster-table"] tbody td[colspan]')?.getAttribute("colspan"),
+    ).toBe("4");
     expect(host.querySelectorAll('[data-testid="identity-role-alert-card"] .id-notice')).toHaveLength(3);
     expect(host.querySelectorAll('[data-testid="identity-role-advice-card"] .id-notice')).toHaveLength(2);
     expect(

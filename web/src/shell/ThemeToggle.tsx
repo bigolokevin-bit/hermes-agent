@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useTheme } from "../themes/context";
+import { DARK_THEME_NAME, LIGHT_THEME_NAME, themeModeOf } from "../themes/mode";
 
 /**
  * L4-nav (UI-NAV) — the single day/night control for the console sidebar.
@@ -15,18 +16,13 @@ import { useTheme } from "../themes/context";
  *   - first run stays on the built-in default (dark, "Hermes Teal").
  *
  * Mode mapping (current preset set): `nous-blue` is the light preset, every
- * other built-in name reads as dark. When UI-TOKENS lands dedicated light/dark
- * tokens this mapping is the single place to update.
+ * other built-in name reads as dark. 映射真值已挪到 themes/mode.ts
+ * （applyTheme 与 ThemeToggle 共用同一映射），这里原样转出，
+ * 保持本文件既有导入面（ThemeToggle.test 等从这里取常量）。
  */
 
-export const LIGHT_THEME_NAME = "nous-blue";
-export const DARK_THEME_NAME = "default";
-
-export type ConsoleThemeMode = "light" | "dark";
-
-export function themeModeOf(themeName: string): ConsoleThemeMode {
-  return themeName === LIGHT_THEME_NAME ? "light" : "dark";
-}
+export { LIGHT_THEME_NAME, DARK_THEME_NAME, themeModeOf } from "../themes/mode";
+export type { ConsoleThemeMode } from "../themes/mode";
 
 interface ThemeToggleProps {
   /** Visual variant for the collapsed icon rail vs the expanded sidebar. */
