@@ -758,3 +758,8 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   ② **实测**：`/api/auth/me` **200** org=`t_seakoi_pilot`；匿名探针 **401**；伪造 `x-tenant-id` 被丢弃；`/api/employees` 与 `/api/console-sessions` 均 **200** 无回归；banner `auth=True write_routes=1`（chat 写口；审批写仍灰）。
   ③ **`/api/tenants` 现域 404**：carrier 透传域 8101 缺路由，归 BFF 三路腿。
   ④ **遗留**：pid 32599 为 `nohup` 手启、非 launchd 自愈（建议正式装回 launchd）；roles / knowledge / approval-batches 路径形制差与 `write_routes` 归属记在 `redeploy-8092.md`。
+- [x] 2026-12-17 · S5 收口波：成本汇总 + ModelPrice 读模型、价目 IO 分列与对比窗对齐（hermes `9b3a95e8fbadff729e3ca31674832b12372041bc`，13:56，23 文件 +688/-131 全部在 `web/src/modules/metrics`）：
+  ① **改动面**：生产 2 文件（`metrics.ts`、`MetricsModulePage.tsx`）；新增测试 `metrics.readmodels.test.tsx` 352 行；其余 20 测试同步。
+  ② **内容**：价目源从 `/agent-api/api/models/pricing` 改为 ModelPrice `/agent-api/api/model-prices`（兼容旧 prices 形状）；价目行分输入/输出，缺失显示「未知」（`configured:false` 显示未知 + reason）；新增 `alignedCostWindow` 按 cost-summary UTC 自然日窗（24h→1d / 7d→7d / 30d→30d）对齐当前/前一期日键，cmp 与成本明细合计同源；`readCostSummary` 缺 `totals` 判非法不按 0；`loadBreakdown` 雇员视图优先 cost-summary，失败回落旧日账扇出。诚实说明：主运行统计卡 stats/trend 仍走原 rolling `windowRange` 未改。
+  ③ **测试/门**：vitest `web/src/modules/metrics` **23 files / 371 tests passed**（新文件单跑 **9 passed**）；`tsc tsconfig.app.json` exit 0、`tsc -b` exit 0；eslint **0 errors**（10 既有 warning）；`check-failure-copy` **33/33** 未升；`scripts/check` 未跑（仅 web TS，不适用）。
+  ④ **push**：`lane/hermes-console` 远端 ref 回读 = `9b3a95e8fbadff729e3ca31674832b12372041bc`。
