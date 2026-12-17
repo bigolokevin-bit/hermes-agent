@@ -1,0 +1,2 @@
+FAIL release-gate commit=d879d399c6dcf73fe5a8c2c9cad8feb0031d7341 blockers=1
+  - tenant: dual-tenant probes required (>=2 distinct requestTenant)

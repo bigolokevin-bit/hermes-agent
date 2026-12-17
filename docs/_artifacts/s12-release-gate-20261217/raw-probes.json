@@ -1,0 +1,150 @@
+{
+  "anon:/agent-api/api/auth/me": {
+    "path": "/agent-api/api/auth/me",
+    "status": 401,
+    "ms": 20,
+    "json": {
+      "code": "console.unauthenticated",
+      "message": "登录状态缺失或已过期，请重新登录",
+      "rid": "a523cca2"
+    }
+  },
+  "anon:/agent-api/api/tenants": {
+    "path": "/agent-api/api/tenants",
+    "status": 401,
+    "ms": 2,
+    "json": {
+      "code": "console.unauthenticated",
+      "message": "登录状态缺失或已过期，请重新登录",
+      "rid": "9f8a6a34"
+    }
+  },
+  "anon:/agent-api/api/console-sessions": {
+    "path": "/agent-api/api/console-sessions",
+    "status": 401,
+    "ms": 1,
+    "json": {
+      "code": "console.unauthenticated",
+      "message": "登录状态缺失或已过期，请重新登录",
+      "rid": "4455aa96"
+    }
+  },
+  "anon:/agent-api/api/knowledge": {
+    "path": "/agent-api/api/knowledge",
+    "status": 401,
+    "ms": 1,
+    "json": {
+      "code": "console.unauthenticated",
+      "message": "登录状态缺失或已过期，请重新登录",
+      "rid": "4468c11e"
+    }
+  },
+  "anon:/agent-api/api/roles": {
+    "path": "/agent-api/api/roles",
+    "status": 401,
+    "ms": 1,
+    "json": {
+      "code": "console.unauthenticated",
+      "message": "登录状态缺失或已过期，请重新登录",
+      "rid": "454adc87"
+    }
+  },
+  "anon:/agent-api/api/role-assignments": {
+    "path": "/agent-api/api/role-assignments",
+    "status": 401,
+    "ms": 1,
+    "json": {
+      "code": "console.unauthenticated",
+      "message": "登录状态缺失或已过期，请重新登录",
+      "rid": "390ed530"
+    }
+  },
+  "anon:/agent-api/api/employees": {
+    "path": "/agent-api/api/employees",
+    "status": 401,
+    "ms": 1,
+    "json": {
+      "code": "console.unauthenticated",
+      "message": "登录状态缺失或已过期，请重新登录",
+      "rid": "e50e0b06"
+    }
+  },
+  "meA": {
+    "path": "/agent-api/api/auth/me",
+    "status": 200,
+    "ms": 1,
+    "json": {
+      "user_id": "1",
+      "email": "",
+      "display_name": "opsadmin",
+      "org_id": "t_seakoi_pilot",
+      "provider": "bisheng",
+      "expires_at": 0
+    }
+  },
+  "meA:spoof": {
+    "path": "/agent-api/api/auth/me",
+    "status": 200,
+    "ms": 1,
+    "json": {
+      "user_id": "1",
+      "email": "",
+      "display_name": "opsadmin",
+      "org_id": "t_seakoi_pilot",
+      "provider": "bisheng",
+      "expires_at": 0
+    }
+  },
+  "tenants:spoof": {
+    "path": "/agent-api/api/tenants",
+    "status": 404,
+    "ms": 5,
+    "json": {
+      "detail": "Not Found"
+    }
+  },
+  "meB2": {
+    "path": "/agent-api/api/auth/me",
+    "status": 200,
+    "ms": 2,
+    "json": {
+      "user_id": "1",
+      "email": "",
+      "display_name": "opsadmin",
+      "org_id": "t_s12_second_pilot",
+      "provider": "bisheng",
+      "expires_at": 0
+    }
+  },
+  "meB2:spoof": {
+    "path": "/agent-api/api/auth/me",
+    "status": 200,
+    "ms": 0,
+    "json": {
+      "user_id": "1",
+      "email": "",
+      "display_name": "opsadmin",
+      "org_id": "t_s12_second_pilot",
+      "provider": "bisheng",
+      "expires_at": 0
+    }
+  },
+  "tenantsB2:spoof": {
+    "path": "/agent-api/api/tenants",
+    "status": 404,
+    "ms": 4,
+    "json": {
+      "detail": "Not Found"
+    }
+  },
+  "bundle": {
+    "status": 200,
+    "entry": "/assets/index-BB0QV6LI.js",
+    "chunkBytes": 229953,
+    "markers": {
+      "approvalBatches": false,
+      "configProposal": false,
+      "auditExport": false
+    }
+  }
+}

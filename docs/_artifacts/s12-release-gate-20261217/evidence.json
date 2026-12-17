@@ -1,0 +1,709 @@
+{
+  "commit": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+  "auth": {
+    "whoamiStatus": 200,
+    "userId": "1",
+    "anonProbes": [
+      {
+        "path": "/agent-api/api/auth/me",
+        "status": 401
+      },
+      {
+        "path": "/agent-api/api/tenants",
+        "status": 401
+      },
+      {
+        "path": "/agent-api/api/console-sessions",
+        "status": 401
+      },
+      {
+        "path": "/agent-api/api/knowledge",
+        "status": 401
+      },
+      {
+        "path": "/agent-api/api/roles",
+        "status": 401
+      },
+      {
+        "path": "/agent-api/api/role-assignments",
+        "status": 401
+      },
+      {
+        "path": "/agent-api/api/employees",
+        "status": 401
+      }
+    ]
+  },
+  "tenants": [
+    {
+      "requestTenant": "t_seakoi_pilot",
+      "spoofedHeader": "t_probe_foreign",
+      "downstreamTenant": "t_seakoi_pilot",
+      "crossTenantLeak": false
+    },
+    {
+      "requestTenant": "t_s12_second_pilot",
+      "spoofedHeader": "t_seakoi_pilot",
+      "downstreamTenant": "t_s12_second_pilot",
+      "crossTenantLeak": false
+    }
+  ],
+  "screenshots": [
+    {
+      "route": "/overview",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/overview?tab=usage",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/employees",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/employees?tab=matrix",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/work",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/work?tab=runs",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/approvals",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/approvals?tab=history",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/identity",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/identity?tab=departments",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/identity?tab=roles",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/knowledge",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/knowledge?tab=sources",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/knowledge?tab=evidence",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/capabilities",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/capabilities?tab=tools",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/capabilities?tab=models",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/capabilities?tab=channels",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/system",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/system?tab=defaults",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/system?tab=version",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/system?tab=events",
+      "viewport": 1440,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/overview",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/overview?tab=usage",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/employees",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/employees?tab=matrix",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/work",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/work?tab=runs",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/approvals",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/approvals?tab=history",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/identity",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/identity?tab=departments",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/identity?tab=roles",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/knowledge",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/knowledge?tab=sources",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/knowledge?tab=evidence",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/capabilities",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/capabilities?tab=tools",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/capabilities?tab=models",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/capabilities?tab=channels",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/system",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/system?tab=defaults",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/system?tab=version",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    },
+    {
+      "route": "/system?tab=events",
+      "viewport": 375,
+      "buildId": "d879d399c6dcf73fe5a8c2c9cad8feb0031d7341",
+      "settled": true
+    }
+  ],
+  "settle": {
+    "minWaitMs": 1500,
+    "records": [
+      {
+        "route": "/overview",
+        "waitedMs": 2542
+      },
+      {
+        "route": "/overview?tab=usage",
+        "waitedMs": 2514
+      },
+      {
+        "route": "/employees",
+        "waitedMs": 2515
+      },
+      {
+        "route": "/employees?tab=matrix",
+        "waitedMs": 2514
+      },
+      {
+        "route": "/work",
+        "waitedMs": 2529
+      },
+      {
+        "route": "/work?tab=runs",
+        "waitedMs": 2514
+      },
+      {
+        "route": "/approvals",
+        "waitedMs": 2513
+      },
+      {
+        "route": "/approvals?tab=history",
+        "waitedMs": 2512
+      },
+      {
+        "route": "/identity",
+        "waitedMs": 2513
+      },
+      {
+        "route": "/identity?tab=departments",
+        "waitedMs": 2512
+      },
+      {
+        "route": "/identity?tab=roles",
+        "waitedMs": 2513
+      },
+      {
+        "route": "/knowledge",
+        "waitedMs": 2519
+      },
+      {
+        "route": "/knowledge?tab=sources",
+        "waitedMs": 2514
+      },
+      {
+        "route": "/knowledge?tab=evidence",
+        "waitedMs": 2514
+      },
+      {
+        "route": "/capabilities",
+        "waitedMs": 2513
+      },
+      {
+        "route": "/capabilities?tab=tools",
+        "waitedMs": 2512
+      },
+      {
+        "route": "/capabilities?tab=models",
+        "waitedMs": 2513
+      },
+      {
+        "route": "/capabilities?tab=channels",
+        "waitedMs": 2515
+      },
+      {
+        "route": "/system",
+        "waitedMs": 2518
+      },
+      {
+        "route": "/system?tab=defaults",
+        "waitedMs": 2514
+      },
+      {
+        "route": "/system?tab=version",
+        "waitedMs": 2512
+      },
+      {
+        "route": "/system?tab=events",
+        "waitedMs": 2513
+      },
+      {
+        "route": "/overview",
+        "waitedMs": 2533
+      },
+      {
+        "route": "/overview?tab=usage",
+        "waitedMs": 2518
+      },
+      {
+        "route": "/employees",
+        "waitedMs": 2514
+      },
+      {
+        "route": "/employees?tab=matrix",
+        "waitedMs": 2512
+      },
+      {
+        "route": "/work",
+        "waitedMs": 2512
+      },
+      {
+        "route": "/work?tab=runs",
+        "waitedMs": 2515
+      },
+      {
+        "route": "/approvals",
+        "waitedMs": 2511
+      },
+      {
+        "route": "/approvals?tab=history",
+        "waitedMs": 2514
+      },
+      {
+        "route": "/identity",
+        "waitedMs": 2516
+      },
+      {
+        "route": "/identity?tab=departments",
+        "waitedMs": 2517
+      },
+      {
+        "route": "/identity?tab=roles",
+        "waitedMs": 2512
+      },
+      {
+        "route": "/knowledge",
+        "waitedMs": 2511
+      },
+      {
+        "route": "/knowledge?tab=sources",
+        "waitedMs": 2512
+      },
+      {
+        "route": "/knowledge?tab=evidence",
+        "waitedMs": 2522
+      },
+      {
+        "route": "/capabilities",
+        "waitedMs": 2515
+      },
+      {
+        "route": "/capabilities?tab=tools",
+        "waitedMs": 2515
+      },
+      {
+        "route": "/capabilities?tab=models",
+        "waitedMs": 2517
+      },
+      {
+        "route": "/capabilities?tab=channels",
+        "waitedMs": 2515
+      },
+      {
+        "route": "/system",
+        "waitedMs": 2515
+      },
+      {
+        "route": "/system?tab=defaults",
+        "waitedMs": 2516
+      },
+      {
+        "route": "/system?tab=version",
+        "waitedMs": 2516
+      },
+      {
+        "route": "/system?tab=events",
+        "waitedMs": 2515
+      }
+    ]
+  },
+  "permissionMatrix": {
+    "read": [
+      [
+        "/api/employees/cost-summary",
+        "cost.read",
+        "cost:read"
+      ],
+      [
+        "/api/budget-usage",
+        "cost.read",
+        "cost:read"
+      ],
+      [
+        "/api/model-prices",
+        "cost.read",
+        "cost:read"
+      ],
+      [
+        "/api/hermes-summary",
+        "cost.read",
+        "cost:read"
+      ],
+      [
+        "/api/hermes-usage",
+        "cost.read",
+        "cost:read"
+      ],
+      [
+        "/api/export-jobs",
+        "export.read",
+        "export:read"
+      ],
+      [
+        "/api/role",
+        "role.read",
+        "role:read"
+      ],
+      [
+        "/api/scim",
+        "role.read",
+        "role:read"
+      ],
+      [
+        "/api/tenant",
+        "tenant.read",
+        "tenant:read"
+      ],
+      [
+        "/api/approval",
+        "approval.read",
+        "approval:read"
+      ],
+      [
+        "/api/employees",
+        "employee.read",
+        "employee:read"
+      ],
+      [
+        "/api/employee",
+        "employee.read",
+        "employee:read"
+      ],
+      [
+        "/api/workstations",
+        "employee.read",
+        "employee:read"
+      ],
+      [
+        "/api/matrix",
+        "employee.read",
+        "employee:read"
+      ],
+      [
+        "/api/effective-config",
+        "employee.read",
+        "employee:read"
+      ],
+      [
+        "/api/audit",
+        "audit.read",
+        "audit:read"
+      ],
+      [
+        "/api/task",
+        "task.read",
+        "task:read"
+      ],
+      [
+        "/api/delegations",
+        "task.read",
+        "task:read"
+      ],
+      [
+        "/api/run",
+        "run.read",
+        "run:read"
+      ],
+      [
+        "/api/skill",
+        "skill.read",
+        "skill:read"
+      ],
+      [
+        "/api/console-sessions",
+        "session.read",
+        "session:read"
+      ],
+      [
+        "/api/sessions",
+        "session.read",
+        "session:read"
+      ],
+      [
+        "/api/config-proposal",
+        "config.read",
+        "config:read"
+      ],
+      [
+        "/api/config-versions",
+        "config.read",
+        "config:read"
+      ]
+    ],
+    "write": [
+      [
+        "/api/role",
+        "role.manage",
+        "role:manage"
+      ],
+      [
+        "/api/scim",
+        "employee.write",
+        "employee:write"
+      ],
+      [
+        "/api/approval/decision",
+        "approval.decide",
+        "approval:decide"
+      ],
+      [
+        "/api/approval-batches",
+        "approval.decide",
+        "approval:decide"
+      ],
+      [
+        "/api/export-jobs",
+        "approval.export",
+        "approval:export"
+      ],
+      [
+        "/api/task",
+        "task.write",
+        "task:write"
+      ],
+      [
+        "/api/delegations",
+        "task.write",
+        "task:write"
+      ],
+      [
+        "/api/run",
+        "run.write",
+        "run:write"
+      ],
+      [
+        "/api/workflow-status",
+        "run.write",
+        "run:write"
+      ],
+      [
+        "/api/skill",
+        "skill.write",
+        "skill:write"
+      ],
+      [
+        "/api/console-sessions",
+        "session.write",
+        "session:write"
+      ],
+      [
+        "/api/employee-chat",
+        "session.write",
+        "session:write"
+      ],
+      [
+        "/api/employee",
+        "employee.write",
+        "employee:write"
+      ],
+      [
+        "/api/knowledge",
+        "knowledge.write",
+        "knowledge:write"
+      ],
+      [
+        "/api/release",
+        "release.write",
+        "release:write"
+      ],
+      [
+        "/api/audit-export",
+        "audit.export",
+        "audit:export"
+      ],
+      [
+        "/api/config-proposal",
+        "config.write",
+        "config:write"
+      ]
+    ]
+  }
+}

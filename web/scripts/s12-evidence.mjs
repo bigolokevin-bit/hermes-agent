@@ -18,7 +18,7 @@
  *   node web/scripts/s12-evidence.mjs --commit=<40sha> --out=<evidence.json> \
  *     --shots=<dir> --matrix=<matrix.json> [--auth=<storageState.json>] \
  *     [--base=http://127.0.0.1:9122] [--spoof-tenant=<id>] [--b-auth=<storageStateB.json>] \
- *     [--min-wait-ms=1500] [--no-shots]
+ *     [--base-b=http://127.0.0.1:9133] [--min-wait-ms=1500] [--no-shots]
  */
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -26,6 +26,12 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '../..');
+// 剥掉显式代理环境（本机 tcproxy）：全局 fetch 会对回环地址走 CONNECT 代理，
+// 代理对 127.0.0.1 返回 502「Error connecting to proxy」（2026-12-17 实测），
+// 必须在首次 fetch 前删除；直连回环才是本验收脸的正确链路。
+for (const k of ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'http_proxy', 'https_proxy', 'all_proxy']) {
+  delete process.env[k];
+}
 const arg = (name, dflt = undefined) => {
   const p = process.argv.find((a) => a.startsWith(`--${name}=`));
   return p === undefined ? dflt : p.slice(name.length + 3);
@@ -38,6 +44,7 @@ const BASE = (arg('base', 'http://127.0.0.1:9122')).replace(/\/$/, '');
 const AUTH_A = arg('auth', `${REPO}/docs/_artifacts/parity-own/storageState.json`);
 const AUTH_B = arg('b-auth', '');
 const SPOOF = arg('spoof-tenant', 't_probe_foreign');
+const BASE_B = (arg('base-b', '')).replace(/\/$/, '');
 const MIN_WAIT = Number(arg('min-wait-ms', '1500'));
 const NO_SHOTS = process.argv.includes('--no-shots');
 if (!COMMIT || !OUT || !MATRIX) {
@@ -79,7 +86,7 @@ const tokenOf = (file) => {
   return c.value;
 };
 const raw = {};
-async function probe(label, path, { token = null, headers = {} } = {}) {
+async function probe(label, path, { token = null, headers = {}, base = BASE } = {}) {
   const hs = { accept: 'application/json', ...headers };
   if (token) hs.cookie = `access_token_cookie=${token}`;
   const t0 = Date.now();
@@ -87,7 +94,7 @@ async function probe(label, path, { token = null, headers = {} } = {}) {
   let body = null;
   let err = null;
   try {
-    const res = await fetch(`${BASE}${path}`, { headers: hs, redirect: 'manual' });
+    const res = await fetch(`${base}${path}`, { headers: hs, redirect: 'manual' });
     status = res.status;
     body = await res.text();
   } catch (e) {
@@ -173,6 +180,32 @@ if (AUTH_B && existsSync(AUTH_B)) {
   }
 }
 
+// ---- 租户 B（可选，部署配置级第二承运实例：同码 b2ed74c8、不同 CONSOLE_TENANT_ID）----
+// 说明：验收脸处于单租户试点态（S2b 注：leaf_tenant_id 目录级映射未做），目录级真身份
+// 不存在；本块以第二实例证明租户绑定由服务端身份解析决定、客户端 X-Tenant-Id 被丢弃，
+// 属配置级双租户验证，判读中如实标注，不代表目录级多租户已开通。
+if (BASE_B && tokenA) {
+  const meB2 = await probe('meB2', '/agent-api/api/auth/me', { token: tokenA, base: BASE_B });
+  const orgB2 = String(meB2.json?.org_id ?? '');
+  if (orgB2 && orgB2 !== auth.orgId) {
+    const meB2Spoof = await probe('meB2:spoof', '/agent-api/api/auth/me', {
+      token: tokenA, base: BASE_B, headers: { 'x-tenant-id': auth.orgId },
+    });
+    const dirB2Spoof = await probe('tenantsB2:spoof', '/agent-api/api/tenants', {
+      token: tokenA, base: BASE_B, headers: { 'x-tenant-id': auth.orgId },
+    });
+    tenants.push({
+      requestTenant: orgB2,
+      spoofedHeader: String(auth.orgId),
+      downstreamTenant: String(meB2Spoof.json?.org_id ?? ''),
+      crossTenantLeak:
+        String(meB2Spoof.json?.org_id ?? '') !== orgB2 ||
+        (dirB2Spoof.status === 200 &&
+          (dirB2Spoof.json ? JSON.stringify(dirB2Spoof.json) : '').includes(`"${auth.orgId}"`)),
+    });
+  }
+}
+
 // ---- 部署脸 bundle 代次证据（buildId 链式证明的素材，非门条款）----
 {
   const idx = await fetch(`${BASE}/`, { headers: { accept: 'text/html' } });
@@ -198,7 +231,9 @@ const settleRecords = [];
 if (!NO_SHOTS) {
   const { chromium } = await import(`${REPO}/web/node_modules/playwright/index.mjs`);
   mkdirSync(SHOTS, { recursive: true });
-  const browser = await chromium.launch();
+  // 与 login-refresh.mjs 同配方用系统 Chrome；--no-proxy-server 绕开系统代理设置
+  // （代理进程死亡时 Chrome 报 net::ERR_PROXY_CONNECTION_FAILED，2026-12-17 实测）。
+  const browser = await chromium.launch({ channel: 'chrome', args: ['--no-proxy-server'] });
   for (const vp of VIEWPORTS) {
     const ctx = await browser.newContext({
       viewport: { width: vp, height: vp === 375 ? 800 : 900 },
