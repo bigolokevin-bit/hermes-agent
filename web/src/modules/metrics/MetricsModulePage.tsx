@@ -41,8 +41,11 @@ import {
   fanoutCoveredDays,
   formatCount,
   formatRate,
-  formatUnitPrice,
+  formatPricePart,
+  priceCellText,
   formatUsd,
+  alignedCostWindow,
+  readCostSummary,
   heatCellLabel,
   heatCopyText,
   HEAT_LEGEND_TEXT,
@@ -268,6 +271,8 @@ type BreakdownState =
     }
   | { kind: 'unavailable'; reason: string; gap: string | null; requestId: string | null };
 
+type PricingBlock = { rows: PriceRow[]; asOf: string | null; configured: boolean; reason: string | null };
+
 type UsageState =
   | { kind: 'loading' }
   | {
@@ -276,7 +281,7 @@ type UsageState =
       stats: UsageBlock<TrendSnapshot>;
       day: UsageBlock<LedgerSnapshot>;
       month: UsageBlock<LedgerSnapshot>;
-      pricing: UsageBlock<{ rows: PriceRow[]; asOf: string | null }>;
+      pricing: UsageBlock<PricingBlock>;
       prevRuns: UsageBlock<number | null>;
       loadedAt: string;
     };
@@ -705,11 +710,19 @@ export function MetricsModulePage() {
           );
         case 'pricing':
           return readBlock(
-            () => loadJson('/agent-api/api/models/pricing'),
+            () => loadJson('/agent-api/api/model-prices'),
             (body) => {
               const parsed = readPricing(body);
               return parsed.kind === 'ok'
-                ? { ok: true, value: { rows: parsed.rows, asOf: parsed.asOf } }
+                ? {
+                    ok: true,
+                    value: {
+                      rows: parsed.rows,
+                      asOf: parsed.asOf,
+                      configured: parsed.configured,
+                      reason: parsed.reason,
+                    },
+                  }
                 : { ok: false, reason: parsed.reason };
             },
             // 价目读口有自己的诚实句（标价未接）；其余状态回落通用句。
@@ -727,10 +740,7 @@ export function MetricsModulePage() {
       const prevRuns = (await fetchUsageBlock('prevRuns', windowId)) as UsageBlock<number | null>;
       const day = (await fetchUsageBlock('day', windowId)) as UsageBlock<LedgerSnapshot>;
       const month = (await fetchUsageBlock('month', windowId)) as UsageBlock<LedgerSnapshot>;
-      const pricing = (await fetchUsageBlock('pricing', windowId)) as UsageBlock<{
-        rows: PriceRow[];
-        asOf: string | null;
-      }>;
+      const pricing = (await fetchUsageBlock('pricing', windowId)) as UsageBlock<PricingBlock>;
       if (!signal.live) return;
       setUsage({
         kind: 'ready',
@@ -766,7 +776,7 @@ export function MetricsModulePage() {
           case 'month':
             return { ...prev, month: block as UsageBlock<LedgerSnapshot> };
           case 'pricing':
-            return { ...prev, pricing: block as UsageBlock<{ rows: PriceRow[]; asOf: string | null }> };
+            return { ...prev, pricing: block as UsageBlock<PricingBlock> };
         }
       });
       setRetryingBlock(null);
@@ -908,6 +918,42 @@ export function MetricsModulePage() {
           }
           return out;
         };
+        const aligned = alignedCostWindow(now, windowId);
+        let summary: ReturnType<typeof readCostSummary> | null = null;
+        try {
+          summary = readCostSummary(
+            await fetchJsonStrict(`/agent-api/api/employees/cost-summary?window=${aligned.window}`),
+          );
+        } catch {
+          summary = null;
+        }
+        if (summary && summary.kind === 'ok') {
+          const prevSummaryRows = await readDays(aligned.prevKeys);
+          const summaryPrevTotal = ledgerTotal(prevSummaryRows);
+          const summaryLines: BreakdownLine[] = summary.value.items.map((item) => ({
+            key: `emp-${item.employeeId}`,
+            label: employeeLabel(item.name, item.employeeId),
+            modelId: null,
+            sub: item.tokensUsed === null ? null : `用量 ${item.tokensUsed} token`,
+            costUsd: item.costUsd,
+            count: null,
+            countNote: '账本只记金额与用量，不记运行次数',
+            share: shareOf(item.costUsd, summary.value.totals.costUsd),
+            asOf: item.lastUpdatedAt,
+          }));
+          if (!signal.live) return;
+          setBreakdown({
+            kind: 'ready',
+            view,
+            lines: summaryLines,
+            total: summary.value.totals.costUsd,
+            prevTotal: summaryPrevTotal,
+            asOf: ledgerAsOf(prevSummaryRows),
+            source: '组织成本汇总（cost-summary）',
+            note: '成本合计来自 /api/employees/cost-summary；账本只记金额与用量，不记运行次数。',
+          });
+          return;
+        }
         const rows = await readDays(dayKeys);
         const prevRows = await readDays(prevDayKeys);
         const total = ledgerTotal(rows);
@@ -1058,16 +1104,6 @@ export function MetricsModulePage() {
   const loadCmp = useCallback(async (signal: { live: boolean }) => {
     setCmp({ kind: 'loading' });
     const now = new Date();
-    const today = beijingDayKey(now);
-    const monthKey = today.slice(0, 7);
-    const prevMonthDate = new Date(`${monthKey}-01T00:00:00+08:00`);
-    prevMonthDate.setMonth(prevMonthDate.getMonth() - 1);
-    const prevMonth = beijingDayKey(prevMonthDate).slice(0, 7);
-    const dayKeys = (count: number, offset = 0) =>
-      Array.from({ length: count }, (_, index) =>
-        beijingDayKey(new Date(now.getTime() - (offset + index) * 86_400_000)),
-      );
-
     try {
       const directory = employeeIdsOf(await loadJson('/agent-api/api/employees?limit=200'));
       const sumLedger = async (kind: 'day' | 'month', keys: string[]): Promise<number | null> => {
@@ -1108,22 +1144,32 @@ export function MetricsModulePage() {
         };
       };
 
-      const to = now.toISOString();
-      const specs = [
-        { id: '24h' as const, label: '最近 24 小时', hours: 24, kind: 'day' as const, keys: dayKeys(1), prevKeys: dayKeys(1, 1) },
-        { id: '7d' as const, label: '最近 7 天', hours: 168, kind: 'day' as const, keys: dayKeys(7), prevKeys: dayKeys(7, 7) },
-        { id: '30d' as const, label: '最近 30 天', hours: 720, kind: 'month' as const, keys: [monthKey], prevKeys: [prevMonth] },
-      ];
+      const specs = (['24h', '7d', '30d'] as const).map((id) => ({
+        id,
+        label: usageWindowOf(id).label,
+        aligned: alignedCostWindow(now, id),
+      }));
+
+      const costFor = async (spec: (typeof specs)[number] | typeof specs[number]): Promise<number | null> => {
+        try {
+          const parsed = readCostSummary(
+            await fetchJsonStrict(`/agent-api/api/employees/cost-summary?window=${spec.aligned.window}`),
+          );
+          if (parsed.kind === 'ok') return parsed.value.totals.costUsd;
+        } catch {
+          // 汇总读口不可达时回落到同一组对齐日键的账本，绝不造 0。
+        }
+        return sumLedger('day', spec.aligned.keys);
+      };
 
       const rows = await Promise.all(
         specs.map(async (spec) => {
-          const from = new Date(now.getTime() - spec.hours * 3_600_000).toISOString();
-          const prevFrom = new Date(now.getTime() - spec.hours * 2 * 3_600_000).toISOString();
+          const a = spec.aligned;
           const [cur, prev, cost, prevCost] = await Promise.all([
-            runsFor(from, to),
-            runsFor(prevFrom, from),
-            sumLedger(spec.kind, spec.keys),
-            sumLedger(spec.kind, spec.prevKeys),
+            runsFor(a.rangeFrom, a.rangeTo),
+            runsFor(a.prevRangeFrom, a.prevRangeTo),
+            costFor(spec),
+            sumLedger('day', a.prevKeys),
           ]);
           return {
             id: spec.id,
@@ -1136,7 +1182,7 @@ export function MetricsModulePage() {
             prevP95Ms: prev.p95Ms,
             p95Sample: cur.sample,
             prevP95Sample: prev.sample,
-            basis: spec.kind === 'month' ? '本月 vs 上月（账本按月落账）' : `${spec.hours / 24} 天 vs 前 ${spec.hours / 24} 天`,
+            basis: `${a.days} 个自然日（含今天） vs 前 ${a.days} 个自然日（UTC 日账对齐）`,
           };
         }),
       );
@@ -1734,14 +1780,13 @@ export function MetricsModulePage() {
   // 标价列：只在「按模型」视图且价目表就绪有行时出现。它是只读展示列——
   // 支出、占比、合计、行复制与导出都不读它，页面不拿标价乘用量。
   const priceRows =
-    usageReady !== null && usageReady.pricing.kind === 'ready' && usageReady.pricing.value.rows.length > 0
-      ? usageReady.pricing.value.rows
-      : null;
-  const showPriceCol = viewMode === 'model' && priceRows !== null;
+    usageReady !== null && usageReady.pricing.kind === 'ready' ? usageReady.pricing.value.rows : [];
+  // 标价列在按模型视图中始终存在：未知价显式「未知」，不把整列藏掉或禁用。
+  const showPriceCol = viewMode === 'model';
   const unitPriceOf = (line: BreakdownLine): string => {
-    if (priceRows === null || line.modelId === null) return '—';
+    if (line.modelId === null) return '未知';
     const row = priceRows.find((p) => p.modelId === line.modelId || p.label === line.modelId);
-    return row ? formatUnitPrice(row.inputPerMillion, row.currency) : '—';
+    return priceCellText(row);
   };
   // metT — the totals row is summed from the very rows the body renders, so a
   // reader can add them up and land on the same numbers. Sorting never moves it
@@ -2628,17 +2673,31 @@ export function MetricsModulePage() {
                     {usageReady.pricing.value.rows.slice(0, 5).map((row, index) => (
                       <li key={`${row.modelId ?? 'model'}-${index}`} className="met6-row">
                         <span className="met6-row-who">{row.label}</span>
-                        <span className="met6-row-amount font-mono">{formatUnitPrice(row.inputPerMillion, row.currency)}</span>
+                        <span className="met6-row-amount font-mono" data-testid={`met6-price-input-${index}`}>
+                          输入 {formatPricePart(row.inputPerMillion, row.currency)}
+                        </span>
+                        <span className="met6-row-amount font-mono" data-testid={`met6-price-output-${index}`}>
+                          输出 {formatPricePart(row.outputPerMillion, row.currency)}
+                        </span>
                         <span className="met6-row-asof">{row.asOf ? formatBeijing(row.asOf) : '—'}</span>
                       </li>
                     ))}
                   </ul>
                 ) : (
                   <p className="met6-value met6-value-small" data-testid="met6-price-value">
-                    {usageReady && usageReady.pricing.kind === 'ready' ? '价目表为空' : '—'}
+                    {usageReady && usageReady.pricing.kind === 'ready'
+                      ? usageReady.pricing.value.configured === false
+                        ? '未知'
+                        : '价目表为空'
+                      : '—'}
                   </p>
                 )}
-                <p className="met6-hint">单价是标价，不是扣费；本页不拿单价乘用量。缺失的单价显示「—」。</p>
+                {usageReady && usageReady.pricing.kind === 'ready' && usageReady.pricing.value.configured === false ? (
+                  <p className="met6-hint" data-testid="met6-price-unconfigured">
+                    未配置价目表（{usageReady.pricing.value.reason ?? 'pricing.config_not_configured'}），单价未知。
+                  </p>
+                ) : null}
+                <p className="met6-hint">单价是标价，不是扣费；本页不拿单价乘用量。缺失的单价显示「未知」。</p>
                 {usageReady && usageReady.pricing.kind === 'ready' && usageReady.pricing.value.rows.length > 0 ? (
                   <p
                     className="met6-hint"
@@ -2820,9 +2879,9 @@ export function MetricsModulePage() {
                             scope="col"
                             className="met6-num metAF-nowrap"
                             data-testid="metO-fmt-th-price"
-                            title="价目表里的输入标价，单位：美元/百万 token；是标价不是扣费，缺价的行显示「—」。"
+                            title="价目表里的输入/输出标价，单位：美元/百万 token；是标价不是扣费，缺价的行显示「未知」。"
                           >
-                            标价（美元/百万token）
+                            标价（输入 / 输出，美元/百万token）
                           </th>
                         ) : null}
                         <th scope="col">账本截至</th>

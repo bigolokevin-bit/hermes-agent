@@ -39,7 +39,7 @@ function payloadFor(url: string, asOf: Record<string, unknown>): unknown {
   }
   if (url.includes("/api/runs")) return { items: [], nextCursor: null, ...asOf };
   if (url.includes("/api/run-activity")) return { cells: [], max: null, from: "", to: "", tz: "Asia/Shanghai" };
-  if (url.includes("/api/models/pricing")) return { prices: [], ...asOf };
+  if (url.includes("/api/model-prices")) return { prices: [], ...asOf };
   if (url.includes("/api/hermes-usage")) return { by_model: [], ...asOf };
   return { items: [], missingEmployeeIds: [], ...asOf };
 }

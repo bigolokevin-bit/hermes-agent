@@ -228,7 +228,7 @@ function shareRouter(usage: unknown) {
     if (url.includes('run-activity')) return Promise.resolve(activityBody());
     if (url.includes('run-stats')) return Promise.resolve(statsFor(url));
     if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-    if (url.includes('models/pricing')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
+    if (url.includes('model-prices')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
     if (url.includes('hermes-usage')) return Promise.resolve(usage);
     if (url.includes('periodKind=month')) return Promise.resolve(LEDGER_MONTH);
     if (url.includes('periodKind=day')) return Promise.resolve(LEDGER_DAY);
@@ -241,7 +241,7 @@ function employeeShareRouter(ledger: unknown) {
     if (url.includes('run-activity')) return Promise.resolve(activityBody());
     if (url.includes('run-stats')) return Promise.resolve(statsFor(url));
     if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-    if (url.includes('models/pricing')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
+    if (url.includes('model-prices')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
     if (url.includes('hermes-usage')) return Promise.resolve(SHARE_MODEL_USAGE);
     if (url.includes('budget-usage')) return Promise.resolve(ledger);
     return Promise.resolve({});

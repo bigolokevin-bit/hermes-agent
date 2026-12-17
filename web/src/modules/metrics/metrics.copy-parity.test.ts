@@ -100,7 +100,7 @@ function router(options: Options = {}): (url: string) => Promise<unknown> {
     if (url.includes('run-activity')) return Promise.resolve(options.activity ?? ACTIVITY);
     if (url.includes('run-stats')) return Promise.resolve(options.stats ?? STATS);
     if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEES);
-    if (url.includes('models/pricing')) return Promise.resolve(options.pricing ?? { prices: [], asOf: '2026-11-19T20:12:00.000Z' });
+    if (url.includes('model-prices')) return Promise.resolve(options.pricing ?? { prices: [], asOf: '2026-11-19T20:12:00.000Z' });
     if (url.includes('hermes-usage')) return Promise.resolve(USAGE);
     if (url.includes('budget-usage')) return Promise.resolve(options.ledger ?? LEDGER);
     return Promise.resolve({});

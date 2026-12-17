@@ -107,7 +107,7 @@ function parityRouter(options: Options = {}): (url: string) => Promise<unknown> 
       return Promise.resolve({ ...STATS, ...(options.asOf ? { asOf: options.asOf, asOfSource: 'bff' } : {}) });
     }
     if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEES);
-    if (url.includes('models/pricing')) return Promise.resolve({ prices: [], ...(options.asOf ? { asOf: options.asOf } : {}) });
+    if (url.includes('model-prices')) return Promise.resolve({ prices: [], ...(options.asOf ? { asOf: options.asOf } : {}) });
     if (url.includes('hermes-usage')) return Promise.resolve(options.usage ?? USAGE);
     if (url.includes('budget-usage')) return Promise.resolve(options.ledger ?? LEDGER);
     return Promise.resolve({});

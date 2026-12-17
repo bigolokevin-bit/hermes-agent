@@ -514,6 +514,124 @@ export function windowRange(now: Date, id: UsageWindowId): { from: string; to: s
   };
 }
 
+// ---- S5: cost-summary window alignment --------------------------------------
+//
+// cost-summary (GET /v1/employees/cost-summary?window=1d|7d|30d) counts UTC
+// natural days including today: from = today-(N-1), to = today. The cost and
+// run faces of a comparison row must be read over the very same day window, so
+// every comparison uses these aligned boundaries instead of a rolling hour span
+// on one side and calendar buckets (or a calendar month for 30d) on the other.
+
+export const COST_WINDOW_OF: Record<UsageWindowId, '1d' | '7d' | '30d'> = {
+  '24h': '1d',
+  '7d': '7d',
+  '30d': '30d',
+};
+
+const COST_WINDOW_DAYS: Record<UsageWindowId, number> = { '24h': 1, '7d': 7, '30d': 30 };
+const DAY_MS = 86_400_000;
+
+function utcDayKey(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+export interface AlignedCostWindow {
+  window: '1d' | '7d' | '30d';
+  days: number;
+  /** UTC day keys of the data window, oldest first (includes today). */
+  keys: string[];
+  /** UTC day keys of the previous equal-length window, oldest first. */
+  prevKeys: string[];
+  /** ISO instant range for the current run-stats read. */
+  rangeFrom: string;
+  rangeTo: string;
+  prevRangeFrom: string;
+  prevRangeTo: string;
+}
+
+export function alignedCostWindow(now: Date, id: UsageWindowId): AlignedCostWindow {
+  const windowId = COST_WINDOW_OF[id];
+  const days = COST_WINDOW_DAYS[id];
+  const keys = Array.from({ length: days }, (_, index) =>
+    utcDayKey(new Date(now.getTime() - (days - 1 - index) * DAY_MS)),
+  );
+  const prevKeys = Array.from({ length: days }, (_, index) =>
+    utcDayKey(new Date(now.getTime() - (days * 2 - 1 - index) * DAY_MS)),
+  );
+  return {
+    window: windowId,
+    days,
+    keys,
+    prevKeys,
+    rangeFrom: `${keys[0]}T00:00:00.000Z`,
+    rangeTo: now.toISOString(),
+    prevRangeFrom: `${prevKeys[0]}T00:00:00.000Z`,
+    prevRangeTo: `${keys[0]}T00:00:00.000Z`,
+  };
+}
+
+export interface CostSummaryItem {
+  employeeId: string;
+  name: string | null;
+  costUsd: number | null;
+  tokensUsed: number | null;
+  lastUpdatedAt: string | null;
+}
+
+export interface CostSummary {
+  window: string;
+  from: string | null;
+  to: string | null;
+  items: CostSummaryItem[];
+  totals: {
+    costUsd: number | null;
+    tokensUsed: number | null;
+    coveredEmployees: number;
+    totalEmployees: number;
+  };
+}
+
+export type ParsedCostSummary = { kind: 'ok'; value: CostSummary } | { kind: 'invalid'; reason: string };
+
+/** Parse the org cost-summary read model. Missing totals is a bad shape, not a
+ * zero; an employee without ledger coverage keeps null cost/tokens. */
+export function readCostSummary(payload: unknown): ParsedCostSummary {
+  if (!isRecord(payload)) return { kind: 'invalid', reason: '返回内容里没有成本汇总。' };
+  const itemsRaw = payload.items;
+  const totals = payload.totals;
+  if (!Array.isArray(itemsRaw) || !isRecord(totals)) {
+    return { kind: 'invalid', reason: '返回内容里没有成本汇总。' };
+  }
+  const items: CostSummaryItem[] = [];
+  for (const raw of itemsRaw) {
+    if (!isRecord(raw)) continue;
+    const employeeId = text(raw.employeeId);
+    if (!employeeId) continue;
+    items.push({
+      employeeId,
+      name: text(raw.name),
+      costUsd: numberOrNull(raw.costUsd),
+      tokensUsed: numberOrNull(raw.tokensUsed),
+      lastUpdatedAt: text(raw.lastUpdatedAt),
+    });
+  }
+  return {
+    kind: 'ok',
+    value: {
+      window: text(payload.window) ?? '',
+      from: text(payload.from),
+      to: text(payload.to),
+      items,
+      totals: {
+        costUsd: numberOrNull(totals.costUsd),
+        tokensUsed: numberOrNull(totals.tokensUsed),
+        coveredEmployees: numberOrNull(totals.coveredEmployees) ?? 0,
+        totalEmployees: numberOrNull(totals.totalEmployees) ?? items.length,
+      },
+    },
+  };
+}
+
 /** 8-char upper-case employee code, matching the rest of the console. */
 export function shortCode(id: string | null): string {
   if (!id) return '—';
@@ -534,37 +652,48 @@ export interface PriceRow {
   outputPerMillion: number | null;
   currency: string | null;
   asOf: string | null;
+  provider?: string | null;
+  source?: string | null;
 }
 
-export type ParsedPricing = { kind: 'ok'; rows: PriceRow[]; asOf: string | null } | { kind: 'invalid'; reason: string };
+export type ParsedPricing =
+  | { kind: 'ok'; rows: PriceRow[]; asOf: string | null; configured: boolean; reason: string | null }
+  | { kind: 'invalid'; reason: string };
 
-/** Read the model price list. Absent prices stay null and print as «—»; the
- *  page never multiplies them by usage to invent a charge. */
+/** Read the model price list (ModelPrice `/api/model-prices` read model).
+ * Absent prices stay null and print as 未知; the page never multiplies them
+ * by usage to invent a charge. */
 export function readPricing(payload: unknown): ParsedPricing {
   if (!isRecord(payload)) return { kind: 'invalid', reason: '返回内容里没有价目表。' };
-  const container = Array.isArray(payload.prices)
-    ? payload.prices
-    : Array.isArray(payload.items)
-      ? payload.items
-      : Array.isArray(payload.models)
-        ? payload.models
-        : null;
+  const container = Array.isArray(payload.items)
+    ? payload.items
+    : Array.isArray(payload.prices)
+      ? payload.prices
+      : Array.isArray(payload.rows)
+        ? payload.rows
+        : Array.isArray(payload.models)
+          ? payload.models
+          : null;
   if (container === null) return { kind: 'invalid', reason: '返回内容里没有价目表。' };
+  const topCurrency = text(payload.currency);
   const rows: PriceRow[] = [];
   for (const raw of container) {
     if (!isRecord(raw)) continue;
-    const modelId = text(raw.modelId) ?? text(raw.id) ?? text(raw.model);
+    const modelId = text(raw.modelId) ?? text(raw.model) ?? text(raw.id);
     rows.push({
       modelId,
-      label: text(raw.label) ?? text(raw.name) ?? modelId ?? '未命名模型',
+      label: text(raw.label) ?? text(raw.name) ?? modelId ?? text(raw.provider) ?? '未命名模型',
       inputPerMillion: numberOrNull(raw.inputPerMillion ?? raw.input),
       outputPerMillion: numberOrNull(raw.outputPerMillion ?? raw.output),
-      currency: text(raw.currency),
-      asOf: text(raw.asOf),
+      currency: text(raw.currency) ?? topCurrency,
+      asOf: text(raw.asOf) ?? text(raw.effectiveFrom),
+      provider: text(raw.provider),
+      source: text(raw.source),
     });
   }
   const asOfRaw = readTopAsOf(payload);
-  return { kind: 'ok', rows, asOf: asOfRaw };
+  const configured = typeof payload.configured === 'boolean' ? payload.configured : true;
+  return { kind: 'ok', rows, asOf: asOfRaw, configured, reason: text(payload.reason) };
 }
 
 /** `$0.14 / 百万 token`; a missing price is «—». */
@@ -573,6 +702,19 @@ export function formatUnitPrice(value: number | null, currency: string | null): 
   const symbol = currency === null || currency.toUpperCase() === 'USD' ? '$' : '';
   const digits = usdDigits(value) ?? '—';
   return digits === '—' ? digits : `${symbol}${groupThousands(digits)} / 百万 token`;
+}
+
+/** One price side as shown on screen: a missing price is explicitly 未知. */
+export function formatPricePart(value: number | null, currency: string | null): string {
+  if (value === null || !Number.isFinite(value)) return '未知';
+  const formatted = formatUnitPrice(value, currency);
+  return formatted === '—' ? '未知' : formatted;
+}
+
+/** Detail-cell text: always names both 输入 and 输出; unknown rows stay 未知. */
+export function priceCellText(row: PriceRow | null | undefined): string {
+  if (!row) return '未知';
+  return `输入 ${formatPricePart(row.inputPerMillion, row.currency)} · 输出 ${formatPricePart(row.outputPerMillion, row.currency)}`;
 }
 
 /**
@@ -1482,7 +1624,7 @@ export const CALIBER_NOTES: CaliberNote[] = [
   {
     key: 'pricing',
     label: '模型价目表',
-    path: '/api/models/pricing',
+    path: '/api/model-prices',
     scope: '价目表快照；单价是标价，不代表实际扣费。',
     missing: '没有单价记「—」，也不拿扣费反推单价。',
   },
@@ -1500,7 +1642,7 @@ export const SOURCE_CATALOG: SourceDescriptor[] = [
   { key: 'run-stats', label: '运行统计', path: '/api/run-stats' },
   { key: 'employees', label: '员工目录', path: '/api/employees' },
   { key: 'budget-usage', label: '平台扣费账本', path: '/api/budget-usage' },
-  { key: 'pricing', label: '模型价目表', path: '/api/models/pricing' },
+  { key: 'pricing', label: '模型价目表', path: '/api/model-prices' },
   { key: 'hermes-usage', label: 'Hermes 用量', path: '/api/hermes-usage' },
 ];
 
@@ -1545,7 +1687,7 @@ export function sourceKeyOfPath(path: string): SourceKey | null {
   if (path.includes('/api/run-stats')) return 'run-stats';
   if (path.includes('/api/employees')) return 'employees';
   if (path.includes('/api/budget-usage')) return 'budget-usage';
-  if (path.includes('/api/models/pricing')) return 'pricing';
+  if (path.includes('/api/model-prices')) return 'pricing';
   if (path.includes('/api/hermes-usage')) return 'hermes-usage';
   return null;
 }

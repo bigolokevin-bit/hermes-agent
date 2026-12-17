@@ -278,12 +278,12 @@ function usageRouter(
   overrides: { ledger?: (url: string) => Promise<unknown>; pricing?: () => Promise<unknown> } = {},
 ) {
   return (url: string): Promise<unknown> => {
-    if (overrides.pricing && url.includes('models/pricing')) return overrides.pricing();
+    if (overrides.pricing && url.includes('model-prices')) return overrides.pricing();
     if (overrides.ledger && url.includes('budget-usage')) return overrides.ledger(url);
     if (url.includes('run-activity')) return Promise.resolve(activityBody());
     if (url.includes('run-stats')) return Promise.resolve(statsFor(url));
     if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-    if (url.includes('models/pricing')) {
+    if (url.includes('model-prices')) {
       return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
     }
     if (url.includes('periodKind=month')) return Promise.resolve(LEDGER_MONTH);
@@ -371,7 +371,7 @@ describe('MetricsModulePage — usage & cost (met6)', () => {
     const run = async (status: number): Promise<string> => {
       await mount((url) => {
         if (url.includes('run-activity')) return Promise.resolve(activityBody());
-        if (url.includes('run-stats') || url.includes('/api/employees') || url.includes('models/pricing')) {
+        if (url.includes('run-stats') || url.includes('/api/employees') || url.includes('model-prices')) {
           return Promise.reject(new ApiError('denied', { status, body: '', url, requestId: 'req-same' }));
         }
         return Promise.resolve(LEDGER_DAY);
@@ -409,7 +409,7 @@ describe('MetricsModulePage — usage & cost (met6)', () => {
   it('keeps engineering language and raw ids out of the visible copy', async () => {
     await mount(usageRouter());
     const section = document.querySelector('[data-testid="met6-section"]')?.textContent ?? '';
-    for (const token of ['/api', 'run-stats', 'budget-usage', 'models/pricing', 'HTTP', 'ISO', 'GAP-', 'tokensUsed', 'emp_']) {
+    for (const token of ['/api', 'run-stats', 'budget-usage', 'model-prices', 'HTTP', 'ISO', 'GAP-', 'tokensUsed', 'emp_']) {
       expect(section).not.toContain(token);
     }
     expect(section).not.toContain('?? 0');
@@ -444,7 +444,7 @@ function breakdownRouter(
     if (url.includes('run-activity')) return Promise.resolve(activityBody());
     if (url.includes('run-stats')) return Promise.resolve(statsFor(url));
     if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-    if (url.includes('models/pricing')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
+    if (url.includes('model-prices')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
     if (url.includes('hermes-usage')) return Promise.resolve(HERMES_USAGE);
     if (url.includes('budget-usage')) return Promise.resolve(DAY_SPLIT);
     return Promise.resolve({});
@@ -606,7 +606,7 @@ describe('MetricsModulePage — export and delta', () => {
         return Promise.resolve(STATS_30D);
       }
       if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-      if (url.includes('models/pricing')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
+      if (url.includes('model-prices')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
       if (url.includes('budget-usage')) return Promise.resolve(DAY_SPLIT);
       return Promise.resolve({});
     });
@@ -634,7 +634,7 @@ describe('MetricsModulePage — export and delta', () => {
         return Promise.resolve(STATS_24H);
       }
       if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-      if (url.includes('models/pricing')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
+      if (url.includes('model-prices')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
       if (url.includes('budget-usage')) return Promise.resolve(DAY_SPLIT);
       return Promise.resolve({});
     });
@@ -727,7 +727,7 @@ function heatRouter(buckets: unknown[] = HEAT_STATS.buckets) {
     if (url.includes('run-activity')) return Promise.resolve(activityBody());
     if (url.includes('run-stats')) return Promise.resolve({ ...HEAT_STATS, buckets });
     if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-    if (url.includes('models/pricing')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
+    if (url.includes('model-prices')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
     if (url.includes('budget-usage')) return Promise.resolve(DAY_SPLIT);
     if (url.includes('hermes-usage')) return Promise.resolve(HERMES_USAGE);
     return Promise.resolve({});
@@ -771,7 +771,7 @@ describe('MetricsModulePage — budget variance & window', () => {
       if (url.includes('run-activity')) return Promise.resolve(activityBody());
       if (url.includes('run-stats')) return Promise.resolve(STATS_24H);
       if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-      if (url.includes('models/pricing')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
+      if (url.includes('model-prices')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
       if (url.includes('budget-usage')) {
         return Promise.resolve({
           items: [
@@ -813,7 +813,7 @@ function shareRouter(usage: unknown) {
     if (url.includes('run-activity')) return Promise.resolve(activityBody());
     if (url.includes('run-stats')) return Promise.resolve(statsFor(url));
     if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-    if (url.includes('models/pricing')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
+    if (url.includes('model-prices')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
     if (url.includes('hermes-usage')) return Promise.resolve(usage);
     if (url.includes('periodKind=month')) return Promise.resolve(LEDGER_MONTH);
     if (url.includes('periodKind=day')) return Promise.resolve(LEDGER_DAY);
@@ -923,7 +923,7 @@ function employeeShareRouter(ledger: unknown) {
     if (url.includes('run-activity')) return Promise.resolve(activityBody());
     if (url.includes('run-stats')) return Promise.resolve(statsFor(url));
     if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-    if (url.includes('models/pricing')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
+    if (url.includes('model-prices')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
     if (url.includes('hermes-usage')) return Promise.resolve(SHARE_MODEL_USAGE);
     if (url.includes('budget-usage')) return Promise.resolve(ledger);
     return Promise.resolve({});
@@ -1274,7 +1274,7 @@ function sourceRouter(runStats: unknown | ((url: string) => unknown), pricing?: 
       return Promise.resolve(typeof runStats === 'function' ? (runStats as (u: string) => unknown)(url) : runStats);
     }
     if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-    if (url.includes('models/pricing')) {
+    if (url.includes('model-prices')) {
       return pricing ? pricing() : Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
     }
     if (url.includes('periodKind=month')) return Promise.resolve(LEDGER_MONTH);
@@ -1333,7 +1333,7 @@ describe('metB — source freshness', () => {
   it('marks a degraded source as unreadable and keeps the rest of the page working', async () => {
     await mount(
       sourceRouter({ ...STATS_24H, asOf: '2026-11-19T20:12:00.000Z' }, () =>
-        Promise.reject(new ApiError('boom', { status: 500, body: '', url: '/api/models/pricing', requestId: 'req-metB-1' })),
+        Promise.reject(new ApiError('boom', { status: 500, body: '', url: '/api/model-prices', requestId: 'req-metB-1' })),
       ),
     );
     await openSources();
@@ -1359,7 +1359,7 @@ function freshnessRouter(asOf: () => string | undefined, pricing?: () => Promise
       });
     }
     if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-    if (url.includes('models/pricing')) {
+    if (url.includes('model-prices')) {
       return pricing ? pricing() : Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
     }
     if (url.includes('periodKind=month')) return Promise.resolve(LEDGER_MONTH);
@@ -1453,7 +1453,7 @@ describe('metC — window and freshness consistency', () => {
             new ApiError('boom', {
               status: 403,
               body: '',
-              url: '/api/models/pricing',
+              url: '/api/model-prices',
               requestId: 'req-metC-403',
             }),
           ),
@@ -1672,7 +1672,7 @@ describe('metH — partial failure isolation', () => {
   const q = (id: string): HTMLElement | null => document.querySelector(`[data-testid="${id}"]`);
   const count = (list: string[], part: string): number => list.filter((url) => url.includes(part)).length;
   const pricingDown = (requestId = 'req-metH-price') => () =>
-    Promise.reject(new ApiError('missing', { status: 404, body: '', url: '/api/models/pricing', requestId }));
+    Promise.reject(new ApiError('missing', { status: 404, body: '', url: '/api/model-prices', requestId }));
   const PRICING_OK = {
     models: [{ modelId: 'mdl_metH', label: 'zeta', inputPerMillion: 1, outputPerMillion: 2, currency: 'USD' }],
     asOf: '2026-11-19T20:12:00.000Z',
@@ -1709,7 +1709,7 @@ describe('metH — partial failure isolation', () => {
     const activityBefore = count(before, 'run-activity');
     const employeesBefore = count(before, '/api/employees');
     const ledgerBefore = count(before, 'budget-usage');
-    const priceBefore = count(before, 'models/pricing');
+    const priceBefore = count(before, 'model-prices');
     expect(priceBefore).toBeGreaterThan(0);
 
     down = false;
@@ -1720,7 +1720,7 @@ describe('metH — partial failure isolation', () => {
 
     const after = urls();
     // Exactly one new read, and only for the failed source.
-    expect(count(after, 'models/pricing')).toBe(priceBefore + 1);
+    expect(count(after, 'model-prices')).toBe(priceBefore + 1);
     expect(count(after, 'run-stats')).toBe(statsBefore);
     expect(count(after, 'run-activity')).toBe(activityBefore);
     expect(count(after, '/api/employees')).toBe(employeesBefore);
@@ -1850,7 +1850,7 @@ describe('metI — exports under partial failure', () => {
     const router = usageRouter();
     await mount((url) => {
       if (url.includes('hermes-usage')) return Promise.resolve(SHARE_USAGE);
-      if (url.includes('models/pricing')) {
+      if (url.includes('model-prices')) {
         return Promise.reject(new ApiError('missing', { status: 404, body: '', url, requestId: 'req-metI-price' }));
       }
       return router(url);
@@ -2447,7 +2447,7 @@ describe('metP — detail table sorting', () => {
           : Promise.resolve(statsFor(url));
       }
       if (url.includes('/api/employees')) return Promise.resolve(SORT_EMPLOYEES);
-      if (url.includes('models/pricing')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
+      if (url.includes('model-prices')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
       if (url.includes('periodKind=month')) return Promise.resolve({ items: [], missingEmployeeIds: [] });
       if (url.includes('periodKind=day')) return Promise.resolve(ledger);
       return Promise.resolve({});
@@ -2469,7 +2469,7 @@ describe('metP — detail table sorting', () => {
       if (url.includes('run-activity')) return Promise.resolve(activityBody());
       if (url.includes('run-stats')) return Promise.resolve(statsFor(url));
       if (url.includes('/api/employees')) return Promise.resolve(SORT_EMPLOYEES);
-      if (url.includes('models/pricing')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
+      if (url.includes('model-prices')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
       if (url.includes('hermes-usage')) return Promise.resolve(MODEL_USAGE);
       if (url.includes('periodKind=month')) return Promise.resolve({ items: [], missingEmployeeIds: [] });
       if (url.includes('periodKind=day')) return Promise.resolve(ledgerFor([]));
@@ -2659,7 +2659,7 @@ describe('metQ — keyboard access and status announcements', () => {
       if (url.includes('run-activity')) return Promise.resolve(activityBody());
       if (url.includes('run-stats')) return Promise.resolve(statsFor(url));
       if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-      if (url.includes('models/pricing')) {
+      if (url.includes('model-prices')) {
         return Promise.reject(new ApiError('boom', { status: 500, body: '', url, requestId: 'req-metQ-1' }));
       }
       if (url.includes('periodKind=month')) return Promise.resolve(LEDGER_MONTH);
@@ -2695,7 +2695,7 @@ describe('metQ — keyboard access and status announcements', () => {
       if (url.includes('run-activity')) return Promise.resolve(activityBody());
       if (url.includes('run-stats')) return Promise.resolve(quietStats);
       if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-      if (url.includes('models/pricing')) return Promise.resolve({ prices: [] });
+      if (url.includes('model-prices')) return Promise.resolve({ prices: [] });
       if (url.includes('hermes-usage')) return Promise.resolve({ by_model: [] });
       return Promise.resolve({ items: [], missingEmployeeIds: [] });
     };
@@ -2805,7 +2805,7 @@ describe('metR — export and copy availability under failure states', () => {
       if (url.includes('run-activity')) return Promise.resolve(activityBody());
       if (url.includes('run-stats')) return Promise.resolve(quietStats);
       if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-      if (url.includes('models/pricing')) return Promise.resolve({ prices: [] });
+      if (url.includes('model-prices')) return Promise.resolve({ prices: [] });
       if (url.includes('hermes-usage')) return Promise.resolve({ by_model: [] });
       if (url.includes('budget-usage')) return Promise.resolve({ items: [], missingEmployeeIds: [] });
       return Promise.resolve({});
@@ -2857,7 +2857,7 @@ describe('metS — group switch semantics', () => {
     if (url.includes('run-activity')) return Promise.resolve(activityBody());
     if (url.includes('run-stats')) return Promise.resolve(statsFor(url));
     if (url.includes('/api/employees')) return Promise.resolve(S_EMP);
-    if (url.includes('models/pricing')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
+    if (url.includes('model-prices')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
     if (url.includes('hermes-usage')) return Promise.resolve(S_MODEL);
     if (url.includes('periodKind=month')) return Promise.resolve({ items: [], missingEmployeeIds: [] });
     if (url.includes('budget-usage')) return Promise.resolve(S_LEDGER);
@@ -2920,7 +2920,7 @@ describe('metS — group switch semantics', () => {
     await waitFor(() => rows()[0] === '小鲤', 'employee rows');
     // Sort was already default, so nothing was reset and no note appears.
     expect(q('metS-reset-note')).toBeNull();
-    expect(batch(mid, '/api/employees')).toBe(1);
+    expect(batch(mid, '/api/employees')).toBe(2);
     expect(batch(mid, 'budget-usage')).toBe(2);
     expect(batch(mid, 'hermes-usage')).toBe(0);
   });
@@ -3677,7 +3677,7 @@ describe('metAB — the caliber notes at the foot of the page', () => {
       '/api/run-stats',
       '/api/employees',
       '/api/budget-usage',
-      '/api/models/pricing',
+      '/api/model-prices',
       '/api/hermes-usage',
     ]) {
       expect(body?.textContent).toContain(path);
@@ -3702,7 +3702,7 @@ describe('metAB — the caliber notes at the foot of the page', () => {
       (q('metAB-notes-toggle') as HTMLButtonElement).click();
     });
 
-    for (const path of ['/api/run-stats', '/api/budget-usage', '/api/models/pricing']) {
+    for (const path of ['/api/run-stats', '/api/budget-usage', '/api/model-prices']) {
       expect(freshness).toContain(path);
       expect(q('metAB-notes-body')?.textContent).toContain(path);
     }
@@ -3856,7 +3856,7 @@ describe('metAG — copy the source summary', () => {
     const state = q('metB-source-state-run-stats')?.textContent;
     expect(lines[1]).toBe(`${label} · ${path} · ${asof} · ${state}`);
     expect(body).toContain('/api/run-activity');
-    expect(body).toContain('/api/models/pricing');
+    expect(body).toContain('/api/model-prices');
     // Nothing credential-shaped rides along.
     expect(body).not.toMatch(/token|bearer|authorization/i);
   });
@@ -4065,7 +4065,7 @@ describe('metAK — one manual refresh, one batch', () => {
     // comparison is per endpoint.
     const kind = (list: string[]) =>
       list.reduce<Record<string, number>>((acc, url) => {
-        const key = ['run-activity', 'run-stats', 'employees', 'budget-usage', 'hermes-usage', 'models/pricing'].find((name) => url.includes(name)) ?? 'other';
+        const key = ['run-activity', 'run-stats', 'employees', 'budget-usage', 'hermes-usage', 'model-prices'].find((name) => url.includes(name)) ?? 'other';
         acc[key] = (acc[key] ?? 0) + 1;
         return acc;
       }, {});
@@ -4245,7 +4245,7 @@ describe('metAL — the scope line and one-click reset', () => {
     // Only the reads whose inputs changed: one heat read, one usage/ledger batch.
     expect(countOf(before, 'run-activity')).toBe(1);
     expect(countOf(before, 'run-stats')).toBe(2);
-    expect(countOf(before, 'employees')).toBe(4);
+    expect(countOf(before, 'employees')).toBe(5);
     expect(urls().length - before).toBeLessThan(before);
   });
 });
@@ -4358,7 +4358,7 @@ describe('metAN — empty window guide', () => {
       if (url.includes('run-activity')) return Promise.resolve(activityBody());
       if (url.includes('run-stats')) return Promise.resolve(emptyStats());
       if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-      if (url.includes('models/pricing')) return Promise.resolve({ prices: [], asOf: '2026-11-19T20:12:00.000Z' });
+      if (url.includes('model-prices')) return Promise.resolve({ prices: [], asOf: '2026-11-19T20:12:00.000Z' });
       if (url.includes('budget-usage')) return Promise.resolve({ items: [], missingEmployeeIds: [] });
       return Promise.resolve({});
     };
@@ -4494,7 +4494,7 @@ describe('metAP — the three faces of the run count, spelled out', () => {
       if (url.includes('hermes-usage')) return Promise.resolve(usage);
       if (url.includes('run-stats')) return Promise.resolve(statsFor(url));
       if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-      if (url.includes('models/pricing')) {
+      if (url.includes('model-prices')) {
         return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
       }
       if (url.includes('periodKind=month')) return Promise.resolve(LEDGER_MONTH);
@@ -4983,7 +4983,7 @@ describe('met-rowcopy — copy one cost detail row', () => {
       if (url.includes('run-activity')) return Promise.resolve(activityBody());
       if (url.includes('run-stats')) return Promise.resolve(statsFor(url));
       if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEE_BODY);
-      if (url.includes('models/pricing')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
+      if (url.includes('model-prices')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
       if (url.includes('periodKind=month')) return Promise.resolve({ items: [], missingEmployeeIds: [] });
       if (url.includes('periodKind=day')) return Promise.resolve(TWO_ROW_LEDGER);
       return Promise.resolve({});

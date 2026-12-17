@@ -171,7 +171,7 @@ async function handler(url: string): Promise<unknown> {
   if (path.endsWith("/api/hermes-usage")) {
     return { by_model: [], cost: { source: "cost_ledger", cost_usd: null, cost_status: "unknown", rows: 0, per_employee: [] }, asOf: `${DAY}T12:00:00.000Z` };
   }
-  if (path.endsWith("/api/models/pricing")) throw new ApiError("not wired", { status: 404, body: "", url });
+  if (path.endsWith("/api/model-prices")) throw new ApiError("not wired", { status: 404, body: "", url });
   return { items: [] };
 }
 

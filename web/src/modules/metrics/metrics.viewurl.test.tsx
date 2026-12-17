@@ -155,7 +155,7 @@ function handler(url: string): Promise<unknown> {
     });
   }
   if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEES);
-  if (url.includes('/api/models/pricing')) return Promise.reject(new ApiError('not wired', { status: 404, body: '', url }));
+  if (url.includes('/api/model-prices')) return Promise.reject(new ApiError('not wired', { status: 404, body: '', url }));
   if (url.includes('/api/budget-usage')) {
     const today = at.searchParams.get('periodKind') === 'day' && at.searchParams.get('period') === DAY;
     return Promise.resolve({ items: today ? LEDGER : [], missingEmployeeIds: [] });
@@ -399,8 +399,9 @@ describe('R119 — one mount reads one batch', () => {
     expect(Object.keys(second.reads).sort()).toEqual([
       '/agent-api/api/budget-usage',
       '/agent-api/api/employees',
+      '/agent-api/api/employees/cost-summary',
       '/agent-api/api/hermes-usage',
-      '/agent-api/api/models/pricing',
+      '/agent-api/api/model-prices',
       '/agent-api/api/run-activity',
       '/agent-api/api/run-stats',
     ]);

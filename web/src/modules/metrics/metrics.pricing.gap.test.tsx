@@ -73,7 +73,7 @@ const HERMES_USAGE = {
 
 const NOT_WIRED_BODY = JSON.stringify({
   code: 'models.pricing_not_wired',
-  message: '上游无可用价目端点：Bisheng(7860) /api/models/pricing 实测 404。',
+  message: '上游无可用价目端点：Bisheng(7860) /api/model-prices 实测 404。',
   asOf: '2026-11-19T20:12:00.000Z',
   rid: 'req-mt01-upstream',
 });
@@ -94,7 +94,7 @@ const pricingDown =
   (status: number, body: string): PricingAnswer =>
   () =>
     Promise.reject(
-      new ApiError('not wired', { status, body, url: '/api/models/pricing', requestId: 'req-mt01-price' }),
+      new ApiError('not wired', { status, body, url: '/api/model-prices', requestId: 'req-mt01-price' }),
     );
 
 function router(pricing: PricingAnswer, stats?: PricingAnswer) {
@@ -102,7 +102,7 @@ function router(pricing: PricingAnswer, stats?: PricingAnswer) {
     if (url.includes('run-activity')) return Promise.resolve(ACTIVITY);
     if (url.includes('run-stats')) return stats ? stats() : Promise.resolve(STATS);
     if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEES);
-    if (url.includes('models/pricing')) return pricing();
+    if (url.includes('model-prices')) return pricing();
     if (url.includes('hermes-usage')) return Promise.resolve(HERMES_USAGE);
     if (url.includes('budget-usage')) return Promise.resolve(LEDGER);
     return Promise.resolve({});
@@ -171,31 +171,34 @@ describe('MT-01 — 价目读口诚实化', () => {
     expect(text('met6-price-gap')).toContain('标价未接：上游价目数据源还没有接入（models.pricing_not_wired）。');
   });
 
-  it('adds a read-only 标价 column in the model view and keeps money cells byte-equal', async () => {
-    // Baseline: pricing failed — no price column; record the money cells.
+  it('keeps the 标价 column in the model view, labels input/output and shows 未知 when price is missing', async () => {
+    // Baseline: pricing failed — the column stays present and unknown prices read 未知,
+    // never hidden/禁用; record the money cells.
     await mount(router(pricingDown(404, NOT_WIRED_BODY)), '/metrics?view=model');
-    expect(q('metO-fmt-th-price')).toBeNull();
+    expect(q('metO-fmt-th-price')).not.toBeNull();
+    expect(cellOf('alpha', 4)).toBe('未知');
     const costsDown = ['alpha', 'gpt-4o-mini'].map((name) => cellOf(name, 1));
     const totalDown = text('metT-detail-total-cost');
     expect(costsDown.length).toBe(2);
 
-    // Same page with the price list ready: the column appears, money never moves.
+    // Same page with the price list ready: money never moves.
     await mount(router(() => Promise.resolve(PRICING_OK)), '/metrics?view=model');
-    expect(text('metO-fmt-th-price')).toContain('标价（美元/百万token）');
+    expect(text('metO-fmt-th-price')).toContain('标价（输入 / 输出，美元/百万token）');
     const costsReady = ['alpha', 'gpt-4o-mini'].map((name) => cellOf(name, 1));
     expect(costsReady).toEqual(costsDown);
     expect(text('metT-detail-total-cost')).toBe(totalDown);
 
-    // 标价按模型名匹配：命中显单价，缺 inputPerMillion 显「—」；合计格显「—」。
-    expect(cellOf('alpha', 4)).toBe('$15.00 / 百万 token');
-    expect(cellOf('gpt-4o-mini', 4)).toBe('—');
+    // 标价按模型名匹配：命中分行标输入/输出，缺 inputPerMillion/outputPerMillion 显「未知」；合计格显「—」。
+    expect(cellOf('alpha', 4)).toBe('输入 $15.00 / 百万 token · 输出 $60.00 / 百万 token');
+    expect(cellOf('gpt-4o-mini', 4)).toBe('输入 未知 · 输出 未知');
     expect(text('metT-detail-total-price')).toBe('—');
   });
 
-  it('adds no column and keeps the empty-list card state when the price list is ready but empty', async () => {
+  it('keeps the empty-list card state and still shows 未知 cells when the price list is ready but empty', async () => {
     await mount(router(() => Promise.resolve({ prices: [], asOf: '2026-11-19T20:12:00.000Z' })), '/metrics?view=model');
 
-    expect(q('metO-fmt-th-price')).toBeNull();
+    expect(q('metO-fmt-th-price')).not.toBeNull();
+    expect(cellOf('alpha', 4)).toBe('未知');
     expect(text('met6-price-value')).toBe('价目表为空');
     expect(q('metH-card-error-price')).toBeNull();
   });

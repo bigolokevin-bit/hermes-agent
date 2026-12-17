@@ -164,7 +164,7 @@ function handler(url: string): Promise<unknown> {
   }
   if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEES);
   // 单价读口未接入：份额行照常出现，金额走「—」，与供应商维无关。
-  if (url.includes('models/pricing')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
+  if (url.includes('model-prices')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
   if (url.includes('hermes-usage')) return Promise.resolve(PROVIDER_MIXED_USAGE);
   if (url.includes('periodKind=month')) return Promise.resolve(LEDGER_MONTH);
   if (url.includes('periodKind=day')) return Promise.resolve(LEDGER_DAY);

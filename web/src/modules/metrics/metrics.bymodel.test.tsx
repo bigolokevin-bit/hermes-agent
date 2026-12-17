@@ -202,7 +202,7 @@ function byModelRouter(usage: (url: string) => Promise<unknown>) {
     if (url.includes('run-activity')) return Promise.resolve(ACTIVITY);
     if (url.includes('run-stats')) return Promise.resolve(STATS);
     if (url.includes('/api/employees')) return Promise.resolve({ items: [], nextCursor: null });
-    if (url.includes('models/pricing')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
+    if (url.includes('model-prices')) return Promise.reject(new ApiError('missing', { status: 404, body: '', url }));
     if (url.includes('budget-usage')) return Promise.resolve({ items: [], missingEmployeeIds: [] });
     if (url.includes('hermes-usage')) return usage(url);
     return Promise.resolve({});

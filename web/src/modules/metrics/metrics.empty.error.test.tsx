@@ -164,7 +164,7 @@ function answer(path: string, at: URL, url: string): unknown {
   if (path.endsWith("/api/hermes-usage")) {
     return { by_model: [], cost: { source: "cost_ledger", cost_usd: null, cost_status: "unknown", rows: 0, per_employee: [] }, asOf: null };
   }
-  if (path.endsWith("/api/models/pricing")) throw new ApiError("not wired", { status: 404, body: "", url });
+  if (path.endsWith("/api/model-prices")) throw new ApiError("not wired", { status: 404, body: "", url });
   return { items: [] };
 }
 

@@ -152,7 +152,7 @@ async function handler(url: string): Promise<unknown> {
   }
   if (path.endsWith("/api/run-stats")) return statsBody(at);
   if (path.endsWith("/api/employees")) return employeeDirectory;
-  if (path.endsWith("/api/models/pricing")) {
+  if (path.endsWith("/api/model-prices")) {
     throw new ApiError("not wired", { status: 404, body: "", url });
   }
   if (path.endsWith("/api/budget-usage")) {
@@ -350,10 +350,10 @@ describe("R195 ① the first screen asks each endpoint once", () => {
 
     // Every name-resolving loader asks for the directory, but always through the
     // SAME URL: one distinct read, whatever the fan-out of callers.
-    const directory = urls().filter((url) => url.includes("/api/employees"));
+    const directory = urls().filter((url) => /\/api\/employees(\?|$)/.test(url));
     expect(directory.length).toBeGreaterThanOrEqual(1);
     expect(new Set(directory).size).toBe(1);
-    expect(countFamily("/api/models/pricing")).toBe(1);
+    expect(countFamily("/api/model-prices")).toBe(1);
     expect(countFamily("/api/run-activity")).toBe(1);
 
     // One window in, one usage read out: no other `days=` value is asked for.

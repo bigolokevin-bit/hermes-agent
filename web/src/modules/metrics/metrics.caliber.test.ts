@@ -90,7 +90,7 @@ function pageRouter(usage: unknown): (url: string) => Promise<unknown> {
     }
     if (url.includes('run-stats')) return Promise.resolve(STATS);
     if (url.includes('/api/employees')) return Promise.resolve({ items: [], nextCursor: null });
-    if (url.includes('models/pricing')) return Promise.resolve({ prices: [] });
+    if (url.includes('model-prices')) return Promise.resolve({ prices: [] });
     if (url.includes('hermes-usage')) return Promise.resolve(usage);
     if (url.includes('budget-usage')) return Promise.resolve({ items: [], missingEmployeeIds: [] });
     return Promise.resolve({});
@@ -368,7 +368,7 @@ describe('metN — R7: the cost rows carry the caliber sentence, and a gap stays
           nextCursor: null,
         });
       }
-      if (url.includes('models/pricing')) return Promise.resolve({ prices: [] });
+      if (url.includes('model-prices')) return Promise.resolve({ prices: [] });
       if (url.includes('hermes-usage')) return Promise.resolve({ by_model: [], cost: { cost_status: 'unknown' }, asOf: null });
       if (url.includes('budget-usage')) {
         const periodKind = url.includes('periodKind=month') ? 'month' : 'day';

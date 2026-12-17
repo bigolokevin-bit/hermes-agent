@@ -90,7 +90,7 @@ function handler(url: string): Promise<unknown> {
     });
   }
   if (url.includes('/api/employees')) return Promise.resolve(EMPLOYEES);
-  if (url.includes('/api/models/pricing')) {
+  if (url.includes('/api/model-prices')) {
     return Promise.reject(new ApiError('not wired', { status: 404, body: '', url }));
   }
   if (url.includes('/api/budget-usage')) {
