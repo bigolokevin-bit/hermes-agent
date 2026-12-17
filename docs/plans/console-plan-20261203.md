@@ -796,3 +796,8 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   ① **BFF `apps/console/server.py` +55/-4**：新增 `_release_eval_gate()` helper（L3669，沿用 `_release_headers` 内部门/租户头 + `chat_call`）；`_release_publish_write`（L5923）在生命周期校验后、迁移前强制调域 `GET /v1/employees/{id}/eval-gate`；`allowed=true` 放行照旧；`eval.no_run` / `eval.below_threshold` → HTTP **409** `release.eval_gate_blocked` + `reason/detail(runId/score/status)`，零状态变更零审计；域不可达 / 非 200 / 不可解析 → **502** `console.upstream_unavailable` fail-closed。
   ② **测试**：新增 `apps/console/tests/test_bff_release_eval_gate.py` 252 行 **6 用例**（allowed / no_run / below / 不可达 / 无审计无状态变更等）；`test_bff_release.py` +10（旧假域 stub 补 `/eval-gate` 默认 allowed 的最小适配）。施工腿报 `ONLY=apps/console/tests` 门禁 **failed=0 passed=932**（脚本整体 exit 1 仅因预存域副本漂移闸，兄弟仓冻结副本，与改动无交集）；lead 抽跑 `test_bff_release_eval_gate.py` + `test_bff_release.py` = **23 passed**。
   ③ **诚实缺口**：S7 金丝雀流量比例与自动回滚、前端评测报告页仍未做；域侧 suite/run/gate 契约沿用既有切片。
+- [x] 2026-12-17 · S9/S10 前端管理页交付：审计留存/归档与能力治理接 BFF（hermes `b8ce06a752040be75a3ff7406a814ab88c81ac5a`，parent `b8fb2213d222c7517bdec7d91b28db12ce978385`，10 文件 +3125/-824，lane/hermes-console）：
+  ① **S10 retention/archives**：`RetentionModulePage.tsx` / `retention.ts` / `retention.test.ts` 接真实读写，诚实呈现 `configured:false` / 404 / 403 / 405 / 409 状态。
+  ② **S9 capability governance**：新增 `GovernancePage.tsx` / `governanceApi.ts` / `GovernancePage.test.tsx`，覆盖列表、详情、注册、批准、停用、授权、撤销、检查；`gatedWrite.ts` 与 `App.tsx` 接线。
+  ③ **验证**：vitest **4 files / 54 passed**；`tsc` exit 0；eslint **0 errors**；`failure-copy` **33 = baseline**。
+  ④ **诚实缺口**：runs / sessions / uploads 无 BFF 路由；「立即清理」disabled；权限仅服务端。
