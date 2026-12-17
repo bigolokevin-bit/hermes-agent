@@ -1,0 +1,95 @@
+{
+  "session_get": [
+    200,
+    {
+      "object": "hermes.session",
+      "session": {
+        "id": "api_1797483322_2172840e",
+        "source": "api_server",
+        "user_id": "api",
+        "model": "qwen3.8-flash",
+        "title": "tool-group-verify-20261217",
+        "started_at": 1797483322.2915022,
+        "ended_at": null,
+        "end_reason": null,
+        "message_count": 3,
+        "tool_call_count": 0,
+        "input_tokens": 10934,
+        "output_tokens": 139,
+        "cache_read_tokens": 0,
+        "cache_write_tokens": 0,
+        "reasoning_tokens": 135,
+        "estimated_cost_usd": 0.0,
+        "actual_cost_usd": null,
+        "api_call_count": 1,
+        "parent_session_id": null,
+        "pinned": false,
+        "archived": false,
+        "hidden": false,
+        "has_system_prompt": true,
+        "has_model_config": true,
+        "is_internal_child": false
+      }
+    }
+  ],
+  "messages": [
+    200,
+    {
+      "object": "list",
+      "session_id": "api_1797483322_2172840e",
+      "data": [
+        {
+          "id": 18,
+          "session_id": "api_1797483322_2172840e",
+          "role": "user",
+          "content": "只回答一行：你当前可调用的工具中，名称以 web_ 开头的是哪些？如果没有，请只输出 NONE。不要调用任何工具。",
+          "tool_call_id": null,
+          "tool_calls": null,
+          "tool_name": null,
+          "timestamp": 1797483322.378382,
+          "token_count": null,
+          "finish_reason": null,
+          "reasoning": null,
+          "reasoning_content": null,
+          "display_kind": "internal_notification"
+        },
+        {
+          "id": 19,
+          "session_id": "api_1797483322_2172840e",
+          "role": "assistant",
+          "content": "NONE",
+          "tool_call_id": null,
+          "tool_calls": null,
+          "tool_name": null,
+          "timestamp": 1797483325.916994,
+          "token_count": null,
+          "finish_reason": "stop",
+          "reasoning": "The user is asking: among the tools I can currently invoke, which ones have names starting with web_? If none exist, output NONE. Do not call any tools.\n\nMy tool list: browser_exec, delegate_task, execute_code, manage_connections, memory, patch, read_file, search_files, skill_manage, skill_view, skills_list, terminal, tool_search, tool_call, tool_describe, vision_analyze, write_file. None start with web_. Deferred tools include browser_vault, cronjob_manage, session_search, process_manage, todo_list — none start with web_.\n\nSo the answer is: NONE. One line, no tool calls.",
+          "reasoning_content": "The user is asking: among the tools I can currently invoke, which ones have names starting with web_? If none exist, output NONE. Do not call any tools.\n\nMy tool list: browser_exec, delegate_task, execute_code, manage_connections, memory, patch, read_file, search_files, skill_manage, skill_view, skills_list, terminal, tool_search, tool_call, tool_describe, vision_analyze, write_file. None start with web_. Deferred tools include browser_vault, cronjob_manage, session_search, process_manage, todo_list — none start with web_.\n\nSo the answer is: NONE. One line, no tool calls.",
+          "display_kind": null
+        },
+        {
+          "id": 20,
+          "session_id": "api_1797483322_2172840e",
+          "role": "session_meta",
+          "content": null,
+          "tool_call_id": null,
+          "tool_calls": null,
+          "tool_name": null,
+          "timestamp": 1797483326.0254521,
+          "token_count": null,
+          "finish_reason": null,
+          "reasoning": null,
+          "reasoning_content": null,
+          "display_kind": null
+        }
+      ],
+      "pagination": {
+        "limit": 500,
+        "offset": 0,
+        "order": "latest",
+        "returned": 3
+      }
+    }
+  ]
+}
