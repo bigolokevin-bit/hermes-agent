@@ -58,7 +58,7 @@
   --emp-card-gap: var(--space-ls-3, 12px);
   display: flex;
   flex-direction: column;
-  gap: var(--space-ls-3, 12px);
+  gap: var(--space-ls-3, var(--space-3));
   min-width: 0;
 }
 
@@ -66,7 +66,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-ls-3, 12px);
+  gap: var(--space-ls-3, var(--space-3));
   min-width: 0;
 }
 
@@ -75,7 +75,7 @@
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   font-size: var(--font-size-ls-1);
   line-height: 1.4;
@@ -89,7 +89,7 @@
 }
 .emp-pagehead__sep {
   color: var(--color-text-faint-ls);
-  padding: 0 2px;
+  padding: 0 var(--space-1);
 }
 
 /* 页头右侧动作：等宽小号控件，同一行；窄屏自然折行。 */
@@ -98,7 +98,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-ls-2, 8px);
+  gap: var(--space-ls-2, var(--space-2));
   min-width: 0;
 }
 
@@ -116,7 +116,7 @@
   width: min(420px, calc(100vw - 48px));
   max-height: 60vh;
   overflow-y: auto;
-  padding: var(--space-ls-2, 8px) var(--space-ls-3, 12px);
+  padding: var(--space-ls-2, var(--space-2)) var(--space-ls-3, var(--space-3));
   border: var(--border-ls-1);
   border-radius: var(--radius-2);
   background: var(--color-surface-ls);
@@ -156,7 +156,7 @@
 .emp-search__input {
   width: 100%;
   height: var(--control-h-ls);
-  padding: 0 8px 0 28px;
+  padding: 0 var(--space-2) 0 var(--space-6);
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-1);
   background: transparent;
@@ -169,7 +169,7 @@
 .emp-select {
   height: var(--control-h-ls);
   min-width: 104px;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-1);
   background: transparent;
@@ -192,7 +192,7 @@
 .emp-notes {
   display: flex;
   align-items: center;
-  gap: var(--space-ls-3, 12px);
+  gap: var(--space-ls-3, var(--space-3));
   padding: var(--space-ls-2) var(--space-ls-4);
   border-top: 1px solid var(--color-border-subtle-ls);
   min-width: 0;
@@ -229,7 +229,7 @@
   min-height: 32px;
   /* 行内已无勾选/chevron/铅笔三列，表头与行同起同止（同 14px 内距）。 */
   margin: 0;
-  padding: 0 14px;
+  padding: 0 var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle-ls);
   background: color-mix(in srgb, var(--color-text-ls) 1.8%, transparent);
   font-family: var(--font-family-mono-ls);
@@ -238,11 +238,11 @@
   text-transform: uppercase;
   color: var(--color-text-subtle-ls);
 }
-.emp-head-who { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.emp-head-who { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .emp-grid--row {
   flex: 1 1 auto;
   height: var(--table-row-h);
-  padding: 0 14px;
+  padding: 0 var(--space-3);
   color: inherit;
   text-decoration: none;
 }
@@ -255,7 +255,7 @@
   grid-template-columns: 22px minmax(0, 1fr);
   grid-auto-rows: min-content;
   align-items: center;
-  column-gap: 8px;
+  column-gap: var(--space-2);
   min-width: 0;
   overflow: hidden;
 }
@@ -313,7 +313,7 @@
 .emp-dept__role::before {
   content: "·";
   color: var(--color-text-faint-ls);
-  margin-right: 5px;
+  margin-right: var(--space-1);
 }
 
 .emp-skills { min-width: 0; }
@@ -341,8 +341,8 @@
 /* 真空集：读口成功、该员工确实为空。与「未接入」（读口缺失/失败）和「—」（窗口未取全/加载中）三态分开。 */
 .emp-zero { color: var(--color-text-faint-ls); font-size: var(--font-size-0); }
 /* 预算档两态（2.4）：「未设预算」= 读口通但该员工没配预算；「预算读不到」= 矩阵腿失败或回包无该员工行。 */
-.emp-budget-unset { color: var(--color-text-faint-ls); font-size: var(--font-size-ls-0); margin-left: 4px; }
-.emp-budget-unknown { color: var(--color-warning-ls); font-size: var(--font-size-ls-0); margin-left: 4px; }
+.emp-budget-unset { color: var(--color-text-faint-ls); font-size: var(--font-size-ls-0); margin-left: var(--space-1); }
+.emp-budget-unknown { color: var(--color-warning-ls); font-size: var(--font-size-ls-0); margin-left: var(--space-1); }
 .emp-warn { color: var(--color-warning-ls); }
 
 .emp-list { list-style: none; margin: 0; padding: 0; min-width: 0; }
@@ -369,16 +369,16 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
   padding: var(--space-ls-2) var(--space-ls-4);
   border-top: 1px solid var(--color-border-subtle-ls);
 }
 .emp-foot__status { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.emp-foot__right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.emp-foot__right { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
 .emp-foot__more { height: var(--control-h-ls); font-size: var(--font-size-0); }
 
 /* 批量面板内部（默认收起，只在「更多」展开时可见）。 */
-.emp-batch__body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.emp-batch__body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .emp-batch__row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-ls-2); min-width: 0; }
 .emp-batch__prose {
   margin: 0;
@@ -390,7 +390,7 @@
 .emp-dept-chip {
   height: 22px;
   min-width: 0;
-  padding: 0 7px;
+  padding: 0 var(--space-2);
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-1);
   background: transparent;
@@ -416,7 +416,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--space-1) var(--space-3);
   padding: var(--space-ls-2) var(--space-ls-4) var(--space-ls-1);
   min-width: 0;
 }
@@ -431,7 +431,7 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   margin-left: auto;
   font-size: var(--font-size-0);
   line-height: 1.4;
@@ -444,7 +444,7 @@
   height: 5px;
   border-radius: 50%;
   flex: none;
-  margin-left: 6px;
+  margin-left: var(--space-2);
 }
 .emp-band__dot:first-child { margin-left: 0; }
 .emp-band__dot.tone-ok { background: var(--color-success-ls); }
@@ -456,14 +456,14 @@
   /* width:100% + 左右外边距会溢出卡宽（375 实测溢出 9px），这里按 auto 走内容宽。 */
   width: auto;
   height: 6px;
-  margin: 0 14px 8px;
+  margin: 0 var(--space-3) var(--space-2);
 }
 
 /* 技能芯片：最多 3 枚 + 「+N」，不写 0。 */
 .emp-chiprow {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   overflow: hidden;
 }
@@ -495,16 +495,16 @@
 .emp-picklist__row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
-  padding: 2px 4px;
+  padding: var(--space-1) var(--space-1);
   border-radius: var(--radius-1);
 }
 .emp-picklist__row:hover { background: color-mix(in srgb, var(--color-text-ls) 4%, transparent); }
 .emp-picklist__pick {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
   flex: 1 1 auto;
   cursor: pointer;
@@ -525,7 +525,7 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-1);
   background: transparent;
@@ -538,7 +538,7 @@
 .emp-picklist__edit:hover { border-color: var(--color-border-strong-ls); color: var(--color-text-ls); }
 
 @media (max-width: 720px) {
-  .emp-pagehead { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .emp-pagehead { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
   .emp-toolbar { justify-content: flex-start; }
   /* 窄屏：工具条折成两行（搜索独占一行；部门/状态/筛选并排），行内不再横溢出屏。 */
   .emp-filterbar { flex-wrap: wrap; overflow-x: visible; }
@@ -554,14 +554,14 @@
   .emp-more__panel { left: 0; right: auto; width: min(340px, calc(100vw - 32px)); max-height: 70vh; }
   .emp-band { padding: var(--space-ls-2) var(--space-ls-3) var(--space-ls-1); }
   .emp-band__note { flex-basis: 100%; font-size: var(--font-size-0); }
-  .emp-seg3.console-segbar { margin: 0 10px 8px; }
+  .emp-seg3.console-segbar { margin: 0 var(--space-2) var(--space-2); }
   /* 窄屏优先级（Oracle 报告 2026-12）：375 留 员工 / 部门·岗位 / 主模型 / 可上岗
    * 四列——身份、部门、岗位、主模型是窄屏上唯一能回答「这是谁、干什么、跑什么模型」
    * 的字段；成功率（整列「无」占一格）、技能、今日预算、近 7 天整列收起。
    * DOM 顺序不动，只用 order 重排；表头与行同判据，桌面八列不受影响。 */
   .emp-grid {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr) 56px;
-    column-gap: 8px;
+    column-gap: var(--space-2);
   }
   .emp-grid > .emp-col-skills,
   .emp-grid > .emp-col-cost,
@@ -601,7 +601,7 @@
   .emp-dept {
     white-space: normal;
     flex-wrap: wrap;
-    row-gap: 2px;
+    row-gap: var(--space-1);
   }
   .emp-dept > span:first-child,
   .emp-dept__role {
@@ -614,7 +614,7 @@
   }
   .emp-grid--head { margin: 0; }
   /* 上下 6px 内距随换行后的行高一起生效（原 0 10px 会让两行姓名贴边）。 */
-  .emp-grid--row { padding: 6px 10px; }
+  .emp-grid--row { padding: var(--space-2) var(--space-2); }
 }
 
 /* P7c：右侧批量抽屉，沿用 EditEmployeeDrawer 形制；375 档全宽、滑入不横溢。 */

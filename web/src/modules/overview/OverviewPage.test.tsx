@@ -277,4 +277,18 @@ it('renders the denied block without a retry when every core source is 403', asy
   expect(err?.textContent).toContain('req-ov6-403');
   expect(container.querySelector('[data-testid="ov6-retry"]')).toBeNull();
 });
+
+it('card-level issue drops the retry on 403 and speaks the merged denied line', async () => {
+  // 批 12：卡级 403 与整页同一口径——不给重试，用 failureCopy('forbidden') 的合并句。
+  const data = dataFixture();
+  data.todayStats = { k: 'error', status: 403, message: '没有权限', requestId: 'req-card-403' } as never;
+  await render(
+    <OverviewView data={data} matrix={{ k: 'ready', data: { items: [] } }} loading={false} onRetry={() => {}} />,
+  );
+  const runs = container.querySelector('[data-testid="ov6-kpi-runs"]');
+  expect(runs?.textContent).toContain('当前读不到');
+  expect(runs?.textContent).toContain('没有查看权限');
+  expect(runs?.textContent).toContain('req-card-403');
+  expect(runs?.querySelector('[data-testid="ov6-kpi-runs-issue-retry"]')).toBeNull();
+});
 });

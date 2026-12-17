@@ -25,25 +25,25 @@ import { join, relative } from "node:path";
 const ROOT = new URL("..", import.meta.url).pathname;
 const SRC = join(ROOT, "src");
 
-/** 首波收敛完成、恒为 0 的三个模块。 */
+/** 已收敛完成、恒为 0 的模块（批十三模块 + 批十二三模块）。 */
 const SCOPE = new Set([
   "src/modules/overview/overview.css",
   "src/modules/knowledge/knowledge.css",
   "src/modules/employee-detail/employee-detail.css",
+  "src/modules/approvals/approvals-density.css",
+  "src/modules/employees/employees-density.css",
+  "src/modules/identity/identity.css",
 ]);
 /** 其余文件的离阶台账（批十实测，只准降）。 */
 const BASELINE = new Map([
   ["src/components/console/primitives.css", 28],
   ["src/modules/access/access.css", 7],
-  ["src/modules/approvals/approvals-density.css", 87],
   ["src/modules/capabilities/counts.css", 32],
   ["src/modules/capabilities/panes.css", 28],
   ["src/modules/chat/chat-module.css", 1],
   ["src/modules/demo-tenant/demo-tenant.css", 8],
   ["src/modules/duty/duty.css", 76],
-  ["src/modules/employees/employees-density.css", 29],
   ["src/modules/health/health.css", 67],
-  ["src/modules/identity/identity.css", 17],
   ["src/modules/matrix/matrix.css", 17],
   ["src/modules/metrics/metrics.css", 74],
   ["src/modules/org/org.css", 17],
@@ -161,7 +161,7 @@ function main() {
   }
   const scopeViolations = problems.length;
   if (scopeViolations === 0) {
-    console.log(`间距门：SCOPE 三模块 0 处离阶；全仓 ${totalOff} 处均在基线内`);
+    console.log(`间距门：SCOPE ${SCOPE.size} 个模块 0 处离阶；全仓 ${totalOff} 处均在基线内`);
     return 0;
   }
   console.error("间距门：以下文件超出上限");

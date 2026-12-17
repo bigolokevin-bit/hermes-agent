@@ -414,17 +414,24 @@ export function IssueRows({
         if (issue.state.k !== 'error') return null;
         // 404 / 明确未接入信封才是「未接入」；其余是读取失败，不再把故障说成没接。
         const unwired = issue.state.notWired === true || issue.state.status === 404;
+            // 批 12：卡级 403 与整页一致——权限问题重试不会有第二个结果，
+            // 改用 failureCopy('forbidden') 的 403/404 合并句，且这一格不画「重试」。
+            const denied = !unwired && issue.state.status === 403;
         const retry = issue.onRetry ?? onRetry;
         return (
           <div className="ov5-kpi-issue" title={issue.gap} key={issue.label}>
             <span>
-              {unwired
-                ? `${issue.label}未接入：${issue.state.message}`
-                : `${issue.label}：${failureCopy('read_failed').headline}`}
+              {
+                  unwired
+                    ? `${issue.label}未接入：${issue.state.message}`
+                    : denied
+                      ? failureCopy('forbidden', { subject: issue.label }).headline
+                      : `${issue.label}：${failureCopy('read_failed').headline}`
+                }
             </span>
             <RequestId id={issue.state.requestId} />
-            {retry ? (
-              <Button size="sm" outlined onClick={() => retry()} data-testid={`${testid}-issue-retry`}>
+            {retry && !denied ? (
+                  <Button size="sm" outlined onClick={() => retry()} data-testid={`${testid}-issue-retry`}>
                 重试
               </Button>
             ) : null}

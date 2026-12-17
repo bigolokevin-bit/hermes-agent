@@ -88,7 +88,7 @@
   align-items: center;
   gap: var(--space-ls-2);
   min-width: 0;
-  padding: 8px var(--space-ls-3);
+  padding: var(--space-2) var(--space-ls-3);
 }
 
 .id-input,
@@ -290,7 +290,7 @@
 .id-who__text {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -346,7 +346,7 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -483,7 +483,7 @@
   .id-table--matrix th:nth-child(1) { width: 34%; }
   .id-table--matrix th:nth-child(n + 2) {
     width: 9.4%;
-    padding: 0 2px;
+    padding: 0 var(--space-1);
     white-space: normal;
     text-align: center;
     font-size: var(--font-size-ls-0);
@@ -506,7 +506,7 @@
 
 @media (max-width: 420px) {
   .id-table--matrix th:nth-child(1) { width: 34%; }
-  .id-table--matrix th:nth-child(n + 2) { width: 9.4%; padding: 0 1px; }
+  .id-table--matrix th:nth-child(n + 2) { width: 9.4%; padding: 0 var(--space-1); }
 }
 /* ==================================================================== *
  * 角色与权限一屏（2026-11-24 骨架密度车道）：卡头 h2 微标签 / 计数带 /
@@ -562,7 +562,7 @@
 .id-chips {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   overflow: hidden;
 }
@@ -571,7 +571,7 @@
   display: inline-block;
   flex: none;
   max-width: 104px;
-  padding: 0 5px;
+  padding: 0 var(--space-1);
   overflow: hidden;
   border: var(--border-ls-1);
   border-radius: var(--radius-hairline);
@@ -602,7 +602,7 @@
   align-items: flex-start;
   gap: var(--space-ls-2);
   min-width: 0;
-  padding: 7px 0;
+  padding: var(--space-2) 0;
   border-bottom: var(--border-ls-1);
 }
 
@@ -619,7 +619,7 @@
   flex: none;
   width: 6px;
   height: 6px;
-  margin-top: 5px;
+  margin-top: var(--space-1);
   border-radius: 50%;
   background: var(--color-text-faint-ls);
 }
@@ -631,7 +631,7 @@
 .id-notice__body {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -739,7 +739,7 @@
 
 .id-bind-tag {
   flex: none;
-  padding: 0 5px;
+  padding: 0 var(--space-1);
   border: var(--border-ls-1);
   border-radius: var(--radius-hairline);
   font-size: var(--font-size-ls-0);
@@ -792,7 +792,7 @@
 .id-todo {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -846,7 +846,7 @@
 .id-bars {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -896,7 +896,7 @@
       "name val"
       "track track";
     grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 4px;
+    row-gap: var(--space-1);
   }
   .id-bar__name { grid-area: name; }
   .id-bar__track { grid-area: track; }
@@ -940,8 +940,8 @@
 .id-tree__kids {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 0 0 4px;
+  gap: var(--space-1);
+  padding: 0 0 var(--space-1);
 }
 
 .id-tree__kid {
@@ -990,7 +990,7 @@
 }
 
 /* 成员 / 数字员工：用字段对照代替解释段落；范围说明收进可展开的一行。 */
-.id-scope { display: grid; grid-template-columns: max-content 1fr; gap: 4px var(--space-2); margin: 0; }
+.id-scope { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-2); margin: 0; }
 .id-scope dt { color: var(--color-muted-foreground); }
 .id-scope dd { margin: 0; }
 .id-scope-more summary { cursor: pointer; color: var(--color-muted-foreground); }

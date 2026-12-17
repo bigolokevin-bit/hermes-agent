@@ -180,9 +180,9 @@
 .apr5-linkbtn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   height: 26px;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border: var(--border-strong-ls);
   border-radius: var(--radius-1);
   background: transparent;
@@ -217,7 +217,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-ls-2);
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle-ls);
 }
 
@@ -226,9 +226,9 @@
   min-width: 180px;
   flex: 0 1 320px;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   height: var(--control-h-ls);
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border: var(--border-strong-ls);
   border-radius: var(--radius-1);
   background: transparent;
@@ -251,7 +251,7 @@
 
 .apr5-select {
   height: var(--control-h-ls);
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border: var(--border-strong-ls);
   border-radius: var(--radius-1);
   background: transparent;
@@ -279,7 +279,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-ls-2);
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle-ls);
   font-size: var(--font-size-ls-0);
 }
@@ -299,7 +299,7 @@
 
 /* 排序条：骨架表头的排序能力收成 11px 微标签行。 */
 .apr5-sortbar {
-  padding: 4px 12px;
+  padding: var(--space-1) var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle-ls);
 }
 
@@ -308,7 +308,7 @@
 }
 
 .apr5-sortbar [data-testid="apv-sort-wrap"] > div {
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .apr5-sortbar [data-testid="apv-sort-wrap"] > div > span {
@@ -318,7 +318,7 @@
 
 .apr5-sortbar [data-testid^="apv-sort-"] {
   height: 22px;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-1);
   font-size: var(--font-size-ls-1);
@@ -335,7 +335,7 @@
   position: absolute;
   width: 1px;
   height: 1px;
-  margin: -1px;
+  margin: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -350,7 +350,7 @@
   grid-template-areas: "time item requester approver status dur ref note tools";
   align-items: center;
   column-gap: var(--space-ls-2);
-  padding: 0 12px;
+  padding: 0 var(--space-3);
 }
 
 .apr5-thead {
@@ -431,12 +431,12 @@
 
 .apr5-lrow__titlebtn {
   grid-area: item;
-  padding-left: 24px;
+  padding-left: var(--space-6);
   display: flex;
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   border: 0;
   background: transparent;
   padding: 0;
@@ -516,12 +516,12 @@
   min-width: 0;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .apr5-lrow__tools [data-testid^="apr-row-copy-"] {
   height: 20px;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   font-size: var(--font-size-ls-1);
   line-height: 1;
   white-space: nowrap;
@@ -546,15 +546,15 @@
 .apr5-lrow__preview {
   grid-column: 1 / -1;
   min-width: 0;
-  margin: 4px 0 8px;
-  padding: 8px 12px;
+  margin: var(--space-1) 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: var(--border-ls-1);
   border-radius: var(--radius-1);
   background: color-mix(in srgb, var(--color-text-ls) 2.5%, transparent);
 }
 
 .apr5-lrow__preview-title {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
   font-size: var(--font-size-ls-2);
   color: var(--color-text-ls);
 }
@@ -563,7 +563,7 @@
   display: grid;
   min-width: 0;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 4px 12px;
+  gap: var(--space-1) var(--space-3);
   margin: 0;
   font-size: var(--font-size-ls-0);
 }
@@ -586,14 +586,14 @@
 }
 
 .apr5-lrow__preview-rid {
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   font-size: var(--font-size-ls-0);
 }
 
 /* 空态：保留行形制的一条行带，不居中放小灰字。 */
 .apr5-empty {
   min-height: 120px;
-  padding: 12px;
+  padding: var(--space-3);
 }
 
 .apr5-empty__row {
@@ -602,7 +602,7 @@
   align-items: center;
   gap: var(--space-ls-2);
   min-height: var(--table-row-h-ls);
-  padding: 4px 4px;
+  padding: var(--space-1) var(--space-1);
 }
 
 .apr5-empty__icon {
@@ -623,7 +623,7 @@
 }
 
 .apr5-empty__next {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   font-size: var(--font-size-ls-0);
   color: var(--color-text-subtle-ls);
   overflow-wrap: anywhere;
@@ -637,7 +637,7 @@
 }
 
 .apr5-empty__exits {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   font-size: var(--font-size-ls-0);
 }
 
@@ -649,7 +649,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-ls-2);
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--color-border-subtle-ls);
   font-size: var(--font-size-ls-0);
   color: var(--color-text-subtle-ls);
@@ -660,7 +660,7 @@
   flex: 1 1 320px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .apr5-foot__caliber {
@@ -707,7 +707,7 @@
 
 .apr5-detail:not(.is-open) [data-testid="apd10-permalink"] {
   height: 22px;
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   font-size: var(--font-size-ls-1);
   color: var(--color-text-faint-ls);
 }
@@ -724,7 +724,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-ls-1);
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   font-size: var(--font-size-ls-1);
 }
 
@@ -736,14 +736,14 @@
 
 .apr5-warn {
   margin: 0;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   font-size: var(--font-size-ls-0);
   color: var(--color-warning-ls);
   overflow-wrap: anywhere;
 }
 
 .apr5-panel {
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle-ls);
 }
 
@@ -752,7 +752,7 @@
   position: absolute;
   width: 1px;
   height: 1px;
-  margin: -1px;
+  margin: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -802,8 +802,8 @@
   .apr5-lrow {
     grid-template-columns: 48px minmax(0, 1fr) 52px 88px;
     grid-template-areas: "time item status ref";
-    column-gap: 4px;
-    padding: 0 8px;
+    column-gap: var(--space-1);
+    padding: 0 var(--space-2);
   }
   .apr5-thead > span:nth-child(3),
   .apr5-thead > span:nth-child(4),
@@ -833,7 +833,7 @@
     display: none;
   }
   .apr5-filterbar {
-    padding: 4px 8px;
+    padding: var(--space-1) var(--space-2);
   }
   .apr5-search {
     flex-basis: 100%;
@@ -846,7 +846,7 @@
   position: absolute;
   width: 1px;
   height: 1px;
-  margin: -1px;
+  margin: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -860,7 +860,7 @@
   position: absolute;
   width: 1px;
   height: 1px;
-  margin: -1px;
+  margin: 0;
   overflow: hidden;
   clip-path: inset(50%);
 }
@@ -917,7 +917,7 @@
   min-width: 0;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px var(--space-ls-2);
+  gap: var(--space-1) var(--space-ls-2);
   font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-0);
   line-height: var(--line-height-ls-1);
@@ -929,7 +929,7 @@
   display: inline-flex;
   min-width: 0;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--space-1);
   white-space: nowrap;
 }
 
@@ -978,7 +978,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-ls-2);
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle-ls);
   font-size: var(--font-size-ls-0);
   color: var(--color-text-muted-ls);
@@ -988,7 +988,7 @@
   display: inline-flex;
   min-width: 0;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .apr5-batch__count {
@@ -999,7 +999,7 @@
 /* 说明行（批量结果 / unreadable / 全清句）：卡内一行灰字，不起框。 */
 .apr5-note {
   margin: 0;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   font-size: var(--font-size-ls-0);
   color: var(--color-text-subtle-ls);
   overflow-wrap: anywhere;
@@ -1027,7 +1027,7 @@
   grid-template-areas: "check item kind requester wait risk tools";
   align-items: center;
   column-gap: var(--space-ls-2);
-  padding: 0 12px;
+  padding: 0 var(--space-3);
 }
 
 .apr5-qhead {
@@ -1064,7 +1064,7 @@
 
 .apr5-qrow .apr5-lrow__titlebtn {
   grid-area: item;
-  padding-left: 20px;
+  padding-left: var(--space-4);
 }
 
 .apr5-qrow .apr5-lrow__kind {
@@ -1151,7 +1151,7 @@
   grid-template-areas: "emp ver check appr at state";
   align-items: center;
   column-gap: var(--space-ls-2);
-  padding: 0 12px;
+  padding: 0 var(--space-3);
 }
 
 .apr5-relhead {
@@ -1200,8 +1200,8 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: flex-start;
-  gap: 2px var(--space-ls-2);
-  padding: 2px 0;
+  gap: var(--space-1) var(--space-ls-2);
+  padding: var(--space-1) 0;
   text-align: left;
 }
 
@@ -1245,8 +1245,8 @@
   .apr5-qghost {
     grid-template-columns: 16px minmax(0, 1fr) 52px 58px;
     grid-template-areas: "check item wait risk";
-    column-gap: 6px;
-    padding: 0 8px;
+    column-gap: var(--space-2);
+    padding: 0 var(--space-2);
   }
   .apr5-qhead > span:nth-child(1),
   .apr5-qhead > span:nth-child(3),
@@ -1263,7 +1263,7 @@
     padding-left: 0;
   }
   .apr5-band {
-    gap: 2px var(--space-ls-1);
+    gap: var(--space-1) var(--space-ls-1);
     font-size: var(--font-size-ls-1);
   }
   .apr5-pagehead__acts {
@@ -1271,13 +1271,13 @@
     justify-content: flex-start;
   }
   .apr5-batch {
-    padding: 6px 8px;
+    padding: var(--space-2) var(--space-2);
   }
   .apr5-relhead,
   .apr5-releaserow {
     grid-template-columns: minmax(0, 1fr) 60px 64px;
     grid-template-areas: "emp appr state";
-    padding: 0 8px;
+    padding: 0 var(--space-2);
   }
   .apr5-relhead > span:nth-child(2),
   .apr5-relhead > span:nth-child(5),
@@ -1345,7 +1345,7 @@
   height: 32px;
   align-items: center;
   column-gap: var(--space-ls-2);
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle-ls);
   background: color-mix(in srgb, var(--color-text-ls) 2%, transparent);
   font-family: var(--font-family-mono-ls);
@@ -1361,7 +1361,7 @@
   min-height: var(--table-row-h-ls);
   align-items: center;
   column-gap: var(--space-ls-2);
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle-ls);
   color: var(--color-text-muted-ls);
   font-size: var(--font-size-ls-1);
@@ -1409,7 +1409,7 @@
   min-height: var(--table-row-h-compact-ls);
   align-items: center;
   column-gap: var(--space-ls-2);
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle-ls);
 }
 
@@ -1429,7 +1429,7 @@
 /* 卡底 11px 声明：全模块唯一句式。 */
 .apr5-cardfoot {
   margin: 0;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--color-border-subtle-ls);
   font-size: var(--font-size-ls-0);
   line-height: 1.5;
@@ -1466,7 +1466,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
 }
 
 .apr5-waiter {
@@ -1485,7 +1485,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 7px;
+  gap: var(--space-2);
 }
 
 .apr5-check {
@@ -1518,7 +1518,7 @@
 }
 
 .apr5-pending .apr5-empty__exits {
-  margin-top: 6px;
+  margin-top: var(--space-2);
 }
 
 /* 375：卡内表先裁次要列，事项列拿剩余宽度。 */
@@ -1546,7 +1546,7 @@
 
   .apr5-th,
   .apr5-tr,
-  .apr5-gh { padding: 0 8px; column-gap: 6px; }
+  .apr5-gh { padding: 0 var(--space-2); column-gap: var(--space-2); }
 }
 
 /* 卡头 h2 复位：视觉完全走 console-card__label，不带浏览器默认标题样式。 */
@@ -1574,15 +1574,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin: 8px 0 4px;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-1);
   min-width: 0;
 }
 
 .apr5-trail {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -1590,7 +1590,7 @@
   border: 1px solid var(--color-border-ls);
   border-radius: var(--radius-pill);
   background: transparent;
-  padding: 2px 10px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--font-size-ls-0);
   line-height: 1.6;
   color: var(--color-text-subtle-ls);
@@ -1619,9 +1619,9 @@
 .apr5-mine {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
-  padding: 14px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px dashed var(--color-border-strong, var(--color-border));
   border-radius: var(--radius-2);
 }
@@ -1638,17 +1638,17 @@
   color: var(--color-text-muted, var(--color-text-faint-ls));
 }
 .apr5-mine__hint .apr5-minilink {
-  margin: 0 3px;
+  margin: 0 var(--space-1);
 }
 
 /* console-approvals-trail 2.2：详情下方只读关系链（提审人 → 审批单 → 审计事件）。 */
 .apr5-trailmap {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
-  margin-top: 14px;
-  padding: 14px 16px;
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
 }
@@ -1668,7 +1668,7 @@
 .apr5-trailmap__nodes {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1676,10 +1676,10 @@
 .apr5-trailmap__node {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
   max-width: 100%;
-  padding: 6px 10px;
+  padding: var(--space-2) var(--space-2);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-2);
   font-size: var(--font-size-1);
@@ -1691,7 +1691,7 @@
   flex: 0 0 auto;
   white-space: nowrap;
   font-size: var(--font-size-ls-0);
-  padding: 1px 5px;
+  padding: var(--space-1) var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   color: var(--color-text-muted, var(--color-text-faint-ls));
@@ -1706,12 +1706,12 @@
 }
 .apr5-trailmap__list {
   margin: 0;
-  padding-left: 16px;
+  padding-left: var(--space-4);
   font-size: var(--font-size-1);
 }
 .apr5-trailmap__decision {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -1723,7 +1723,7 @@
   color: var(--color-text-faint-ls);
 }
 .apr5-audit-window {
-  margin: 6px 0 0;
+  margin: var(--space-2) 0 0;
   font-size: var(--font-size-ls-0);
   line-height: 1.6;
   color: var(--color-text-faint-ls);
@@ -1775,8 +1775,8 @@
   min-height: 36px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   cursor: pointer;
   font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-0);
@@ -1789,11 +1789,11 @@
 }
 
 .apr5-diag > :not(summary) {
-  padding-inline: 12px;
+  padding-inline: var(--space-3);
 }
 
 .apr5-diag > :last-child {
-  padding-bottom: 10px;
+  padding-bottom: var(--space-2);
 }
 
 /* 详情底部动作条：批准/驳回（及备注、门控说明）sticky 在详情滚动盒底部，
@@ -1804,7 +1804,7 @@
   position: sticky;
   bottom: 0;
   z-index: 1;
-  padding-block: 8px;
+  padding-block: var(--space-2);
   border-top: 1px solid var(--color-border-subtle-ls);
   background: var(--color-card);
 }
@@ -1857,7 +1857,7 @@
   }
 
   .apr5-pagehead__acts {
-    gap: 6px;
+    gap: var(--space-2);
   }
 }
 
@@ -1992,10 +1992,10 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 6px;
+    gap: var(--space-2);
     min-width: 0;
-    margin-top: 6px;
-    padding-top: 6px;
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
     border-top: 1px solid var(--color-border-subtle-ls);
   }
 }
