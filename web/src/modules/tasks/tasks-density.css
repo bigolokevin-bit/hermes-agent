@@ -7,11 +7,11 @@
  * 375px: lanes already scroll inside their column containers; cards have no
  * fixed px widths, so rows wrap without overflow. */
 [data-testid^="tsk4-card-"] {
-  min-height: var(--table-row-h);
+  min-height: var(--table-row-h-ls);
 }
 
 [data-testid="tsk4-filter-list"] [data-testid^="tsk4-filter-row-"] {
-  min-height: var(--table-row-h-compact);
+  min-height: var(--table-row-h-compact-ls);
 }
 
 /* UI-A 2026-11-21 wave-68 硬点 2 增补：筛选任务列表是六列网格表（任務/負責人/
@@ -54,7 +54,7 @@
   min-width: 0;
   flex-direction: column;
   gap: 4px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--color-border-subtle-ls);
   border-left: 2px solid var(--color-warning-ls);
   border-radius: var(--radius-ls-1);
@@ -65,7 +65,7 @@
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: var(--font-size-ls-1);
   line-height: 1.4;
   color: var(--color-warning-ls);
@@ -73,7 +73,7 @@
 
 .console-blocked__more {
   flex-shrink: 0;
-  font-size: var(--font-size-0);
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-muted-ls);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -85,11 +85,11 @@
   display: flex;
   min-width: 0;
   flex-wrap: wrap;
-  gap: 0 14px;
+  gap: 0 16px;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--font-size-0);
+  font-size: var(--font-size-ls-0);
   line-height: 1.5;
   color: var(--color-text-ls);
 }
@@ -99,13 +99,13 @@
   min-width: 0;
   max-width: 100%;
   align-items: baseline;
-  gap: 6px;
+  gap: 4px;
 }
 
 .console-board__footnote {
   margin: 0;
-  padding: 2px 2px 0;
-  font-size: var(--font-size-0);
+  padding: 4px 4px 0;
+  font-size: var(--font-size-ls-0);
   line-height: 1.4;
   color: var(--color-text-faint-ls);
 }
@@ -117,8 +117,8 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px;
+  gap: 8px;
+  padding: 8px 12px;
   border: 1px solid var(--color-border-subtle-ls);
   border-left: 2px solid var(--color-text-faint-ls);
   border-radius: var(--radius-ls-1);
@@ -130,7 +130,7 @@
   min-width: 0;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px;
+  gap: 8px;
   cursor: pointer;
   font-size: var(--font-size-ls-1);
   line-height: 1.4;
@@ -152,7 +152,7 @@
 }
 
 .tsk4-terminal__hint {
-  font-size: var(--font-size-0);
+  font-size: var(--font-size-ls-0);
   color: var(--color-text-faint-ls);
 }
 
@@ -160,7 +160,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 /* 1.2 派人/排期的能力边界声明：常显一块，不随筛选与空集消失。
@@ -168,18 +168,18 @@
 .tsk4-plan-gap {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  border: 1px dashed var(--color-border-ls, #d6d6d6);
+  gap: 4px;
+  border: 1px dashed var(--color-border-ls);
   border-radius: 6px;
-  padding: 8px 10px;
+  padding: 8px 12px;
 }
 .tsk4-plan-gap__title {
-  font-size: var(--font-size-1);
+  font-size: var(--font-size-ls-1);
   line-height: 1.6;
   color: var(--color-text-ls, inherit);
 }
 .tsk4-plan-gap__detail {
-  font-size: var(--font-size-0);
+  font-size: var(--font-size-ls-0);
   line-height: 1.6;
   color: var(--color-text-faint-ls, inherit);
 }

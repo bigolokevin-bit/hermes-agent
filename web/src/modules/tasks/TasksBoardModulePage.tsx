@@ -964,6 +964,7 @@ export function TasksBoardModulePage() {
             outlined
             onClick={retry}
             disabled={board.phase === "loading"}
+            aria-busy={board.phase === "loading"}
             prefix={<RefreshCw className={"h-4 w-4" + (board.phase === "loading" ? " animate-spin" : "")} />}
           >
             刷新

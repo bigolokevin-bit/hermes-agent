@@ -5,19 +5,19 @@
  * 列宽）；375px 行内 flex-wrap 自然折行、不撑破，无需新横滚壳。
  * tsx 仅各加一行 import 完成样式接线，业务逻辑与 testid 未触。 */
 [data-testid="apr5-list"] [data-testid^="apr5-row-"] {
-  min-height: var(--table-row-h);
+  min-height: var(--table-row-h-ls);
 }
 
 /* 子表面（执行者分桶内的记录行）走 36px 紧凑档。apr-row-* 前缀实为
  * RowCopy 反馈 span，不是行壳，勿锚。 */
 [data-testid="apv-actor-buckets"] [data-testid^="apr5-row-"] {
-  min-height: var(--table-row-h-compact);
+  min-height: var(--table-row-h-compact-ls);
 }
 
 /* 历史页与队列页同形制（同一 apr5-list / apr5-row-* 结构），显式补齐
  * 40px 档，避免依赖隐式结构复用。 */
 [data-testid="apr5-page-history"] [data-testid^="apr5-row-"] {
-  min-height: var(--table-row-h);
+  min-height: var(--table-row-h-ls);
 }
 
 /* P1 2026-11-21：待处理页行内层级（锚在 apr5-page-pending，历史页像素不变）。
@@ -28,12 +28,12 @@
 [data-testid="apr5-page-pending"] [data-testid^="apr5-row-"] .density-row-title {
   /* Mondwest 只注册 400（实测 400..700 墨迹同宽，合成 bold 不生效），字重抬不起来；
    * 行内字号唯一是 13.125px——抬到值档 14px 让标题拿到行内字号王座。 */
-  font-size: var(--font-size-3);
+  font-size: var(--font-size-ls-3);
 }
 
 
 [data-testid="apr5-page-pending"] [data-testid^="apr5-row-"] .density-value-muted {
-  color: var(--color-text-muted);
+  color: var(--color-text-muted-ls);
 }
 
 /* UI-A wave-73 2026-11-22：/approvals 队列表密度收尾（承 wave-71 audit 卡片流映射形制）。
@@ -52,7 +52,7 @@
   top: 0;
   z-index: 0;
   background: var(--color-card);
-  padding-block: var(--space-1);
+  padding-block: var(--space-ls-1);
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
@@ -226,8 +226,8 @@
   min-width: 180px;
   flex: 0 1 320px;
   align-items: center;
-  gap: 6px;
-  height: 28px;
+  gap: 4px;
+  height: var(--control-h-ls);
   padding: 0 8px;
   border: var(--border-strong-ls);
   border-radius: var(--radius-ls-1);
@@ -241,7 +241,7 @@
   border: 0;
   background: transparent;
   color: var(--color-text-ls);
-  font-size: 11.5px;
+  font-size: var(--font-size-ls-1);
   outline: none;
 }
 
@@ -250,13 +250,13 @@
 }
 
 .apr5-select {
-  height: 28px;
+  height: var(--control-h-ls);
   padding: 0 8px;
   border: var(--border-strong-ls);
   border-radius: var(--radius-ls-1);
   background: transparent;
   color: var(--color-text-muted-ls);
-  font-size: 11.5px;
+  font-size: var(--font-size-ls-1);
   line-height: 1;
 }
 
@@ -279,7 +279,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-ls-2);
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--color-border-subtle-ls);
   font-size: var(--font-size-ls-0);
 }
@@ -308,7 +308,7 @@
 }
 
 .apr5-sortbar [data-testid="apv-sort-wrap"] > div {
-  gap: 2px;
+  gap: 4px;
 }
 
 .apr5-sortbar [data-testid="apv-sort-wrap"] > div > span {
@@ -318,7 +318,7 @@
 
 .apr5-sortbar [data-testid^="apv-sort-"] {
   height: 22px;
-  padding: 0 6px;
+  padding: 0 8px;
   border: 0;
   border-radius: var(--radius-ls-1);
   font-size: var(--font-size-ls-1);
@@ -436,7 +436,7 @@
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 1px;
+  gap: 4px;
   border: 0;
   background: transparent;
   padding: 0;
@@ -521,7 +521,7 @@
 
 .apr5-lrow__tools [data-testid^="apr-row-copy-"] {
   height: 20px;
-  padding: 0 5px;
+  padding: 0 4px;
   font-size: var(--font-size-ls-1);
   line-height: 1;
   white-space: nowrap;
@@ -547,7 +547,7 @@
   grid-column: 1 / -1;
   min-width: 0;
   margin: 4px 0 8px;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: var(--border-ls-1);
   border-radius: var(--radius-ls-1);
   background: color-mix(in srgb, var(--color-text-ls) 2.5%, transparent);
@@ -563,7 +563,7 @@
   display: grid;
   min-width: 0;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 2px 12px;
+  gap: 4px 12px;
   margin: 0;
   font-size: var(--font-size-ls-0);
 }
@@ -586,7 +586,7 @@
 }
 
 .apr5-lrow__preview-rid {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   font-size: var(--font-size-ls-0);
 }
 
@@ -623,7 +623,7 @@
 }
 
 .apr5-empty__next {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   font-size: var(--font-size-ls-0);
   color: var(--color-text-subtle-ls);
   overflow-wrap: anywhere;
@@ -660,7 +660,7 @@
   flex: 1 1 320px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
 .apr5-foot__caliber {
@@ -707,7 +707,7 @@
 
 .apr5-detail:not(.is-open) [data-testid="apd10-permalink"] {
   height: 22px;
-  padding: 0 6px;
+  padding: 0 8px;
   font-size: var(--font-size-ls-1);
   color: var(--color-text-faint-ls);
 }
@@ -724,7 +724,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-ls-1);
-  padding: 10px 12px;
+  padding: 8px 12px;
   font-size: var(--font-size-ls-1);
 }
 
@@ -736,14 +736,14 @@
 
 .apr5-warn {
   margin: 0;
-  padding: 6px 12px;
+  padding: 8px 12px;
   font-size: var(--font-size-ls-0);
   color: var(--color-warning-ls);
   overflow-wrap: anywhere;
 }
 
 .apr5-panel {
-  padding: 8px 12px 10px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--color-border-subtle-ls);
 }
 
@@ -802,7 +802,7 @@
   .apr5-lrow {
     grid-template-columns: 48px minmax(0, 1fr) 52px 88px;
     grid-template-areas: "time item status ref";
-    column-gap: 6px;
+    column-gap: 4px;
     padding: 0 8px;
   }
   .apr5-thead > span:nth-child(3),
@@ -833,7 +833,7 @@
     display: none;
   }
   .apr5-filterbar {
-    padding: 6px 8px;
+    padding: 4px 8px;
   }
   .apr5-search {
     flex-basis: 100%;
@@ -978,7 +978,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-ls-2);
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--color-border-subtle-ls);
   font-size: var(--font-size-ls-0);
   color: var(--color-text-muted-ls);
@@ -988,7 +988,7 @@
   display: inline-flex;
   min-width: 0;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .apr5-batch__count {
@@ -999,7 +999,7 @@
 /* 说明行（批量结果 / unreadable / 全清句）：卡内一行灰字，不起框。 */
 .apr5-note {
   margin: 0;
-  padding: 6px 12px;
+  padding: 8px 12px;
   font-size: var(--font-size-ls-0);
   color: var(--color-text-subtle-ls);
   overflow-wrap: anywhere;
@@ -1997,5 +1997,30 @@
     margin-top: 6px;
     padding-top: 6px;
     border-top: 1px solid var(--color-border-subtle-ls);
+  }
+}
+
+/* G1 批量四（2026-12-17 Oracle P1）：命中区与控制高度令牌化。
+ * 抽屉内批准/驳回决策钮与筛选面板控件抬到 --control-h-ls(32)；自绘下拉的
+ * 触发器是 button[role=combobox]（设计系统禁原生 select），一并覆盖。
+ * 窄屏/粗指针下补行工具钮 36px 与展开钮命中区。只加规则，不改既有形制。 */
+[data-testid="apr5-actions"] button {
+  min-height: var(--control-h-ls);
+}
+
+#apv-filter-panel input,
+#apv-filter-panel [role="combobox"],
+#apv-history-filter-panel input,
+#apv-history-filter-panel [role="combobox"] {
+  min-height: var(--control-h-ls);
+}
+
+@media (max-width: 639.98px), (pointer: coarse) {
+  .apr5-lrow__tools [data-testid^="apr-row-copy-"] {
+    min-height: 36px;
+  }
+  .apr5-lrow__toggle {
+    min-width: var(--hit-min-ls);
+    min-height: var(--hit-min-ls);
   }
 }

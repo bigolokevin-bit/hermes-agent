@@ -41,6 +41,31 @@ export function ConfirmDialog({
       if (e.key === "Escape") {
         e.preventDefault();
         onCancel();
+        return;
+      }
+      // 焦点圈定（G1 批量四）：Tab 只在对话框内循环，不会跑到背景页面。
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.getClientRects().length > 0);
+      if (focusables.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      const inside = Boolean(active && dialogRef.current.contains(active));
+      if (e.shiftKey) {
+        if (!inside || active === first) {
+          e.preventDefault();
+          first.focus();
+        }
+      } else if (!inside || active === last) {
+        e.preventDefault();
+        last.focus();
       }
     };
 
