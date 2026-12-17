@@ -52,7 +52,7 @@
 .id-btn {
   display: inline-flex;
   align-items: center;
-  height: var(--control-h-inline-ls);
+  height: var(--control-h-ls);
   padding: 0 var(--space-ls-2);
   border: var(--border-strong-ls);
   border-radius: var(--radius-ls-1);
@@ -93,7 +93,7 @@
 
 .id-input,
 .id-select {
-  height: var(--control-h-inline-ls);
+  height: var(--control-h-ls);
   min-width: 0;
   padding: 0 var(--space-ls-2);
   border: var(--border-strong-ls);
@@ -158,7 +158,7 @@
 }
 
 .id-table th {
-  height: 26px;
+  height: var(--table-row-h-ls);
   padding: 0 var(--space-ls-3);
   border-bottom: var(--border-ls-1);
   font-family: var(--font-family-sans-ls);
@@ -389,7 +389,7 @@
 .id-skeleton {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-ls-2);
   padding: var(--space-ls-3);
 }
 
@@ -720,9 +720,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-ls-2);
   min-width: 0;
-  padding: 7px var(--space-ls-3);
+  min-height: var(--table-row-h-ls);
+  padding: var(--space-ls-2) var(--space-ls-3);
   border: var(--border-ls-1);
   border-radius: var(--radius-ls-1);
   background: color-mix(in srgb, var(--color-text-ls) 3%, transparent);
@@ -916,7 +917,7 @@
   .id-table--changes th:nth-child(1) { width: 44%; }
   .id-table--changes .id-col-st { width: 84px; }
   .id-chips__hint { display: none; }
-  .id-bindbar { padding: 7px var(--space-ls-2); }
+  .id-bindbar { padding: var(--space-ls-2); }
 }
 
 /* 组织树两级：部门一行 + 组内成员逐行（层级读不到，只拼台账这一层）。 */

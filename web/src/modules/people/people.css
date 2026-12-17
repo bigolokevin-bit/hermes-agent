@@ -9,13 +9,13 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-ls-3);
 }
 .ppl5-actions {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-ls-2);
 }
 .ppl5-grid {
   display: grid;
@@ -37,13 +37,13 @@
   }
 }
 .ppl5-thead {
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-ls-2) var(--space-ls-4);
   border-bottom: 1px solid color-mix(in srgb, var(--color-text) 5%, transparent);
   color: color-mix(in srgb, var(--color-text) 40%, transparent);
   font-size: var(--font-size-0);
 }
 .ppl5-row {
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-ls-2) var(--space-ls-4);
 }
 /* UI-B 状态组合（RUBRIC 留白/层级）：区块卡上下留白走 space-8（原 16px 贴边），
  * 标题抬到 14px+medium（Mondwest 只注册 400 face，字号台阶是可靠层级手段），
@@ -52,8 +52,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-8) var(--space-4);
+  gap: var(--space-ls-3);
+  padding: var(--space-ls-8) var(--space-ls-4);
 }
 /* UI-B 空态组合补齐：卡内主操作（ppl5-retry / ppl5-nomatch-clear，均为 .ppl5-state
  * 直接子 BUTTON）命中区抬到 44px——27.5px 本体 + 上下各 8.25px 不可见外扩，视觉 0 改变；
@@ -67,12 +67,12 @@
  * （12→16px），读序 标题→说明→动作 更分明；错态腿样式 0 触碰，testid/文案 0 改动。 */
 .ppl5-state[data-testid="ppl5-empty"] > button,
 .ppl5-state[data-testid="ppl5-nomatch"] > button {
-  margin-top: var(--space-1);
+  margin-top: var(--space-ls-1);
 }
 .ppl5-state-head {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-ls-2);
   color: color-mix(in srgb, var(--color-text) 90%, transparent);
   font-size: var(--font-size-3);
   font-weight: var(--font-weight-medium);
@@ -87,7 +87,7 @@
 .ppl5-req {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-ls-1);
   color: color-mix(in srgb, var(--color-text) 50%, transparent);
   font-size: var(--font-size-0);
 }
@@ -102,7 +102,7 @@
   color: color-mix(in srgb, var(--color-text) 60%, transparent);
 }
 .ppl5-state-details-body {
-  margin: var(--space-2) 0 0;
+  margin: var(--space-ls-2) 0 0;
   overflow-wrap: anywhere;
 }
 .ppl5-req button {
@@ -141,7 +141,11 @@
   font-weight: var(--font-weight-medium);
 }
 .ppl5-row {
-  min-height: var(--table-row-h);
+  min-height: var(--table-row-h-ls);
+}
+/* UI-N 批5：搜索框按 32px 控件档（Tailwind h-8 在 15px 根字号下只有 30px）。 */
+.ppl5-search {
+  min-height: var(--control-h-ls);
 }
 @media (min-width: 761px) {
   /* Time column: right align plus tabular figures, header included.
@@ -176,13 +180,13 @@
 }
 .ppl5d-detail {
   min-width: 0;
-  gap: var(--space-3);
+  gap: var(--space-ls-3);
 }
 .ppl5d-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-ls-3);
   min-width: 0;
 }
 .ppl5d-head > div {
@@ -216,25 +220,25 @@
 .ppl5d-stack {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-ls-3);
   min-width: 0;
 }
 .ppl5d-card-body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
+  gap: var(--space-ls-2);
+  padding: var(--space-ls-4);
 }
 .ppl5d-loading-body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
+  gap: var(--space-ls-2);
+  padding: var(--space-ls-4);
 }
 .ppl5d-kv {
   display: grid;
   grid-template-columns: minmax(5.5em, 0.32fr) minmax(0, 1fr);
-  gap: 2px var(--space-4);
+  gap: var(--space-ls-1) var(--space-ls-4);
   margin: 0;
 }
 .ppl5d-kv-row {
@@ -261,7 +265,7 @@
 .ppl5d-scrollhint {
   display: none;
   margin: 0;
-  padding: var(--space-2) var(--space-4) 0;
+  padding: var(--space-ls-2) var(--space-ls-4) 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-1);
 }
@@ -275,12 +279,13 @@
   text-align: left;
   font-weight: var(--font-weight-medium);
   color: var(--color-text-muted);
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-ls-2) var(--space-ls-4);
   border-bottom: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
   white-space: nowrap;
 }
 .ppl5d-table td {
-  padding: 10px var(--space-4);
+  padding: var(--space-ls-2) var(--space-ls-4);
+  height: var(--table-row-h-ls);
   border-bottom: 1px solid color-mix(in srgb, var(--color-text) 5%, transparent);
   color: color-mix(in srgb, var(--color-text) 82%, transparent);
   vertical-align: top;
@@ -298,7 +303,7 @@
 }
 .ppl5d-total {
   margin: 0;
-  padding: var(--space-2) var(--space-4) 0;
+  padding: var(--space-ls-2) var(--space-ls-4) 0;
   color: color-mix(in srgb, var(--color-text) 55%, transparent);
   font-size: var(--font-size-1);
 }
@@ -308,19 +313,19 @@
   font-size: var(--font-size-1);
 }
 .ppl5d-pad {
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-ls-2) var(--space-ls-4);
 }
 .ppl5d-state-body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-8) var(--space-4);
+  gap: var(--space-ls-2);
+  padding: var(--space-ls-8) var(--space-ls-4);
 }
 .ppl5d-state-title {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-ls-2);
   color: color-mix(in srgb, var(--color-text) 90%, transparent);
   font-size: var(--font-size-3);
   font-weight: var(--font-weight-medium);
@@ -396,5 +401,12 @@
   }
   .ppl5d-scroll--x .ppl5d-table thead th:first-child {
     z-index: 2;
+  }
+}
+
+/* UI-N 批5：减少动效偏好下骨架脉冲归零（批 2 同口径，补人员目录自有的 animate-pulse）。 */
+@media (prefers-reduced-motion: reduce) {
+  .ppl5-page .animate-pulse {
+    animation: none;
   }
 }

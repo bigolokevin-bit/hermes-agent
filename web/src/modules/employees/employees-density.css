@@ -129,8 +129,8 @@
 .emp-filterbar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 10px 14px;
+  gap: var(--space-ls-2);
+  padding: var(--space-ls-2) var(--space-ls-4);
   /* 套框收敛：筛选行只是卡内的一条带 + 一条 1px 底线，不再自带填充与圆角。 */
   border-bottom: 1px solid var(--color-border-subtle-ls);
   background: transparent;
@@ -155,7 +155,7 @@
 }
 .emp-search__input {
   width: 100%;
-  height: 28px;
+  height: var(--control-h-ls);
   padding: 0 8px 0 28px;
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-ls-1);
@@ -167,7 +167,7 @@
 .emp-search__input:focus-visible { border-color: var(--color-border-strong-ls); }
 .emp-filter-select { flex: 0 0 auto; min-width: 0; width: auto; }
 .emp-select {
-  height: 28px;
+  height: var(--control-h-ls);
   min-width: 104px;
   padding: 0 8px;
   border: 1px solid var(--color-border-subtle-ls);
@@ -177,7 +177,7 @@
   color: var(--color-text-muted-ls);
 }
 .emp-select:hover { border-color: var(--color-border-ls); color: var(--color-text-ls); }
-.emp-filter-apply { height: 28px; font-size: var(--font-size-ls-1); flex: none; }
+.emp-filter-apply { height: var(--control-h-ls); font-size: var(--font-size-ls-1); flex: none; }
 .emp-grow { flex: 1 1 auto; }
 .emp-meta {
   font-size: var(--font-size-ls-1);
@@ -193,7 +193,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-ls-3, 12px);
-  padding: 6px 14px;
+  padding: var(--space-ls-2) var(--space-ls-4);
   border-top: 1px solid var(--color-border-subtle-ls);
   min-width: 0;
   overflow: hidden;
@@ -222,7 +222,7 @@
     minmax(130px, 1.5fr) minmax(104px, 1.3fr) 76px minmax(72px, 0.9fr)
     minmax(76px, 1.1fr) 80px 52px 48px;
   align-items: center;
-  column-gap: 10px;
+  column-gap: var(--space-ls-2);
   min-width: 0;
 }
 .emp-grid--head {
@@ -299,7 +299,7 @@
 .emp-dept {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-ls-1);
   min-width: 0;
   overflow: hidden;
   font-size: var(--font-size-0);
@@ -349,10 +349,19 @@
 .emp-rowwrap { border-bottom: 1px solid var(--color-border-subtle-ls); }
 .emp-rowwrap:last-child { border-bottom: 0; }
 .emp-row { display: flex; align-items: stretch; min-width: 0; }
-.emp-state__body { padding: 14px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+/* UI-N 批5：置灰原因的页内提示（与 title 同源，不再只有悬停才可见）。 */
+.emp-toolbar__hint {
+  min-width: 0;
+  margin-left: var(--space-ls-2);
+  font-size: var(--font-size-ls-0);
+  line-height: 1.3;
+  color: var(--color-text-subtle-ls);
+}
+
+.emp-state__body { padding: var(--space-ls-4); min-width: 0; display: flex; flex-direction: column; gap: var(--space-ls-2); }
 .emp-state__body--stack { align-items: flex-start; }
 .emp-state__body--center { align-items: center; text-align: center; }
-.emp-skeleton { height: 34px; border-radius: var(--radius-ls-1); background: color-mix(in srgb, var(--color-text-ls) 5%, transparent); }
+.emp-skeleton { height: var(--table-row-h-ls); border-radius: var(--radius-ls-1); background: color-mix(in srgb, var(--color-text-ls) 5%, transparent); }
 
 /* 页脚状态：左侧网关真值，右侧条数/翻页。 */
 .emp-foot {
@@ -361,16 +370,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 14px;
+  padding: var(--space-ls-2) var(--space-ls-4);
   border-top: 1px solid var(--color-border-subtle-ls);
 }
 .emp-foot__status { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .emp-foot__right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
-.emp-foot__more { height: 26px; font-size: var(--font-size-0); }
+.emp-foot__more { height: var(--control-h-ls); font-size: var(--font-size-0); }
 
 /* 批量面板内部（默认收起，只在「更多」展开时可见）。 */
 .emp-batch__body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.emp-batch__row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.emp-batch__row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-ls-2); min-width: 0; }
 .emp-batch__prose {
   margin: 0;
   font-size: var(--font-size-0);
@@ -408,7 +417,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 12px;
-  padding: 8px 14px 6px;
+  padding: var(--space-ls-2) var(--space-ls-4) var(--space-ls-1);
   min-width: 0;
 }
 .emp-band__note {
@@ -478,7 +487,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-ls-1);
   max-height: 200px;
   overflow-y: auto;
   min-width: 0;
@@ -520,7 +529,7 @@
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-ls-1);
   background: transparent;
-  padding: 0 6px;
+  padding: 0 var(--space-ls-2);
   height: 22px;
   font-size: var(--font-size-0);
   color: var(--color-text-muted-ls);
@@ -540,10 +549,10 @@
   .emp-filter-row .emp-grow { display: none; }
   .emp-filter-row .emp-meta { margin-left: auto; }
   /* 卡底仍然两行：统计范围一句 + 网关状态行（窄屏也保留，只让长句省略）。 */
-  .emp-notes { padding: 6px 10px; }
+  .emp-notes { padding: var(--space-ls-2) var(--space-ls-3); }
   /* 面板在窄屏按左缘展开（挂在触发钮左侧会被裁出屏外）。 */
   .emp-more__panel { left: 0; right: auto; width: min(340px, calc(100vw - 32px)); max-height: 70vh; }
-  .emp-band { padding: 6px 10px 4px; }
+  .emp-band { padding: var(--space-ls-2) var(--space-ls-3) var(--space-ls-1); }
   .emp-band__note { flex-basis: 100%; font-size: var(--font-size-0); }
   .emp-seg3.console-segbar { margin: 0 10px 8px; }
   /* 窄屏优先级（Oracle 报告 2026-12）：375 留 员工 / 部门·岗位 / 主模型 / 可上岗
@@ -619,6 +628,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .emp-batch-drawer { animation: none; }
+  /* UI-N 批5：骨架脉冲同口径归零（Tailwind animate-pulse 不受 --duration-ls-* 影响）。 */
+  .emp-skeleton { animation: none; }
 }
 /* ---------- 2026-12-16 a11y（模块 A）：移动端触控命中区 + 键盘焦点可见性 ----------
    命中区只在 (max-width:720px) 或粗指针下生效；焦点环走 tokens.css 的

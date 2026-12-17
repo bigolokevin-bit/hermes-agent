@@ -1692,11 +1692,20 @@ return (
                 ? "打开新建员工模态（POST 走员工服务真接口）"
                 : `暂不能新建：${phaseReason(state.phase) ?? ""}列表恢复后自动可用。`
             }
+            aria-describedby={
+              state.phase !== "ready" && state.phase !== "empty" ? "employees-create-hint" : undefined
+            }
             onClick={() => setCreateOpen(true)}
           >
             <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
             新建员工
           </Button>
+          {/* UI-N 批5：置灰必须给原因——同句话术抬到页面上，读屏走 aria-describedby，不再只藏在 title。 */}
+          {state.phase !== "ready" && state.phase !== "empty" ? (
+            <span className="emp-toolbar__hint" id="employees-create-hint" data-testid="employees-create-hint">
+              {`${phaseReason(state.phase) ?? ""}列表恢复后自动可用。`}
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -1847,7 +1856,7 @@ return (
         {/* R69: 四态+分页条统一容器，data-phase 供自动化锁定当前态。 */}
         <div className="emp-statewrap" data-testid="emp-list-state" data-phase={state.phase}>
           {state.phase === "loading" ? (
-            <div className="emp-state" data-testid="employees-loading">
+            <div className="emp-state" data-testid="employees-loading" aria-busy="true" aria-label="正在加载员工列表">
               <div className="emp-state__body" data-testid="emp-list-state-loading">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <div key={i} className="emp-skeleton animate-pulse" />
@@ -1857,7 +1866,7 @@ return (
           ) : null}
 
           {state.phase === "denied" ? (
-            <div className="emp-state" data-testid="employees-denied">
+            <div className="emp-state" data-testid="employees-denied" role="status">
               <div className="emp-state__body emp-state__body--stack" data-testid="emp-list-state-denied">
                 <ShieldAlert className="h-4 w-4 text-[var(--color-warning-ls)]" />
                 <p className="text-sm">员工列表暂不可见</p>
@@ -1873,7 +1882,7 @@ return (
           ) : null}
 
           {state.phase === "error" ? (
-            <div className="emp-state" data-testid="employees-error" data-emp-list-page-error="true">
+            <div className="emp-state" data-testid="employees-error" data-emp-list-page-error="true" role="alert">
               <div className="emp-state__body emp-state__body--stack" data-testid="emp-list-state-error">
                 <TriangleAlert className="h-4 w-4 text-[var(--color-warning-ls)]" />
                 <p className="text-sm">员工列表没能加载出来</p>
@@ -1895,7 +1904,7 @@ return (
           ) : null}
 
           {state.phase === "empty" ? (
-            <div className="emp-state" data-testid="employees-empty" data-emp-list-empty="true">
+            <div className="emp-state" data-testid="employees-empty" data-emp-list-empty="true" role="status">
               <div className="emp-state__body emp-state__body--center" data-testid="emp-list-state-empty">
                 <Inbox className="h-5 w-5 text-[var(--color-text-faint-ls)]" />
                 <p className="text-sm" data-testid="emp-list-empty-text">

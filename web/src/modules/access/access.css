@@ -1,9 +1,9 @@
 .acc4-page {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-ls-4);
   min-width: 0;
-  padding: 4px 12px 32px;
+  padding: var(--space-ls-1) var(--space-ls-3) var(--space-ls-8);
   overflow-x: hidden;
   color: var(--color-foreground);
 }
@@ -13,7 +13,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-ls-2);
 }
 
 .acc4-title {
@@ -45,12 +45,13 @@
 .acc4-seg a {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-ls-1);
+  min-height: var(--control-h-ls);
   border: 0;
   background: transparent;
   cursor: pointer;
   font-size: 0.76rem;
-  padding: 6px 12px;
+  padding: var(--space-ls-1) var(--space-ls-3);
   text-decoration: none;
 }
 
@@ -79,8 +80,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 0.9fr);
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: var(--space-ls-2);
+  min-height: var(--table-row-h-ls);
+  padding: var(--space-ls-2) var(--space-ls-3);
   border-bottom: 1px solid var(--color-border);
   font-size: 0.78rem;
 }
@@ -110,8 +112,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  padding: 16px 12px;
+  gap: var(--space-ls-2);
+  padding: var(--space-ls-4) var(--space-ls-3);
   font-size: 0.78rem;
   line-height: 1.5;
 }
@@ -129,7 +131,7 @@
 .acc4-link {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-ls-1);
   color: var(--color-primary);
   font-size: 0.72rem;
   text-decoration: none;
@@ -146,8 +148,8 @@
 .acc4-skeleton {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 12px;
+  gap: var(--space-ls-2);
+  padding: var(--space-ls-4) var(--space-ls-3);
 }
 
 .acc4-skeleton > span {
@@ -161,6 +163,13 @@
 .acc4-skeleton > span:nth-child(3) { width: 48%; }
 
 @keyframes acc4-pulse { 50% { opacity: 0.45; } }
+
+/* 减少动效偏好：骨架不得继续呼吸（批 2 同口径，补访问控制模块自有 keyframes） */
+@media (prefers-reduced-motion: reduce) {
+  .acc4-skeleton > span {
+    animation: none;
+  }
+}
 
 @media (max-width: 560px) {
   .acc4-head > button { width: 100%; }
@@ -185,13 +194,14 @@
 
 .role5-table th,
 .role5-table td {
-  padding: 10px 12px;
+  padding: var(--space-ls-2) var(--space-ls-3);
   border-bottom: 1px solid var(--color-border);
   text-align: left;
   vertical-align: top;
 }
 
 .role5-table th {
+  height: var(--table-row-h-ls);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-0);
   font-weight: 500;
@@ -199,6 +209,7 @@
 }
 
 .role5-table td {
+  height: var(--table-row-h-ls);
   color: var(--color-foreground);
   overflow-wrap: anywhere;
 }
@@ -236,7 +247,7 @@
   }
 
   .role5-table tr {
-    padding: 10px 0;
+    padding: var(--space-ls-3) 0;
     border-bottom: 1px solid var(--color-border);
   }
 
@@ -246,7 +257,8 @@
 
   .role5-table td {
     position: relative;
-    padding: 4px 0 4px 96px;
+    height: auto;
+    padding: var(--space-ls-1) 0 var(--space-ls-1) 96px;
     border: 0;
   }
 
@@ -265,7 +277,7 @@
 .role5-expand {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-ls-2);
   max-width: 100%;
   border: 0;
   background: transparent;
@@ -288,7 +300,7 @@
 .role5-members {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: var(--space-ls-2) var(--space-ls-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -296,14 +308,14 @@
 .role5-members li {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-ls-2);
   min-width: 0;
 }
 .role5-table td[colspan] {
   padding-top: 0;
 }
 .acc4-copy {
-  margin-left: 6px;
+  margin-left: var(--space-ls-1);
   border: 1px solid var(--color-border);
   border-radius: 5px;
   background: transparent;
@@ -340,24 +352,26 @@
 }
 .adm5-table th,
 .adm5-table td {
-  padding: 9px 12px;
+  padding: var(--space-ls-2) var(--space-ls-3);
   border-bottom: 1px solid var(--color-border);
   text-align: left;
   vertical-align: top;
 }
 .adm5-table th {
+  height: var(--table-row-h-ls);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-0);
   font-weight: 500;
   letter-spacing: 0.04em;
 }
 .adm5-table td {
+  height: var(--table-row-h-ls);
   color: var(--color-foreground);
   overflow-wrap: anywhere;
 }
 .adm5-table td .acc4-meta {
   display: block;
-  margin-top: 3px;
+  margin-top: var(--space-ls-1);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-0);
 }
@@ -368,14 +382,14 @@
   min-width: 0;
   border: 1px solid var(--color-border);
   border-radius: 8px;
-  padding: 14px;
+  padding: var(--space-ls-4);
 }
 .adm5-risk-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px 12px;
-  margin-bottom: 10px;
+  gap: var(--space-ls-2) var(--space-ls-3);
+  margin-bottom: var(--space-ls-3);
 }
 .adm5-risk-head h2 {
   margin: 0;
@@ -401,7 +415,7 @@
     width: 100%;
   }
   .adm5-table tr {
-    padding: 10px 0;
+    padding: var(--space-ls-3) 0;
     border-bottom: 1px solid var(--color-border);
   }
   .adm5-table tr:last-child {
@@ -409,7 +423,8 @@
   }
   .adm5-table td {
     position: relative;
-    padding: 4px 0 4px 96px;
+    height: auto;
+    padding: var(--space-ls-1) 0 var(--space-ls-1) 96px;
     border: 0;
   }
   .adm5-table td::before {

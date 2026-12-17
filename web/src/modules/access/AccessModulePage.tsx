@@ -41,13 +41,18 @@ const FORCED = new Set(["loading", "empty", "error", "denied"]);
 function ForcedBlock({ state, onRetry }: { state: string; onRetry: () => void }) {
   if (state === "loading") {
     return (
-      <div className="acc4-skeleton" aria-busy="true" aria-label="加载中">
+      <div className="acc4-skeleton" aria-busy="true" aria-label="正在加载访问控制">
         <span /><span /><span />
       </div>
     );
   }
   if (state === "empty") {
-    return <div className="acc4-empty">没有读到访问控制记录。这不是 0，是尚未返回。</div>;
+    return (
+      <div className="acc4-empty" role="status" aria-label="访问控制记录为空">
+        <b>当前没有访问控制记录</b>
+        <span>接口已返回空集，这不代表任何账号权限为零。</span>
+      </div>
+    );
   }
   if (state === "denied") {
     return (
@@ -80,7 +85,11 @@ function GroupState({
   children: (rows: Rec[]) => ReactNode;
 }) {
   if (resource.phase === "loading") {
-    return <div className="acc4-skeleton" aria-busy="true"><span /><span /><span /></div>;
+    return (
+      <div className="acc4-skeleton" aria-busy="true" aria-label="正在加载访问控制">
+        <span /><span /><span />
+      </div>
+    );
   }
   if (resource.phase === "unavailable") {
     const gapCode = gap === GAP02_ROLES ? ROLE_GAP : gap === GAP02_PEOPLE ? PEOPLE_GAP : undefined;
@@ -96,10 +105,19 @@ function GroupState({
     );
   }
   if (resource.phase === "denied") {
-    return <div className="acc4-empty">{resource.message}</div>;
+    return (
+      <div className="acc4-empty" role="status" aria-label="无权限查看">
+        <b>无权限</b>
+        <span>{resource.message}</span>
+      </div>
+    );
   }
   if (resource.phase === "empty") {
-    return <div className="acc4-empty">接口已返回，但当前没有记录；这不是权限推断。</div>;
+    return (
+      <div className="acc4-empty" role="status" aria-label="访问控制记录为空">
+        接口已返回，但当前没有记录；这不是权限推断。
+      </div>
+    );
   }
   if (resource.phase === "error") {
     return (
@@ -208,11 +226,11 @@ function RoleTable({
       <table className="role5-table" data-testid="ac3-table">
         <thead>
           <tr>
-            <th>角色名</th>
-            <th>成员数</th>
-            <th>关键权限</th>
-            <th>来源</th>
-            <th>更新时间</th>
+            <th scope="col">角色名</th>
+            <th scope="col">成员数</th>
+            <th scope="col">关键权限</th>
+            <th scope="col">来源</th>
+            <th scope="col">更新时间</th>
           </tr>
         </thead>
         <tbody>
@@ -292,11 +310,11 @@ function AdminTable({ rows }: { rows: Rec[] }) {
       <table className="adm5-table" data-testid="adm5-admin-table">
         <thead>
           <tr>
-            <th>账号</th>
-            <th>角色</th>
-            <th>最近登录</th>
-            <th>最近高危操作</th>
-            <th>状态</th>
+            <th scope="col">账号</th>
+            <th scope="col">角色</th>
+            <th scope="col">最近登录</th>
+            <th scope="col">最近高危操作</th>
+            <th scope="col">状态</th>
           </tr>
         </thead>
         <tbody>
@@ -367,12 +385,12 @@ function RiskTable({ rows }: { rows: HighRiskRow[] }) {
       <table className="adm5-table" data-testid="adm5-risk-table">
         <thead>
           <tr>
-            <th>时间</th>
-            <th>类别</th>
-            <th>操作</th>
-            <th>对象</th>
-            <th>操作者</th>
-            <th>请求编号</th>
+            <th scope="col">时间</th>
+            <th scope="col">类别</th>
+            <th scope="col">操作</th>
+            <th scope="col">对象</th>
+            <th scope="col">操作者</th>
+            <th scope="col">请求编号</th>
           </tr>
         </thead>
         <tbody>

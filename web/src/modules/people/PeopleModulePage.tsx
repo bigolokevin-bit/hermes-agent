@@ -466,6 +466,7 @@ function StateShell({
   title,
   body,
   gapTitle,
+  role,
   onRetry,
   details,
   children,
@@ -475,12 +476,20 @@ function StateShell({
   title: string;
   body?: string;
   gapTitle?: string;
+  // UI-N 批5：状态区按 E2 口径带角色——空/无权限/未接入=status，新发生的错误=alert。
+  role?: "status" | "alert";
   onRetry?: () => void;
   details?: ReactNode;
   children?: ReactNode;
 }) {
   return (
-    <section data-testid={testid} className="ppl5-state" title={gapTitle}>
+    <section
+      data-testid={testid}
+      className="ppl5-state"
+      title={gapTitle}
+      role={role}
+      aria-label={role ? title : undefined}
+    >
       <div className="ppl5-state-head">
         {icon}
         <span>{title}</span>
@@ -522,6 +531,8 @@ export default function PeopleModulePage() {
   // Q12：行打开页内详情（零路由）。名册状态留在本组件，返回即恢复视图，
   // 不重新拉名单。
   const [openId, setOpenId] = useState<string | null>(null);
+  // UI-N 批5：记住是哪一行打开了详情，返回时把焦点交回该触发点（spec D6 量化项）。
+  const returnFocusId = useRef<string | null>(null);
   const previewRid = sp.get("rid") ?? "preview-request";
   const [live, loadMore] = usePeopleRoster(reload, forced === null || forced === "ready", debounced);
   const people = forced && forced !== "ready" ? previewRoster(forced, previewRid) : live;
@@ -543,6 +554,14 @@ export default function PeopleModulePage() {
     "状态",
     ...(showLastActive ? ["最后活跃"] : []),
   ];
+
+  // 详情是页内替换（零路由）：卸载后同名册重绘，effect 提交后再取该行的触发钮。
+  useEffect(() => {
+    if (openId !== null || returnFocusId.current === null) return;
+    const id = returnFocusId.current;
+    returnFocusId.current = null;
+    document.querySelector<HTMLButtonElement>(`[data-testid="ppl5d-open-${id}"]`)?.focus();
+  }, [openId]);
 
   if (openId !== null) {
     return (
@@ -591,9 +610,9 @@ export default function PeopleModulePage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="搜索姓名、短码、账号或部门"
-            className="h-8 min-w-0 flex-1 rounded-md border border-white/10 bg-white/5 px-3 text-xs text-white/80 outline-none placeholder:text-white/25 sm:w-44 sm:flex-none"
+            className="ppl5-search h-8 min-w-0 flex-1 rounded-md border border-white/10 bg-white/5 px-3 text-xs text-white/80 outline-none placeholder:text-white/25 sm:w-44 sm:flex-none"
           />
-          <Button size="sm" outlined onClick={() => setReload((n) => n + 1)} data-testid="ppl5-refresh">
+          <Button size="sm" outlined onClick={() => setReload((n) => n + 1)} aria-busy={people.phase === "loading"} data-testid="ppl5-refresh">
             <RefreshCw className="h-3.5 w-3.5" aria-hidden />
             刷新
           </Button>
@@ -601,7 +620,7 @@ export default function PeopleModulePage() {
       </header>
 
       {people.phase === "loading" ? (
-        <section data-testid="ppl5-loading" className="flex flex-col gap-2 rounded-lg border border-white/5 bg-white/[0.02] p-4" aria-label="正在加载人员目录">
+        <section data-testid="ppl5-loading" className="flex flex-col gap-2 rounded-lg border border-white/5 bg-white/[0.02] p-4" aria-busy="true" aria-label="正在加载人员目录">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="h-9 animate-pulse rounded bg-white/5" />
           ))}
@@ -630,6 +649,7 @@ export default function PeopleModulePage() {
       {people.phase === "denied" ? (
         <StateShell
           testid="ppl5-denied"
+          role="status"
           icon={<ShieldAlert className="h-4 w-4 text-amber-300/80" aria-hidden />}
           title="人员目录暂不可见"
           body="这个数据源尚未开放，或你没有查看权限。"
@@ -646,6 +666,7 @@ export default function PeopleModulePage() {
       {people.phase === "error" ? (
         <StateShell
           testid="ppl5-error"
+          role="alert"
           icon={<TriangleAlert className="h-4 w-4 text-rose-300/80" aria-hidden />}
           title="没能加载出人员目录"
           body={people.message}
@@ -664,6 +685,7 @@ export default function PeopleModulePage() {
       {people.phase === "empty" && debounced !== "" ? (
         <StateShell
           testid="ppl5-nomatch"
+          role="status"
           icon={<Inbox className="h-4 w-4 text-white/30" aria-hidden />}
           title={`没有匹配「${debounced}」的人员`}
           body="服务端已在在册全量里检索，没有命中这条关键词；不是只翻过已加载的 20 行。换个关键词试试，清空搜索可看全部名单。"
@@ -678,6 +700,7 @@ export default function PeopleModulePage() {
       {people.phase === "empty" && debounced === "" ? (
         <StateShell
           testid="ppl5-empty"
+          role="status"
           icon={<Inbox className="h-4 w-4 text-white/30" aria-hidden />}
           title="目录暂时是空的"
           body="后台还没有登记在册人员；不显示 0 人，也不展示样例。接入完成后这里会自动出现名单。"
@@ -708,7 +731,10 @@ export default function PeopleModulePage() {
                           type="button"
                           className="ppl5d-open"
                           data-testid={`ppl5d-open-${r.rawId}`}
-                          onClick={() => setOpenId(r.rawId)}
+                          onClick={() => {
+                            returnFocusId.current = r.rawId;
+                            setOpenId(r.rawId);
+                          }}
                           title={`查看 ${r.name} 的档案、任职、权限、任务与审计`}
                         >
                           详情
