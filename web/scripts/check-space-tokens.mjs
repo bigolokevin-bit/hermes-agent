@@ -25,7 +25,7 @@ import { join, relative } from "node:path";
 const ROOT = new URL("..", import.meta.url).pathname;
 const SRC = join(ROOT, "src");
 
-/** 已收敛完成、恒为 0 的模块（批十三模块 + 批十二三模块）。 */
+/** 已收敛完成、恒为 0 的模块（批十 3 + 批十二 3 + 批十三 3）。 */
 const SCOPE = new Set([
   "src/modules/overview/overview.css",
   "src/modules/knowledge/knowledge.css",
@@ -33,6 +33,9 @@ const SCOPE = new Set([
   "src/modules/approvals/approvals-density.css",
   "src/modules/employees/employees-density.css",
   "src/modules/identity/identity.css",
+  "src/modules/duty/duty.css",
+  "src/modules/metrics/metrics.css",
+  "src/modules/health/health.css",
 ]);
 /** 其余文件的离阶台账（批十实测，只准降）。 */
 const BASELINE = new Map([
@@ -42,10 +45,7 @@ const BASELINE = new Map([
   ["src/modules/capabilities/panes.css", 28],
   ["src/modules/chat/chat-module.css", 1],
   ["src/modules/demo-tenant/demo-tenant.css", 8],
-  ["src/modules/duty/duty.css", 76],
-  ["src/modules/health/health.css", 67],
   ["src/modules/matrix/matrix.css", 17],
-  ["src/modules/metrics/metrics.css", 74],
   ["src/modules/org/org.css", 17],
   ["src/modules/people/people.css", 10],
   ["src/modules/security/security.css", 19],

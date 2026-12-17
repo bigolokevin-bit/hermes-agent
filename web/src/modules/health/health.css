@@ -13,14 +13,14 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .hlt5-row {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr);
-  gap: 12px 20px;
-  padding: 14px 16px;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -36,7 +36,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .hlt5-title p {
@@ -47,7 +47,7 @@
 }
 
 .hlt5-reason {
-  margin: 6px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--color-muted-foreground);
   font-size: var(--font-size-1);
   overflow-wrap: anywhere;
@@ -57,8 +57,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 6px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-0);
 }
@@ -79,7 +79,7 @@
 .hlt5-meta {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 14px;
+  gap: var(--space-2) var(--space-3);
   margin: 0;
   min-width: 0;
 }
@@ -95,7 +95,7 @@
 }
 
 .hlt5-metric dd {
-  margin: 2px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--color-foreground);
   font-size: var(--font-size-1);
   font-variant-numeric: tabular-nums;
@@ -124,7 +124,7 @@
 
   .hlt5-row {
     grid-template-columns: minmax(0, 1fr);
-    padding: 12px;
+    padding: var(--space-3);
   }
 
   .hlt5-meta {
@@ -146,17 +146,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 /* 计数是筛选入口，不是指标块：11px 小芯片，与卡头微标签同档，不再各自成框。 */
 .sys5-count {
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--space-1);
   max-width: 100%;
   height: 22px;
-  padding: 0 7px;
+  padding: 0 var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-1);
   color: var(--color-text-muted-ls);
@@ -196,7 +196,7 @@ button.sys5-count:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   margin: 0;
   color: var(--color-muted-foreground);
   font-size: var(--font-size-0);
@@ -224,7 +224,7 @@ button.sys5-count:hover {
 
 .sys3-scrollhint {
   display: none;
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-2);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-0);
 }
@@ -271,7 +271,7 @@ button.sys5-count:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: var(--space-2) var(--space-2);
   color: var(--color-text-subtle-ls);
   font-size: var(--font-size-ls-1);
 }
@@ -290,7 +290,7 @@ button.sys5-count:hover {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .sys3-gap-title {
@@ -304,7 +304,7 @@ button.sys5-count:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   margin: 0;
   color: var(--color-muted-foreground);
   font-size: var(--font-size-1);
@@ -327,7 +327,7 @@ button.sys5-count:hover {
 .sys3-planned {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-1);
 }
@@ -335,7 +335,7 @@ button.sys5-count:hover {
 .sys3-loading {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-1);
 }
@@ -382,14 +382,14 @@ button.sys5-count:hover {
 .sys4-detail {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 4px 0 10px;
+  gap: var(--space-2);
+  padding: var(--space-1) 0 var(--space-2);
 }
 
 .sys4-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 18px;
+  gap: var(--space-2) var(--space-4);
   margin: 0;
 }
 
@@ -403,7 +403,7 @@ button.sys5-count:hover {
 }
 
 .sys4-field dd {
-  margin: 2px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--color-foreground);
   font-size: var(--font-size-1);
   overflow-wrap: anywhere;
@@ -411,7 +411,7 @@ button.sys5-count:hover {
 
 .sys4-field ul {
   margin: 0;
-  padding-left: 16px;
+  padding-left: var(--space-4);
 }
 
 .sys4-wide {
@@ -420,7 +420,7 @@ button.sys5-count:hover {
 
 .sys4-redacted {
   display: inline-block;
-  margin-left: 6px;
+  margin-left: var(--space-2);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-0);
 }
@@ -440,7 +440,7 @@ button.sys5-count:hover {
 /* sys6 source matrix */
 .sys6-head { display: flex; min-width: 0; }
 .sys6-toggle {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;
   width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer;
   font-size: var(--font-size-2); font-weight: 500; color: var(--color-foreground); text-align: left;
 }
@@ -459,10 +459,10 @@ button.sys5-count:hover {
 .sys6-table :is(th, td):nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sys6-table tr:last-child td { border-bottom: 0; }
 .sys6-status { display: inline-block; font-weight: 500; }
-.sys6-reason { display: block; margin-top: 3px; color: var(--color-muted-foreground); font-size: var(--font-size-0); }
-.sys6-rid { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 4px; color: var(--color-muted-foreground); font-size: var(--font-size-0); }
+.sys6-reason { display: block; margin-top: var(--space-1); color: var(--color-muted-foreground); font-size: var(--font-size-0); }
+.sys6-rid { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin-top: var(--space-1); color: var(--color-muted-foreground); font-size: var(--font-size-0); }
 .sys6-rid button { text-decoration: underline; font-size: var(--font-size-0); color: var(--color-primary); }
-.sys6-apply { display: inline-block; margin-top: 4px; font-size: var(--font-size-0); color: var(--color-primary); text-decoration: underline; }
+.sys6-apply { display: inline-block; margin-top: var(--space-1); font-size: var(--font-size-0); color: var(--color-primary); text-decoration: underline; }
 @media (max-width: 720px) {
   .sys6-table { min-width: 760px; }
 }
@@ -472,12 +472,12 @@ button.sys5-count:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .sys7-export {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
-  padding: 4px 10px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--font-size-1);
   color: var(--color-foreground);
   background: var(--color-background, var(--background));
@@ -490,8 +490,8 @@ button.sys5-count:hover {
 .sys10-fallback {
   width: 100%;
   min-height: 5.5rem;
-  margin-top: 4px;
-  padding: 8px 10px;
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   background: var(--color-muted);
@@ -509,7 +509,7 @@ button.sys5-count:hover {
 
 /* sys8 — same-source check-time note */
 .sys8-same-source-note {
-  margin-top: 4px;
+  margin-top: var(--space-1);
   font-size: var(--font-size-0);
   line-height: 1.5;
   color: var(--color-muted-foreground);
@@ -521,7 +521,7 @@ button.sys5-count:hover {
 .sys9-src-link,
 .sys9-src-nolink {
   display: block;
-  margin-top: 3px;
+  margin-top: var(--space-1);
   font-size: var(--font-size-0);
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -533,7 +533,7 @@ button.sys5-count:hover {
 
 /* sys13 — source matrix sortable columns */
 .sys13-sort-note {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-0);
   line-height: 1.5;
@@ -541,7 +541,7 @@ button.sys5-count:hover {
 .sys13-sort {
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--space-1);
   padding: 0;
   border: 0;
   background: transparent;
@@ -571,9 +571,9 @@ button.sys5-count:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px 8px;
+  gap: var(--space-2) var(--space-2);
   margin: 0;
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   background: var(--color-muted);
@@ -644,7 +644,7 @@ button.sys5-count:hover {
 
 .sys15-row-toggle {
   display: inline-block;
-  margin-top: 4px;
+  margin-top: var(--space-1);
   padding: 0;
   border: 0;
   background: transparent;
@@ -665,7 +665,7 @@ button.sys5-count:hover {
 }
 
 .sys15-matrix-detail {
-  margin: 2px 0;
+  margin: var(--space-1) 0;
 }
 
 /* sys-state — one vocabulary for /system list and matrix states */
@@ -673,11 +673,11 @@ button.sys5-count:hover {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   background: var(--color-card);
-  padding: 16px;
+  padding: var(--space-4);
 }
 .sys-state-loading { border-style: dashed; }
 .sys-state-title { font-size: var(--font-size-3); font-weight: 600; overflow-wrap: anywhere; }
@@ -685,17 +685,17 @@ button.sys5-count:hover {
 .sys-state-icon { width: 18px; height: 18px; color: var(--color-muted-foreground); }
 .sys-state-empty,
 .sys-state-error,
-.sys-state-denied { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 6px; }
+.sys-state-denied { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .sys-state-error { border-color: color-mix(in srgb, var(--color-destructive) 35%, transparent); background: color-mix(in srgb, var(--color-destructive) 6%, var(--color-card)); }
-.sys-state-rid { display: inline-flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 4px; font-size: var(--font-size-0); color: var(--color-muted-foreground); overflow-wrap: anywhere; }
+.sys-state-rid { display: inline-flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: var(--space-1); font-size: var(--font-size-0); color: var(--color-muted-foreground); overflow-wrap: anywhere; }
 .sys-state-rid button { text-decoration: underline; text-underline-offset: 2px; }
 .sys-state-rid button:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 .sys-state-clear { display: inline-flex; }
 /* system unified refresh */
-.sys-refresh-bar { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
-.sys-refresh-actions { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.sys-refresh-bar { display: flex; min-width: 0; flex-direction: column; gap: var(--space-2); }
+.sys-refresh-actions { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-2); }
 .sys-refresh-note { min-width: 0; font-size: var(--font-size-0); color: var(--color-muted-foreground); overflow-wrap: anywhere; }
-.sys-refresh-error { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; border: 1px solid var(--color-border); border-radius: var(--radius-2); padding: 8px 10px; font-size: var(--font-size-1); }
+.sys-refresh-error { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: var(--space-1); border: 1px solid var(--color-border); border-radius: var(--radius-2); padding: var(--space-2) var(--space-2); font-size: var(--font-size-1); }
 .sys-refresh-error p { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .sys-refresh-retry { border: 0; background: transparent; padding: 0; color: var(--color-primary); font-size: var(--font-size-0); text-decoration: underline; text-underline-offset: 2px; }
 .sys-refresh-retry:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
@@ -714,7 +714,7 @@ button.sys5-count:hover {
   min-width: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .sys-search-input {
   min-width: 0;
@@ -724,7 +724,7 @@ button.sys5-count:hover {
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-1);
   background: var(--color-sunken-ls, var(--background));
-  padding: 0 8px;
+  padding: 0 var(--space-2);
   color: var(--color-text-ls);
   font-size: var(--font-size-ls-1);
 }
@@ -741,7 +741,7 @@ button.sys5-count:hover {
 .sys-search-clear {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
-  padding: 3px 8px;
+  padding: var(--space-1) var(--space-2);
   color: var(--color-foreground);
   font-size: var(--font-size-0);
   text-decoration: underline;
@@ -752,10 +752,10 @@ button.sys5-count:hover {
   min-width: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-2);
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-1);
 }
@@ -767,7 +767,7 @@ button.sys5-count:hover {
 .sys-row-copy-cell { vertical-align: middle; }
 .sys-row-copy {
   min-width: 0;
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   background: transparent;
@@ -778,13 +778,13 @@ button.sys5-count:hover {
 }
 .sys-row-copy:hover { color: var(--color-foreground); border-color: var(--color-foreground); }
 .sys-row-copy:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
-.sys-row-copy-result { display: flex; min-width: 0; max-width: 100%; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+.sys-row-copy-result { display: flex; min-width: 0; max-width: 100%; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-2); margin-top: var(--space-2); }
 .sys-row-copy-status { min-width: 0; font-size: var(--font-size-0); color: var(--color-muted-foreground); overflow-wrap: anywhere; }
 .sys-row-copy-fallback {
   flex: 1 1 240px;
   min-width: 0;
   max-width: 100%;
-  padding: 6px 8px;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   background: transparent;
@@ -858,9 +858,9 @@ button.sys5-count:hover {
   min-width: 0;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px 8px;
+  gap: var(--space-2) var(--space-2);
   margin: 0;
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   background: var(--color-muted);
@@ -898,7 +898,7 @@ button.sys5-count:hover {
 .sysP-pump-retry {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
-  padding: 3px 8px;
+  padding: var(--space-1) var(--space-2);
   background: transparent;
   color: var(--color-foreground);
   cursor: pointer;
@@ -944,8 +944,8 @@ button.sys5-count:hover {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
-  padding: 8px 12px 7px;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3) var(--space-2);
   border: var(--border-ls-1);
   border-radius: var(--radius-2);
   background: var(--color-surface-ls);
@@ -1028,7 +1028,7 @@ button.sys5-count:hover {
 .hlt5-op-chip {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-ls-1);
 }
@@ -1185,7 +1185,7 @@ button.sys5-count:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-ls-2);
-  padding: 8px var(--space-ls-3);
+  padding: var(--space-2) var(--space-ls-3);
   cursor: pointer;
   list-style: none;
   font-family: var(--font-family-mono-ls);

@@ -3,7 +3,7 @@
 .duty-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
   min-width: 0;
   color: var(--color-foreground);
 }
@@ -13,7 +13,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .duty-title {
@@ -21,7 +21,7 @@
   min-width: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* w190 条款6：页名由 h1 标签降格为具名 span，唯一 h1 归顶栏（TopBar @87873845ed）。
@@ -55,13 +55,13 @@
 .duty-head-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .duty-grid {
   align-items: start;
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
   min-width: 0;
 }
 
@@ -82,15 +82,15 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px;
+  gap: var(--space-2);
+  padding: var(--space-4);
 }
 
 .duty-card-hd {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .duty-card-hd h2 {
@@ -109,7 +109,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
   font-size: var(--font-size-6);
   font-weight: 600;
   line-height: 1.1;
@@ -137,16 +137,16 @@
 .duty-gates {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-top: 2px;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
 }
 
 .duty-gate {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 6px;
-  padding: 4px 6px;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-2);
   background: color-mix(in srgb, var(--color-muted) 45%, transparent);
   font-size: var(--font-size-1);
@@ -160,11 +160,11 @@
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .duty-gate-name em {
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   border-radius: var(--radius-1);
   background: color-mix(in srgb, var(--color-warning) 20%, transparent);
   color: var(--color-warning);
@@ -214,8 +214,8 @@
 .duty-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin: 2px 0;
+  gap: var(--space-2);
+  margin: var(--space-1) 0;
   padding: 0;
   list-style: none;
 }
@@ -224,7 +224,7 @@
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   font-size: var(--font-size-1);
 }
 
@@ -247,7 +247,7 @@
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-1);
   border: 0;
   background: none;
   color: var(--color-primary);
@@ -267,8 +267,8 @@
 .duty-heat {
   display: grid;
   grid-template-columns: repeat(24, minmax(0, 1fr));
-  gap: 2px;
-  margin-top: 4px;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
 }
 
 .duty-cell {
@@ -289,8 +289,8 @@
 .duty-heat-text {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px 12px;
-  margin: 4px 0 0;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-1) 0 0;
   padding: 0;
   list-style: none;
   color: var(--color-muted-foreground);
@@ -328,7 +328,7 @@
 .duty-health {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .duty-health-item {
@@ -336,8 +336,8 @@
   min-width: 0;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px;
-  padding: 8px 10px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   font-size: var(--font-size-1);
@@ -360,8 +360,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  padding: 6px 0;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
   font-size: var(--font-size-1);
 }
 
@@ -375,8 +375,8 @@
 .duty-skeleton {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 4px 0;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
 }
 
 .duty-skeleton > span {
@@ -399,8 +399,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
 }
 
 .duty-seg {
@@ -415,7 +415,7 @@
   background: transparent;
   cursor: pointer;
   font-size: var(--font-size-1);
-  padding: 5px 10px;
+  padding: var(--space-1) var(--space-2);
 }
 
 .duty-seg button[aria-pressed="true"] {
@@ -429,14 +429,14 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   background: transparent;
-  padding: 6px 8px;
+  padding: var(--space-2) var(--space-2);
   font-size: var(--font-size-1);
 }
 
 .duty-check {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-1);
 }
@@ -447,8 +447,8 @@
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 0.9fr) repeat(3, minmax(0, 0.65fr)) minmax(0, 0.6fr);
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   font-size: var(--font-size-1);
 }
 
@@ -473,7 +473,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
 }
 
 .duty-mname a { font-weight: 500; }
@@ -489,8 +489,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border: 1px dashed var(--color-warning);
   border-radius: var(--radius-2);
   color: var(--color-muted-foreground);
@@ -504,8 +504,8 @@
   min-width: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border);
   font-size: var(--font-size-1);
 }
@@ -535,14 +535,14 @@
   .duty-mrow {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    gap: var(--space-1);
   }
 
   .duty-mrow > span {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 8px;
+    gap: var(--space-2);
   }
 
   .duty-mrow > span[data-label]::before {
@@ -557,11 +557,11 @@
 @media (max-width: 420px) {
   .duty-head-actions,
   .duty-head-actions > button { width: 100%; }
-  .duty-card-bd { padding: 12px; }
+  .duty-card-bd { padding: var(--space-3); }
   .duty-num { font-size: var(--font-size-5); }
   .duty-blocker { grid-template-columns: auto minmax(0, 1fr); }
   .duty-blocker > .duty-link { grid-column: 2; }
-  .duty-heat { gap: 1px; }
+  .duty-heat { gap: var(--space-1); }
 }
 .duty-blocker-fields {
   color: var(--color-text-muted);
@@ -574,8 +574,8 @@
 
 /* duty caliber: a failed card hands out a copyable request id. */
 .duty-req-copy {
-  margin-left: 8px;
-  padding: 0 2px;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-1);
   font: inherit;
   color: inherit;
   text-decoration: underline;
@@ -598,22 +598,22 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
-.duty-refreshbar { display: flex; flex-direction: column; gap: 6px; }
+.duty-refreshbar { display: flex; flex-direction: column; gap: var(--space-2); }
 .duty-refresh-error {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
   font-size: var(--font-size-1);
 }
-.duty-refresh-error .duty-rid { display: inline-flex; align-items: center; gap: 4px; }
+.duty-refresh-error .duty-rid { display: inline-flex; align-items: center; gap: var(--space-1); }
 .duty-refresh-error code { font-family: var(--font-mono, monospace); overflow-wrap: anywhere; }
 .duty-refresh-error .duty-retry {
   margin-left: auto;
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-2);
   font: inherit;
   color: inherit;
   background: none;
@@ -624,23 +624,23 @@
 .duty-refresh-error .duty-retry:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 .duty-trend-summary {
-  margin: 2px 0 0;
+  margin: var(--space-1) 0 0;
 }
 .duty-trend-table {
   width: 100%;
-  margin-top: 8px;
+  margin-top: var(--space-2);
   border-collapse: collapse;
   font-size: var(--font-size-1);
 }
 .duty-trend-table caption {
   text-align: left;
   color: var(--color-muted-foreground);
-  padding-bottom: 4px;
+  padding-bottom: var(--space-1);
 }
 .duty-trend-table th,
 .duty-trend-table td {
   border-bottom: 1px solid var(--color-border);
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
@@ -650,13 +650,13 @@
 }
 
 /* Time range switch: four real buttons, the selected one pressed. */
-.duty-ranges { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.duty-ranges { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); }
 .duty-range {
   border: 1px solid var(--color-border);
   background: transparent;
   color: var(--color-muted-foreground);
   border-radius: var(--radius-2);
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-2);
   font-size: var(--font-size-1);
   line-height: 1.6;
   cursor: pointer;
@@ -671,7 +671,7 @@
 
 /* 跨页运行数对照（duty-runs-caliber；术语解释走 ui/InfoHint＋glossary duty.runsCaliber） */
 .duty-runs-caliber {
-  margin: 6px 0 0;
+  margin: var(--space-2) 0 0;
   font-size: var(--font-size-1);
   line-height: 1.5;
   color: var(--color-muted-foreground);
@@ -681,13 +681,13 @@
 /* 读口清单折叠块（duty-notes；DU-08①·D7 钮名里的解释句已收进 InfoHint） */
 .duty-notes {
   border-top: 1px solid var(--color-border);
-  padding-top: 10px;
+  padding-top: var(--space-2);
 }
 /* DU-08④：钮与提示同行——提示钮是独立 button，不能嵌进折叠钮里。 */
 .duty-notes-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .duty-notes-head .duty-notes-toggle {
   flex: 1 1 auto;
@@ -698,8 +698,8 @@
   width: 100%;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 6px 0;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
   border: 0;
   background: transparent;
   color: var(--color-foreground);
@@ -719,8 +719,8 @@
 .duty-notes-body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 6px 0 2px;
+  gap: var(--space-2);
+  padding: var(--space-2) 0 var(--space-1);
 }
 .duty-note-row {
   margin: 0;
@@ -734,7 +734,7 @@
   color: var(--color-foreground);
 }
 .duty-notes-foot {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   font-size: var(--font-size-1);
   color: var(--color-muted-foreground);
 }
@@ -756,15 +756,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2, 8px);
-  margin-top: var(--space-2, 8px);
+  gap: var(--space-2, var(--space-2));
+  margin-top: var(--space-2, var(--space-2));
 }
 
 /* UI-B 错误态组合：标题抬一档（Mondwest 字重是死杠杆，用字号台阶），
  * 技术句折叠，留白与间距收进令牌（原 gap 6px/padding 6px 0 不在清单）。 */
 .duty-error {
-  gap: var(--space-2, 8px);
-  padding: var(--space-2, 8px) 0;
+  gap: var(--space-2, var(--space-2));
+  padding: var(--space-2, var(--space-2)) 0;
 }
 .duty-error-title {
   color: var(--color-destructive, #f87171);
@@ -800,7 +800,7 @@
 .duty-kpis {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .duty-kpi {
@@ -809,8 +809,8 @@
   min-block-size: 64px;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
-  padding: 8px 12px;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-1);
 }
@@ -841,7 +841,7 @@
   margin-block-start: 8px;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-2);
-  padding: 0 16px;
+  padding: 0 var(--space-4);
 }
 
 .duty-details-summary {
@@ -853,7 +853,7 @@
   cursor: pointer;
 }
 
-.duty-details-body { padding-block: 8px 16px; }
+.duty-details-body { padding-block: var(--space-2) var(--space-4); }
 
 .duty-details-block + .duty-details-block {
   margin-block-start: 16px;
@@ -862,7 +862,7 @@
 }
 
 .duty-details-block h3 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
   font-size: var(--font-size-1);
   font-weight: 500;
 }
@@ -922,7 +922,7 @@
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   min-width: 0;
-  padding-block: 2px;
+  padding-block: var(--space-1);
 }
 @media (prefers-reduced-motion: reduce) {
   .duty-fleet-viewport {
@@ -1028,7 +1028,7 @@
 .duty-fleet-metric {
   display: inline-flex;
   align-items: baseline;
-  gap: 2px;
+  gap: var(--space-1);
 }
 .duty-fleet-metric [data-metric-value] {
   font-size: var(--font-size-6);
@@ -1079,7 +1079,7 @@
 
 /* ------------------------------------------------------------------ *
  * UsagePage（用量页）内联样式 → 具名类（形制迁移，逐属性恒等）。
- * 前缀 usg4- 与页内 data-testid 同源；px 就是 px（gap:12 → 12px，
+ * 前缀 usg4- 与页内 data-testid 同源；px 就是 px（gap:12 → var(--space-3)，
  * minHeight:34 → 34px，width/height 数字 → px），颜色沿用原 var 令牌。
  * 作用域用页面根 .console-primitives-scope（UsagePage 878 行）而非
  * .duty-page：本页没有 .duty-page 祖先。加一层类选择器也为的是在
@@ -1135,7 +1135,7 @@
 }
 .console-primitives-scope .usg4-stack {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
   align-content: start;
 }
 .console-primitives-scope .usg4-cards-wide {
