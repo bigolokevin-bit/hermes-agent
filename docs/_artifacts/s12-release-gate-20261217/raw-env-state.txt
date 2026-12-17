@@ -1,0 +1,46 @@
+# S12 raw environment state @ 2026-12-17T05:12:12Z
+## ports
+9122 LISTEN
+8092 LISTEN
+7860 DOWN
+8101 LISTEN
+8103 LISTEN
+54458 DOWN
+## whoami with stored cookie (Dec-10 storageState)
+auth/me cookie=502
+{"code": "console.upstream_unavailable", "message": "身份服务暂时不可达，请稍后重试", "rid": "7a3efb0e"}
+## anon probes (no cookie)
+anon /api/auth/me -> 401
+anon /api/tenants -> 401
+anon /api/console-sessions -> 401
+anon /api/knowledge -> 401
+anon /api/roles -> 401
+anon /api/role-assignments -> 401
+anon /api/employees -> 401
+## static bundle identity
+assets/index-BB0QV6LI.js
+entry bytes: 241031
+marker approval-batches count: 0
+marker config-proposal count: 0
+marker audit-export count: 0
+web/src/modules/approvals/approvals.batch.test.tsx
+web/src/modules/approvals/ApprovalsPendingModulePage.tsx
+## bisheng docker state
+bisheng-backend	Up 3 minutes (health: starting)
+bisheng-backend-worker	Exited (0) 3 weeks ago
+bisheng-code-runner-1	Up 5 minutes
+bisheng-code-runner-2	Up 5 minutes
+bisheng-es	Up 5 minutes
+bisheng-frontend	Exited (0) 24 minutes ago
+bisheng-milvus-etcd	Exited (0) 24 minutes ago
+bisheng-milvus-minio	Exited (0) 24 minutes ago
+bisheng-milvus-standalone	Up 3 minutes (health: starting)
+bisheng-mysql	Exited (0) 24 minutes ago
+bisheng-openfga	Up 3 minutes (unhealthy)
+bisheng-openfga-migrate	Exited (0) 3 weeks ago
+bisheng-redis	Exited (0) 24 minutes ago
+## build-leg (static, collected)
+served entry: assets/index-BB0QV6LI.js (241031 bytes)
+chunk markers: approval-batches->approvals-density-BHuHoAPq.js config-proposal->EmployeeDetailModulePage-0w4QLFx3.js audit-export->AuditEventsModulePage-BSV6lIjL.js
+web_dist assets: 89 js files, 6.1M total
+git diff e72457be90..ece46d37f2617ead3419aa9f0c7593ee7fa67c44 -- web/src web/index.html web/vite.config.ts = EMPTY => served bundle content-identical to HEAD build

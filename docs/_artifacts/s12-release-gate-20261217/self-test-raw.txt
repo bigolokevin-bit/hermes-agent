@@ -1,0 +1,6 @@
+PASS self-test valid blockers=0
+PASS self-test cross-build blockers=1
+PASS self-test unauth-200 blockers=1
+PASS self-test tenant-forgery blockers=1
+PASS self-test matrix-drift blockers=2
+PASS self-test settle-short blockers=1

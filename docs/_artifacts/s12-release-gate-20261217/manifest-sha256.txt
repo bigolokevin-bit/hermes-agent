@@ -1,0 +1,5 @@
+9dd7c4630bae45c1778393d74be15f7969c59f19a4ca58bd4a56cd99fa26d36b  docs/_artifacts/s12-release-gate-20261217/self-test-raw.txt
+4197fb648453fc69cc98d6545a4b2ebe1278094e6c3490d118507899f4d042c7  docs/_artifacts/s12-release-gate-20261217/matrix.json
+6527354dfba4cb482c964ef77e71d4ce4a1d05dba289f9963eb5e3beac919acc  docs/_artifacts/s12-release-gate-20261217/raw-env-state.txt
+e0c2a82b8a8524471a404b41e91c8b351e7ebb3a157e4edae7c0898d021e69f5  docs/_artifacts/s12-release-gate-20261217/s12-judgment.md
+11ae7a3d8d06c730878aa1e908b6407872b29049a85ac5b6b30affd51f3f491c  web/scripts/s12-evidence.mjs
