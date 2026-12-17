@@ -13,7 +13,7 @@
   min-width: 0;
   max-width: 100%;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   overflow-x: clip;
   color: var(--color-foreground);
 }
@@ -23,7 +23,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
 /* P2-04：工具条刷新钮恒为内容宽——窄屏也不再被宽选择器拉成整行。 */
@@ -58,7 +58,7 @@
   flex-wrap: wrap;
   align-self: flex-start;
   max-width: 100%;
-  gap: 2px 16px;
+  gap: 4px 16px;
   padding: 0;
 }
 
@@ -187,7 +187,7 @@
   min-width: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .knw5-skeleton {
@@ -233,7 +233,7 @@
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
   padding: 6px 0;
   font-size: var(--font-size-ls-2);
   line-height: 1.5;
@@ -255,7 +255,7 @@
 .knw5-link {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   color: var(--color-primary);
   font-size: var(--font-size-ls-1);
   text-decoration: none;
@@ -430,7 +430,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
 .knw5-ref-detail dt {
@@ -450,7 +450,7 @@
   min-width: 0;
   max-width: 34ch;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   color: var(--color-muted-foreground);
   font-size: var(--font-size-1);
   line-height: var(--line-height-2);
@@ -468,7 +468,7 @@
   min-width: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   color: var(--color-muted-foreground);
   font-family: var(--font-mono, monospace);
   font-size: var(--font-size-ls-1);
@@ -493,7 +493,7 @@
 .knw5-copy {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   border: 1px solid var(--color-border);
   border-radius: 5px;
   background: transparent;
@@ -510,7 +510,7 @@
     display: flex;
     width: 100%;
     flex-wrap: wrap;
-    gap: 0 14px;
+    gap: 0 16px;
   }
 
   .knw5-seg button {
@@ -638,7 +638,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
 .k3-docs-wrap {
@@ -675,7 +675,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding-bottom: 4px;
   border-bottom: 1px solid var(--color-border);
 }
@@ -718,7 +718,7 @@
   width: min(560px, 100%);
   max-height: calc(100vh - 32px);
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 14px 16px 16px;
@@ -734,7 +734,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
 .kn7-preview-head h2 {
@@ -748,7 +748,7 @@
   display: grid;
   min-width: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 18px;
+  gap: 8px 24px;
   margin: 0;
   padding: 10px 0 0;
   border-top: 1px dashed var(--color-border);
@@ -761,7 +761,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
 .kn7-preview-fields dt {
@@ -835,7 +835,7 @@
   min-width: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: 8px 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -886,7 +886,7 @@
   display: inline-flex;
   max-width: 100%;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   margin: 0;
   padding: 2px 4px;
   border: 0;
@@ -1018,7 +1018,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: 8px 8px;
   width: 100%;
   min-width: 0;
   text-align: left;
@@ -1125,7 +1125,7 @@
 .kn-doc-preview {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
+  gap: 8px 24px;
   margin: 4px 0;
   padding: 8px 10px;
   border-radius: 8px;
@@ -1186,7 +1186,7 @@
   flex-wrap: wrap;
   align-items: center;
   min-width: 0;
-  gap: 6px 8px;
+  gap: 8px 8px;
   margin: 8px 0 2px;
 }
 /* 库内工具条：搜索框与类型桶同一行（窄屏自动换行），不再是两块叠着各占一行。 */
@@ -1208,7 +1208,7 @@
 .kn-type-bucket {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   padding: 4px 10px;
   font: inherit;
@@ -1296,7 +1296,7 @@
 .kn-space-preview {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
+  gap: 8px 24px;
   margin: 4px 0;
   padding: 8px 10px;
   border-radius: 8px;
@@ -1590,7 +1590,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 12px;
+  gap: 8px 12px;
   padding: 2px 2px 0;
   color: var(--color-text-subtle-ls);
   font-size: var(--font-size-ls-1);
@@ -1677,7 +1677,7 @@
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin: 6px 0 0;
   color: var(--color-text-subtle-ls);
   font-size: var(--font-size-ls-1);
@@ -1696,7 +1696,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding: 12px 14px;
   border: var(--border-ls-1);
   border-radius: 6px;
@@ -1775,7 +1775,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
+  gap: 8px;
   padding: 10px 14px;
   border: var(--border-ls-1);
   border-radius: 6px;
@@ -1811,7 +1811,7 @@
   display: grid;
   min-width: 0;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-  gap: 4px 12px;
+  gap: 8px 12px;
   margin: 0;
   font-size: var(--font-size-ls-1);
 }
@@ -1882,7 +1882,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   padding: 12px 14px;
 }
 
@@ -1956,7 +1956,7 @@
   display: grid;
   min-width: 0;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px 14px;
+  gap: 12px 16px;
 }
 
 .knv-kpi--pair {
@@ -1967,7 +1967,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
+  gap: 8px;
   padding: 2px 0;
 }
 
@@ -2022,7 +2022,7 @@
   display: grid;
   min-width: 0;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 5px 14px;
+  gap: 4px 16px;
   margin: 0;
   font-size: var(--font-size-ls-1);
 }
@@ -2085,7 +2085,7 @@
   display: grid;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr) minmax(72px, 2fr) 4rem;
-  gap: 4px 12px;
+  gap: 8px 12px;
   align-items: center;
 }
 
@@ -2251,7 +2251,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
+  gap: 8px;
   padding: var(--space-2);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-sm, 6px);
@@ -2273,7 +2273,7 @@
 
 .knw5-tile-kv > div {
   display: flex;
-  gap: 4px;
+  gap: 8px;
 }
 
 .knw5-tile-kv dt {
@@ -2333,7 +2333,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
 .knw5-lib-group-head {
@@ -2458,7 +2458,7 @@
   min-width: 0;
 }
 .knv-pane--tight {
-  gap: 6px;
+  gap: 8px;
 }
 
 /* ---- 库级管理表单（新建 / 改名 / 删除）--------------------------------
@@ -2521,7 +2521,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 }
 
 .kn-form-label {
@@ -2657,7 +2657,7 @@
   color: var(--color-foreground);
   box-shadow: 0 18px 48px rgb(0 0 0 / 45%);
 }
-.kn-modal-head { display: flex; flex-direction: column; gap: 2px; }
+.kn-modal-head { display: flex; flex-direction: column; gap: 8px; }
 
 /* 页脚：一句写动作边界 + 「数据口径」折叠 + 引用记录入口，同一行（窄屏换行），
    不再把整段免责声明铺在屏上。 */

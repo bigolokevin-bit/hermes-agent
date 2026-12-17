@@ -107,17 +107,19 @@ const PENDING_LIST: ListState = { phase: "loading", rows: [], failure: null, pro
 const PENDING_DETAIL: DetailState = { status: "loading", row: null, failure: null, probe: `${CAPABILITIES_PATH}/detail -> …` };
 const PENDING_GRANTS: GrantsState = { status: "loading", rows: [], failure: null, probe: `${CAPABILITY_GRANTS_PATH} -> …` };
 
-/** One labelled field; a missing value is `—` with the reason in `title`. */
+/** One labelled field; a missing value shows field-specific text with the reason in `title`. */
 function Field({
   label,
   value,
   reason,
   testId,
+  missingLabel,
 }: {
   label: string;
   value: string | null;
   reason?: string;
   testId: string;
+  missingLabel?: string;
 }): ReactNode {
   return (
     <div className="flex min-w-0 flex-col gap-0.5" data-testid={testId}>
@@ -127,7 +129,7 @@ function Field({
         data-missing={value === null ? "true" : undefined}
         title={value === null ? (reason ?? FIELD_REASON) : undefined}
       >
-        {value ?? "—"}
+        {value !== null ? value : missingLabel ?? "—"}
       </dd>
     </div>
   );
@@ -178,8 +180,8 @@ function CapabilityListItem({
         {row.version ? <Badge>{row.version}</Badge> : null}
       </button>
       <span className="m-0 min-w-0 break-words text-xs text-muted-foreground">
-        负责人 {row.owner ?? "—"} · 来源 {row.source ?? "—"} · 签名{" "}
-        {row.hasSignature === null ? "—" : row.hasSignature ? "有" : "无"}
+        负责人 {row.owner ?? "负责人未提供"} · 来源 {row.source ?? "来源未提供"} · 签名{" "}
+        {row.hasSignature === null ? "签名未提供" : row.hasSignature ? "有" : "无"}
       </span>
     </li>
   );
@@ -210,6 +212,7 @@ function DetailCard({
                 这条能力的详情这次没有读出来。
               </p>
               <RequestIdLine requestId={detail.failure?.requestId ?? null} testId="capg-detail-failure-rid" />
+              <Button size="sm" outlined onClick={loadDetailAndGrants}>重新读取</Button>
             </div>
           ) : null}
           {detail.status === "unwired" || detail.status === "denied" ? (
@@ -236,13 +239,14 @@ function DetailCard({
           <Field label="能力 ID" value={row.id} testId="capg-detail-id" />
           <Field label="类型" value={row.type} testId="capg-detail-type" />
           <Field label="版本" value={row.version} testId="capg-detail-version" />
-          <Field label="负责人" value={row.owner} testId="capg-detail-owner" />
-          <Field label="来源" value={row.source} testId="capg-detail-source" />
+          <Field label="负责人" value={row.owner} testId="capg-detail-owner" missingLabel="负责人未提供" />
+          <Field label="来源" value={row.source} testId="capg-detail-source" missingLabel="来源未提供" />
           <Field label="风险等级" value={row.risk} testId="capg-detail-risk" />
           <Field
             label="签名"
             value={row.hasSignature === null ? null : row.hasSignature ? "有（签名材料不在本页展示）" : "无"}
             testId="capg-detail-signature"
+            missingLabel="签名未提供"
           />
           <Field
             label="授权范围"
@@ -350,6 +354,7 @@ function GrantsCard({
                 : "授权目录这次没有读出来。"}
             </p>
             <RequestIdLine requestId={grants.failure?.requestId ?? null} testId="capg-grants-failure-rid" />
+            {grants.status === "error" ? <Button size="sm" outlined onClick={loadDetailAndGrants}>重新读取</Button> : null}
           </div>
         ) : null}
         {grants.status === "ready" && grants.rows.length === 0 ? (
@@ -957,7 +962,7 @@ export function CapabilityGovernancePage(): ReactNode {
   return (
     <div className="flex min-w-0 flex-col gap-4" data-testid="capg-page" data-page="capabilities-governance">
       <header className="flex min-w-0 flex-col gap-1">
-        <h1 className={`m-0 min-w-0 break-words text-xl font-semibold ${themedBody}`}>能力治理</h1>
+        <h2 className={`m-0 min-w-0 break-words text-xl font-semibold ${themedBody}`}>能力治理</h2>
         <p className="m-0 max-w-prose break-words text-xs text-muted-foreground">
           这一页读能力目录与授权记录，并提供注册、批准、停用、授权、撤销与检查；服务没给的项记 `—`，
           写入口未开放时表单会诚实禁用，不会报告假的保存成功。
