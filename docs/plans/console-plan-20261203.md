@@ -792,3 +792,7 @@ P0 飞书凭据 → P1.1 identity → P1.2 knowledge → P1.3 accessMode → P1.
   ③ **④ 审批网络错文案**：已修（`copy.ts` status-0 改为「未能确认…可能已送达…请刷新列表核对状态」，不再说「没有提交成功」，+1 测，failure-copy 棘轮未升）。
   ④ **⑧ 费用角色图例未知**：费用价格部分已由 S5 `9b3a95e8fb` 接 model-prices/cost-summary 完成（跳过）；身份矩阵图例「— 禁止」改「— 未知（无读口）」（+1 测）。
   ⑤ **验证**：vitest approvals+identity **114 files / 702 tests passed**；`tsc -p tsconfig.app.json --noEmit` exit 0；eslint **0 errors**；`check:failure-copy` exit 0。P1 全 8 项至此收口。
+- [x] 2026-12-17 · S7 补口：发布前强制域 eval-gate 预检（bff-v4-serve `2c9ba6398aa1e23e8c4f467eaf88c9968979ffe9`，parent `c5578873`，lane/console-task-actions，3 文件 +314/-4）：
+  ① **BFF `apps/console/server.py` +55/-4**：新增 `_release_eval_gate()` helper（L3669，沿用 `_release_headers` 内部门/租户头 + `chat_call`）；`_release_publish_write`（L5923）在生命周期校验后、迁移前强制调域 `GET /v1/employees/{id}/eval-gate`；`allowed=true` 放行照旧；`eval.no_run` / `eval.below_threshold` → HTTP **409** `release.eval_gate_blocked` + `reason/detail(runId/score/status)`，零状态变更零审计；域不可达 / 非 200 / 不可解析 → **502** `console.upstream_unavailable` fail-closed。
+  ② **测试**：新增 `apps/console/tests/test_bff_release_eval_gate.py` 252 行 **6 用例**（allowed / no_run / below / 不可达 / 无审计无状态变更等）；`test_bff_release.py` +10（旧假域 stub 补 `/eval-gate` 默认 allowed 的最小适配）。施工腿报 `ONLY=apps/console/tests` 门禁 **failed=0 passed=932**（脚本整体 exit 1 仅因预存域副本漂移闸，兄弟仓冻结副本，与改动无交集）；lead 抽跑 `test_bff_release_eval_gate.py` + `test_bff_release.py` = **23 passed**。
+  ③ **诚实缺口**：S7 金丝雀流量比例与自动回滚、前端评测报告页仍未做；域侧 suite/run/gate 契约沿用既有切片。
