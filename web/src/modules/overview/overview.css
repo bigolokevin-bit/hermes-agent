@@ -7,14 +7,14 @@
   flex-direction: column;
   gap: var(--space-ls-3);
   min-width: 0;
-  padding: 0 2px var(--space-ls-6);
+  padding: 0 var(--space-1) var(--space-ls-6);
   overflow-x: hidden;
 }
 
 /* ---------- 页头：外壳已有面包屑与唯一 h1；本页给一句人话摘要 + 元数据 + 按钮 ---------- */
 .ov5-summary {
   display: grid;
-  gap: 2px;
+  gap: var(--space-1);
   margin-bottom: var(--space-ls-2);
   min-width: 0;
 }
@@ -66,7 +66,7 @@
 
 .ov5-fact::before {
   content: '·';
-  margin-right: 5px;
+  margin-right: var(--space-1);
   color: var(--color-text-faint-ls);
 }
 
@@ -79,7 +79,7 @@
 .ov5-fresh {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   margin: 0;
   color: var(--color-text-faint-ls);
   font-size: var(--font-size-ls-1);
@@ -150,7 +150,7 @@
   font-size: var(--font-size-ls-1);
 }
 .ov5-kpi-diag > summary { cursor: pointer; }
-.ov5-kpi-diag .ov5-kpis-gaps { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+.ov5-kpi-diag .ov5-kpis-gaps { display: block; margin-top: var(--space-1); overflow-wrap: anywhere; }
 
 /* 需要处理：Blockers 主（2fr）、PendingCard 次（1fr）；align-items:start 让
    两卡各自按内容收高，空态卡不互相撑高。≤1180 的媒体查询回落单列。 */
@@ -186,13 +186,13 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .ov5-kpis-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
   align-items: stretch;
 }
 
@@ -224,13 +224,13 @@
   flex-direction: column;
   gap: 0;
   min-width: 0;
-  padding: 16px 14px 15px;
+  padding: var(--space-4) var(--space-3) var(--space-4);
 }
 
 .ov5-seg-hd {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
   min-height: 17px;
 }
@@ -238,7 +238,7 @@
 .ov5-seg-label {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   margin: 0;
   color: var(--color-text-subtle-ls);
   font-size: var(--font-size-0);
@@ -252,11 +252,11 @@
 .ov5-seg-main {
   display: flex;
   align-items: baseline;
-  gap: 5px;
+  gap: var(--space-1);
   min-width: 0;
   /* 主数字位固定一行高：无值降到「—」时整张卡不高矮跳。 */
   min-height: 48px;
-  margin-top: 6px;
+  margin-top: var(--space-2);
 }
 
 .ov5-seg .ov5-kpi-value {
@@ -277,9 +277,9 @@
   text-overflow: ellipsis;
 }
 
-.ov5-seg .ov5-seg-foot + .ov5-seg-foot { margin-top: 3px; }
+.ov5-seg .ov5-seg-foot + .ov5-seg-foot { margin-top: var(--space-1); }
 
-.ov5-seg .ov5-seg-foot + .ov5-seg-plot { margin-top: 8px; }
+.ov5-seg .ov5-seg-foot + .ov5-seg-plot { margin-top: var(--space-2); }
 
 /* ---------- 卡内浮层：--panel-2 底 + 1px --line + 6px 圆角 + 12px 内距 ----------
    朝下开；卡贴近视口底部时 data-flip=1 翻到卡上方。右侧卡贴右边界对齐，
@@ -292,7 +292,7 @@
   left: 0;
   width: 340px;
   max-width: calc(100vw - 26px);
-  padding: 12px;
+  padding: var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-2);
   background: var(--panel-2);
@@ -334,7 +334,7 @@
 }
 
 .ov5-pop-hd {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
   color: var(--color-text-muted-ls);
   font-size: var(--font-size-0);
   line-height: 15px;
@@ -342,13 +342,13 @@
 }
 
 .ov5-pop-sec + .ov5-pop-sec {
-  margin-top: 6px;
-  padding-top: 6px;
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--color-border-subtle-ls);
 }
 
 .ov5-pop-t {
-  margin: 2px 0 2px;
+  margin: var(--space-1) 0 var(--space-1);
   color: var(--color-text-faint-ls);
   font-size: var(--font-size-ls-1);
   line-height: 14px;
@@ -361,7 +361,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-2);
   min-height: 24px;
   min-width: 0;
 }
@@ -397,7 +397,7 @@
 .ov5-seg-plot {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   height: 12px;
   min-width: 0;
 }
@@ -428,7 +428,7 @@
 .ov5-mini {
   display: flex;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--space-1);
   height: 12px;
   flex: none;
 }
@@ -471,8 +471,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 14px;
-  padding-top: 6px;
+  gap: var(--space-1) var(--space-3);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--color-border-subtle-ls);
 }
 
@@ -504,22 +504,22 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px 13px;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3);
 }
 
 .ov5-kpi-hd {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 8px;
+  gap: var(--space-1) var(--space-2);
   min-width: 0;
 }
 
 .ov5-kpi-title {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   margin: 0;
   color: var(--color-text-subtle-ls);
   font-size: var(--font-size-0);
@@ -543,12 +543,12 @@
 .ov5-block-hd a {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   color: var(--color-text-muted-ls);
   font-size: var(--font-size-ls-1);
   text-decoration: none;
   border-bottom: 1px solid var(--color-border-subtle-ls);
-  padding-bottom: 1px;
+  padding-bottom: var(--space-1);
   white-space: nowrap;
 }
 
@@ -576,7 +576,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 5px;
+  gap: var(--space-1);
   min-width: 0;
   /* 主数字位永远留一行高：即使降到小号「—」，卡头到正文的节奏不塌。 */
   min-height: 30px;
@@ -647,7 +647,7 @@
 .ov5-kpi-foot a {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   color: var(--color-text-ls);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -657,9 +657,9 @@
 .ov5-stamps {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 10px;
+  gap: 0 var(--space-2);
   margin-top: auto;
-  padding-top: 5px;
+  padding-top: var(--space-1);
   border-top: 1px solid var(--color-border-subtle-ls);
   color: var(--color-text-faint-ls);
   font-family: var(--font-family-mono-ls);
@@ -672,9 +672,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 12px;
-  margin-top: 2px;
-  padding-top: 5px;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
   border-top: 1px solid var(--color-border-subtle-ls);
 }
 
@@ -687,8 +687,8 @@
 
 /* 卡底折叠区：不可得读数默认收起，标题只报条数 */
 .ov5-gaps {
-  margin-top: 4px;
-  padding-top: 4px;
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
   border-top: 1px solid var(--color-border-subtle-ls);
   color: var(--color-text-faint-ls);
   font-size: var(--font-size-ls-1);
@@ -705,8 +705,8 @@
 
 .ov5-gaps ul {
   display: grid;
-  gap: 2px;
-  margin: 4px 0 0;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -714,7 +714,7 @@
 .ov5-gaps li {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 6px;
+  gap: var(--space-1) var(--space-2);
   line-height: 1.45;
 }
 
@@ -727,7 +727,7 @@
 }
 
 .ov5-stamp em {
-  margin-left: 6px;
+  margin-left: var(--space-2);
   font-style: normal;
   color: var(--color-text-faint-ls);
   opacity: 0.9;
@@ -737,8 +737,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
-  padding-top: 5px;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
   border-top: 1px dashed var(--color-border-subtle-ls);
   color: var(--color-text-muted-ls);
   font-size: var(--font-size-ls-1);
@@ -749,7 +749,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--color-text-faint-ls);
   font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-1);
@@ -757,14 +757,14 @@
 
 .ov5-gates {
   display: grid;
-  margin-top: 1px;
+  margin-top: var(--space-1);
 }
 
 .ov5-gate {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 3px 0;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
   border-top: 1px solid var(--color-border-subtle-ls);
   font-size: var(--font-size-0);
 }
@@ -772,7 +772,7 @@
 .ov5-gk {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   width: 86px;
   flex: none;
   color: var(--color-text-subtle-ls);
@@ -833,7 +833,7 @@
 
 /* 交集句：骨架没有描边提示框——一行 11px 弱色文字，允许两行换行，不做底色块。 */
 .ov5-hnarrow {
-  margin: 2px 0 0;
+  margin: var(--space-1) 0 0;
   padding: 0;
   color: var(--color-text-faint-ls);
   font-size: var(--font-size-0);
@@ -845,11 +845,11 @@
   font-weight: var(--font-weight-ls-regular);
 }
 
-.ov5-hsep { margin: 0 5px; color: var(--color-text-faint-ls); }
+.ov5-hsep { margin: 0 var(--space-1); color: var(--color-text-faint-ls); }
 
 .ov5-stack {
   margin-top: auto;
-  padding-top: 5px;
+  padding-top: var(--space-1);
 }
 
 .ov5-stack-svg {
@@ -880,8 +880,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 11px;
-  margin-top: 5px;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-1);
   color: var(--color-text-faint-ls);
   font-size: var(--font-size-ls-1);
 }
@@ -889,7 +889,7 @@
 .ov5-legend > span {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   white-space: nowrap;
 }
 
@@ -956,9 +956,9 @@
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 28px;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   border-top: 1px solid var(--color-border-subtle-ls);
 }
 
@@ -998,7 +998,7 @@
 
 .ov5-pill {
   flex: none;
-  padding: 1px 5px;
+  padding: var(--space-1) var(--space-1);
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-hairline);
   font-size: var(--font-size-ls-1);
@@ -1036,9 +1036,9 @@
 .ov5-cs {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   min-width: 0;
-  padding: 9px 12px;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-2);
   background: var(--color-surface-ls);
@@ -1053,7 +1053,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 .ov5-cs-k {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   flex: none;
   color: var(--color-text-subtle-ls);
   font-family: var(--font-family-mono-ls);
@@ -1064,7 +1064,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 .ov5-cs-v {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -1120,8 +1120,8 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 .ov5-block-bd {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 11px 13px 10px;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3) var(--space-2);
 }
 
 .ov5-block-hd {
@@ -1129,13 +1129,13 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 8px;
+  gap: var(--space-1) var(--space-2);
 }
 
 .ov5-block-hd h2 {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   margin: 0;
   color: var(--color-text-subtle-ls);
   font-size: var(--font-size-0);
@@ -1158,8 +1158,8 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 .ov5-hnum {
   display: flex;
   align-items: baseline;
-  gap: 5px;
-  margin-top: 1px;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
   color: var(--color-text-ls);
   line-height: 1.05;
 }
@@ -1197,8 +1197,8 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 .ov5-hsay-peak {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  margin-left: 8px;
+  gap: var(--space-1);
+  margin-left: var(--space-2);
   color: var(--color-text-faint-ls);
 }
 
@@ -1325,9 +1325,9 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   right: 4px;
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
   max-width: 70%;
-  padding: 2px 6px;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-1);
   background: color-mix(in srgb, var(--color-surface-raised-ls) 92%, transparent);
@@ -1359,15 +1359,15 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 12px;
-  padding-bottom: 4px;
+  gap: var(--space-1) var(--space-3);
+  padding-bottom: var(--space-1);
   border-bottom: 1px solid var(--color-border-subtle-ls);
 }
 
 .ov5-stat {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   color: var(--color-text-faint-ls);
   font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-1);
@@ -1383,9 +1383,9 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 .ov5-skelrow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 38px;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   border-top: 1px solid var(--color-border-subtle-ls);
 }
 
@@ -1406,7 +1406,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-1);
   color: var(--color-text-muted-ls);
   font-size: var(--font-size-ls-1);
   text-decoration: none;
@@ -1419,8 +1419,8 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
-  padding-top: 5px;
+  gap: var(--space-1) var(--space-2);
+  padding-top: var(--space-1);
   border-top: 1px dashed var(--color-border-subtle-ls);
   color: var(--color-text-muted-ls);
   font-size: var(--font-size-0);
@@ -1435,9 +1435,9 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 2px 10px;
+  gap: var(--space-1) var(--space-2);
   margin-top: auto;
-  padding-top: 5px;
+  padding-top: var(--space-1);
   border-top: 1px solid var(--color-border-subtle-ls);
 }
 
@@ -1455,7 +1455,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 .ov5-heat24 {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -1517,9 +1517,9 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 38px;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   border-top: 1px solid var(--color-border-subtle-ls);
   color: var(--color-text-muted-ls);
   font-size: var(--font-size-1);
@@ -1544,7 +1544,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 
 .ov5-wtable th,
 .ov5-wtable td {
-  padding: 6px 8px;
+  padding: var(--space-2) var(--space-2);
   text-align: left;
   border-top: 1px solid var(--color-border-subtle-ls);
   white-space: nowrap;
@@ -1572,7 +1572,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 }
 
 .ov5-wtable-note {
-  margin-top: 6px;
+  margin-top: var(--space-2);
   font-size: var(--font-size-0);
   color: var(--color-text-faint-ls, var(--color-text-muted-ls));
 }
@@ -1589,7 +1589,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 /* 运行状态四色：运行中=蓝、成功=绿、失败=红、未知=中性 */
 .ov5-runstate {
   flex: none;
-  padding: 1px 5px;
+  padding: var(--space-1) var(--space-1);
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-hairline);
   font-size: var(--font-size-ls-1);
@@ -1631,7 +1631,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   flex: 1;
   min-width: 0;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--space-1);
 }
 
 .ov5-bline1 {
@@ -1667,9 +1667,9 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: var(--space-1) var(--space-3);
   margin-top: auto;
-  padding-top: 5px;
+  padding-top: var(--space-1);
   border-top: 1px solid var(--color-border-subtle-ls);
   color: var(--color-text-faint-ls);
   font-family: var(--font-family-mono-ls);
@@ -1679,7 +1679,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 .ov5-pending-count {
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--space-1);
   white-space: nowrap;
 }
 
@@ -1701,7 +1701,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px 14px;
+  gap: var(--space-1) var(--space-3);
   margin-top: var(--space-ls-1);
   padding-top: var(--space-ls-2);
   border-top: 1px solid var(--color-border-subtle-ls);
@@ -1714,7 +1714,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 6px;
+  gap: var(--space-1) var(--space-2);
   color: var(--color-text-faint-ls);
   font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-1);
@@ -1734,7 +1734,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 
 .ov5-health .ov5-kpi-issue {
   flex: 1 1 100%;
-  padding-top: 3px;
+  padding-top: var(--space-1);
   border-top: 0;
 }
 
@@ -1785,7 +1785,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 .ov5-empty-line a {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   color: var(--color-text-muted-ls);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1795,7 +1795,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   color: var(--color-text-faint-ls);
   font-size: var(--font-size-ls-1);
   overflow-wrap: anywhere;
@@ -1804,7 +1804,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 .ov5-req button {
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-1);
-  padding: 1px 5px;
+  padding: var(--space-1) var(--space-1);
   background: transparent;
   color: var(--color-text-muted-ls);
   font-size: var(--font-size-ls-1);
@@ -1855,9 +1855,9 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 .ov5-range-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   height: 28px;
-  padding: 0 6px 0 8px;
+  padding: 0 var(--space-2) 0 var(--space-2);
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-1);
   background: var(--color-surface-ls);
@@ -1904,7 +1904,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   display: inline-flex;
   align-items: center;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 var(--space-2);
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-1);
   background: var(--color-surface-ls);
@@ -1925,7 +1925,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   z-index: var(--z-ls-dropdown);
   display: grid;
   min-width: 168px;
-  padding: 4px;
+  padding: var(--space-1);
   border: 1px solid var(--color-border-ls);
   border-radius: var(--radius-2);
   background: var(--color-surface-raised-ls);
@@ -1935,8 +1935,8 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 .ov5-more-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border: 0;
   border-radius: var(--radius-1);
   background: transparent;
@@ -1957,8 +1957,8 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 .ov5-more-state {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
   color: var(--color-text-faint-ls);
   font-size: var(--font-size-ls-1);
 }
@@ -1993,9 +1993,9 @@ section.ov5-page > textarea[data-testid="ov6-summary-fallback"] {
   /* 首排三卡在窄屏上下堆叠：卡间竖排，高度让内容自己收口（375 不许横向溢出）。 */
   .ov5-kpis-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    gap: var(--space-2);
   }
-  .ov5-seg-bd { padding: 16px 12px 14px; }
+  .ov5-seg-bd { padding: var(--space-4) var(--space-3) var(--space-3); }
   .ov5-seg-main { min-height: 44px; }
   .ov5-seg .ov5-kpi-value { font-size: var(--font-size-6); }
   /* 窄屏副读数允许折行：堆叠后宽度够，宁可两行也不截断关键读数。 */
@@ -2021,7 +2021,7 @@ section.ov5-page > textarea[data-testid="ov6-summary-fallback"] {
   .ov5-head-actions {
     width: 100%;
     justify-content: flex-start;
-    gap: 6px;
+    gap: var(--space-2);
     flex-wrap: nowrap;
   }
   .ov5-range-chip,
@@ -2045,7 +2045,7 @@ section.ov5-page > textarea[data-testid="ov6-summary-fallback"] {
   .ov5-trend-svg { height: 128px; }
   .ov5-tip { max-width: 92%; }
   .ov5-legend-note { margin-left: 0; }
-  .ov5-pagefoot { gap: 4px 10px; }
+  .ov5-pagefoot { gap: var(--space-1) var(--space-2); }
   .ov5-health .ov5-stamps { flex-basis: 100%; }
 }
 
@@ -2054,10 +2054,10 @@ section.ov5-page > textarea[data-testid="ov6-summary-fallback"] {
    三卡合计 ~360px，处置行回到首屏；第二行副读数收进浮层/脚注保真
    （DOM 与浮层数据不丢），桌面 1440/1920 的 157px 卡高不受影响。 */
 @media (max-width: 560px) {
-  .ov5-kpis-row { gap: 6px; }
-  .ov5-seg-bd { padding: 8px 12px; }
+  .ov5-kpis-row { gap: var(--space-2); }
+  .ov5-seg-bd { padding: var(--space-2) var(--space-3); }
   .ov5-seg-hd { min-height: 15px; }
-  .ov5-seg-main { min-height: 34px; margin-top: 2px; }
+  .ov5-seg-main { min-height: 34px; margin-top: var(--space-1); }
   /* 紧凑卡只留一行 guidance：回单行省略，不折行把卡撑高。 */
   .ov5-seg .ov5-seg-foot {
     white-space: nowrap;
@@ -2065,13 +2065,13 @@ section.ov5-page > textarea[data-testid="ov6-summary-fallback"] {
     text-overflow: ellipsis;
   }
   .ov5-seg .ov5-seg-foot + .ov5-seg-foot { display: none; }
-  .ov5-seg .ov5-seg-foot + .ov5-seg-plot { margin-top: 4px; }
+  .ov5-seg .ov5-seg-foot + .ov5-seg-plot { margin-top: var(--space-1); }
   .ov5-seg-legend {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 2px 10px;
-    margin-top: 4px;
+    gap: var(--space-1) var(--space-2);
+    margin-top: var(--space-1);
     color: var(--color-text-faint-ls);
     font-size: var(--font-size-ls-1);
     line-height: 14px;
@@ -2079,7 +2079,7 @@ section.ov5-page > textarea[data-testid="ov6-summary-fallback"] {
   .ov5-seg-legend > span {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
     white-space: nowrap;
     font-variant-numeric: var(--tabular-ls);
   }
@@ -2122,7 +2122,7 @@ section.ov5-page > textarea[data-testid="ov6-summary-fallback"] {
   /* 错误卡里的请求编号复制小钮：padding 撑到 36px 命中高。 */
   .ov5-req button {
     min-height: 36px;
-    padding: 4px 10px;
+    padding: var(--space-1) var(--space-2);
   }
   /* 行内文字链接（19.6–20.6px）：inline-flex min-height 扩命中区，视觉不放大。 */
   .ov5-kpi-meta a,
