@@ -1,41 +1,29 @@
 /**
- * 配置变更提案面板（员工详情 → 配置 → 配置变更提案）。
+ * 配置变更提案面板（员工详情 → 配置 → 配置变更提案）——只读审计。
  *
- * 语义（后端已定，前端不另造）：提案只是意图；批准 = 服务端把 payload
- * 叠到基准版本后走现有版本写口新建版本（基准被推进、且同字段无冲突时叠到
- * 当前生效版本；同字段冲突回 409 `employee.proposal_conflict_base_version`），
- * 生效时间以回包 effectiveFrom 为准；驳回只改提案状态，不动生效配置。字段级 diff 只展示服务端在提案
- * 投影里给的 `diff.before/after`，拿不到就如实写「服务端未返回 diff」。
+ * 2026-12-17 用户拍板「保留纯读审计，去掉清空与写口」：提交/批准/驳回
+ * 三个写口已从 BFF 与域侧撤除（410 Gone），本面板只读展示历史提案，
+ * 不再改变任何提案状态。字段级 diff 只展示服务端在提案投影里给的
+ * `diff.before/after`，拿不到就如实写「服务端未返回 diff」。
  *
  * 失败口径：列表/详情失败走 `failureCopy` 七键，工程字段（code、
- * 请求编号）只进 title；批准/驳回的 409 `employee.proposal_not_pending`
- * 与提权错误 `employee.version_requires_approval` 按要求在正文点名，
- * 且失败块里不出现任何成功字样。
+ * 请求编号）只进 title；失败块里不出现任何成功字样。
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Inbox, RefreshCw, TriangleAlert } from "lucide-react";
 import { Button, Card, CardContent } from "@nous-research/ui";
 import { failureCopy } from "@/components/console/failureCopy";
-import { fetchJSON } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
-import { NoWriteSessionError, parseBudgetLimitInput, readEffectiveVersionRow, writeFailure } from "./employeeEdits";
 import {
   PROPOSALS_PAGE_LIMIT,
-  PROPOSALS_MAX_LIMIT,
   PROPOSAL_STATUS_FILTERS,
-  approveConfigProposal,
-  buildBudgetProposal,
-  createConfigProposal,
   diffValueText,
   fetchProposalDetail,
   fetchProposalPage,
   proposalIdOf,
-  proposalFieldLabel,
   proposalReadFailure,
   proposalStatusLabel,
-  readConflictFields,
   readServerDiff,
-  rejectConfigProposal,
   type ProposalStatusFilter,
   type ServerDiffRow,
 } from "./configProposals";
@@ -104,12 +92,6 @@ type DetailState =
   | { k: "ready"; data: Rec }
   | { k: "failed"; failure: Failure };
 
-type DecisionMode = "approve" | "reject";
-
-type RowNotice =
-  | { kind: "ok"; text: string }
-  | { kind: "error"; text: string; title: string };
-
 const ERROR_TEXT_CLASS = "text-xs text-[#ff8f8f]";
 const NOTE_TEXT_CLASS = "text-xs text-white/60";
 
@@ -120,23 +102,11 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DetailState>({ k: "loading" });
-  const [panel, setPanel] = useState<{ id: string; mode: DecisionMode } | null>(null);
-  const [approvalRef, setApprovalRef] = useState("");
-  const [decisionNote, setDecisionNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [notices, setNotices] = useState<Record<string, RowNotice>>({});
-  const [reread, setReread] = useState<{ id: string; text: string } | null>(null);
-  const [submitLimit, setSubmitLimit] = useState("");
-  const [submitNote, setSubmitNote] = useState("");
-  const [submitState, setSubmitState] = useState<{ k: "idle" | "busy" } | { k: "ok"; text: string } | { k: "error"; text: string; title: string }>({ k: "idle" });
+  /** 加载更多失败的提示（行级通知随写口一起撤除）。 */
+  const [moreError, setMoreError] = useState<{ text: string; title: string } | null>(null);
 
   const listGen = useRef(0);
   const detailGen = useRef(0);
-  /** 已渲染的条数：刷新重读要按这个数取回，否则翻过页再操作会把列表缩回第一页。 */
-  const loadedRef = useRef(0);
-  useEffect(() => {
-    loadedRef.current = list.k === "ready" ? list.items.length : 0;
-  }, [list]);
 
   const load = useCallback(
     async (cursor: string | null, append: boolean) => {
@@ -164,14 +134,8 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
             if (prev.k !== "ready") return prev;
             return { ...prev, nextCursor: null };
           });
-          setNotices((prev) => ({
-            ...prev,
-            __more__: {
-              kind: "error",
-              text: failureOf(err, "提案列表").headline,
-              title: failureOf(err, "提案列表").title,
-            },
-          }));
+          const f = failureOf(err, "提案列表");
+          setMoreError({ text: f.headline, title: f.title });
         } else {
           setList({ k: "failed", failure: failureOf(err, "提案列表") });
         }
@@ -207,248 +171,6 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
     void loadDetail(id);
   }
 
-  /**
-   * 重读回来后复核已写下的成功条：成功文案是「服务端回包说成功」，
-   * 列表是「服务端现在的状态」，两者不一致时不能让成功条继续挂着——
-   * 批准后这行仍是「待审批」，就说明本次操作还没在列表里成立，
-   * 而页面上那颗「批准」钮还点得动。
-   */
-  const reconcileNotices = useCallback((rows: Rec[]) => {
-    const statusById = new Map<string, string>();
-    for (const row of rows) {
-      const id = pickString(row.proposalId, row.id);
-      if (id) statusById.set(id, pickString(row.status) ?? "");
-    }
-    setNotices((prev) => {
-      let changed = false;
-      const next: typeof prev = { ...prev };
-      for (const [id, notice] of Object.entries(prev)) {
-        if (id.startsWith("__") || notice.kind !== "ok") continue;
-        if (statusById.get(id) !== "pending") continue;
-        next[id] = {
-          kind: "error",
-          text: "列表重读后这条仍显示为「待审批」：本次操作结果未在列表里成立，请点「重新读取」核对后再决定，不要重复提交。",
-          title: "",
-        };
-        changed = true;
-      }
-      return changed ? next : prev;
-    });
-  }, []);
-
-  /** 批准/驳回成功后的静默重读：不卸已渲染列表，不做乐观更新。
-   *  取回条数按已加载条数（上限 PROPOSALS_MAX_LIMIT/页），避免操作一次就从第 3 页缩回 20 条。 */
-  const refreshList = useCallback(async () => {
-    const gen = ++listGen.current;
-    const target = Math.max(PROPOSALS_PAGE_LIMIT, loadedRef.current);
-    try {
-      const items: Rec[] = [];
-      const seen = new Set<string>();
-      let cursor: string | null = null;
-      do {
-        const want = Math.min(PROPOSALS_MAX_LIMIT, Math.max(1, target - items.length));
-        const page = await fetchProposalPage(empId, filter, cursor, want);
-        if (gen !== listGen.current) return;
-        for (const row of page.items) {
-          const id = proposalIdOf(row) ?? "";
-          if (id && seen.has(id)) continue;
-          if (id) seen.add(id);
-          items.push(row);
-        }
-        cursor = page.nextCursor;
-      } while (cursor && items.length < target);
-      setList({ k: "ready", items, nextCursor: cursor });
-      reconcileNotices(items);
-    } catch {
-      if (gen !== listGen.current) return;
-      setNotices((prev) => ({
-        ...prev,
-        __refresh__: { kind: "error", text: "列表已写入，但重读列表失败；请点「重新读取」核对。", title: "" },
-      }));
-    }
-  }, [empId, filter, reconcileNotices]);
-
-  async function rereadEffective(id: string, expectedVersionId: string): Promise<void> {
-    try {
-      const cfg = await fetchJSON<unknown>(`/agent-api/api/effective-config?id=${encodeURIComponent(empId)}`);
-      const row = readEffectiveVersionRow(cfg);
-      const no = row && typeof row.versionNo === "number" ? row.versionNo : null;
-      const headId = row ? pickString(row.id, row.versionId) : null;
-      const head = no === null ? "当前版本编号未回传" : `当前 v${no}`;
-      // 回包带了 versionId 就把它和生效版本对上：「已创建新版本」与「当前 vN」
-      // 是两句独立读数，不比对就等于让读者自己猜 N 是不是刚刚那一版。
-      const same =
-        headId && expectedVersionId ? (headId === expectedVersionId ? "same" : "other") : "unknown";
-      const tail =
-        same === "same"
-          ? "，即本次生成的版本。"
-          : same === "other"
-            ? "，但不是本次生成的版本（可能尚未到生效时点，或另有版本）。"
-            : "。";
-      setReread({
-        id,
-        text: row
-          ? `已重读员工生效配置：${head}${tail}`
-          : "已重读员工生效配置，但回包没有版本行：生效状态未知。",
-      });
-    } catch (err: unknown) {
-      const f = failureOf(err, "员工生效配置");
-      setReread({ id, text: `列表已刷新，但重读员工生效配置失败：${f.headline}` });
-    }
-  }
-
-  function openPanel(id: string, mode: DecisionMode): void {
-    setPanel({ id, mode });
-    setApprovalRef("");
-    setDecisionNote("");
-    setNotices((prev) => {
-      const next = { ...prev };
-      delete next[id];
-      return next;
-    });
-  }
-
-  function decisionFailureText(err: unknown, mode: DecisionMode): RowNotice {
-    const action = mode === "approve" ? "本次批准" : "本次驳回";
-    if (err instanceof NoWriteSessionError) {
-      return { kind: "error", text: err.message, title: "" };
-    }
-    const f = writeFailure(err);
-    const title = [f.code, f.message, f.requestId ? `请求编号 ${f.requestId}` : null]
-      .filter((v): v is string => Boolean(v))
-      .join(" · ");
-    if (f.code === "employee.proposal_not_pending") {
-      return {
-        kind: "error",
-        text: `这条提案已不是待审状态，${action}没有发生：employee.proposal_not_pending。`,
-        title,
-      };
-    }
-    if (f.code === "employee.proposal_conflict_base_version") {
-    const fields = readConflictFields(err).map(proposalFieldLabel);
-    return {
-      kind: "error",
-      text:
-        (fields.length
-          ? `基准版本之后已有人改过这些字段：${fields.join("、")}。`
-          : "这条提案的基准版本之后已有人改过同一批字段。") +
-        `${action}没有发生；请基于当前生效版本重新提交提案（employee.proposal_conflict_base_version）。`,
-      title,
-    };
-  }
-  if (f.code === "employee.version_requires_approval") {
-      return {
-        kind: "error",
-        text: "这次批准包含提权，但缺少审批引用：请填写 approvalRef 后再提交（employee.version_requires_approval）。",
-        title,
-      };
-    }
-    if (f.code === "employee.proposal_base_version_missing") {
-      return {
-        kind: "error",
-        text: "这条提案的基准版本已不在服务端（employee.proposal_base_version_missing）；本次批准没有发生，请重新提交提案。",
-        title,
-      };
-    }
-    return { kind: "error", text: `${action}没有发生：${f.message}`, title };
-  }
-
-  async function submitDecision(id: string, mode: DecisionMode): Promise<void> {
-    if (busy) return;
-    if (mode === "reject" && !decisionNote.trim()) {
-      setNotices((prev) => ({
-        ...prev,
-        [id]: { kind: "error", text: "驳回需要填写理由（服务端 decisionNote 必填）；本条没有提交。", title: "" },
-      }));
-      return;
-    }
-    setBusy(true);
-    try {
-      const res =
-        mode === "approve"
-          ? await approveConfigProposal(empId, id, approvalRef)
-          : await rejectConfigProposal(empId, id, decisionNote.trim());
-      setPanel(null);
-      setApprovalRef("");
-      setDecisionNote("");
-      if (mode === "approve") {
-        const effectiveFrom = pickString(res.effectiveFrom);
-        // 生成的是哪一版必须点名：回包带 versionId 就写出来，不带就明说没有
-        // 回传（不许让读者以为「已创建」等于知道落在哪一版）。
-        const versionId = pickString(res.versionId);
-        setNotices((prev) => ({
-          ...prev,
-          [id]: {
-            kind: "ok",
-            text:
-              "已创建新版本，按 effectiveFrom 生效" +
-              (effectiveFrom ? `：生效时间 ${beijing(effectiveFrom)}（服务端回包）。` : "：生效时间未回传。") +
-              (versionId ? `生成版本：${versionId}。` : "回包未给生成版本号：请到版本列表核对落在哪一版。"),
-          },
-        }));
-        setReread(null);
-        void refreshList();
-        void rereadEffective(id, versionId ?? "");
-      } else {
-        setNotices((prev) => ({ ...prev, [id]: { kind: "ok", text: "已驳回这条提案；生效配置没有被改写。" } }));
-        void refreshList();
-      }
-    } catch (err: unknown) {
-      setNotices((prev) => ({ ...prev, [id]: decisionFailureText(err, mode) }));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function submitProposal(): Promise<void> {
-    if (submitState.k === "busy") return;
-    const parsed = parseBudgetLimitInput(submitLimit);
-    if (parsed.error) {
-      setSubmitState({ k: "error", text: parsed.error, title: "" });
-      return;
-    }
-    if (!submitNote.trim()) {
-      setSubmitState({ k: "error", text: "提案必须填写变更说明（changeNote 必填）；本条没有提交。", title: "" });
-      return;
-    }
-    setSubmitState({ k: "busy" });
-    let versionRow: Rec | null;
-    try {
-      versionRow = readEffectiveVersionRow(
-        await fetchJSON<unknown>(`/agent-api/api/effective-config?id=${encodeURIComponent(empId)}`),
-      );
-    } catch (err: unknown) {
-      const f = failureOf(err, "当前生效配置");
-      setSubmitState({ k: "error", text: `读取当前生效配置失败，提案没有提交：${f.headline}`, title: f.title });
-      return;
-    }
-    const draft = buildBudgetProposal(versionRow, parsed.value);
-    if (!draft.ok) {
-      setSubmitState({ k: "error", text: draft.reason, title: "" });
-      return;
-    }
-    try {
-      await createConfigProposal(empId, draft.payload, submitNote.trim(), draft.basedOnVersionId);
-      setSubmitState({
-        k: "ok",
-        text: "提案已提交，等待审批；批准后由服务端新建版本（历史版本不会被改写）。",
-      });
-      setSubmitNote("");
-      void refreshList();
-    } catch (err: unknown) {
-      if (err instanceof NoWriteSessionError) {
-        setSubmitState({ k: "error", text: err.message, title: "" });
-        return;
-      }
-      const f = writeFailure(err);
-      setSubmitState({
-        k: "error",
-        text: `提案没有提交成功：${f.message}`,
-        title: [f.code, f.requestId ? `请求编号 ${f.requestId}` : null].filter((v): v is string => Boolean(v)).join(" · "),
-      });
-    }
-  }
-
   const hasEmp = empId.trim() !== "";
 
   return (
@@ -463,14 +185,13 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
           ) : null}
         </div>
         <p className="px-4 py-2 text-[11px] text-white/45" data-testid="edcfg-proposal-readonly-note">
-          提案只是意图：批准时服务端把提案内容叠加到基准版本，走与「保存为新版本」同一条路径并新建版本；
-          生效时间以回包 effectiveFrom 为准，历史版本不会被改写。驳回只改提案状态，不动生效配置。
+          历史配置提案只读审计；写口（提交/批准/驳回）已撤除，本页不再改变任何提案状态。
         </p>
         <div className="console-divider" />
 
         {!hasEmp ? (
           <p className={`px-4 py-3 ${NOTE_TEXT_CLASS}`} data-testid="edcfg-proposal-no-employee">
-            缺少员工编号，无法读取或提交提案。
+            缺少员工编号，无法读取提案。
           </p>
         ) : (
           <>
@@ -552,9 +273,7 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
                   const status = pickString(row.status);
                   const note = pickString(row.changeNote) ?? "（无变更说明）";
                   const createdAt = pickString(row.createdAt);
-                  const notice = id ? notices[id] : undefined;
                   const isOpen = id !== null && openId === id;
-                  const inPanel = id !== null && panel?.id === id;
                   return (
                     <li key={id ?? `row-${i}`} className="min-w-0 px-4 py-3" data-testid={`edcfg-proposal-row-${i}`}>
                       <div className="grid min-w-0 grid-cols-1 gap-1 sm:grid-cols-[minmax(0,0.5fr)_minmax(0,1.4fr)_minmax(0,0.9fr)_auto] sm:items-center sm:gap-2">
@@ -585,95 +304,8 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
                           >
                             {isOpen ? "收起详情" : "查看详情"}
                           </Button>
-                          <Button
-                            size="sm"
-                            outlined
-                            disabled={id === null || status !== "pending" || busy}
-                            onClick={() => {
-                              if (id) openPanel(id, "approve");
-                            }}
-                            data-testid={`edcfg-proposal-approve-${i}`}
-                            title={status !== "pending" ? "只有待审批的提案可以批准。" : "批准 = 服务端新建版本"}
-                          >
-                            批准
-                          </Button>
-                          <Button
-                            size="sm"
-                            outlined
-                            disabled={id === null || status !== "pending" || busy}
-                            onClick={() => {
-                              if (id) openPanel(id, "reject");
-                            }}
-                            data-testid={`edcfg-proposal-reject-${i}`}
-                            title={status !== "pending" ? "只有待审批的提案可以驳回。" : "驳回只改提案状态"}
-                          >
-                            驳回
-                          </Button>
                         </div>
                       </div>
-
-                      {inPanel ? (
-                        <div className="mt-2 rounded-md border border-white/10 p-2" data-testid={`edcfg-proposal-decision-${i}`}>
-                          {panel.mode === "approve" ? (
-                            <>
-                              <p className="text-xs text-white/70">
-                                批准会由服务端把这条提案叠到基准版本并新建版本（基准之后若有人改过同一字段，会回 409 冲突、本次不落地）；生效时间以回包 effectiveFrom 为准。
-                              </p>
-                              <label className="mt-2 flex min-w-0 flex-col gap-1">
-                                <span className="text-[11px] text-white/50">
-                                  审批引用 approvalRef（选填；含提权时必填，否则服务端回 employee.version_requires_approval）
-                                </span>
-                                <input
-                                  className="edw-input"
-                                  data-testid="edcfg-proposal-approval-ref"
-                                  value={approvalRef}
-                                  onChange={(e) => setApprovalRef(e.target.value)}
-                                  placeholder="例如审批单号"
-                                  disabled={busy}
-                                />
-                              </label>
-                            </>
-                          ) : (
-                            <>
-                              <p className="text-xs text-white/70">
-                                驳回只改提案状态，不动生效配置。理由会存进提案记录（服务端 decisionNote 必填）。
-                              </p>
-                              <label className="mt-2 flex min-w-0 flex-col gap-1">
-                                <span className="text-[11px] text-white/50">驳回理由（必填）</span>
-                                <input
-                                  className="edw-input"
-                                  data-testid="edcfg-proposal-reject-note"
-                                  value={decisionNote}
-                                  onChange={(e) => setDecisionNote(e.target.value)}
-                                  placeholder="例如与当前季度预算不一致"
-                                  disabled={busy}
-                                />
-                              </label>
-                            </>
-                          )}
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            <Button
-                              size="sm"
-                              disabled={busy}
-                              onClick={() => {
-                                if (id) void submitDecision(id, panel.mode);
-                              }}
-                              data-testid={`edcfg-proposal-decision-go-${i}`}
-                            >
-                              {busy ? "提交中…" : panel.mode === "approve" ? "确认批准" : "确认驳回"}
-                            </Button>
-                            <Button
-                              size="sm"
-                              outlined
-                              disabled={busy}
-                              onClick={() => setPanel(null)}
-                              data-testid={`edcfg-proposal-decision-cancel-${i}`}
-                            >
-                              取消
-                            </Button>
-                          </div>
-                        </div>
-                      ) : null}
 
                       {isOpen ? (
                         <ProposalDetail
@@ -683,24 +315,6 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
                             if (id) void loadDetail(id);
                           }}
                         />
-                      ) : null}
-
-                      {notice ? (
-                        <p
-                          role={notice.kind === "error" ? "alert" : "status"}
-                          className={notice.kind === "error" ? ERROR_TEXT_CLASS : NOTE_TEXT_CLASS}
-                          data-testid={`edcfg-proposal-notice-${i}`}
-                          data-kind={notice.kind}
-                          title={notice.kind === "error" ? notice.title || undefined : undefined}
-                        >
-                          {notice.text}
-                        </p>
-                      ) : null}
-
-                      {id !== null && reread?.id === id ? (
-                        <p className={NOTE_TEXT_CLASS} data-testid={`edcfg-proposal-reread-${i}`}>
-                          {reread.text}
-                        </p>
                       ) : null}
                     </li>
                   );
@@ -723,80 +337,15 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
               </div>
             ) : null}
 
-            {notices.__more__ || notices.__refresh__ ? (
+            {moreError ? (
               <p
                 className={ERROR_TEXT_CLASS}
                 data-testid="edcfg-proposal-list-notice"
-                title={
-                  (notices.__more__ ?? notices.__refresh__)?.kind === "error"
-                    ? ((notices.__more__ ?? notices.__refresh__) as { title?: string }).title || undefined
-                    : undefined
-                }
+                title={moreError.title || undefined}
               >
-                {(notices.__more__ ?? notices.__refresh__)?.text}
+                {moreError.text}
               </p>
             ) : null}
-
-            <div className="console-divider" />
-            <div className="space-y-2 px-4 py-3" data-testid="edcfg-proposal-submit">
-              <h4 className="text-sm text-white/80">提交新提案（仅预算字段）</h4>
-              <p className={NOTE_TEXT_CLASS}>
-                本入口只提交 budget.monthlyCostUsd 这一项（dailyTokens / perRunMaxUsd 沿用当前生效版本）；
-                其它字段的提案暂不支持从本页提交。变更说明 changeNote 必填。
-              </p>
-              <label className="flex min-w-0 flex-col gap-1">
-                <span className="text-[11px] text-white/50">每月预算上限（美元，留空 = 不设上限）</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  inputMode="decimal"
-                  className="edw-input"
-                  data-testid="edcfg-proposal-submit-budget"
-                  value={submitLimit}
-                  onChange={(e) => {
-                    setSubmitLimit(e.target.value);
-                    if (submitState.k !== "busy" && submitState.k !== "idle") setSubmitState({ k: "idle" });
-                  }}
-                  placeholder="例如 100"
-                  disabled={submitState.k === "busy"}
-                />
-              </label>
-              <label className="flex min-w-0 flex-col gap-1">
-                <span className="text-[11px] text-white/50">变更说明（必填）</span>
-                <input
-                  className="edw-input"
-                  data-testid="edcfg-proposal-submit-note"
-                  value={submitNote}
-                  onChange={(e) => {
-                    setSubmitNote(e.target.value);
-                    if (submitState.k !== "busy" && submitState.k !== "idle") setSubmitState({ k: "idle" });
-                  }}
-                  placeholder="例如 四季度预算调整为 100 美元"
-                  disabled={submitState.k === "busy"}
-                />
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  disabled={submitState.k === "busy"}
-                  onClick={() => void submitProposal()}
-                  data-testid="edcfg-proposal-submit-go"
-                >
-                  {submitState.k === "busy" ? "提交中…" : "提交提案"}
-                </Button>
-              </div>
-              {submitState.k === "ok" ? (
-                <p className={NOTE_TEXT_CLASS} data-testid="edcfg-proposal-submit-ok" role="status">
-                  {submitState.text}
-                </p>
-              ) : null}
-              {submitState.k === "error" ? (
-                <p className={ERROR_TEXT_CLASS} data-testid="edcfg-proposal-submit-error" role="alert" title={submitState.title || undefined}>
-                  {submitState.text}
-                </p>
-              ) : null}
-            </div>
           </>
         )}
       </CardContent>

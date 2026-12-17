@@ -213,11 +213,6 @@
       "audit:export"
     ],
     [
-      "/api/config-proposal",
-      "config.write",
-      "config:write"
-    ],
-    [
       "/api/audit-retention-policy",
       "audit.manage",
       "audit:manage"

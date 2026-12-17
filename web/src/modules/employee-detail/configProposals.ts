@@ -1,42 +1,30 @@
 /**
- * 配置变更提案（employee_config_proposal）——前端读写半。
+ * 配置变更提案（employee_config_proposal）——前端只读审计半。
+ *
+ * 2026-12-17 用户拍板「保留纯读审计，去掉清空与写口」：三个写口
+ * （POST /api/config-proposals、/api/config-proposal-approve、
+ * /api/config-proposal-reject）已在 BFF 与域侧撤除（410 Gone），
+ * 权限矩阵同步摘除 config.write 行；本文件只保留历史提案的读取。
  *
  * 后端契约（bff-v4-serve `apps/console/server.py` 路由注释 + 域侧
  * `services/domain/config_proposals.py`）：
  *  - GET  /api/config-proposals?employeeId=&status=&limit=&cursor=
  *        → {items:[投影]}；created_at 降序 keyset，status 过滤由域侧负责。
  *  - GET  /api/config-proposal?employeeId=&proposalId= → 单条投影。
- *  - POST /api/config-proposals {employeeId,payload,basedOnVersionId?,changeNote?}
- *  - POST /api/config-proposal-approve {employeeId,proposalId,approvalRef?}
- *    （只收 approvalRef；没有 changeNote / effectiveFrom）
- *  - POST /api/config-proposal-reject  {employeeId,proposalId,decisionNote}
- *    （字段名是 decisionNote，必填非空）
  *
  * 投影：{proposalId,status,payload,diff,changeNote,basedOnVersionId,proposedBy,
  * decidedBy,decidedAt,decisionNote,createdAt,updatedAt,changes}。
  *
- * 两条纪律（与本仓 employeeEdits 同款）：
- *  1. 提案只是意图；批准 = 服务端走现有版本写口新建版本。前端不宣称
- *     「立即生效」，生效时间只认回包 effectiveFrom。
- *  2. 字段级 diff 只认服务端 `diff`（before/after）。拿不到就如实说
- *     「服务端未返回 diff」，绝不前端自算。
+ * 纪律（与本仓 employeeEdits 同款）：字段级 diff 只认服务端 `diff`
+ * （before/after）。拿不到就如实说「服务端未返回 diff」，绝不前端自算。
  */
 import { fetchJSON } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
-import { csrfWriteHeaders } from "@/lib/csrf";
-import {
-  NoWriteSessionError,
-  buildBudgetPatch,
-  newIdempotencyKey,
-  readBudgetObject,
-} from "./employeeEdits";
 
 type Rec = Record<string, unknown>;
 
 export const PROPOSALS_URL = "/agent-api/api/config-proposals";
 export const PROPOSAL_DETAIL_URL = "/agent-api/api/config-proposal";
-export const PROPOSAL_APPROVE_URL = "/agent-api/api/config-proposal-approve";
-export const PROPOSAL_REJECT_URL = "/agent-api/api/config-proposal-reject";
 
 /** 一页取多少条。游标分页，翻页只追加，不把「本页条数」当总数。 */
 export const PROPOSALS_PAGE_LIMIT = 20;
@@ -186,122 +174,6 @@ export function fetchProposalDetail(empId: string, proposalId: string): Promise<
     if (!isRecord(body)) throw new Error("提案详情回包不是对象，这一条读不到。");
     return body;
   });
-}
-
-/** 写门：没有 CSRF cookie 不发网络（与 employeeEdits 同款）。 */
-function writeHeaders(): Record<string, string> {
-  const csrf = csrfWriteHeaders();
-  if (!csrf) throw new NoWriteSessionError();
-  return {
-    "content-type": "application/json",
-    "Idempotency-Key": newIdempotencyKey(),
-    ...csrf,
-  };
-}
-
-function ensureRecord(body: unknown, sentence: string): Rec {
-  if (!isRecord(body)) throw new Error(sentence);
-  return body;
-}
-
-/**
- * 从本页提交的最小提案：只改预算（budget，沿用 buildBudgetPatch，
- * 即除 monthlyCostUsd 外的 dailyTokens/perRunMaxUsd 原样保留；域侧
- * `_validate_budget` 要求三个子键齐全，不能只发被改的那一个）。
- * 基准版本取自请求前的生效配置行；读不到版本行就不提交（不猜基准）。
- */
-export type BudgetProposalDraft =
-  | { ok: true; payload: Rec; basedOnVersionId: string | null }
-  | { ok: false; reason: string };
-
-export function buildBudgetProposal(versionRow: Rec | null, limit: number | null): BudgetProposalDraft {
-  if (!versionRow) {
-    return {
-      ok: false,
-      reason: "读不到当前生效版本的行，拼不出提案基准；本条没有提交。",
-    };
-  }
-  return {
-    ok: true,
-    payload: { budget: buildBudgetPatch(readBudgetObject(versionRow), limit) },
-    basedOnVersionId: pickString(versionRow.id),
-  };
-}
-
-export async function createConfigProposal(
-  empId: string,
-  payload: Rec,
-  changeNote: string,
-  basedOnVersionId: string | null,
-): Promise<Rec> {
-  const body: Rec = { employeeId: empId, payload, changeNote };
-  if (basedOnVersionId) body.basedOnVersionId = basedOnVersionId;
-  const res = await fetchJSON<unknown>(PROPOSALS_URL, {
-    method: "POST",
-    headers: writeHeaders(),
-    body: JSON.stringify(body),
-  });
-  return ensureRecord(res, "后台说提案已提交，但回包不是提案对象；请刷新列表核对。");
-}
-
-export type ApprovedProposal = {
-  proposalId: string | null;
-  status: string | null;
-  versionId: string | null;
-  effectiveFrom: string | null;
-};
-
-export async function approveConfigProposal(
-  empId: string,
-  proposalId: string,
-  approvalRef?: string,
-): Promise<ApprovedProposal> {
-  const body: Rec = { employeeId: empId, proposalId };
-  if (approvalRef?.trim()) body.approvalRef = approvalRef.trim();
-  const res = await fetchJSON<unknown>(PROPOSAL_APPROVE_URL, {
-    method: "POST",
-    headers: writeHeaders(),
-    body: JSON.stringify(body),
-  });
-  const rec = ensureRecord(res, "后台说批准已受理，但回包不是对象；请刷新列表核对。");
-  return {
-    proposalId: pickString(rec.proposalId),
-    status: pickString(rec.status),
-    versionId: pickString(rec.versionId),
-    effectiveFrom: pickString(rec.effectiveFrom),
-  };
-}
-
-export async function rejectConfigProposal(
-  empId: string,
-  proposalId: string,
-  decisionNote: string,
-): Promise<Rec> {
-  const note = decisionNote.trim();
-  if (!note) throw new Error("驳回要写一句理由；这一条没有发出去。");
-  const res = await fetchJSON<unknown>(PROPOSAL_REJECT_URL, {
-    method: "POST",
-    headers: writeHeaders(),
-    body: JSON.stringify({ employeeId: empId, proposalId, decisionNote: note }),
-  });
-  return ensureRecord(res, "后台说驳回已受理，但回包不是对象；请刷新列表核对。");
-}
-
-/**
- * 409 `employee.proposal_conflict_base_version` 的冲突字段（服务端
- * details.conflicts）。拿不到就空数组 —— 不猜、不前端自算冲突。
- */
-export function readConflictFields(err: unknown): string[] {
-  if (!(err instanceof ApiError) || !err.body) return [];
-  try {
-    const parsed: unknown = JSON.parse(err.body);
-    if (!isRecord(parsed) || !isRecord(parsed.details)) return [];
-    const conflicts = parsed.details.conflicts;
-    if (!Array.isArray(conflicts)) return [];
-    return conflicts.filter((v): v is string => typeof v === "string" && v.trim() !== "");
-  } catch {
-    return [];
-  }
 }
 
 /** ApiError → 列表/详情失败投影；工程字段只给 title 用，不上正文。 */

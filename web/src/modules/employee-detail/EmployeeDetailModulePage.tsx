@@ -631,8 +631,9 @@ const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boole
   { id: "capability", label: "能力与技能", writable: true },
   { id: "tools", label: "工具与 MCP", writable: true },
   { id: "budget", label: "预算与成本", writable: true },
- // 提案只是意图：批准由服务端走版本写口新建版本，本节有写口（提交/批/驳）。
- { id: "proposals", label: "配置变更提案", writable: true },
+  // 2026-12-17 用户拍板：提案写口（提交/批准/驳回）已从 BFF 与域侧撤除，
+  // 本节只读审计历史提案，不再改变任何提案状态。
+  { id: "proposals", label: "配置变更提案", writable: false },
   { id: "knowledge", label: "知识与范围", writable: true },
   { id: "model", label: "模型与提示词", writable: true },
   // 第 10 节：每员工一份 profile，通信桥（飞书 / 企微…）按 profile 写入，已接写口。
