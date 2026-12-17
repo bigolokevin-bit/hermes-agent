@@ -119,6 +119,16 @@
       "/api/config-versions",
       "config.read",
       "config:read"
+    ],
+    [
+      "/api/capabilities",
+      "capability.read",
+      "capability:read"
+    ],
+    [
+      "/api/capability",
+      "capability.read",
+      "capability:read"
     ]
   ],
   "write": [
@@ -206,6 +216,26 @@
       "/api/config-proposal",
       "config.write",
       "config:write"
+    ],
+    [
+      "/api/audit-retention-policy",
+      "audit.manage",
+      "audit:manage"
+    ],
+    [
+      "/api/audit-archives",
+      "audit.manage",
+      "audit:manage"
+    ],
+    [
+      "/api/capabilities",
+      "capability.write",
+      "capability:write"
+    ],
+    [
+      "/api/capability",
+      "capability.write",
+      "capability:write"
     ]
   ]
 }
