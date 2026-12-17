@@ -17,12 +17,17 @@
  * published 与发布写口回读；audit.recorded=false 时如实提示审计上报失败及原因，
  * 不假装已审计；releases 读不到时展示失败原因，不拿空列表冒充「没有记录」。
  * 对外上线的回滚写口仍然没有——回滚面板继续如实声明，不造假写口。
+ *
+ * Oracle P1-③（2026-12-17）：发布是写动作，「发布上线」按钮不再一点就发——
+ * 先过共享 ConfirmDialog（与待处理队列的单笔/批量确认同形制），确认后才发
+ * POST；取消 / Escape / 点遮罩都不发任何请求。
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { fetchJSON } from "@/lib/api";
 import { ApiError, errorMessage } from "@/lib/api-error";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { failureCopy } from "@/components/console/failureCopy";
 import { NOT_LOGGED_IN_COPY, csrfFailureCopy, csrfWriteHeaders } from "@/lib/csrf";
 import { rollbackEmployeeVersion, rollbackFailure } from "@/modules/employee-detail/employeeEdits";
@@ -1027,6 +1032,8 @@ export function ReleaseSurface(): ReactNode {
   const [rollbackNonce, setRollbackNonce] = useState(0);
   const rollback = useRollback(employeeId, rollbackNonce);
   const [publishing, setPublishing] = useState<string | null>(null);
+  // Oracle P1-③：「发布上线」是写动作，先开确认框，确认后才发 POST。
+  const [publishConfirming, setPublishConfirming] = useState<string | null>(null);
   const [outcomes, setOutcomes] = useState<Record<string, PublishOutcome>>({});
   const publishSeq = useRef(0);
 
@@ -1195,7 +1202,7 @@ export function ReleaseSurface(): ReactNode {
               }
               outcome={outcomes[emp.employeeId] ?? null}
               pending={publishing === emp.employeeId}
-              onPublish={(id) => void publish(id)}
+              onPublish={(id) => setPublishConfirming(id)}
             />
           ))}
         </section>
@@ -1278,6 +1285,31 @@ export function ReleaseSurface(): ReactNode {
           </span>
         </li>
       </ul>
+
+      <ConfirmDialog
+        open={publishConfirming !== null}
+        title={
+          publishConfirming === null
+            ? "确认发布上线？"
+            : `确认发布「${
+                employees.find((row) => row.employeeId === publishConfirming)?.name
+                ?? publishConfirming
+              }」上线？`
+        }
+        description={
+          publishConfirming === null
+            ? undefined
+            : "确认后才发出发布请求。服务端会在写入时复验发布条件，结果以服务端回执为准，本页不乐观改屏；取消则什么都不发。"
+        }
+        confirmLabel="确认发布"
+        cancelLabel="取消"
+        onCancel={() => setPublishConfirming(null)}
+        onConfirm={() => {
+          const id = publishConfirming;
+          setPublishConfirming(null);
+          if (id !== null) void publish(id);
+        }}
+      />
     </div>
   );
 }

@@ -237,6 +237,15 @@ describe("failure copy keeps the trace id and hides the wire", () => {
       expect(copy.sentence).not.toMatch(/\b(40[0-9]|41[0-9]|42[0-9]|50[0-9]|HTTP)\b/);
     }
   });
+
+  it("连不上审批服务（status 0）如实说提交结果未能确认，不冒充「没有提交」（Oracle P1-④）", () => {
+    const copy = writeFailure(new Error("network down"), "approve", { status: 0, requestId: null, technical: null });
+    expect(copy.sentence).toContain("连不上审批服务");
+    expect(copy.sentence).toContain("未能确认");
+    expect(copy.sentence).toContain("可能已经送达");
+    expect(copy.sentence).not.toContain("没有提交成功");
+    expect(copy.sentence).not.toContain("没有生效");
+  });
 });
 
 describe("read model", () => {

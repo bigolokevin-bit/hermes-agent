@@ -29,7 +29,7 @@ import "./identity.css";
 const ACTION_COLS = ["查看", "运行任务", "写入配置", "审批", "安装", "删除"] as const;
 const MATRIX_COLS = ["角色", ...ACTION_COLS, "成员"] as const;
 const ROSTER_COLS = ["角色", "成员", "人数", "范围"] as const;
-const LEGEND = "✓ 允许 · ◐ 条件 · — 禁止";
+const LEGEND = "✓ 允许 · ◐ 条件 · — 未知（无读口）";
 const CHIP_MAX = 3;
 
 interface DeptGroup {

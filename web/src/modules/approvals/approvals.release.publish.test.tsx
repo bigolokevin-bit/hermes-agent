@@ -54,6 +54,37 @@ async function click(id: string): Promise<void> {
   });
 }
 
+// Oracle P1-③：「发布上线」先过 ConfirmDialog，确认后才发 POST。
+function dialog(): HTMLElement | null {
+  return document.querySelector('[role="dialog"]');
+}
+
+async function confirmPublish(): Promise<void> {
+  expect(dialog(), "发布确认框应打开").not.toBeNull();
+  const btn = dialog()?.querySelector("[data-confirm]") as HTMLElement | null;
+  expect(btn, "确认框应有确认按钮").not.toBeNull();
+  await act(async () => {
+    btn?.click();
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+}
+
+async function cancelPublish(): Promise<void> {
+  expect(dialog(), "发布确认框应打开").not.toBeNull();
+  const btn = [...(dialog()?.querySelectorAll("button") ?? [])].find(
+    (button) => !button.hasAttribute("data-confirm"),
+  ) as HTMLElement | undefined;
+  expect(btn, "确认框应有取消按钮").not.toBeNull();
+  await act(async () => {
+    btn?.click();
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+}
+
 function employee(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     employeeId: EMP,
@@ -131,6 +162,7 @@ describe("3.0 发布写口请求形制", () => {
     serve([employee()]);
     await render();
     await click(`apr5-release-publish-${EMP}`);
+    await confirmPublish();
     expect(publishCalls()).toHaveLength(1);
     const init = publishCalls()[0].init;
     const headers = (init?.headers ?? {}) as Record<string, string>;
@@ -146,7 +178,9 @@ describe("3.0 发布写口请求形制", () => {
     serve([employee()]);
     await render();
     await click(`apr5-release-publish-${EMP}`);
+    await confirmPublish();
     await click(`apr5-release-publish-${EMP}`);
+    await confirmPublish();
     const calls = publishCalls();
     expect(calls).toHaveLength(2);
     const keys = calls.map((call) => ((call.init?.headers ?? {}) as Record<string, string>)["Idempotency-Key"]);
@@ -159,6 +193,7 @@ describe("3.0 发布写口请求形制", () => {
     serve([employee()]);
     await render();
     await click(`apr5-release-publish-${EMP}`);
+    await confirmPublish();
     expect(publishCalls()).toHaveLength(0);
     expect(text(`apr5-release-publish-error-line-${EMP}`)).toBe("需要登录后才能提交。");
   });
@@ -170,6 +205,7 @@ describe("3.0 发布结局如实渲染", () => {
     await render();
     const before = overviewCalls();
     await click(`apr5-release-publish-${EMP}`);
+    await confirmPublish();
     expect(text(`apr5-release-publish-success-line-${EMP}`)).toContain("已上线");
     expect(text(`apr5-release-publish-success-line-${EMP}`)).toContain("草稿 → 在岗");
     expect(text(`apr5-release-publish-audit-ok-${EMP}`)).toContain("evt_9");
@@ -187,6 +223,7 @@ describe("3.0 发布结局如实渲染", () => {
     }));
     await render();
     await click(`apr5-release-publish-${EMP}`);
+    await confirmPublish();
     expect(text(`apr5-release-publish-audit-fail-${EMP}`)).toContain("审计上报失败");
     expect(text(`apr5-release-publish-audit-fail-${EMP}`)).toContain("审计队列不可达");
     expect(text(`apr5-release-publish-audit-fail-${EMP}`)).toContain("不假装已审计");
@@ -202,6 +239,7 @@ describe("3.0 发布结局如实渲染", () => {
     }));
     await render();
     await click(`apr5-release-publish-${EMP}`);
+    await confirmPublish();
     expect(text(`apr5-release-publish-audit-unknown-${EMP}`)).toContain("没有回传审计结果");
     expect(q(`apr5-release-publish-audit-ok-${EMP}`)).toBeNull();
     expect(q(`apr5-release-publish-audit-fail-${EMP}`)).toBeNull();
@@ -224,6 +262,7 @@ describe("3.0 发布结局如实渲染", () => {
     );
     await render();
     await click(`apr5-release-publish-${EMP}`);
+    await confirmPublish();
     expect(q(`apr5-release-publish-success-${EMP}`)).toBeNull();
     expect(text(`apr5-release-publish-failures-line-${EMP}`)).toContain("没有上线");
     expect(text(`apr5-release-publish-failure-state-${EMP}-model`)).toBe("未通过");
@@ -249,6 +288,7 @@ describe("3.0 发布结局如实渲染", () => {
     await render();
     const before = overviewCalls();
     await click(`apr5-release-publish-${EMP}`);
+    await confirmPublish();
     expect(text(`apr5-release-publish-partial-line-${EMP}`)).toContain("待上岗");
     expect(text(`apr5-release-publish-partial-line-${EMP}`)).toContain("没有上线");
     expect(text(`apr5-release-publish-partial-msg-${EMP}`)).toBe("上游发布失败");
@@ -270,6 +310,7 @@ describe("3.0 发布结局如实渲染", () => {
     await render();
     const before = overviewCalls();
     await click(`apr5-release-publish-${EMP}`);
+    await confirmPublish();
     expect(text(`apr5-release-publish-unverified-line-${EMP}`)).toContain("回读未确认");
     expect(text(`apr5-release-publish-unverified-observed-${EMP}`)).toContain("草稿");
     expect(text(`apr5-release-publish-unverified-${EMP}`)).toContain("req-unv-1");
@@ -283,6 +324,7 @@ describe("3.0 发布结局如实渲染", () => {
     );
     await render();
     await click(`apr5-release-publish-${EMP}`);
+    await confirmPublish();
     expect(text(`apr5-release-publish-error-line-${EMP}`)).toBe("上游 503");
     expect(text(`apr5-release-publish-error-${EMP}`)).toContain("console.upstream_unavailable");
     expect(text(`apr5-release-publish-error-${EMP}`)).toContain("req-up-1");
@@ -301,6 +343,7 @@ describe("3.0 发布结局如实渲染", () => {
     await act(async () => {
       button?.click();
     });
+    await confirmPublish();
     expect(button?.disabled).toBe(true);
     expect(text(`apr5-release-publish-pending-${EMP}`)).toContain("正在提交发布请求");
     await act(async () => {
@@ -374,5 +417,42 @@ describe("3.0 发布按钮的可点性（按服务端状态）", () => {
     const card = q("apr5-release-emp-emp_D00001");
     expect(card?.className).toContain("min-w-0");
     expect(card?.className).toContain("max-w-full");
+  });
+});
+
+describe("3.1 发布确认门（Oracle P1-③）", () => {
+  it("点「发布上线」只开确认框，不发写请求；取消则什么都不发", async () => {
+    serve([employee()]);
+    await render();
+    await click(`apr5-release-publish-${EMP}`);
+    const dlg = dialog();
+    expect(dlg, "确认框应打开").not.toBeNull();
+    expect(dlg?.textContent).toContain("王芳");
+    expect(dlg?.textContent).toContain("确认后才发出发布请求");
+    expect(publishCalls(), "未确认前不发 POST").toHaveLength(0);
+    await cancelPublish();
+    expect(dialog()).toBeNull();
+    expect(publishCalls()).toHaveLength(0);
+  });
+
+  it("Escape 取消发布确认，不发写请求", async () => {
+    serve([employee()]);
+    await render();
+    await click(`apr5-release-publish-${EMP}`);
+    expect(dialog()).not.toBeNull();
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(dialog()).toBeNull();
+    expect(publishCalls()).toHaveLength(0);
+  });
+
+  it("确认后恰好发一次 POST，确认框关闭", async () => {
+    serve([employee()]);
+    await render();
+    await click(`apr5-release-publish-${EMP}`);
+    await confirmPublish();
+    expect(dialog()).toBeNull();
+    expect(publishCalls()).toHaveLength(1);
   });
 });

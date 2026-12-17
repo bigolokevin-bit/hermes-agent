@@ -72,7 +72,9 @@ export function readFailure(err: unknown, info: FailureLike): FailureCopy {
  *   同形制解析，不多猜一层。
  *
  * 句子纪律：①每码唯一、可执行、不含裸码与裸枚举（码只进 `technical`/详情折）；
- * ②「绝不乐观放行」——写腿每一句都说清决定没有生效，没有一句写成已提交；
+ * ②「绝不乐观放行」——服务明确答拒的写腿句子都说清决定没有生效，没有一句写成
+ *    已提交；连不上服务（status 0）是另一种事实：请求可能已送达，如实说提交结果
+ *    未能确认、请核对状态，不冒充「没有提交」也不冒充「已提交」；
  * ③`already_decided` 不配失败句：它是回填票面（AP-05f 的措辞单点，见
  * `alreadyDecidedFaceCopy`），把服务已有的票面当错误报是说谎两次。
  * ------------------------------------------------------------------ */
@@ -129,7 +131,9 @@ export function expiredDetailLines(details: Record<string, unknown> | null | und
   return ["到期来源态 expiredFrom 未随响应带回，这里不猜。"];
 }
 
-/** A decision write failed. The ticket has NOT changed; nothing here pretends otherwise. */
+/** A decision write failed. For server-answered failures the ticket has NOT changed;
+ * status 0 (network) is honestly unconfirmed — the request may have landed before the
+ * response was lost. Nothing here pretends otherwise. */
 export function writeFailure(err: unknown, verdict: "approve" | "reject", info: FailureLike): FailureCopy {
   const done = verdict === "approve" ? "批准" : "驳回";
   const { status } = info;
@@ -148,7 +152,7 @@ export function writeFailure(err: unknown, verdict: "approve" | "reject", info: 
     };
   }
   let sentence: string;
-  if (status === 0) sentence = `连不上审批服务，这次${done}没有提交成功。请确认它已启动后重试。`;
+  if (status === 0) sentence = `连不上审批服务，这次${done}的提交结果未能确认：请求可能已经送达并被处理，也可能根本没有送出。请刷新列表核对状态，再决定要不要重试。`;
   else if (status === 401) sentence = "登录状态已经失效，请重新登录后再提交决定。";
   else if (status === 403) sentence = "这张单据不归你审批，决定没有提交。需要别人处理时，请转给名单上的审批人。";
   else if (status === 404) sentence = "这张单据已经找不到了，决定没有提交。请刷新列表确认它的去向。";

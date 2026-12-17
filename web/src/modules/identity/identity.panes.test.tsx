@@ -605,6 +605,14 @@ describe("人员与访问 · 角色与权限", () => {
     expect(text('[data-testid="identity-role-roster-card"]')).not.toContain("未读到角色定义");
   });
 
+  it("矩阵图例如实说「未知」：平台没有权限读数时，破折号不得标成「禁止」（Oracle P1-⑧）", async () => {
+    await mount(<IdentityRolesPage />);
+
+    const legend = host.querySelector('[data-testid="identity-matrix-card"] .id-legend');
+    expect(legend?.textContent).toContain("未知");
+    expect(legend?.textContent).not.toContain("禁止");
+  });
+
   it("按部门聚合真台账：部门 / 成员数 / 成员 chip / 在职待激活", async () => {
     await mount(<IdentityRolesPage />);
 

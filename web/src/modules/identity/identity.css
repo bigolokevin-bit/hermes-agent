@@ -233,7 +233,9 @@
 .id-table--role-detail th:nth-child(1) { width: 30%; }
 .id-table--role-detail th:nth-child(3) { width: 20%; }
 
-/* 矩阵图例（✓ 允许 · ◐ 条件 · — 禁止）：卡头右端，与骨架 .meta 同形。 */
+/* 矩阵图例（✓ 允许 · ◐ 条件 · — 未知（无读口））：卡头右端，与骨架 .meta 同形。
+   Oracle P1-⑧：骨架里「—」本义是禁止，本页格内全是 DashCell（平台无权限读数），
+   沿用旧图例会把未知谎报成禁止；图例改为独立的「未知」语义。 */
 .id-legend {
   font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-0);
