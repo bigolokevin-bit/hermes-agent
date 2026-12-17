@@ -184,7 +184,7 @@
   height: 26px;
   padding: 0 8px;
   border: var(--border-strong-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: transparent;
   color: var(--color-text-muted-ls);
   font-size: var(--font-size-ls-0);
@@ -230,7 +230,7 @@
   height: var(--control-h-ls);
   padding: 0 8px;
   border: var(--border-strong-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: transparent;
   color: var(--color-text-subtle-ls);
 }
@@ -253,7 +253,7 @@
   height: var(--control-h-ls);
   padding: 0 8px;
   border: var(--border-strong-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: transparent;
   color: var(--color-text-muted-ls);
   font-size: var(--font-size-ls-1);
@@ -320,7 +320,7 @@
   height: 22px;
   padding: 0 8px;
   border: 0;
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   font-size: var(--font-size-ls-1);
   color: var(--color-text-subtle-ls);
 }
@@ -419,7 +419,7 @@
   width: 18px;
   height: 18px;
   border: var(--border-ls-1);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   color: var(--color-text-faint-ls);
   background: transparent;
   cursor: pointer;
@@ -549,7 +549,7 @@
   margin: 4px 0 8px;
   padding: 8px 12px;
   border: var(--border-ls-1);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: color-mix(in srgb, var(--color-text-ls) 2.5%, transparent);
 }
 
@@ -1131,7 +1131,7 @@
 .apr5-qghost__cell i {
   display: block;
   height: 8px;
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: color-mix(in srgb, var(--color-text-ls) 9%, transparent);
 }
 
@@ -1419,7 +1419,7 @@
   display: block;
   width: 64%;
   height: 8px;
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: color-mix(in srgb, var(--color-text-ls) 9%, transparent);
 }
 
@@ -1458,7 +1458,7 @@
   display: block;
   width: 44px;
   height: 22px;
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: color-mix(in srgb, var(--color-text-ls) 9%, transparent);
 }
 
@@ -1503,7 +1503,7 @@
   flex: none;
   width: 58px;
   height: 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-text-ls) 9%, transparent);
 }
 
@@ -1588,7 +1588,7 @@
 
 .apr5-trail__chip {
   border: 1px solid var(--color-border-ls);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   padding: 2px 10px;
   font-size: var(--font-size-ls-0);
@@ -1623,7 +1623,7 @@
   min-width: 0;
   padding: 14px 16px;
   border: 1px dashed var(--color-border-strong, var(--color-border));
-  border-radius: 10px;
+  border-radius: var(--radius-2);
 }
 .apr5-mine__title {
   margin: 0;
@@ -1650,7 +1650,7 @@
   margin-top: 14px;
   padding: 14px 16px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius-2);
 }
 .apr5-trailmap__title {
   margin: 0;
@@ -1681,7 +1681,7 @@
   max-width: 100%;
   padding: 6px 10px;
   border: 1px dashed var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-2);
   font-size: var(--font-size-1);
   overflow-wrap: anywhere;
 }
@@ -1693,7 +1693,7 @@
   font-size: var(--font-size-ls-0);
   padding: 1px 5px;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--color-text-muted, var(--color-text-faint-ls));
 }
 .apr5-trailmap__edge {
@@ -1767,7 +1767,7 @@
 .apr5-diag {
   min-width: 0;
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: color-mix(in srgb, var(--color-text-ls) 1.6%, transparent);
 }
 

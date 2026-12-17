@@ -182,7 +182,7 @@
 
 .set5-gap {
   border: 1px dashed var(--color-border, rgba(0, 0, 0, 0.12));
-  border-radius: 6px;
+  border-radius: var(--radius-2);
   padding: 8px 10px;
 }
 
@@ -209,7 +209,7 @@
 
 .set5-gap-tag {
   border: 1px solid var(--color-border, rgba(0, 0, 0, 0.12));
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0 6px;
 }
 

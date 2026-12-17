@@ -6,7 +6,7 @@
   min-width: 0;
   padding: 8px 12px;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-2);
   background: color-mix(in srgb, var(--color-muted) 45%, transparent);
 }
 
@@ -68,7 +68,7 @@
   flex: 1 1 260px;
   padding: 7px 10px;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-2);
   background: var(--color-card);
 }
 .cap5-search-field input {
@@ -92,7 +92,7 @@
   align-items: center;
   gap: 4px;
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: var(--radius-2);
   background: transparent;
   padding: 6px 9px;
   color: var(--color-muted-foreground);
@@ -209,7 +209,7 @@
   margin-top: 0.4rem;
   padding: 0.55rem 0.65rem;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-2);
   background: var(--color-muted);
   color: var(--color-foreground);
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
@@ -260,7 +260,7 @@
   gap: 6px;
   border: 1px solid var(--color-border);
   border-left: 3px solid var(--color-warning);
-  border-radius: 8px;
+  border-radius: var(--radius-2);
   background: var(--color-muted);
   padding: 8px 10px;
   color: var(--color-foreground);
@@ -356,7 +356,7 @@
 .cap-row-copy-btn:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 .cap-row-copy-result { display: inline-flex; min-width: 0; max-width: 100%; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cap-row-copy-status { min-width: 0; color: var(--color-muted-foreground); font-size: var(--font-size-0); overflow-wrap: anywhere; }
-.cap-row-copy-fallback { box-sizing: border-box; flex: 1 1 240px; min-width: 0; max-width: 100%; border: 1px solid var(--color-border); border-radius: 6px; padding: 4px 6px; color: var(--color-muted-foreground); font-size: var(--font-size-1); overflow-wrap: anywhere; }
+.cap-row-copy-fallback { box-sizing: border-box; flex: 1 1 240px; min-width: 0; max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-2); padding: 4px 6px; color: var(--color-muted-foreground); font-size: var(--font-size-1); overflow-wrap: anywhere; }
 
 /* ── 焦点环（所有指针类型）：只补原本缺 :focus-visible 的元素。
    .cap8-sort 原有 hover/focus 下划线设计保留，另补焦点环；

@@ -406,7 +406,7 @@
 
 .ui-c-anchor {
   border: 1px solid var(--color-border-ls);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   padding: var(--space-ls-1) var(--space-ls-3);
   color: var(--color-text-muted-ls);

@@ -7,7 +7,7 @@
 .emp-chip,
 .console-segbar,
 .stat-value {
-  --console-card-radius: 6px;
+  --console-card-radius: var(--radius-2);
   --console-card-pad: 12px;
 }
 
@@ -55,7 +55,7 @@
   width: 100%;
   height: 5px;
   overflow: hidden;
-  border-radius: 1px;
+  border-radius: var(--radius-hairline);
   background: transparent;
 }
 
@@ -77,7 +77,7 @@
   align-items: center;
   gap: 4px;
   border: 1px solid var(--color-border-ls);
-  border-radius: 3px;
+  border-radius: var(--radius-hairline);
   padding: 0 6px;
   font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-0);
@@ -161,7 +161,7 @@
   min-width: 0;
   padding: 0 8px;
   border: var(--border-strong-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: var(--color-sunken-ls);
   color: var(--color-text-ls);
   font-family: var(--font-family-sans-ls);
@@ -184,7 +184,7 @@
   height: 26px;
   padding: 0 8px;
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: transparent;
   color: var(--color-text-muted-ls);
   font-family: var(--font-family-mono-ls);
@@ -252,7 +252,7 @@
   min-width: 0;
   padding: 7px 8px;
   border: var(--border-ls-1);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: var(--color-surface-raised-ls);
   color: var(--color-text-ls);
   text-align: left;
@@ -305,7 +305,7 @@
   margin: 0;
   padding: 10px 8px;
   border: 1px dashed var(--color-border-subtle-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   font-size: var(--font-size-ls-0);
   line-height: 1.4;
   color: var(--color-text-faint-ls);
@@ -402,7 +402,7 @@
   height: 5px;
   min-width: 0;
   overflow: hidden;
-  border-radius: 1px;
+  border-radius: var(--radius-hairline);
   background: color-mix(in srgb, var(--color-text-ls) 7%, transparent);
 }
 
@@ -455,7 +455,7 @@
   padding: 8px 10px;
   border: 1px solid var(--color-border-subtle-ls);
   border-left: 2px solid var(--color-danger-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: color-mix(in srgb, var(--color-danger-ls) 5%, transparent);
   font-size: var(--font-size-ls-1);
   line-height: 1.4;

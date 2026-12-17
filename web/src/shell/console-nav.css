@@ -141,7 +141,7 @@
   height: 16px;
   padding: 0 5px;
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: 3px;
+  border-radius: var(--radius-hairline);
   background: var(--color-surface-raised-ls);
   font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-0);
@@ -252,7 +252,7 @@
 .sidebar-usage-bar {
   height: 4px;
   overflow: hidden;
-  border-radius: 1px;
+  border-radius: var(--radius-hairline);
   background: color-mix(in srgb, var(--color-text-ls) 14%, transparent);
 }
 
@@ -270,7 +270,7 @@
   min-width: 0;
   min-height: 38px;
   padding: 4px;
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   text-align: left;
 }
 
@@ -365,7 +365,7 @@
   min-width: 24px;
   min-height: 24px;
   border: 0;
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: none;
   color: var(--color-text-subtle-ls);
   cursor: pointer;
@@ -438,7 +438,7 @@
   min-height: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: none;
   color: var(--color-text-subtle-ls);
   cursor: pointer;
@@ -464,7 +464,7 @@
   padding: 4px 0;
   list-style: none;
   border: 1px solid var(--color-border-ls);
-  border-radius: var(--r);
+  border-radius: var(--radius-2);
   background: var(--color-surface-raised-ls);
   box-shadow: var(--shadow-ls-2);
 }

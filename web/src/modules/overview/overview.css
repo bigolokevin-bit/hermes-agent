@@ -129,7 +129,7 @@
 
 .ov5-diagnostics {
   border: 1px solid var(--color-border-ls);
-  border-radius: var(--radius-ls-2);
+  border-radius: var(--radius-2);
   padding: var(--space-ls-2) var(--space-ls-3);
   min-width: 0;
 }
@@ -201,7 +201,7 @@
   position: relative;
   display: flex;
   min-width: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-2);
   outline: none;
 }
 
@@ -211,12 +211,12 @@
 }
 
 /* 浮层打开时把整张卡抬一层：保证浮层压住下方卡与下方横条，不靠 DOM 顺序。 */
-.ov5-seg[data-pop-open] { z-index: 50; }
+.ov5-seg[data-pop-open] { z-index: var(--z-ls-raised); }
 
 .ov5-seg-card {
   flex: 1 1 auto;
   min-width: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-2);
 }
 
 .ov5-seg-bd {
@@ -287,14 +287,14 @@
 .ov5-seg-pop {
   display: none;
   position: absolute;
-  z-index: 40;
+  z-index: var(--z-ls-popover);
   top: calc(100% + 6px);
   left: 0;
   width: 340px;
   max-width: calc(100vw - 26px);
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius-2);
   background: var(--panel-2);
   color: var(--color-text-ls);
   text-align: left;
@@ -406,7 +406,7 @@
 .ov5-seg-plot .ov5-stack-svg {
   width: 100%;
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-hairline);
 }
 
 /* 2026-11-25：真零段（今日运行 0 次）原本画成空，读作「没渲染」。
@@ -438,7 +438,7 @@
   align-items: flex-end;
   width: 3px;
   height: 12px;
-  border-radius: 1px;
+  border-radius: var(--radius-hairline);
   background: var(--color-border-subtle-ls);
   overflow: hidden;
 }
@@ -446,7 +446,7 @@
 .ov5-mini-col > i {
   display: block;
   width: 3px;
-  border-radius: 1px;
+  border-radius: var(--radius-hairline);
   background: var(--color-text-subtle-ls);
 }
 
@@ -496,7 +496,7 @@
 .ov5-error-card,
 .ov5-empty-card {
   min-width: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-2);
 }
 
 /* ---------- 卡：11px 微标签卡头 + 26px 数字 + 一行口径脚注 ---------- */
@@ -856,7 +856,7 @@
   display: block;
   width: 100%;
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--radius-1);
   overflow: hidden;
 }
 
@@ -897,7 +897,7 @@
   width: 7px;
   height: 7px;
   display: inline-block;
-  border-radius: 1px;
+  border-radius: var(--radius-hairline);
 }
 
 .ov5-legend i.ok { background: var(--color-success-ls); }
@@ -1000,7 +1000,7 @@
   flex: none;
   padding: 1px 5px;
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: 3px;
+  border-radius: var(--radius-hairline);
   font-size: var(--font-size-ls-1);
   line-height: 1.4;
   white-space: nowrap;
@@ -1040,7 +1040,7 @@
   min-width: 0;
   padding: 9px 12px;
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: 6px;
+  border-radius: var(--radius-2);
   background: var(--color-surface-ls);
   text-decoration: none;
   /* 三条 37px 细长条在 1440 下也压成单行：右端箭头/计数不换行。 */
@@ -1304,7 +1304,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 .ov5-bar-track i {
   display: block;
   width: 100%;
-  border-radius: var(--radius-ls-1) var(--radius-ls-1) 0 0;
+  border-radius: var(--radius-1) var(--radius-1) 0 0;
   background: var(--color-primary-ls);
   opacity: 0;
   transition: opacity var(--duration-ls-fast) var(--ease-ls-standard);
@@ -1329,7 +1329,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   max-width: 70%;
   padding: 2px 6px;
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: color-mix(in srgb, var(--color-surface-raised-ls) 92%, transparent);
   color: var(--color-text-muted-ls);
   font-size: var(--font-size-ls-1);
@@ -1393,7 +1393,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   width: 56px;
   height: 8px;
   flex: none;
-  border-radius: 3px;
+  border-radius: var(--radius-hairline);
   background: color-mix(in srgb, var(--color-text-ls) 10%, transparent);
 }
 
@@ -1591,7 +1591,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   flex: none;
   padding: 1px 5px;
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: 3px;
+  border-radius: var(--radius-hairline);
   font-size: var(--font-size-ls-1);
   line-height: 1.4;
   white-space: nowrap;
@@ -1745,13 +1745,13 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   gap: var(--space-ls-2);
   padding: var(--space-ls-3);
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: var(--radius-ls-2);
+  border-radius: var(--radius-2);
 }
 
 .ov5-skeleton span {
   display: block;
   height: 12px;
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: color-mix(in srgb, var(--color-text-ls) 8%, transparent);
 }
 
@@ -1803,7 +1803,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 
 .ov5-req button {
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   padding: 1px 5px;
   background: transparent;
   color: var(--color-text-muted-ls);
@@ -1859,7 +1859,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   height: 28px;
   padding: 0 6px 0 8px;
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: var(--color-surface-ls);
   color: var(--color-text-faint-ls);
   font-family: var(--font-family-mono-ls);
@@ -1906,7 +1906,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   height: 28px;
   padding: 0 10px;
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: var(--color-surface-ls);
   color: var(--color-text-muted-ls);
   font-size: var(--font-size-ls-1);
@@ -1927,7 +1927,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   min-width: 168px;
   padding: 4px;
   border: 1px solid var(--color-border-ls);
-  border-radius: var(--radius-ls-2);
+  border-radius: var(--radius-2);
   background: var(--color-surface-raised-ls);
   box-shadow: var(--shadow-ls-2);
 }
@@ -1938,7 +1938,7 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
   gap: 6px;
   padding: 6px 8px;
   border: 0;
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: transparent;
   color: var(--color-text-muted-ls);
   font-size: var(--font-size-0);
@@ -1967,7 +1967,7 @@ section.ov5-page > textarea[data-testid="ov6-summary-fallback"] {
   width: 100%;
   padding: var(--space-ls-2);
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: var(--radius-ls-2);
+  border-radius: var(--radius-2);
   background: var(--color-surface-ls);
   color: var(--color-text-ls);
   font-family: var(--font-family-mono-ls);
@@ -2083,7 +2083,7 @@ section.ov5-page > textarea[data-testid="ov6-summary-fallback"] {
     white-space: nowrap;
     font-variant-numeric: var(--tabular-ls);
   }
-  .ov5-seg-legend i { width: 7px; height: 7px; border-radius: 1px; }
+  .ov5-seg-legend i { width: 7px; height: 7px; border-radius: var(--radius-hairline); }
   .ov5-seg-legend i.ok { background: var(--color-success-ls); }
   .ov5-seg-legend i.bad { background: var(--color-danger-ls); }
   .ov5-seg-legend i.unknown {

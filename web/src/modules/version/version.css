@@ -180,7 +180,7 @@ a.ver5-card-link:hover { text-decoration: underline; }
 
 .ver5-planned {
   border: var(--border-ls-1);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   padding: var(--space-ls-1) var(--space-ls-2);
   background: transparent;
   color: var(--color-text-muted-ls);

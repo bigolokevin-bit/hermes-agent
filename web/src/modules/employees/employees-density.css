@@ -112,13 +112,13 @@
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  z-index: 40;
+  z-index: var(--z-ls-popover);
   width: min(420px, calc(100vw - 48px));
   max-height: 60vh;
   overflow-y: auto;
   padding: var(--space-ls-2, 8px) var(--space-ls-3, 12px);
   border: var(--border-ls-1);
-  border-radius: var(--radius-ls-2);
+  border-radius: var(--radius-2);
   background: var(--color-surface-ls);
   box-shadow: var(--shadow-ls-2, 0 12px 32px rgba(0, 0, 0, 0.55));
 }
@@ -158,7 +158,7 @@
   height: var(--control-h-ls);
   padding: 0 8px 0 28px;
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: transparent;
   color: var(--color-text-ls);
   font-size: var(--font-size-ls-1);
@@ -171,7 +171,7 @@
   min-width: 104px;
   padding: 0 8px;
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: transparent;
   font-size: var(--font-size-ls-1);
   color: var(--color-text-muted-ls);
@@ -361,7 +361,7 @@
 .emp-state__body { padding: var(--space-ls-4); min-width: 0; display: flex; flex-direction: column; gap: var(--space-ls-2); }
 .emp-state__body--stack { align-items: flex-start; }
 .emp-state__body--center { align-items: center; text-align: center; }
-.emp-skeleton { height: var(--table-row-h-ls); border-radius: var(--radius-ls-1); background: color-mix(in srgb, var(--color-text-ls) 5%, transparent); }
+.emp-skeleton { height: var(--table-row-h-ls); border-radius: var(--radius-1); background: color-mix(in srgb, var(--color-text-ls) 5%, transparent); }
 
 /* 页脚状态：左侧网关真值，右侧条数/翻页。 */
 .emp-foot {
@@ -392,7 +392,7 @@
   min-width: 0;
   padding: 0 7px;
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: transparent;
   color: var(--color-text-muted-ls);
   font-size: var(--font-size-0);
@@ -498,7 +498,7 @@
   gap: 8px;
   min-width: 0;
   padding: 2px 4px;
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
 }
 .emp-picklist__row:hover { background: color-mix(in srgb, var(--color-text-ls) 4%, transparent); }
 .emp-picklist__pick {
@@ -527,7 +527,7 @@
   align-items: center;
   gap: 4px;
   border: 1px solid var(--color-border-subtle-ls);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: transparent;
   padding: 0 var(--space-ls-2);
   height: 22px;

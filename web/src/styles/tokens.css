@@ -50,7 +50,7 @@
   --hit-min-ls: 32px;
   --opacity-disabled-ls: 0.56;
   /* 层级：此前 60/70/80 以魔法数散落在页面 CSS */
-  --z-ls-sticky: 1; --z-ls-dropdown: 60; --z-ls-overlay: 70; --z-ls-dialog: 80;
+  --z-ls-sticky: 1; --z-ls-popover: 40; --z-ls-raised: 50; --z-ls-dropdown: 60; --z-ls-overlay: 70; --z-ls-dialog: 80;
   /* 动效 */
   /* 零动效档：页面要「关掉过渡」时用它，禁在页面里写裸 0ms。 */
   --duration-ls-none: 0ms;
@@ -144,6 +144,10 @@
 
   /* 4 radius / stroke / shadow — two shadow levels, no stacking */
   --radius-1:4px; --radius-2:8px; --radius-3:12px;
+  /* 例外 H：档位之外只留两类有据例外 —— 细发线圆角（≤12px 的刻线/色块/swatch/
+     进度轨端帽，等比缩到 2px 才不糊）与全圆胶囊（状态点/徽标/头像/提示锚点）。
+     其余一律走 4/8/12 三档；check-surface-tokens 以本 tokens 文件为唯一值源。 */
+  --radius-hairline:2px; --radius-pill:999px;
   --border-1:1px solid var(--color-border-subtle);
   --border-strong:1px solid var(--color-border);
   --shadow-1:0 1px 2px rgba(0,0,0,.4);    /* card lift */

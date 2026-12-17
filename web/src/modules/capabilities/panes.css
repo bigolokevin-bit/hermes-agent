@@ -66,7 +66,7 @@
   color: var(--color-text-ls);
   background: var(--color-sunken-ls);
   border: var(--border-ls-1);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   min-width: 0;
 }
 .cap-input::placeholder {
@@ -339,7 +339,7 @@
   padding: 10px var(--space-ls-3);
   background: var(--color-surface-ls);
   border: var(--border-ls-1);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   min-width: 0;
 }
 .cap-tile-head {
@@ -545,7 +545,7 @@
   height: var(--control-h-inline-ls);
   padding: 0 10px;
   border: var(--border-ls-1);
-  border-radius: var(--radius-ls-1);
+  border-radius: var(--radius-1);
   background: transparent;
   color: var(--color-text-ls);
   font-family: var(--font-family-sans-ls);

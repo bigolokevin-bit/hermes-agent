@@ -40,7 +40,7 @@
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--color-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 2px 8px;
   color: var(--color-muted-foreground);
   font-size: var(--font-size-0);
@@ -51,7 +51,7 @@
 .ten4-gap {
   margin: 0;
   border: 1px solid color-mix(in srgb, var(--midground-base) 45%, var(--color-border));
-  border-radius: var(--radius);
+  border-radius: var(--radius-2);
   background: color-mix(in srgb, var(--midground-base) 12%, transparent);
   padding: 10px 12px;
   color: var(--color-foreground);
@@ -96,7 +96,7 @@
 .ten4-kv > div {
   min-width: 0;
   border: 1px solid var(--color-border);
-  border-radius: calc(var(--radius) - 2px);
+  border-radius: var(--radius-2);
   padding: 10px 12px;
 }
 
@@ -128,7 +128,7 @@
   gap: 6px;
   min-width: 0;
   border: 1px solid var(--color-border);
-  border-radius: calc(var(--radius) - 2px);
+  border-radius: var(--radius-2);
   padding: 12px;
 }
 
@@ -157,7 +157,7 @@
   gap: 8px;
   min-width: 0;
   border: 1px solid var(--color-border);
-  border-radius: calc(var(--radius) - 2px);
+  border-radius: var(--radius-2);
   padding: 12px;
 }
 
@@ -255,7 +255,7 @@
 
 .ten4-skeleton > div {
   height: 96px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-2);
   background: var(--color-muted);
   animation: ten4-pulse 1.4s ease-in-out infinite;
 }
@@ -272,7 +272,7 @@
 
 .ten4-preview {
   margin: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-2);
   background: color-mix(in srgb, var(--midground-base) 18%, transparent);
   padding: 8px 10px;
   color: var(--color-muted-foreground);

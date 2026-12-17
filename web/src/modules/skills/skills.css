@@ -50,7 +50,7 @@
 
 .skl4-preview {
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-2);
   background: color-mix(in srgb, var(--color-warning) 10%, transparent);
   padding: 8px 12px;
   color: var(--color-foreground);
@@ -116,7 +116,7 @@
 
 .skl4-skeleton {
   height: 44px;
-  border-radius: 6px;
+  border-radius: var(--radius-2);
   background: color-mix(in srgb, var(--color-muted) 70%, transparent);
   animation: skl4-pulse 1.6s ease-in-out infinite;
 }

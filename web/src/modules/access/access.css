@@ -39,7 +39,7 @@
   align-self: flex-start;
   overflow: hidden;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-2);
 }
 
 .acc4-seg a {
@@ -154,7 +154,7 @@
 
 .acc4-skeleton > span {
   height: 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-1);
   background: color-mix(in srgb, var(--color-muted) 70%, transparent);
   animation: acc4-pulse 1.4s ease-in-out infinite;
 }
@@ -317,7 +317,7 @@
 .acc4-copy {
   margin-left: var(--space-ls-1);
   border: 1px solid var(--color-border);
-  border-radius: 5px;
+  border-radius: var(--radius-1);
   background: transparent;
   padding: 1px 5px;
   color: var(--color-muted-foreground);
@@ -381,7 +381,7 @@
 .adm5-risk {
   min-width: 0;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--radius-2);
   padding: var(--space-ls-4);
 }
 .adm5-risk-head {

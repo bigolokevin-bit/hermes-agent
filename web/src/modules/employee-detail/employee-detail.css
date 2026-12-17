@@ -233,7 +233,7 @@
   min-width: 0;
   padding: 6px 8px;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-1);
   background: transparent;
   color: var(--fg-3);
   font-size: var(--font-size-1);
@@ -261,7 +261,7 @@
   flex: none;
   padding: 1px 4px;
   border: 1px solid var(--border, var(--line));
-  border-radius: 4px;
+  border-radius: var(--radius-1);
   color: var(--fg-3);
   font-size: var(--font-size-ls-1);
   line-height: 14px;
@@ -418,7 +418,7 @@
   background: none;
   padding: 6px 6px;
   text-align: left;
-  border-radius: var(--r-sm, 4px);
+  border-radius: var(--radius-1);
   cursor: pointer;
   color: var(--fg-2, rgba(255, 230, 203, 0.68));
 }
@@ -517,7 +517,7 @@
   min-width: 0;
   padding: 6px 8px;
   border: 1px solid var(--line-2);
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-1);
   background: var(--panel-2);
   color: var(--fg);
   font-size: var(--font-size-2);
@@ -646,7 +646,7 @@
   flex: none;
   padding: 1px 6px;
   border: 1px solid var(--line-2);
-  border-radius: var(--r-sm, 4px);
+  border-radius: var(--radius-1);
   color: var(--fg-2);
   font-size: var(--font-size-ls-1);
   font-weight: 600;
@@ -685,7 +685,7 @@
 .edw-inline-btn {
   padding: 2px 6px;
   border: 1px solid var(--line-2);
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-1);
   background: transparent;
   color: var(--fg-2);
   font-size: var(--font-size-0);
@@ -739,7 +739,7 @@
   align-items: flex-start;
   padding: 8px 10px;
   border: 1px solid var(--line-2);
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-1);
   background: var(--panel-2);
   cursor: pointer;
 }
@@ -797,7 +797,7 @@
   justify-content: space-between;
   padding: 6px 8px;
   border: 1px solid var(--line-2);
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-1);
   background: var(--panel-2);
 }
 
@@ -866,7 +866,7 @@
   gap: 6px;
   padding: 6px 8px;
   border: 1px solid var(--line-2);
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-1);
   background: var(--panel-2);
 }
 

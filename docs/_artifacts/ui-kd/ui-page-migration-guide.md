@@ -95,6 +95,8 @@
 | `--z-ls-dialog` | `80` |
 | `--z-ls-dropdown` | `60` |
 | `--z-ls-overlay` | `70` |
+| `--z-ls-popover` | `40` |
+| `--z-ls-raised` | `50` |
 | `--z-ls-sticky` | `1` |
 
 **阴影**

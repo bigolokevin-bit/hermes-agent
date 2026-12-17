@@ -1,9 +1,8 @@
 {
-  "generatedAt": "2026-12-03T22:24:56.387Z",
+  "generatedAt": "2026-12-17T16:29:18.363Z",
   "rule": "module surface live iff a non-test/non-manifest file outside it references one of its .tsx components (import target resolving to .tsx, or a non-glob string literal ending .tsx); modules with no .tsx fall back to any reference",
   "surfaces": 32,
   "orphans": [
-    "access",
     "models",
     "org",
     "people",
@@ -12,7 +11,6 @@
     "tools"
   ],
   "frozen": [
-    "access",
     "models",
     "org",
     "people",
