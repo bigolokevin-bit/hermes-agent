@@ -218,12 +218,13 @@
 }
 
 .sidebar-usage-row {
-  /* 两列定宽：标签一列可缩，读数一列 auto 不换行——375/窄侧栏下不再把「$0.00 /」
-     留在上一行、把金额孤字挤到下一行（Oracle B1）。 */
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* 放不下时整行改为「标签一行 + 读数一行（右对齐）」，而不是把标签压成一字一列、
+     金额孤字折行（Oracle B1）。放进得去就保持同一行。 */
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-2);
+  justify-content: space-between;
+  column-gap: var(--space-2);
   min-width: 0;
 }
 
@@ -232,6 +233,8 @@
   font-size: var(--font-size-ls-0);
   letter-spacing: 0.01em;
   color: var(--color-text-faint-ls);
+  /* 标签自身永远是完整两个汉字，绝不被压成单字列。 */
+  white-space: nowrap;
 }
 
 .sidebar-usage-v {
@@ -241,8 +244,8 @@
   font-variant-numeric: tabular-nums;
   color: var(--color-text-subtle-ls);
   white-space: nowrap;
-  /* 读数一律贴右：与标签同一基线，但不许被挤到下一行（grid 第二列 auto）。 */
-  justify-self: end;
+  /* 读数贴右：同一行贴在标签右端；换行时独占一行并右对齐。 */
+  margin-left: auto;
   text-align: right;
 }
 
