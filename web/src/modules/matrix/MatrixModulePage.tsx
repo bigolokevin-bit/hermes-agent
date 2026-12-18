@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { RefreshCw, Search } from "lucide-react";
 
@@ -17,6 +17,7 @@ import {
   lifecycleTone,
   missingPorts,
   PEOPLE_PIN_LABEL,
+  compactColumns,
   peopleColumns,
   peopleOf,
   RESOURCE_KINDS,
@@ -203,6 +204,18 @@ export function MatrixModulePage() {
   const activeCount = people.filter((person) => person.lifecycle === "active").length;
 
   const columns = useMemo(() => peopleColumns(ports), [ports]);
+  // P2-7：375 默认只画技能/四道门/缺口，可一键切回全部列；桌面列不变。
+  const [narrow, setNarrow] = useState(false);
+  const [allColumns, setAllColumns] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia?.("(max-width: 640px)");
+    if (!mq) return;
+    const sync = () => setNarrow(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  const displayColumns = narrow && !allColumns ? compactColumns(columns) : columns;
   const gates = useMemo(() => gateTable(ports), [ports]);
   const rows = useMemo(() => buildPeopleRows(ports, gates), [ports, gates]);
   const view = useMemo(() => buildResourceView(ports, kind), [ports, kind]);
@@ -280,6 +293,17 @@ export function MatrixModulePage() {
           <span className="mtx-read" title="取六条读口里最近的一次读取时刻">
             读取于 {fmtStamp(asOf)}
           </span>
+          {narrow ? (
+            <button
+              type="button"
+              className="mtx-btn"
+              onClick={() => setAllColumns((value) => !value)}
+              data-testid="mtx-compact-toggle"
+              title="375 默认只留技能、四道门与缺口；展开后可见工具、知识范围与部门"
+            >
+              {allColumns ? "只看关键列" : "显示全部列"}
+            </button>
+          ) : null}
           <button type="button" className="mtx-btn" onClick={reload} data-testid="mtx-refresh">
             <RefreshCw className="mtx-btn__icon" aria-hidden="true" />
             刷新
@@ -379,7 +403,7 @@ export function MatrixModulePage() {
                   <th scope="col" className="mtx5-pin mtx-th-who">
                     {PEOPLE_PIN_LABEL}
                   </th>
-                  {columns.map((column) => (
+                  {displayColumns.map((column) => (
                     <th
                       key={column.key}
                       scope="col"
@@ -394,7 +418,7 @@ export function MatrixModulePage() {
               <tbody>
                 {visiblePeople.length === 0 ? (
                   <tr className="mtx-gap-row">
-                    <td colSpan={columns.length + 1} data-testid="mtx-people-empty">
+                    <td colSpan={displayColumns.length + 1} data-testid="mtx-people-empty">
                       <b>{peopleEmpty.text}</b>
                       <span>{peopleEmpty.note}</span>
                       {rows.length > 0 ? (
@@ -430,7 +454,7 @@ export function MatrixModulePage() {
                           </span>
                         </Link>
                       </td>
-                      {columns.map((column) => (
+                      {displayColumns.map((column) => (
                         <td key={column.key} className={column.right ? "mtx-right" : undefined}>
                           {renderCell(row.cells[column.key])}
                         </td>

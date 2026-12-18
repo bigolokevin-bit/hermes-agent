@@ -564,6 +564,13 @@ export const STRUCTURAL_COLUMNS: readonly ColumnDef[] = [
   { key: "dept", label: "部门" },
 ];
 
+/** 375 精简视图：只留技能、四道门与缺口；工具/知识范围/部门收进「全部列」。 */
+export const COMPACT_PEOPLE_KEYS = new Set(["skills", "v1", "v2", "v3", "v6", "gap"]);
+
+export function compactColumns(columns: ColumnDef[]): ColumnDef[] {
+  return columns.filter((column) => COMPACT_PEOPLE_KEYS.has(column.key));
+}
+
 export const PEOPLE_COLUMNS: readonly ColumnDef[] = [
   { key: "skills", label: "技能" },
   ...STRUCTURAL_COLUMNS,

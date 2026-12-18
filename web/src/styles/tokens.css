@@ -13,7 +13,7 @@
   --color-text-ls: var(--fg);
   --color-text-muted-ls: var(--fg-2);
   --color-text-subtle-ls: var(--fg-3);
-  --color-text-faint-ls: var(--fg-4);
+  --color-text-faint-ls: var(--fg-3); /* P2-11：原 fg-4 在卡片底上偏虚；提到 fg-3（6.5:1）只改色不改字号。 */
   --color-border-ls: var(--line-2);
   --color-border-subtle-ls: var(--line);
   --color-border-strong-ls: var(--line-strong);
