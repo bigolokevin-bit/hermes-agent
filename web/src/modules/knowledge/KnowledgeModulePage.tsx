@@ -2710,11 +2710,12 @@ function SearchSurface({ nonce, query, onSearch }: SearchSurfaceProps): ReactNod
           检索
         </Button>
       </form>
-      <p className="knw5-hint" data-testid="knw5-search-hint">
-        {query.trim() === ""
-          ? "没有输入关键词：输入后再检索，本页不会用空关键词自动发请求。"
-          : `关键词「${query.trim()}」：只列检索口给出的结果，不补写摘要，也不自行排序。`}
-      </p>
+      {/* 空关键词只有下方那一句提示；不再并列两句相近文案（wave-4B 合并）。 */}
+      {active ? (
+        <p className="knw5-hint" data-testid="knw5-search-hint">
+          关键词「{query.trim()}」：只列检索口给出的结果，不补写摘要，也不自行排序。
+        </p>
+      ) : null}
       {active ? (
         <Surface
           testid="knw5-search"
