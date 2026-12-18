@@ -304,7 +304,11 @@ export function MatrixModulePage() {
       {/* ① 按员工覆盖 ------------------------------------------------ */}
       <ConsoleCard
         label="按员工覆盖"
-        action={<span>四道门（V1·V2·V3·V6）逐格点灯 · 缺口取可判定门交集</span>}
+        action={
+          <span title="V1 群@ 门：口令/群聊触发；V2 ReBAC：关系授权；V3 引用：知识引用边；V6 审批：写动作审批">
+            四道门 V1 群@ · V2 ReBAC · V3 引用 · V6 审批（逐格点灯）
+          </span>
+        }
         flush
         data-testid="mtx-people-card"
       >

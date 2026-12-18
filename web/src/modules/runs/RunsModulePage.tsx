@@ -2019,7 +2019,6 @@ const openRetriedRun = (newId: string) => {
       {phase === "loading" ? <LoadingPanel fixture={forced ?? undefined} /> : null}
       {phase === "empty" ? (
         <EmptyPanel
-          onRetry={reloadList}
           onClear={clearFilters}
           kind={filtersNarrow ? "filter" : "window"}
           fixture={forced ?? undefined}

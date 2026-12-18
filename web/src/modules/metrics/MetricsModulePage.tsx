@@ -2430,8 +2430,8 @@ export function MetricsModulePage() {
           {usageQuiet ? (
             <Card data-testid="met6-empty">
               <CardContent className="space-y-2 p-6">
-                <p className="font-medium">这个窗口还没有用量记录</p>
-                <p className="text-sm text-muted-foreground">本窗没有运行也没有实扣行，不补 0 顶替。</p>
+                <p className="font-medium">这个窗口没有运行记录，也没有实扣行</p>
+                <p className="text-sm text-muted-foreground">两路读口都确认是空窗口，不补 0 顶替。</p>
                 <details className="text-sm text-muted-foreground">
                   <summary>详情</summary>
                   <p className="mt-1">运行统计没有返回这个窗口的运行，账本也没有今天的实扣行，因此这里既没有次数也没有金额——不补 0，也不拿别的时段顶替。</p>
@@ -2445,14 +2445,8 @@ export function MetricsModulePage() {
                       换到 7 天看看
                     </Button>
                   ) : null}
-                  <Button
-                    size="sm"
-                    outlined={usageWindow.id !== '7d' ? true : undefined}
-                    onClick={() => setAttempt((value) => value + 1)}
-                    data-testid="metD-empty-retry"
-                  >
-                    重新读取
-                  </Button>
+                  {/* wave-4G P2-1：空态不再摆第二个「重新读取」——右上「刷新」是
+                      本区唯一默认读取入口；这里只在有窗可换时给「换到 7 天看看」。 */}
                 </div>
               </CardContent>
             </Card>

@@ -162,13 +162,11 @@ export function LoadingPanel({ fixture }: Marked): ReactNode {
  * step instead of leaving a blank area.
  */
 export function EmptyPanel({
-  onRetry,
   onClear,
   kind,
   fixture,
   guide,
 }: Marked & {
-  onRetry: () => void;
   onClear?: () => void;
   kind: "window" | "filter";
   /** Extra next-step block, shown only for the unfiltered empty window. */
@@ -212,17 +210,8 @@ export function EmptyPanel({
             清空筛选
           </Button>
         ) : null}
-        <Button
-          size="sm"
-          outlined={filtered ? true : undefined}
-          onClick={onRetry}
-          disabled={Boolean(fixture)}
-          title={fixture ? "复现腿不发起真实请求，去掉 ?state= 即为真实读取" : "重新向服务要一次运行记录"}
-          prefix={<RefreshCw className="h-3.5 w-3.5" />}
-          data-testid="run5-empty-retry"
-        >
-          重新读取
-        </Button>
+        {/* wave-4G P2-3：空窗口不摆第二个「重新读取」——页头已有一个默认刷新入口；
+            只有「筛选把这一页筛空」时给「清空筛选」这一个动作。 */}
       </CardContent>
     </Card>
   );

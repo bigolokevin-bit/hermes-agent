@@ -995,9 +995,10 @@ const [bulkOpen, setBulkOpen] = useState(false);
           ) : null}
           {/* AP-04③：写开关诊断独立成行——不与筛选/刷新挤在一行（缺口径、来源、采集时刻）。
               缺数「—」＋原因，不猜；点「检查写开关」才发一次只读 OPTIONS。 */}
-          <div className="apr5-gate-line" data-testid="apv-gate-line">
+          <details className="apr5-gate-line" data-testid="apv-gate-line">
+            <summary data-testid="apv-gate-summary">写开关诊断</summary>
             <WriteGateChip />
-          </div>
+          </details>
         </div>
       </div>
 
@@ -1169,7 +1170,6 @@ const [bulkOpen, setBulkOpen] = useState(false);
                 testId="apr5-empty"
                 reason="现在没有需要你处理的申请"
                 nextStep="员工遇到需要你点头的操作时会提出申请，提出后立刻出现在这里。"
-                onRefresh={list.reload}
               />
             ) : null}
 

@@ -39,7 +39,8 @@ export function LedgerEmpty({
 }: {
   reason: string;
   nextStep: string;
-  onRefresh: () => void;
+  /** 页头已有默认刷新入口时空队列不再摆第二个；历史页仍可自带一个。 */
+  onRefresh?: () => void;
   clear?: { label: string; onClear: () => void };
   testId?: string;
 }): ReactNode {
@@ -57,14 +58,16 @@ export function LedgerEmpty({
               {clear.label}
             </Button>
           ) : null}
-          <Button
-            size="sm"
-            outlined={clear ? true : undefined}
-            onClick={onRefresh}
-            prefix={<RefreshCw className="h-3 w-3" />}
-          >
-            刷新
-          </Button>
+          {onRefresh ? (
+            <Button
+              size="sm"
+              outlined={clear ? true : undefined}
+              onClick={onRefresh}
+              prefix={<RefreshCw className="h-3 w-3" />}
+            >
+              刷新
+            </Button>
+          ) : null}
         </div>
       </div>
       <div className="apr5-empty__exits">

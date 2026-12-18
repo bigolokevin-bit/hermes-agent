@@ -305,7 +305,13 @@
   flex: 1 0 100%;
   display: flex;
   min-width: 0;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.apr5-pagehead__acts .apr5-gate-line > summary {
+  cursor: pointer;
+  font-size: var(--font-size-ls-1);
+  color: var(--color-text-subtle-ls);
 }
 
 /* 预览详情复制条：与表头之间留一条自己的分隔行，不再贴着表头。 */

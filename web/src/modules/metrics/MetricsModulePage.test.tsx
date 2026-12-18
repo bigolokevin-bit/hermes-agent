@@ -1541,7 +1541,9 @@ describe('metD — state consistency with the freshness block', () => {
     expect(document.querySelector('[data-testid="met6-empty"]')).toBeTruthy();
     const switchWindow = document.querySelector('[data-testid="metD-empty-window"]') as HTMLButtonElement;
     expect(switchWindow).toBeTruthy();
-    expect(document.querySelector('[data-testid="metD-empty-retry"]')).toBeTruthy();
+    // wave-4G P2-1：空态不再摆第二个「重新读取」；唯一读取入口是页头「刷新」。
+    expect(document.querySelector('[data-testid="metD-empty-retry"]')).toBeNull();
+    expect(document.querySelector('[data-testid="met5-refresh"]')).not.toBeNull();
 
     const before = urls().length;
     await act(async () => {

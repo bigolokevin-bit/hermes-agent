@@ -1850,14 +1850,16 @@ function SpaceDetailSurface({
 
   return (
     <>
+      {/* wave-4G P2-5：返回链接与库名分成两行——原先同一行逐字粘连
+          （「返回知识库列表测试-企业知识库」），库名改作本区标题。 */}
       <p className="knw5-hint">
         <Link className="knw5-link" data-testid="kn3-docs-back" to={backLink}>
-          返回知识库列表
+          ← 返回知识库列表
         </Link>
-        <span className="kn3-docs-title" title={spaceTitle}>
-          {spaceLabel}
-        </span>
       </p>
+      <h3 className="kn3-docs-title" data-testid="kn3-docs-title" title={spaceTitle}>
+        {spaceLabel}
+      </h3>
       {/* 单库详情的唯一文件表在上传面板里：行只来自文件级读口。 */}
       <KnowledgeUploadPanel spaceId={spaceId} onReload={names.retry} />
     </>

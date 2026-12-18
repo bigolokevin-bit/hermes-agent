@@ -72,6 +72,19 @@
   color: var(--color-text-faint-ls);
 }
 
+/* wave-4G P2-16：375 上读取时刻另起一行后，网格里的中点会留在行首（「· 2 名数字
+   员工…」）。窄档改成字段行：每项独占一行，行首中点撤掉。 */
+@media (max-width: 560px) {
+  .ov5-facts {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-ls-0);
+  }
+  .ov5-fact::before {
+    content: none;
+  }
+}
+
 .ov5-fact b {
   color: var(--color-text-muted-ls);
   font-weight: var(--font-weight-ls-regular);

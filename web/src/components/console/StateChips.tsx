@@ -102,7 +102,12 @@ export function ReadStateChip({
   return <DataStateLine kind={kind} detail={detail ?? label} testid={testid} />;
 }
 
-/** 一组读口的状态横排：每项一枚 ReadStateChip，读不到时不画占位条。 */
+/**
+ * 一组读口的状态：收成一行「数据来源 · N 项」的可展开清单（wave-4G P2-6）。
+ *
+ * 逐枚徽章铺开时 375 会占三四行首屏；读数仍在 DOM 里（展开即见），测试与读屏
+ * 都能拿到 data-status，只是默认折叠。全在 loading 时不渲染。
+ */
 export function SourceStates({
   items,
   testid = "source-states",
@@ -112,16 +117,24 @@ export function SourceStates({
 }): ReactNode {
   if (items.every((item) => item.phase === "loading")) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2" data-testid={testid}>
-      {items.map((item) => (
-        <ReadStateChip
-          key={item.key}
-          label={item.label}
-          phase={item.phase}
-          detail={item.detail}
-          testid={`${testid}-${item.key}`}
-        />
-      ))}
-    </div>
+    <details className="inline-block min-w-0 max-w-full" data-testid={testid}>
+      <summary
+        className="cursor-pointer text-xs text-[var(--color-text-subtle-ls)]"
+        data-testid={`${testid}-summary`}
+      >
+        数据来源 · {items.length} 项
+      </summary>
+      <div className="mt-1 flex flex-wrap items-center gap-2">
+        {items.map((item) => (
+          <ReadStateChip
+            key={item.key}
+            label={item.label}
+            phase={item.phase}
+            detail={item.detail}
+            testid={`${testid}-${item.key}`}
+          />
+        ))}
+      </div>
+    </details>
   );
 }

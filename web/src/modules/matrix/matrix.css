@@ -24,6 +24,18 @@
   min-width: 0;
 }
 
+/* wave-4G P2-7：窄屏页头竖排——右侧「读取于 / 刷新」不再把标题挤成断行。 */
+@media (max-width: 640px) {
+  .mtx-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-ls-2);
+  }
+  .mtx-acts {
+    justify-content: space-between;
+  }
+}
+
 .mtx-head__text {
   min-width: 0;
 }

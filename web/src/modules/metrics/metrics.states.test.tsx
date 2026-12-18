@@ -350,7 +350,7 @@ describe("R206 ① a window with no data says so without writing zeros", () => {
     // The page-level empty card and its two actions.
     expect(q("met6-empty")).not.toBeNull();
     expect(q("metAN-empty-guide")).not.toBeNull();
-    expect(q("metD-empty-retry")).not.toBeNull();
+    expect(q("metD-empty-retry")).toBeNull();
     // 24h is not the 7-day suggestion, so the offer to widen must be there.
     expect(q("metD-empty-window")).not.toBeNull();
     expect(text("met6-empty").length).toBeGreaterThan(0);
