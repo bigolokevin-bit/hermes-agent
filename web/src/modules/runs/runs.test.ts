@@ -39,6 +39,7 @@ import {
   statusFilterOf,
 } from "./runs";
 afterEach(() => {
+  vi.useRealTimers();
   api.fetchJSON.mockReset();
 });
 
@@ -239,6 +240,9 @@ describe("the detail reads", () => {
 
 describe("retry means a NEW run", () => {
   beforeEach(() => {
+  // 批 19：夹具里的日期是写死的，而 30d 窗口下界由真实时钟算（window.ts 的 now=new Date()）。
+  // 假 Date 固定在夹具期内，避免日期越界后用例转红；只假 Date，timer 仍真。
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-05T12:00:00.000Z") });
     vi.stubGlobal("document", { cookie: "console_csrf=csrf-token-1" });
   });
   afterEach(() => {
