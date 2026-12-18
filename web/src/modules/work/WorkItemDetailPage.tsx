@@ -102,6 +102,13 @@ async function read<T>(path: string): Promise<Loaded<T>> {
   }
 }
 
+const SOURCE_LABEL: Record<string, string> = {
+  workflow_event: "流程事件",
+  delegation: "委派",
+  approval: "审批",
+  audit_event: "审计事件",
+};
+
 export function WorkItemDetailPage() {
   const { workflowId = "" } = useParams<{ workflowId: string }>();
   const [detail, setDetail] = useState<Loaded<Workflow>>({ k: "loading" });
@@ -232,15 +239,20 @@ export function WorkItemDetailPage() {
                 ))}
               </ul>
             )}
-            <p className="mt-2 text-[11px] text-[var(--color-text-muted-ls)]" data-testid="wi-sources">
-              来源计数：workflow_event {sources.workflow_event ?? 0} · delegation {sources.delegation ?? 0} ·
-              approval {sources.approval ?? 0} · audit_event {sources.audit_event ?? 0}
-            </p>
+            {/* P2-15：默认正文只说人话；原始来源键与计数收进折叠，需要时再看。 */}
+            <details className="wi-sources-more" data-testid="wi-sources-more">
+              <summary>来源与原始读数</summary>
+              <p className="mt-1 text-[var(--font-size-ls-1)] text-[var(--color-text-muted-ls)]" data-testid="wi-sources">
+                来源计数：流程事件 {sources.workflow_event ?? 0} · 委派 {sources.delegation ?? 0} ·
+                审批 {sources.approval ?? 0} · 审计事件 {sources.audit_event ?? 0}
+                （原始键 workflow_event / delegation / approval / audit_event）
+              </p>
+            </details>
             {gaps.length > 0 ? (
               <ul className="mt-1 flex flex-col gap-0.5" data-testid="wi-gaps">
                 {gaps.map((g) => (
-                  <li key={g.source} className="text-[11px] text-[var(--color-text-muted-ls)]">
-                    {g.source}：{g.note}
+                  <li key={g.source} className="text-[var(--font-size-ls-1)] text-[var(--color-text-muted-ls)]">
+                    {SOURCE_LABEL[g.source] ?? g.source}：{g.note}
                   </li>
                 ))}
               </ul>

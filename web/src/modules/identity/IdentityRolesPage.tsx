@@ -232,7 +232,11 @@ export function IdentityRolesPage() {
               <a className="id-link" href="#/access" data-testid="identity-matrix-access-link">
                 到访问控制查看角色范围
               </a>
-              。
+              ；提权记录去
+              <a className="id-link" href="#/audit" data-testid="identity-matrix-audit-link">
+                审计
+              </a>
+              查看，本页不列条目。
             </p>
           </IdCard>
 
@@ -461,20 +465,7 @@ export function IdentityRolesPage() {
                 )}
               </IdCard>
 
-              <IdCard
-                title="最近提权"
-                count={
-                  <a
-                    className="id-link"
-                    href="#/audit"
-                    title="提权记录在审计事件里，本页不列条目。"
-                  >
-                    去审计 →
-                  </a>
-                }
-                testId="identity-role-escalation-card"
-                note="提权记录在审计里查看，本页不列条目。"
-              />
+
 
               <IdCard
                 title="建议"

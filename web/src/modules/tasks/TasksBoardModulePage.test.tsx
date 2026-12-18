@@ -188,7 +188,9 @@ describe("TasksBoardModulePage", () => {
     await act(async () => {});
     const sub = container.querySelector('[data-testid="tsk4-sub"]')?.textContent ?? "";
     expect(sub).toContain("8 个任务");
-    expect(sub).toContain("2 未开始 · 1 进行中 · 1 今日完成 · 1 阻塞 · 3 已取消/其他终态");
+    // P2-4：今日完成只在「今日完成」列头报一次，顶部副行不再复述（同屏两处 0 已合并）。
+    expect(sub).toContain("2 未开始 · 1 进行中 · 1 阻塞 · 3 已取消/其他终态");
+    expect(sub).not.toContain("今日完成");
     // 逐区数卡：三列 + 终态区 + 阻塞带（带报总数），加起来必须等于顶部总数。
     const cardsIn = (selector: string) => container.querySelectorAll(`${selector} [data-testid^="tsk4-card-"]`).length;
     const openN = cardsIn('[data-testid="tsk4-col-open"]');

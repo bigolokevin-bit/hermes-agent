@@ -1544,7 +1544,9 @@
 }
 
 .knv-split[data-space="one"] {
-  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  /* P2-5：单库视图原为 17rem|1fr（桌面右区只剩一行文件表 + 大片空白）；
+     改成 ≈1:2 两栏，文件表拿到主宽度，选择轨仍够放树/搜索。 */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr);
 }
 
 .knv-split-list,

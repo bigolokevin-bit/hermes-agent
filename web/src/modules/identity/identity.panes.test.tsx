@@ -648,16 +648,17 @@ describe("人员与访问 · 角色与权限", () => {
     ).toBe("4");
     expect(host.querySelectorAll('[data-testid="identity-role-alert-card"] .id-notice')).toHaveLength(3);
     expect(host.querySelectorAll('[data-testid="identity-role-advice-card"] .id-notice')).toHaveLength(2);
+    // P2-11：单句「最近提权」空卡已并入权限声明那一段，提权去向在同一张卡里。
     expect(
-      host.querySelector('[data-testid="identity-role-escalation-card"] a.id-link')?.getAttribute("href"),
+      host.querySelector('[data-testid="identity-matrix-audit-link"]')?.getAttribute("href"),
     ).toBe("#/audit");
   });
 
   it("9 张卡都有 h2 卡头；模块内不出 tablist / h1 / 示例数据", async () => {
     await mount(<IdentityRolesPage />);
 
-    // 9 张卡里「条件说明」「权限来源」两张只有占位值与公式，已并进权限声明，剩 7 张。
-    expect(host.querySelectorAll("h2")).toHaveLength(7);
+    // 9 张卡里「条件说明」「权限来源」已并进权限声明、「最近提权」并入同一段去向句，剩 6 张。
+    expect(host.querySelectorAll("h2")).toHaveLength(6);
     expect(host.querySelectorAll('[role="tablist"]')).toHaveLength(0);
     expect(host.querySelectorAll("h1")).toHaveLength(0);
     expect(host.querySelectorAll("[data-fixture]")).toHaveLength(0);

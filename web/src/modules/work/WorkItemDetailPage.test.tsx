@@ -82,7 +82,9 @@ describe("工作项详情 · 六阶段与证据", () => {
     expect(container.querySelector('[data-testid="wi-stage-intake"]')?.textContent).toContain("部分");
     expect(container.querySelector('[data-testid="wi-stage-release"]')?.textContent).toContain("未验端到端");
     expect(container.querySelector('[data-testid="wi-evidence-row"]')?.textContent).toContain("intake_created");
-    expect(container.querySelector('[data-testid="wi-sources"]')?.textContent).toContain("workflow_event 1");
+    // P2-15：原始键与计数收进「来源与原始读数」折叠；默认正文不再露英文键。
+    expect(container.querySelector('[data-testid="wi-sources"]')?.textContent).toContain("流程事件 1");
+    expect(container.querySelector('[data-testid="wi-sources"]')?.textContent).toContain("workflow_event");
     expect(container.querySelector('[data-testid="wi-gaps"]')?.textContent).toContain("approval");
     expect(text()).toContain("W10c 部署冒烟建单");
     // 只读：没有可点的写/发布/派发控件。

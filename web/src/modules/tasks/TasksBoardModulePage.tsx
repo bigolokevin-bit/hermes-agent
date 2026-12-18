@@ -934,8 +934,10 @@ export function TasksBoardModulePage() {
   const countsUnknown = board.phase === "loading" || board.phase === "error" || board.phase === "denied";
   const countsUnreadable = board.phase === "error" || board.phase === "denied";
   const boardReady = board.phase === "ready" || board.phase === "empty";
+  // P2-4：今天完成数只在「今日完成」列头上报一次（本列 0/N 条），
+  // 顶部副行不再复述同一个数，避免同屏两处「今日完成 0」。
   const subLine = boardReady
-    ? `${board.rows.length} 个任务 · ${counts.open} 未开始 · ${counts.inProgress} 进行中 · ${todayDone} 今日完成 · ${counts.blocked} 阻塞 · ${terminalTotal} 已取消/其他终态`
+    ? `${board.rows.length} 个任务 · ${counts.open} 未开始 · ${counts.inProgress} 进行中 · ${counts.blocked} 阻塞 · ${terminalTotal} 已取消/其他终态`
     : null;
 
   const retry = useCallback(() => {

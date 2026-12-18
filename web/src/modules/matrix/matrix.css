@@ -462,7 +462,9 @@
 }
 
 .mtx-dot.tone-bad {
-  background: var(--color-danger-ls);
+  /* P2-7：14:40 全表红点过密会把矩阵读成一片红；灯点降到 62% 实底，
+     真正的失败文字仍用 --color-danger-ls，严重性不降级。 */
+  background: color-mix(in srgb, var(--color-danger-ls) 62%, var(--color-card));
 }
 
 .mtx-dot.tone-info {
