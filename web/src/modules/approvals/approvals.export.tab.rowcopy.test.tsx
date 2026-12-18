@@ -26,7 +26,7 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 
 const api = vi.hoisted(() => ({ fetchJSON: vi.fn() }));
 vi.mock("@/lib/api", () => ({ fetchJSON: api.fetchJSON }));
@@ -46,6 +46,16 @@ vi.mock("@nous-research/ui", () => ({
 
 import ApprovalsHistoryModulePage from "./ApprovalsHistoryModulePage";
 import ApprovalsPendingModulePage from "./ApprovalsPendingModulePage";
+
+// 钉住「今天」（批 21-B）：30d 相对窗口下界由 modules/audit/window.ts 的 now = new Date() 算，
+// 夹具 2026-11-18~11-30 在 2026-12-10 基准下仍落在窗口内（下界 11-10）；
+// 用真实日期的话，时间一过 11-18 起这些断言就会假红。
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T12:00:00.000Z") });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

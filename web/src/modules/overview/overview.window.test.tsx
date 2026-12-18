@@ -21,6 +21,7 @@ let root: Root;
 let urls: string[];
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T12:00:00.000Z") });
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -28,6 +29,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   act(() => root.unmount());
   container.remove();
   vi.unstubAllGlobals();

@@ -311,6 +311,7 @@ function answer(): void {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T12:00:00.000Z") });
   api.fetchJSON.mockReset();
   answer();
   stubClipboard();
@@ -318,6 +319,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   await act(async () => {
     root?.unmount();

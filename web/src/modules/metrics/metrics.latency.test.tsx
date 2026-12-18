@@ -124,10 +124,12 @@ async function mountStats(totals: Record<string, unknown>): Promise<void> {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T12:00:00.000Z") });
   window.history.replaceState({}, '', '/');
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   await act(async () => root?.unmount());
   root = null;
   document.body.replaceChildren();

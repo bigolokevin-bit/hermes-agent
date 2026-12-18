@@ -96,12 +96,14 @@ function answerListWith(body: unknown): void {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T12:00:00.000Z") });
   api.fetchJSON.mockReset();
   // jsdom only exposes navigator.clipboard in a secure context.
   Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   await act(async () => {
     root?.unmount();
   });

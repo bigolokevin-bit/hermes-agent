@@ -190,6 +190,7 @@ async function exportFile(): Promise<{ name: string; lines: string[][] }> {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T12:00:00.000Z") });
   api.fetchJSON.mockReset();
   failPage2 = false;
   captured.name = "";
@@ -207,6 +208,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   await act(async () => {
     if (root) act(() => root?.unmount());

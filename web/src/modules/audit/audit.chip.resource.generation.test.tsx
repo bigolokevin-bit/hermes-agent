@@ -288,6 +288,7 @@ async function clearResourceChip(): Promise<void> {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T12:00:00.000Z") });
   api.fetchJSON.mockReset();
   api.fetchJSON.mockImplementation(async (target: unknown) => answer(String(target)));
   Object.defineProperty(window, "isSecureContext", { value: true, configurable: true });
@@ -300,6 +301,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   await act(async () => {
     root?.unmount();
