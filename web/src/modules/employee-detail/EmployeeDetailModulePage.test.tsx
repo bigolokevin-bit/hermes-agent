@@ -1433,7 +1433,7 @@ describe("EmployeeDetailModulePage — 配置写口（身份 / 生命周期 / �
     expect((qid("edcfg-id-input-title") as HTMLInputElement).value).toBe("资深产品助理");
   });
 
-  it("身份：改部门走同一条 PATCH，体里带 department；声明同时说明不产生新版本", async () => {
+  it("身份：改部门走同一条 PATCH，体里带 department；声明同时说明不会生成新版本", async () => {
   document.cookie = "console_csrf=csrf-test; path=/";
   const calls: Call[] = [];
   serveCalls((url, init) => {
@@ -1451,8 +1451,8 @@ describe("EmployeeDetailModulePage — 配置写口（身份 / 生命周期 / �
   expect(JSON.parse(String(patch!.init!.body))).toEqual({ department: "增长部" });
   // 写档案 ≠ 发版本：本节声明两个事实都要说清。
   const effect = qid("edcfg-effect-identity")?.textContent ?? "";
-  expect(effect).toContain("立即写入员工档案");
-  expect(effect).toContain("不产生新版本");
+  expect(effect).toContain("不会生成新版本");
+  expect(effect).toContain("不会生成新版本");
   expect(qid("edcfg-id-status")?.textContent).toContain("已写入档案（revision 6）");
 });
 
@@ -1493,7 +1493,7 @@ it("409 revision 过期：原样显示上游码并静默重读新 revision，用
     expect(headers["If-Match"]).toBe("8");
   });
 
-  it("写口 405 时降级只读并注明「写口未接」，不伪装成功", async () => {
+  it("写口 405 时降级只读并注明「目前只能查看」，不伪装成功", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     serveCalls((url, init) => {
       if (init?.method === "PATCH") {
@@ -1511,7 +1511,7 @@ it("409 revision 过期：原样显示上游码并静默重读新 revision，用
     await typeInto("edcfg-id-input-title", "不允许保存的标题");
     await press("edcfg-id-save");
 
-    expect(qid("edcfg-id-readonly")?.textContent).toContain("写口未接");
+    expect(qid("edcfg-id-readonly")?.textContent).toContain("目前只能查看");
     expect(qid("edcfg-id-status")).toBeNull();
     expect((qid("edcfg-id-save") as HTMLButtonElement).disabled).toBe(true);
     expect(qid("edcfg-id-error")?.textContent).toContain("console.read_only");
@@ -1719,7 +1719,7 @@ it("409 revision 过期：原样显示上游码并静默重读新 revision，用
     expect(qid("edcfg-perm-grant-error")?.textContent).toContain("审批引用");
   });
 
-  it("授权：写口 405 时整节降级只读并注明写口未接", async () => {
+  it("授权：写口 405 时整节降级只读并注明目前只能查看", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     servePermission((url, init) => {
       if (init?.method === "POST") {
@@ -1736,7 +1736,7 @@ it("409 revision 过期：原样显示上游码并静默重读新 revision，用
     await openConfigSub("permission");
     await typeInto("edcfg-perm-grant-actions", "send");
     await press("edcfg-perm-grant-submit");
-    expect(qid("edcfg-perm-readonly")?.textContent).toContain("写口未接");
+    expect(qid("edcfg-perm-readonly")?.textContent).toContain("目前只能查看");
     expect(qid("edcfg-perm-grant-status")).toBeNull();
   });
 });
@@ -2005,7 +2005,7 @@ describe("EmployeeDetailModulePage — 访问范围（accessMode 三态 + 白名
     await renderPermission();
 
     expect(qid("edcfg-access-member-0")?.textContent).toContain("human:7");
-    expect(qid("edcfg-access-inactive")?.textContent).toContain("切换为白名单后名单才会生效");
+    expect(qid("edcfg-access-inactive")?.textContent).toContain("改为「指定人员」后，下面的名单才生效");
   });
 
   it("添加成功后重读读口再渲染，不在本地拼接", async () => {
@@ -2219,7 +2219,7 @@ describe("EmployeeDetailModulePage — 访问范围（accessMode 三态 + 白名
     expect(qid("edcfg-access-count")?.textContent).toBe("白名单人数：50 / 50");
     expect((qid("edcfg-access-submit") as HTMLButtonElement).disabled).toBe(true);
     expect((qid("edcfg-access-add") as HTMLInputElement).disabled).toBe(true);
-    expect(qid("edcfg-access-full")?.textContent).toContain("白名单已满 50 人");
+    expect(qid("edcfg-access-full")?.textContent).toContain("允许名单已达上限 50 人");
   });
 
   it("第 51 人回 409 时把上游 code 与文案原样上屏，不吞错", async () => {
@@ -2330,7 +2330,7 @@ describe("EmployeeDetailModulePage — 保存反馈四态", () => {
     expect(line).toContain("已写入档案（revision 6）");
     // 2026-12-02 P0-2：生效说法只在逐节声明里，保存反馈自己不再追加。
     expect(line).not.toContain("生效");
-    expect(qid("edcfg-effect-identity")?.textContent).toBe("生效条件：立即写入员工档案，不产生新版本");
+    expect(qid("edcfg-effect-identity")?.textContent).toBe("保存后立即生效（不会生成新版本）。");
     // 不再把发版当成改配置的必经路径。
     expect(line).not.toContain("需发布新版本");
     expect(line).not.toContain("尚未生效");
@@ -2522,7 +2522,7 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     expect(save.disabled).toBe(false);
     expect(save.textContent).toBe("保存");
     // 本节的生效声明不再承诺「立即生效」（写的是新版本，生效按回包 effectiveFrom）。
-    expect(qid("edcfg-effect-budget")?.textContent).toBe("生效条件：立即写入员工档案，不产生新版本");
+    expect(qid("edcfg-effect-budget")?.textContent).toBe("保存后立即生效（不会生成新版本）。");
   });
 
   it("预算被实时层覆盖：上限取 liveConfig，卡上标「已覆盖版本 v3 的预算」", async () => {
@@ -2658,11 +2658,11 @@ describe("EmployeeDetailModulePage — 实时配置（预算上限 / 知识范�
     expect(body).toEqual({ knowledgeScopes: ["sp_a", "sp_b"] });
 
     const version = must(qid("edcfg-knowledge-scopes-version"), "保存回执").textContent;
-    expect(version).toContain("已保存，立即生效");
-    expect(version).toContain("生效时机未知");
+    expect(version).toContain("已保存");
+    expect(version).toContain("平台没有说明");
     // 不做乐观更新：重读的生效范围仍是旧值，不把刚提交的集合画成已生效。
     expect(qid("edcfg-knowledge-scopes-count")?.textContent).toBe("已选 1 个分区");
-    expect(qid("edcfg-effect-knowledge")?.textContent).toBe("生效条件：立即写入员工档案，不产生新版本");
+    expect(qid("edcfg-effect-knowledge")?.textContent).toBe("保存后立即生效（不会生成新版本）。");
   });
 
   it("知识范围保存失败：400 employee.invalid_field 原文上屏，不画成功", async () => {

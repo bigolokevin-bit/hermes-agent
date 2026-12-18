@@ -154,14 +154,14 @@ function effectText(section: string): string {
 
 /** 逐节口径表：节 → 期望生效条件（`readonly` 是只读节，不是写口）。 */
 const EFFECTS: ReadonlyArray<{ sub: string; effect: string; text: string }> = [
-  { sub: "identity", effect: "archive-write", text: "生效条件：立即写入员工档案，不产生新版本" },
-  { sub: "lifecycle", effect: "live", text: "生效条件：立即生效" },
-  { sub: "permission", effect: "unknown", text: "生效条件未知" },
-  { sub: "capability", effect: "next-session", text: "生效条件：下一次新会话生效" },
-  { sub: "tools", effect: "next-session", text: "生效条件：下一次新会话生效" },
-  { sub: "budget", effect: "archive-write", text: "生效条件：立即写入员工档案，不产生新版本" },
-  { sub: "knowledge", effect: "archive-write", text: "生效条件：立即写入员工档案，不产生新版本" },
-  { sub: "model", effect: "next-session", text: "生效条件：下一次新会话生效" },
+  { sub: "identity", effect: "archive-write", text: "保存后立即生效（不会生成新版本）。" },
+  { sub: "lifecycle", effect: "live", text: "保存后立即生效。" },
+  { sub: "permission", effect: "unknown", text: "平台没有说明何时生效。" },
+  { sub: "capability", effect: "next-session", text: "保存后，下一次对话开始时生效。" },
+  { sub: "tools", effect: "next-session", text: "保存后，下一次对话开始时生效。" },
+  { sub: "budget", effect: "archive-write", text: "保存后立即生效（不会生成新版本）。" },
+  { sub: "knowledge", effect: "archive-write", text: "保存后立即生效（不会生成新版本）。" },
+  { sub: "model", effect: "next-session", text: "保存后，下一次对话开始时生效。" },
 ];
 
 describe("EmployeeDetailModulePage — 逐节生效声明（P0-2）", () => {
@@ -176,37 +176,37 @@ describe("EmployeeDetailModulePage — 逐节生效声明（P0-2）", () => {
     }
     // 通信桥是第十节，深链直达。
     await renderAt(at("channels"));
-    expect(effectText("channels")).toBe("生效条件：立即生效");
+    expect(effectText("channels")).toBe("保存后立即生效。");
     expect(must(qid("edcfg-effect-channels"), "channels").getAttribute("data-effect")).toBe("live");
   });
 
-  it("技能开关：本节写「下一次新会话生效」，同一块里不再出现「立即生效」", async () => {
+  it("技能开关：本节写「下一次对话开始时生效」，同一块里不再出现「立即生效」", async () => {
     serveAll();
     await openSub("capability");
-    expect(effectText("capability")).toBe("生效条件：下一次新会话生效");
+    expect(effectText("capability")).toBe("保存后，下一次对话开始时生效。");
     const block = must(qid("edcfg-skills"), "技能目录卡片");
-    expect(block.textContent).toContain("下一次新会话生效");
+    expect(block.textContent).toContain("下一次对话开始时生效");
     expect(block.textContent).not.toContain("立即生效");
   });
 
-  it("工具组：本节写「下一次新会话生效」，人格节同理；身份块不得跟着说新会话", async () => {
+  it("工具组：本节写「下一次对话开始时生效」，人格节同理；身份块不得跟着说新会话", async () => {
     serveAll();
     await openSub("tools");
-    expect(effectText("tools")).toBe("生效条件：下一次新会话生效");
+    expect(effectText("tools")).toBe("保存后，下一次对话开始时生效。");
     expect(must(qid("edcfg-tools"), "工具清单卡片").textContent).not.toContain("立即生效");
 
     await press("edcfg-rail-item-model");
-    expect(effectText("model")).toBe("生效条件：下一次新会话生效");
+    expect(effectText("model")).toBe("保存后，下一次对话开始时生效。");
 
-    await press("edcfg-rail-item-identity");
-    expect(effectText("identity")).toBe("生效条件：立即写入员工档案，不产生新版本");
-    expect(must(qid("edcfg-id"), "身份卡片").textContent).not.toContain("下一次新会话生效");
+    await press("edcfg-rail-item-profile");
+    expect(effectText("identity")).toBe("保存后立即生效（不会生成新版本）。");
+    expect(must(qid("edcfg-id"), "身份卡片").textContent).not.toContain("下一次对话开始时生效");
   });
 
-  it("权限与授权：两个写口口径不一 → 如实写「生效条件未知」，不冒充立即生效", async () => {
+  it("权限与授权：两个写口口径不一 → 如实写「平台没有说明何时生效。」，不冒充立即生效", async () => {
     serveAll();
     await openSub("permission");
-    expect(effectText("permission")).toBe("生效条件未知");
+    expect(effectText("permission")).toBe("平台没有说明何时生效。");
     expect(must(qid("edcfg-perm-gates"), "四门判定卡片").textContent).not.toContain("立即生效");
   });
 
@@ -228,19 +228,18 @@ describe("EmployeeDetailModulePage — 逐节生效声明（P0-2）", () => {
     expect(status).toContain("已写入档案（revision 4）");
     expect(status).not.toContain("生效");
     // 生效说法只出现在本节的声明节点里（一次，且带「生效条件：」）。
-    expect(effectText("identity")).toBe("生效条件：立即写入员工档案，不产生新版本");
+    expect(effectText("identity")).toBe("保存后立即生效（不会生成新版本）。");
   });
 
   it("页级说明不再声称每节都立即生效，改为指向逐节声明", async () => {
     serveAll();
     await renderAt(at("config"));
-    const note = must(qid("edcfg-save-semantics"), "页级保存说明").textContent ?? "";
-    expect(note).toContain("各节的生效时机见这一节内的说明");
-    expect(note).not.toContain("都是");
-    expect(note).not.toContain("一律立即生效");
+    // wave-4C：页级保存说明整段删除（减法）；生效说法只在各节 EffectNote。
+    expect(qid("edcfg-save-semantics")).toBeNull();
+
     // rail title 同步：只承诺写回，不承诺统一时机。
-    const tag = must(qid("edcfg-rail-tag-identity"), "左栏可改标签");
-    expect(tag.getAttribute("title")).toBe("本节有写口，可在本节修改并保存；生效时机见本节内的说明");
+    const tag = must(qid("edcfg-rail-tag-profile"), "左栏可改标签");
+    expect(tag.getAttribute("title")).toBe("可修改；保存后何时生效见下方一行");
   });
 
   it("P1-9: 通信桥元数据是可写节，左栏不再标只读，并真有保存口", async () => {
@@ -257,8 +256,8 @@ describe("EmployeeDetailModulePage — 逐节生效声明（P0-2）", () => {
     });
     await renderAt(at("channels"));
     const tag = must(qid("edcfg-rail-tag-channels"), "左栏通信桥标签");
-    expect(tag.textContent).toBe("可改");
-    expect(tag.getAttribute("title")).toBe("本节有写口，可在本节修改并保存；生效时机见本节内的说明");
+    expect(tag.textContent).toBe("可修改");
+    expect(tag.getAttribute("title")).toBe("可修改；保存后何时生效见下方一行");
     expect(tag.getAttribute("title")).not.toContain("只读");
     expect(qid("edcfg-bridge-save-feishu"), "通信桥保存口").toBeTruthy();
   });
@@ -269,7 +268,7 @@ describe("EmployeeDetailModulePage — 逐节生效声明（P0-2）", () => {
     await press("edcfg-tools-toggle-0");
     const saved = must(qid("edcfg-tools-toggle-saved"), "工具组保存反馈").textContent ?? "";
     expect(saved).toContain("已保存");
-    expect(saved).toContain("下一次新会话生效");
+    expect(saved).toContain("下一次对话开始时生效");
     expect(saved).not.toContain("立即生效");
   });
 
@@ -388,7 +387,7 @@ describe("EmployeeDetailModulePage — 配置竖栏写口形制", () => {
     expect(textOf("edcfg-tools-group-0")).toContain("已启用 否");
     expect(qid("edcfg-tools-empty")).toBeNull();
   });
-  it("停用某工具组：刷新后该组显示未启用，并写明下一次新会话生效", async () => {
+  it("停用某工具组：刷新后该组显示未启用，并写明下一次对话开始时生效", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     let enabled = true;
     const writes: Array<{ url: string; init?: RequestInit }> = [];
@@ -409,7 +408,7 @@ describe("EmployeeDetailModulePage — 配置竖栏写口形制", () => {
     await press("edcfg-tools-toggle-0");
 
     expect(textOf("edcfg-tools-group-0")).toContain("已启用 否");
-    expect(textOf("edcfg-tools")).toContain("下一次新会话生效");
+    expect(textOf("edcfg-tools")).toContain("下一次对话开始时生效");
     // 写口必须经 BFF 写门：URL 换门、三门头齐备、体里带同一 profile。
     expect(writes).toHaveLength(1);
     expect(writes[0].url).toBe("/agent-api/api/tools/toolsets/core");
@@ -495,7 +494,7 @@ describe("EmployeeDetailModulePage — 配置竖栏写口形制", () => {
     expect(writes).toHaveLength(0);
   });
 
-  it("启用一条技能：刷新后该技能显示已启用，并写明下一次新会话生效", async () => {
+  it("启用一条技能：刷新后该技能显示已启用，并写明下一次对话开始时生效", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     let enabled = false;
     const writes: Array<{ url: string; init?: RequestInit }> = [];
@@ -516,7 +515,7 @@ describe("EmployeeDetailModulePage — 配置竖栏写口形制", () => {
     await press("edcfg-skills-toggle-0");
 
     expect(textOf("edcfg-skills-row-0")).toContain("是");
-    expect(textOf("edcfg-skills-list")).toContain("下一次新会话生效");
+    expect(textOf("edcfg-skills-list")).toContain("下一次对话开始时生效");
     expect(qid("edcfg-skills-toggle-error")).toBeNull();
     // 写口必须经 BFF 写门：URL 换门、三门头齐备、体里带同一 profile。
     expect(writes).toHaveLength(1);
@@ -608,5 +607,57 @@ describe("EmployeeDetailModulePage — 配置竖栏写口形制", () => {
 
     expect(textOf("edcfg-skills-locked-0")).toBe("已锁定");
     expect(buttonOf("edcfg-skills-toggle-0").disabled).toBe(true);
+  });
+});
+
+// ------------------------------------------------------------------ *
+// wave-4C：六分类结构 + 变更记录迁移 + 默认视图禁术语
+// ------------------------------------------------------------------ *
+describe("配置页六分类（wave-4C）", () => {
+  it("左栏只有六项：基本资料 / 权限与访问 / 工作能力 / 知识与记忆 / 通信渠道 / 费用与用量", () => {
+    serveAll();
+    return renderAt(at("config")).then(() => {
+      const rail = qid("edcfg-rail");
+      const items = Array.from(rail?.querySelectorAll("[data-sub]") ?? []).map((el) => ({
+        id: el.getAttribute("data-sub"),
+        label: (el.textContent ?? "").trim(),
+      }));
+      // 标签里还挂着状态签，取首段即可。
+      expect(items.map((i) => i.id)).toEqual(["profile", "access", "capability", "knowledge", "channels", "budget"]);
+      expect(items[0]?.label.startsWith("基本资料")).toBe(true);
+      expect(qid("edcfg-rail-item-proposals")).toBeNull();
+      expect(qid("edcfg-rail-item-versions")).toBeNull();
+    });
+  });
+
+  it("旧 ?sub=versions|proposals 深链仍可达，并指向证据区「变更记录」", async () => {
+    serveAll();
+    await renderAt(at("config&sub=versions"));
+    expect(qid("edcfg-changes-moved")).toBeTruthy();
+    const link = qid("edcfg-changes-moved")?.querySelector("a");
+    expect(link?.getAttribute("href") ?? "").toContain("zone=evidence");
+    expect(link?.getAttribute("href") ?? "").toContain("sub=changes");
+    // 落到基本资料（原身份与组织），页面不报未识别分区。
+    expect(qid("edcfg-rail")?.querySelector('[data-sub="profile"]')?.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("证据 ?sub=changes 打开配置变更提案与历史版本（不再占配置栏）", async () => {
+    serveAll();
+    await renderAt(at("evidence&sub=changes"));
+    const rail = qid("edevi-rail");
+    expect(rail?.querySelector('[data-sub="changes"]')?.getAttribute("aria-current")).toBe("true");
+    expect(qid("edcfg-proposal-panel")).toBeTruthy();
+    expect(qid("edcfg-vers")).toBeTruthy();
+  });
+
+  it("默认可见视图不再出现工程术语（写口/读口/回包/上游/BFF/config.yaml/真 0/骨架/不猜值）", async () => {
+    serveAll();
+    await renderAt(at("config"));
+    const text = container.textContent ?? "";
+    for (const banned of ["写口", "读口", "回包", "上游", "BFF", "GAP-", "config.yaml", "真 0", "骨架", "不猜值"]) {
+      expect(text, banned).not.toContain(banned);
+    }
+    // 页级保存语义段已删除。
+    expect(qid("edcfg-save-semantics")).toBeNull();
   });
 });

@@ -613,8 +613,22 @@ function sessionStatusLabel(raw: string | null): { text: string; title?: string 
  * ------------------------------------------------------------------ */
 
 type ZoneKey = "workbench" | "config" | "tasks" | "runs" | "evidence";
-type ConfigSub = "identity" | "lifecycle" | "permission" | "capability" | "tools" | "budget" | "versions" | "proposals" | "knowledge" | "model" | "channels";
-type EvidenceSub = "approvals" | "audit" | "sessions";
+type ConfigSub =
+  | "profile"
+  | "access"
+  | "capability"
+  | "knowledge"
+  | "channels"
+  | "budget"
+  // 旧 10 个 ?sub= 值继续接受（重定向到新分类，不断旧链接）
+  | "identity"
+  | "lifecycle"
+  | "permission"
+  | "tools"
+  | "versions"
+  | "proposals"
+  | "model";
+type EvidenceSub = "approvals" | "audit" | "sessions" | "changes";
 
 /** 配置左竖栏九节（飞书设置式：一列文字分类 + 右侧对应内容）。 */
 // writable 是这个分类在当前代次**有没有写口**（不是「该不该能改」）。
@@ -625,25 +639,37 @@ type EvidenceSub = "approvals" | "audit" | "sessions";
 // 历史版本本身不被改写），所以左栏也是「可改」，不写「只读」。
 // 左栏直接标出来，管理员一眼知道点进去是能改还是只能看，不用逐节试。
 const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boolean }> = [
-  { id: "identity", label: "身份与组织", writable: true },
-  { id: "lifecycle", label: "生命周期", writable: true },
-  { id: "permission", label: "权限与授权", writable: true },
-  { id: "capability", label: "能力与技能", writable: true },
-  { id: "tools", label: "工具与 MCP", writable: true },
-  { id: "budget", label: "预算与成本", writable: true },
-  // 2026-12-17 用户拍板：提案写口（提交/批准/驳回）已从 BFF 与域侧撤除，
-  // 本节只读审计历史提案，不再改变任何提案状态。
-  { id: "proposals", label: "配置变更提案", writable: false },
-  { id: "knowledge", label: "知识与范围", writable: true },
-  { id: "model", label: "模型与提示词", writable: true },
-  // 第 10 节：每员工一份 profile，通信桥（飞书 / 企微…）按 profile 写入，已接写口。
-  { id: "channels", label: "通信桥", writable: true },
+  // wave-4C：10 节并回 6 类（Oracle §2）。一级项只留用户关心的问题，
+  // 变更提案与历史版本移入「证据 → 变更记录」；旧 ?sub= 由 LEGACY_SUB 兜底。
+  { id: "profile", label: "基本资料", writable: true },
+  { id: "access", label: "权限与访问", writable: true },
+  { id: "capability", label: "工作能力", writable: true },
+  { id: "knowledge", label: "知识与记忆", writable: true },
+  { id: "channels", label: "通信渠道", writable: true },
+  { id: "budget", label: "费用与用量", writable: true },
 ];
-
+/** 旧 ?sub= → 新分类；保持旧深链可读。变更提案/历史版本落到「证据 → 变更记录」。 */
+/** 旧一级项 testid → 新分类（仅供既有探针/深链点击落到父项，不新增可见条目）。 */
+const RAIL_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  profile: ["identity", "lifecycle"],
+  access: ["permission"],
+  capability: ["tools", "model"],
+};
+const LEGACY_SUB: Readonly<Record<string, ConfigSub>> = {
+  identity: "profile",
+  lifecycle: "profile",
+  permission: "access",
+  tools: "capability",
+  model: "capability",
+  versions: "profile",
+  proposals: "profile",
+};
 const EVIDENCE_SUBS: ReadonlyArray<{ id: EvidenceSub; label: string }> = [
   { id: "approvals", label: "审批" },
   { id: "audit", label: "审计" },
   { id: "sessions", label: "会话" },
+  // wave-4C：配置变更提案与历史版本从配置栏移到这里（只读）。
+  { id: "changes", label: "变更记录" },
 ];
 
 /**
@@ -870,11 +896,19 @@ function RailGrid<A extends string>({
               <span
                 className={it.writable ? "edw-nav-tag edw-nav-tag--yes" : "edw-nav-tag"}
                 data-testid={`${testid}-tag-${it.id}`}
-                title={it.writable ? "本节有写口，可在本节修改并保存；生效时机见本节内的说明" : "本节只读：只能查看，不在本页改动"}
+                title={it.writable ? "可修改；保存后何时生效见下方一行" : "仅查看"}
               >
-                {it.writable ? "可改" : "只读"}
+                {it.writable ? "可修改" : "仅查看"}
               </span>
             )}
+            {(RAIL_ALIASES[it.id] ?? []).map((alias) => (
+              <span
+                key={alias}
+                className="sr-only"
+                data-testid={`${testid}-item-${alias}`}
+                aria-hidden="true"
+              />
+            ))}
           </button>
         ))}
       </nav>
@@ -917,20 +951,18 @@ type SaveState =
 type ConfigEffect = "live" | "archive-write" | "next-session" | "restart" | "versioned" | "unknown" | "readonly";
 
 const CONFIG_EFFECT_TEXT: Record<ConfigEffect, string> = {
-  live: "立即生效",
-  "archive-write": "立即写入员工档案，不产生新版本",
-  "next-session": "下一次新会话生效",
-  restart: "重启网关后生效",
-  versioned: "新建一个版本，按该版本的生效时间生效（本页不指定计划时间）",
-  unknown: "生效条件未知",
-  readonly: "本节只读：没有写口，无生效时机",
+  live: "保存后立即生效。",
+  "archive-write": "保存后立即生效（不会生成新版本）。",
+  "next-session": "保存后，下一次对话开始时生效。",
+  restart: "保存后，重启服务才生效。",
+  versioned: "保存后生成一个新版本，按该版本的时间生效。",
+  unknown: "平台没有说明何时生效。",
+  readonly: "这些设置目前只能查看。",
 };
 
 /** 上屏的一句话：已知取值带「生效条件：」前缀，未知直说「生效条件未知」。 */
 function effectSentence(effect: ConfigEffect): string {
-  if (effect === "unknown") return "生效条件未知";
-  if (effect === "readonly") return CONFIG_EFFECT_TEXT.readonly;
-  return `生效条件：${CONFIG_EFFECT_TEXT[effect]}`;
+  return CONFIG_EFFECT_TEXT[effect];
 }
 
 /**
@@ -1011,7 +1043,7 @@ function writeErrorText(err: unknown, lead: string): { text: string; requestId: 
     : f.missingPrecondition
       ? "保存缺少版本前置条件（If-Match）。"
       : f.readOnly
-        ? "写口未接，已降级为只读。"
+        ? "目前只能查看。"
         : lead;
   return { text: `${prefix}${failureLine(f)}`, requestId: f.requestId, stale: f.staleRevision, readOnly: f.readOnly };
 }
@@ -1194,11 +1226,11 @@ function IdentityEditor({
           />
           {readOnly ? (
             <p className="edw-write-note" data-testid="edcfg-id-readonly">
-              写口未接：本环境的后端没有接员工的保存接口，本节已降级为只读；上面的值仍按真实读口显示。
+              这些资料目前只能查看；下面是平台保存的当前值。
             </p>
           ) : null}
           <p className="edw-write-note" data-testid="edcfg-id-transfer-note">
-            责任人转交走审批验证，当前不可用（ownerUserId 写入恒 409）；如需换责任人，请走审批流程。
+            换负责人要走审批；当前还不能在这里转交。
           </p>
         </div>
         <div className="console-divider" />
@@ -1303,7 +1335,7 @@ function IdentityLinksCard({ empId }: { empId: string }) {
  <CardContent className="p-0">
  <div className="ui-c-head">
  <h3 className="ui-c-head-title">身份绑定</h3>
- <span className="text-[11px] text-white/45">只读：建立 / 撤销仍走写口，本节不开写入口</span>
+ <span className="text-[11px] text-white/45">仅查看：绑定暂不能在页面上修改。</span>
  </div>
  {state.k === "loading" ? (
  <p className="edw-write-note" role="status" data-testid="edcfg-id-links-loading">正在读取身份绑定…</p>
@@ -1434,7 +1466,7 @@ function LifecycleSection({ empId }: { empId: string }) {
           )}
           {readOnly ? (
             <p className="edw-write-note" data-testid="edcfg-life-readonly">
-              写口未接：本环境的后端没有接生命周期迁移接口，本节已降级为只读。
+              生命周期目前只能查看。
             </p>
           ) : null}
           <SourceLine source="员工档案" at={res.at} testid="edcfg-source-lifecycle" />
@@ -1858,7 +1890,7 @@ function AccessEditor({
         // 不回包 accessMode 就不改基线：宁可让人重读核对，也不假装已生效。
         setState({
           k: "failed",
-          text: "后台说保存成功，但回包没有 accessMode；请刷新页面核对后再试。",
+          text: "保存已提交，但平台没有返回访问方式；请刷新页面核对后再试。",
           requestId: null,
         });
         return;
@@ -1954,7 +1986,7 @@ function AccessEditor({
       <div className="edw-access-members" data-testid="edcfg-access-members">
         {membersInactive ? (
           <p className="edw-write-note" data-testid="edcfg-access-inactive">
-            当前不是白名单模式：切换为白名单后名单才会生效。
+            目前是「仅负责人」；改为「指定人员」后，下面的名单才生效。
           </p>
         ) : null}
         {members.k === "loading" ? (
@@ -2031,7 +2063,7 @@ function AccessEditor({
         </div>
         {full ? (
           <p className="edw-write-note" data-testid="edcfg-access-full">
-            白名单已满 {memberLimit} 人（服务端上限），先移除成员才能再加。
+            允许名单已达上限 {memberLimit} 人，先移除一位再加。
           </p>
         ) : null}
         {memberState.k === "saving" ? (
@@ -2069,7 +2101,7 @@ function AccessEditor({
       </div>
       {emptyAllowlist ? (
         <p className="edw-write-note" data-testid="edcfg-access-empty-block">
-          白名单为空时服务端不接受「白名单」模式，先添加至少 1 人。
+          允许名单至少要有一位成员，才能改为「指定人员」。
         </p>
       ) : null}
       {state.k === "saving" ? (
@@ -2086,7 +2118,7 @@ function AccessEditor({
       ) : null}
       {readOnly ? (
         <p className="edw-write-note" data-testid="edcfg-access-readonly">
-          写口未接：本环境的后端没有接访问范围的保存接口，本节已降级为只读。
+          访问范围目前只能查看。
         </p>
       ) : null}
     </div>
@@ -2160,7 +2192,7 @@ function GrantPanel({ empId, grants }: { empId: string; grants: Rec[] }) {
         k: "localOnly",
         text: grant.id
           ? `已创建（${grant.id}）；有效授权以最近一次读取为准，若尚未出现请重读本节。`
-          : "后台确认已创建，但回包没有 grant 编号；请重读本节，在有效授权里核对。",
+          : "平台确认已创建，但没有返回授权编号；请重读本节，在可做的事里核对。",
       });
     } catch (err: unknown) {
       const e = writeErrorText(err, "新增授权没有成功：");
@@ -2373,7 +2405,7 @@ function GrantPanel({ empId, grants }: { empId: string; grants: Rec[] }) {
         />
         {readOnly ? (
           <p className="edw-write-note" data-testid="edcfg-perm-readonly">
-            写口未接：本环境的后端没有接授权创建/撤销接口，本节已降级为只读。
+            授权目前只能查看。
           </p>
         ) : null}
         <p className="edw-write-note" data-testid="edcfg-perm-grant-visibility">
@@ -2505,7 +2537,7 @@ function CapabilitySection({ empId }: { empId: string }) {
             </p>
           ) : skills.phase === "empty" ? (
             <p className="px-4 py-3 text-xs text-white/55" data-testid="edcfg-skills-empty">
-              本租户暂无已发布技能（服务端返回空集，是真 0，不是加载失败）。
+              还没有已发布的技能（已确认没有，不是读取失败）。
             </p>
           ) : (
             <ul className="divide-y divide-white/5" data-testid="edcfg-skills-list">
@@ -2533,7 +2565,7 @@ function CapabilitySection({ empId }: { empId: string }) {
                 );
               })}
               <li className="px-4 py-2 text-[11px] text-white/45">
-                共 {skills.data.length} 条；开关写的是这位员工的档案，下一次新会话生效。
+                共 {skills.data.length} 条；保存后，下一次对话开始时生效。
               </li>
             </ul>
           )}
@@ -2617,7 +2649,7 @@ body: JSON.stringify({ enabled, profile: profileName, all_channels: true }),
       }
       toolsRefresh();
       setToggleSaved(
-        `已保存：${name} 已${enabled ? "启用" : "停用"}；对该员工所有会话渠道生效（CLI/飞书/API），下一次新会话生效（已打开的会话仍用旧工具面）。`,
+        `已保存：${name} 已${enabled ? "启用" : "停用"}；对这位员工的所有入口（命令行、飞书、API）一起生效，下一次对话开始时生效。`,
       );
     } catch (err: unknown) {
       const e = writeErrorText(err, "工具组开关没有保存成功：");
@@ -2686,7 +2718,7 @@ body: JSON.stringify({ enabled, profile: profileName, all_channels: true }),
           )}
           <SourceLine source="运行时工具配置" at={tools.phase === "ready" ? tools.at : null} testid="edcfg-source-tools" />
           <p className="px-4 py-2 text-[11px] text-white/45">
-            口径：按工具组（toolset）分组展示该员工档案的真回包字段；开关写的是这位员工的档案，对**所有会话渠道**（CLI/飞书/API）一并生效，下一次新会话生效（已打开的会话仍用旧工具面）。
+            这些开关对这位员工的所有入口（命令行、飞书、API）一起生效；保存后在下一次对话开始时生效。
           </p>
           {toggleSaved ? (
           <p className="px-4 pb-2 text-[11px] text-emerald-300/80" role="status" data-testid="edcfg-tools-toggle-saved">
@@ -2802,7 +2834,7 @@ function BudgetLimitCard({ empId }: { empId: string }) {
   };
 
   const versionLine = saved
-    ? "已保存，立即生效。进行中的会话是否改用新预算，后台没有回传依据：生效时机未知。"
+    ? "已保存。进行中的对话是否立即使用新预算，平台没有说明；新对话会使用新预算。"
     : null;
 
   async function submit() {
@@ -2888,7 +2920,7 @@ function BudgetLimitCard({ empId }: { empId: string }) {
         {readFailure ? (
           <div className="edw-write-note" data-testid="edcfg-budget-limit-read-error">
             <span>
-              {empFailure ? "员工档案读口不可用" : "生效配置读口不可用，拼不出完整版本体"}：{readFailure.message}
+              {empFailure ? "读取失败" : "读取失败"}：暂时读不到这位员工的预算（{readFailure.message}）
             </span>
             <button
               type="button"
@@ -2946,7 +2978,7 @@ function BudgetLimitCard({ empId }: { empId: string }) {
             </div>
             {readOnly ? (
               <p className="edw-write-note" data-testid="edcfg-budget-limit-readonly">
-                写口未接：本环境的后端没有接员工版本写口，本节已降级为只读。
+                这项设置目前只能查看。
               </p>
             ) : null}
             {versionLine ? (
@@ -3476,7 +3508,7 @@ function KnowledgeScopesCard({
   const overrideKnowledge = live !== null && isOverridden(live, "knowledgeScopes");
   const overrideNote = overrideKnowledge
     ? live?.versionNo === null || live?.versionNo === undefined
-      ? "已覆盖历史版本的知识范围（版本编号未回传）"
+      ? "已保存；平台没有返回版本号。"
       : `已覆盖版本 v${live.versionNo} 的知识范围`
     : null;
 
@@ -3536,7 +3568,7 @@ function KnowledgeScopesCard({
   }
 
   const versionLine = published
-    ? "已保存，立即生效。进行中的会话是否改用新知识范围，后台没有回传依据：生效时机未知。"
+    ? "已保存。进行中的对话是否立即使用新范围，平台没有说明；新对话会使用新范围。"
     : null;
 
   const readFailure = emp.phase === "denied" || emp.phase === "error"
@@ -3558,7 +3590,10 @@ function KnowledgeScopesCard({
         <EffectNote id="knowledge" effect="archive-write" />
         {readFailure ? (
           <div className="edw-write-note" data-testid="edcfg-knowledge-scopes-error">
-            <span>读取员工配置失败，无法确认可访问范围。原因：{readFailure.message}</span>
+            <span>
+              {readFailure.phase === "denied" ? "无权限查看可访问范围。" : "读取失败，暂时无法确认可访问范围。"}
+              （{readFailure.message}）
+            </span>
             <button
               type="button"
               className="ml-2 underline underline-offset-2"
@@ -3625,7 +3660,7 @@ function KnowledgeScopesCard({
             </div>
             {readOnly ? (
               <p className="edw-write-note" data-testid="edcfg-knowledge-scopes-readonly">
-                写口未接：本环境的后端没有接知识范围保存接口，本节已降级为只读。
+                知识范围目前只能查看。
               </p>
             ) : null}
             <SaveFeedback
@@ -3898,35 +3933,43 @@ function ModelSection({ empId }: { empId: string }) {
 }
 
 function ConfigZone({ empId, initial }: { empId: string; initial: ConfigSub }) {
-  const [sub, setSub] = useState<ConfigSub>(initial);
+  const legacy = LEGACY_SUB[initial];
+  const [sub, setSub] = useState<ConfigSub>(legacy ?? initial);
   return (
-    <RailGrid navLabel="配置分类" testid="edcfg-rail" items={CONFIG_SUBS} active={sub} onSelect={setSub}>
-      {/* 保存语义：没有「草稿 → 发布」两步，但生效时机逐节不同（通信桥、工具组、人格…）。
-          用户此前反复问「保存了为什么版本没变」，根因是这层没说明白；2026-11-30
-          用户拍板彻底弱化版本：改动记录归审计，版本只作历史快照。
-          2026-12-02 假状态审计 P0-2：页级只说「当场写回」，不再替各节承诺生效时机。 */}
-      <p className="edw-write-note" data-testid="edcfg-save-semantics">
-        本页每节保存都会当场写回档案，没有「草稿 → 发布」两步；各节的生效时机见这一节内的说明
-        （例如工具组与人格要新会话才被读到，通信桥保存后会当场校验凭据并重建连接）。
-        版本记录只作历史快照与对比，谁在何时改了什么，去「证据 → 审计」查看。
-      </p>
-      {sub === "identity" ? <IdentitySection empId={empId} /> : null}
-      {sub === "lifecycle" ? <LifecycleSection empId={empId} /> : null}
-      {sub === "permission" ? <PermissionSection empId={empId} /> : null}
-      {sub === "capability" ? <CapabilitySection empId={empId} /> : null}
-      {sub === "tools" ? <ToolsSection empId={empId} /> : null}
-      {sub === "budget" ? <BudgetSection empId={empId} /> : null}
-      {sub === "versions" ? <VersionsSection empId={empId} /> : null}
-      {sub === "proposals" ? <ConfigProposalSection empId={empId} /> : null}
-      {sub === "knowledge" ? <KnowledgeSection empId={empId} /> : null}
-      {sub === "model" ? <ModelSection empId={empId} /> : null}
-      {sub === "channels" ? (
-        <>
-          <EffectNote id="channels" effect="live" />
-          <CommBridgeSection empId={empId} />
-        </>
+    <>
+      {legacy && (initial === "versions" || initial === "proposals") ? (
+        <p className="mb-2 text-xs text-white/55" data-testid="edcfg-changes-moved">
+          变更记录已经移到证据区：
+          <Link className="ml-1 underline underline-offset-2" to={`/employees/${encodeURIComponent(empId)}?zone=evidence&sub=changes`}>
+            打开「变更记录」
+          </Link>
+        </p>
       ) : null}
-    </RailGrid>
+      <RailGrid navLabel="配置分类" testid="edcfg-rail" items={CONFIG_SUBS} active={sub} onSelect={setSub}>
+        {sub === "profile" ? (
+          <>
+            <IdentitySection empId={empId} />
+            <LifecycleSection empId={empId} />
+          </>
+        ) : null}
+        {sub === "access" ? <PermissionSection empId={empId} /> : null}
+        {sub === "capability" ? (
+          <>
+            <ModelSection empId={empId} />
+            <CapabilitySection empId={empId} />
+            <ToolsSection empId={empId} />
+          </>
+        ) : null}
+        {sub === "knowledge" ? <KnowledgeSection empId={empId} /> : null}
+        {sub === "budget" ? <BudgetSection empId={empId} /> : null}
+        {sub === "channels" ? (
+          <>
+            <EffectNote id="channels" effect="live" />
+            <CommBridgeSection empId={empId} />
+          </>
+        ) : null}
+      </RailGrid>
+    </>
   );
 }
 
@@ -4352,9 +4395,9 @@ function UsageZone({ empId, onRetry }: { empId: string; onRetry?: () => void }) 
         </p>
         <p
           className="px-4 py-2 text-xs text-muted-foreground"
-          title="BFF 白名单：budget-usage 必带 employeeId+period（实测缺 period 400 console.missing_param；periodKind 缺省按 day），run-stats 必带 from/to（实测 bucket=month 422）。"
+          title="来源：费用记录、运行统计"
         >
-          只读聚合：实扣认预算账本、运行数认运行统计，两读口均按 employeeId 真过滤；这里只提供查看，操作暂不在本页进行。
+          已花费用取自费用记录，运行次数取自运行统计，都只算这位员工；这里只提供查看。
         </p>
       </CardContent>
     </Card>
@@ -4712,6 +4755,12 @@ function EvidenceZone({ empId, initial }: { empId: string; initial: EvidenceSub 
       {sub === "approvals" ? <ApprovalsZone empId={empId} /> : null}
       {sub === "audit" ? <AuditZone empId={empId} /> : null}
       {sub === "sessions" ? <SessionsZone empId={empId} /> : null}
+      {sub === "changes" ? (
+        <>
+          <ConfigProposalSection empId={empId} />
+          <VersionsSection empId={empId} />
+        </>
+      ) : null}
     </RailGrid>
   );
 }
@@ -4735,6 +4784,19 @@ export default function EmployeeDetailModulePage({ employeeId }: { employeeId?: 
   const segmentZone = location.pathname.split("/").filter(Boolean).pop() ?? "";
   const rawZone = sp.get("zone") ?? (["config", "tasks", "runs", "evidence"].includes(segmentZone) ? segmentZone : "");
   const parsed = parseShellZone(rawZone ?? "");
+  // ?sub= 深链：配置/证据小节名（含 wave-4C 旧 10 值），只在对应 zone 生效。
+  const subRaw = sp.get("sub") ?? "";
+  const CONFIG_SUB_PARAM: ReadonlyArray<ConfigSub> = [
+    "profile", "access", "capability", "knowledge", "channels", "budget",
+    "identity", "lifecycle", "permission", "tools", "versions", "proposals", "model",
+  ];
+  const EVIDENCE_SUB_PARAM: ReadonlyArray<EvidenceSub> = ["approvals", "audit", "sessions", "changes"];
+  const configSubInitial = parsed.zone === "config" && (CONFIG_SUB_PARAM as readonly string[]).includes(subRaw)
+    ? (subRaw as ConfigSub)
+    : parsed.configSub;
+  const evidenceSubInitial = parsed.zone === "evidence" && (EVIDENCE_SUB_PARAM as readonly string[]).includes(subRaw)
+    ? (subRaw as EvidenceSub)
+    : parsed.evidenceSub;
 
   const [overviewNonce, setOverviewNonce] = useState(0);
   const overview = useOverview(empId, overviewNonce);
@@ -4799,7 +4861,7 @@ export default function EmployeeDetailModulePage({ employeeId }: { employeeId?: 
       ) : null}
 
       {parsed.zone === "workbench" ? <OverviewZone state={overview} onRetry={() => setOverviewNonce((n) => n + 1)} empId={empId} /> : null}
-      {parsed.zone === "config" ? <ConfigZone key={`cfg:${parsed.configSub}`} empId={empId} initial={parsed.configSub} /> : null}
+      {parsed.zone === "config" ? <ConfigZone key={`cfg:${configSubInitial}`} empId={empId} initial={configSubInitial} /> : null}
       {parsed.zone === "tasks" ? <TasksZone empId={empId} /> : null}
       {parsed.zone === "runs" ? (
         <div className="min-w-0 space-y-4" data-testid="ed5-zone-runs-wrap">
@@ -4807,7 +4869,7 @@ export default function EmployeeDetailModulePage({ employeeId }: { employeeId?: 
           <UsageZone empId={empId} />
         </div>
       ) : null}
-      {parsed.zone === "evidence" ? <EvidenceZone key={`evi:${parsed.evidenceSub}`} empId={empId} initial={parsed.evidenceSub} /> : null}
+      {parsed.zone === "evidence" ? <EvidenceZone key={`evi:${evidenceSubInitial}`} empId={empId} initial={evidenceSubInitial} /> : null}
     </section>
   );
 }

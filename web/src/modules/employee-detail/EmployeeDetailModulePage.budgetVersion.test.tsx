@@ -167,7 +167,7 @@ describe("EmployeeDetailModulePage — 预算节走实时写入（保存即生�
     });
   });
 
-  it("②成功只说「已保存，立即生效」，不出现版本号；生效时机仍如实标未知", async () => {
+  it("②成功只说「已保存」，不出现版本号；生效时机仍如实标未知", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     const calls: Call[] = [];
     serve(calls);
@@ -176,8 +176,8 @@ describe("EmployeeDetailModulePage — 预算节走实时写入（保存即生�
     await press("edcfg-budget-limit-save");
 
     const line = mustText("edcfg-budget-limit-version");
-    expect(line).toContain("已保存，立即生效");
-    expect(line).toContain("生效时机未知");
+    expect(line).toContain("已保存");
+    expect(line).toContain("平台没有说明");
     expect(line).not.toContain("已创建版本");
     const block = must(qid("edcfg-budget-limit"), "预算卡片");
     expect(block.textContent).not.toContain("已创建版本");
