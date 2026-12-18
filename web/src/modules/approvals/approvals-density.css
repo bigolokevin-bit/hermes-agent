@@ -137,7 +137,8 @@
 .apr5-pagehead__sum {
   margin: 0;
   min-width: 0;
-  font-size: var(--font-size-ls-1);
+  /* Oracle D2：队列头说明从 12px 提到 13px，与正文/表格档同层，不再像脚注。 */
+  font-size: var(--font-size-ls-2);
   line-height: var(--line-height-ls-2);
   color: var(--color-text-subtle-ls);
   font-variant-numeric: var(--tabular-ls);
@@ -265,8 +266,9 @@
 }
 
 .apr5-filterbar__meta {
-  font-family: var(--font-family-mono-ls);
-  font-size: var(--font-size-ls-0);
+  /* Oracle D2：筛选条右上的来源/时间说明是人读的元数据，不再用等宽字体装作机器码。 */
+  font-family: inherit;
+  font-size: var(--font-size-ls-1);
   color: var(--color-text-subtle-ls);
   font-variant-numeric: var(--tabular-ls);
   white-space: nowrap;

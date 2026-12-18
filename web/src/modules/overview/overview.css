@@ -2055,6 +2055,8 @@ section.ov5-page > textarea[data-testid="ov6-summary-fallback"] {
    （DOM 与浮层数据不丢），桌面 1440/1920 的 157px 卡高不受影响。 */
 @media (max-width: 560px) {
   .ov5-kpis-row { gap: var(--space-2); }
+  /* Oracle D1：移动端趋势区 220px（桌面 268px 不变），首屏不被空态撑高。 */
+  .ov5-trend-state { min-height: 220px; }
   .ov5-seg-bd { padding: var(--space-2) var(--space-3); }
   .ov5-seg-hd { min-height: 15px; }
   .ov5-seg-main { min-height: 34px; margin-top: var(--space-1); }
