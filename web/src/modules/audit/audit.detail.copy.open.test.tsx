@@ -299,6 +299,9 @@ function answer(): void {
 }
 
 beforeEach(() => {
+    // 批 20：审计/运行的时间窗由 modules/audit/window.ts 的 now = new Date() 算，
+    // 夹具日期一旦被真实时钟越过，30d 下界就滚出夹具；这里把 Date 钉死以免假红。
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-05T12:00:00.000Z") });
   api.fetchJSON.mockReset();
   answer();
   stubClipboard();
@@ -395,4 +398,8 @@ describe("R240 - folded away, the copy door stands there shut", () => {
     expect(records).toHaveLength(paintedRows().length);
     expect(shownCount()).toBe(paintedRows().length);
   });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });

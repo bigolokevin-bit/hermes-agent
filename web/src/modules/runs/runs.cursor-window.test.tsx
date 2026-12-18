@@ -113,6 +113,9 @@ function tabStopIndex(): number {
 }
 
 beforeEach(() => {
+    // 批 20：夹具日期写死在 2026-11 初，而 30d 下界由真实时钟算（modules/audit/window.ts 的 now=new Date()）；
+    // 只假 Date、不假 timer，保证窗口判定稳定且不冻结 waitFor 的超时。
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-05T12:00:00.000Z") });
   api.fetchJSON.mockReset();
   shortShape = [ROW_A, ROW_B, ROW_C];
   longShape = [ROW_A, ROW_B, ROW_C];
@@ -120,6 +123,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.useRealTimers();
   act(() => root?.unmount());
   root = null;
   host?.remove();
