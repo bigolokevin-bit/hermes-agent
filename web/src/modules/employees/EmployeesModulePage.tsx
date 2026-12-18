@@ -1955,6 +1955,7 @@ return (
 
           {state.phase === "ready" ? (
             <div className="emp-table" data-testid="employees-table">
+              <div className="emp-scrollhint" aria-hidden="true">左右滑动查看全部列</div>
               <div className="emp-grid emp-grid--head" data-testid="employees-table-head">
                 <span className="emp-head-who">
                   <SortHeader label="员工" sortKey="name" active={sort} dir={dir} onCycle={cycleSort} tip="按姓名排序（本地：仅当前已加载行）" />

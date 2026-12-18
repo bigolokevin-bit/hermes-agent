@@ -214,7 +214,19 @@
  * 主模型没有读口：表头保留（骨架同级），格内「—」，缺读口只在卡底可用性块声明一次。
  * 行高 40，单元格单行。
  * ========================================================================== */
-.emp-table { min-width: 0; }
+.emp-table { min-width: 0; overflow-x: auto; }
+/* 375 档列被折叠后仍有横向溢出（V1/V2 被裁），给一行可见提示；宽屏不出现。 */
+.emp-scrollhint {
+  display: none;
+  padding: var(--space-1) var(--space-3) 0;
+  font-size: var(--font-size-ls-0);
+  color: var(--color-text-faint-ls);
+}
+@media (max-width: 720px) {
+  .emp-scrollhint {
+    display: block;
+  }
+}
 
 .emp-grid {
   display: grid;

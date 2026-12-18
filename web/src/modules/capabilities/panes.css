@@ -618,3 +618,17 @@
     min-height: 36px;
   }
 }
+
+/* 375：表格靠横滚，但滚动条与裁切本身就是提示的全部——补一行可见说明，
+   宽屏不出现。cap-tw 已有 overflow-x:auto，cap-t 有 min-width:560px。 */
+.cap-scrollhint {
+  display: none;
+  padding: 0 var(--space-3) var(--space-2);
+  font-size: var(--font-size-ls-0);
+  color: var(--color-text-faint-ls);
+}
+@media (max-width: 560px) {
+  .cap-scrollhint {
+    display: block;
+  }
+}

@@ -283,6 +283,7 @@ export function CapToolsPane() {
         <CardHead title="内置工具" action="按风险分级" />
         {toolRows.length > 0 ? (
           <div className="cap-tw">
+            <div className="cap-scrollhint" aria-hidden="true">左右滑动查看全部列</div>
             <table className="cap-t">
               <thead>
                 <tr>

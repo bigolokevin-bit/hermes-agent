@@ -1173,8 +1173,18 @@
   text-underline-offset: 2px;
 }
 
-/* metAO — both export file names on screen, read from the same URL values as
-   the scope line. Long names truncate, the full text stays in title. */
+/* metAO — export file names, folded behind a summary so the first screen keeps
+   only the export buttons. Names read from the same URL values as the scope
+   line. Long names truncate, the full text stays in title. */
+.metAO-fold > summary {
+  cursor: pointer;
+  width: fit-content;
+  font-size: var(--font-size-ls-0);
+  color: var(--color-text-muted-ls);
+}
+.metAO-fold[open] > summary {
+  margin-bottom: var(--space-1);
+}
 .metAO-bar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1201,6 +1211,9 @@
   font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-0);
   color: var(--color-text-muted-ls);
+  background: transparent;
+  border: 0;
+  padding: 0;
 }
 @media (max-width: 767px) {
   .metAO-bar {

@@ -807,13 +807,37 @@
   }
 }
 
+/* 行末复制：16 行常驻描边钮会读成一面按钮墙。改为安静的文字钮：
+   默认低对比、无描边，悬停或键盘聚焦时才显形；375 该列本就不显示。 */
+.apr5-row-copy-btn {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-faint-ls);
+  font-size: var(--font-size-ls-0);
+  opacity: 0.7;
+}
+
+.apr5-row-copy-btn:hover,
+.apr5-row-copy-btn:focus-visible {
+  border-color: var(--color-border-subtle-ls);
+  background: color-mix(in srgb, var(--color-text-ls) 6%, transparent);
+  color: var(--color-text-ls);
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .apr5-row-copy-btn {
+    opacity: 1;
+  }
+}
+
 @media (max-width: 639.98px) {
   /* 5.3 实测（375）：原先把「编号」列也藏掉了，历史决策的审计反查在这档就等于没了。
      改为四列常驻：时间 / 事项 / 结果 / 编号；只让耗时、备注、操作与两人列让位。
      列宽不缩字号，靠缩短时间列与事项列弹性吸收。 */
   .apr5-thead,
   .apr5-lrow {
-    grid-template-columns: 48px minmax(0, 1fr) 52px 88px;
+    grid-template-columns: 44px minmax(0, 1fr) 52px 104px;
     grid-template-areas: "time item status ref";
     column-gap: var(--space-1);
     padding: 0 var(--space-2);
@@ -837,6 +861,7 @@
     overflow-wrap: anywhere;
     word-break: break-all;
     line-height: 1.25;
+    font-size: var(--font-size-ls-0);
   }
   .apr5-pagehead__acts {
     width: 100%;

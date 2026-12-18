@@ -145,6 +145,13 @@ code, kbd, pre, samp, .font-mono, .font-mono-ui {
    dashboard sizes. Keep in sync. */
 small { font-size: var(--font-size-2); }
 code { font-size: var(--font-size-3); }
+/* The Nous UI components package ships `code { background: var(--selection-bg,
+   var(--midground)); color: var(--background) }`, which paints every inline
+   <code> as a solid sand block and swallows the text when a page tints it to
+   --fg-2. Keep the pill off, and inherit the surrounding text colour (the
+   package pairs its sand background with --background text, which would turn
+   dark-on-dark once the background is gone). */
+code { background: transparent; color: inherit; }
 
 /* Shadcn-compat tokens.
    The dashboard's page code predates the Nous DS and uses shadcn-style

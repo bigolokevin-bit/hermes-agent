@@ -2149,7 +2149,7 @@ export function MetricsModulePage() {
       </p>
       <div className="met5-head">
         <div>
-          <h2>运行分析</h2>
+          <h2 className="sr-only">运行分析</h2>
           <p>按星期与小时看运行都落在什么时段。没有记录的格子显示「—」，不补 0。</p>
         </div>
         <div className="met5-acts">
@@ -2218,20 +2218,23 @@ export function MetricsModulePage() {
         </p>
       ) : null}
 
-      <div className="metAO-bar" data-testid="metAO-filename-bar">
-        <span className="metAO-file">
-          <span className="metAO-file-label">明细导出文件</span>
-          <code className="metAO-file-code" data-testid="metAO-filename-detail" title={detailFilePreview}>
-            {detailFilePreview}
-          </code>
-        </span>
-        <span className="metAO-file">
-          <span className="metAO-file-label">分摊导出文件</span>
-          <code className="metAO-file-code" data-testid="metAO-filename-share" title={shareFilePreview}>
-            {shareFilePreview}
-          </code>
-        </span>
-      </div>
+      <details className="metAO-fold" data-testid="metAO-filename-bar">
+        <summary>导出文件名</summary>
+        <div className="metAO-bar">
+          <span className="metAO-file">
+            <span className="metAO-file-label">明细导出文件</span>
+            <code className="metAO-file-code" data-testid="metAO-filename-detail" title={detailFilePreview}>
+              {detailFilePreview}
+            </code>
+          </span>
+          <span className="metAO-file">
+            <span className="metAO-file-label">分摊导出文件</span>
+            <code className="metAO-file-code" data-testid="metAO-filename-share" title={shareFilePreview}>
+              {shareFilePreview}
+            </code>
+          </span>
+        </div>
+      </details>
 
       <div className="metAM-note" data-testid="metAM-matrix-note">
         可用性规则：故障或空窗时，导出与复制按受影响面停下。
