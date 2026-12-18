@@ -319,12 +319,15 @@ export function IdentityRolesPage() {
 
             <IdCard title="权限来源" count="3 层叠加" testId="identity-role-source-card">
               <p className="id-formula">（角色权限 并 部门范围） 交 门禁状态</p>
-              <p className="id-decl">
-                先并后交：角色与部门给的范围合并，再由门禁收紧；双人模式下单人仍不可执行。
-              </p>
-              <p className="id-decl">
-                权限变更应在访问控制里做，不在员工配置里做；员工配置只决定这个数字员工用哪套角色。
-              </p>
+              <details className="id-scope" data-testid="identity-role-source-details">
+                <summary>先并后交是什么意思？</summary>
+                <p className="id-decl">
+                  先并后交：角色与部门给的范围合并，再由门禁收紧；双人模式下单人仍不可执行。
+                </p>
+                <p className="id-decl">
+                  权限变更应在访问控制里做，不在员工配置里做；员工配置只决定这个数字员工用哪套角色。
+                </p>
+              </details>
             </IdCard>
           </div>
 

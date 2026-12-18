@@ -181,13 +181,17 @@ export function EmptyPanel({
         <span hidden data-testid="run-state-empty" data-phase="empty" />
         <Inbox className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
         <p className={`min-w-0 break-words text-base ${themedBody}`} data-testid="run-state-empty-text">
-          {filtered ? "当前筛选下没有运行记录" : "服务回答了，这个时间窗口里确实没有运行"}
+          {filtered ? "当前筛选下没有运行记录" : "这个时间窗口里确实没有运行记录"}
         </p>
-        <p className="max-w-prose break-words text-xs text-muted-foreground">
-          {filtered
-            ? "读取是成功的：状态或负责人筛选把这一页筛空了。清空筛选就能看到这个时间范围里的全部运行。"
-            : "这是读取成功后的空清单，不代表接口坏了，也不代表运行丢了。下一步：把时间范围放宽一档，或等待新的运行产生后重新读取。"}
-        </p>
+        {/* 工程口径（是不是接口坏了/下一步怎么办）默认收起，展开才读。 */}
+        <details className="max-w-prose text-xs text-muted-foreground" data-testid="run-empty-reason">
+          <summary className="cursor-pointer">为什么是空的？</summary>
+          <p className="mt-1 break-words">
+            {filtered
+              ? "读取是成功的：状态或负责人筛选把这一页筛空了。清空筛选就能看到这个时间范围里的全部运行。"
+              : "这是读取成功后的空清单，不代表接口坏了，也不代表运行丢了。下一步：把时间范围放宽一档，或等待新的运行产生后重新读取。"}
+          </p>
+        </details>
         {!filtered && guide ? (
           <div className="mt-1 flex min-w-0 flex-col items-center gap-1" data-testid="run-empty-guide">
             {guide}

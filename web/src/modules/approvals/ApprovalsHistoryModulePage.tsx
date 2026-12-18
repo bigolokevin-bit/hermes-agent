@@ -689,31 +689,35 @@ useEffect(() => {
                   </Button>
                 ) : null}
               </div>
-              <p
-                className="min-w-0 break-words text-xs text-muted-foreground"
-                data-testid="apv8-scope-note"
-                data-apv8-scope-note="local-search"
-                title="实测：本页读口带 q/keyword/title 任一参数都与不带时返回同一全量（同集合），后台不做关键字过滤；为避免「假服务端搜索」，这里只做前端本地过滤。"
-              >
-                仅在当前已加载 {list.rows.length} 条内搜索；关键字是前端本地过滤，不产生新请求（实测后台 q/keyword/title 参数被忽略）。
-                {hasMore ? (
-                  <span data-testid="apv8-search-crosspage" data-apv8-search-crosspage="needs-load">
-                    {` ${crossPageLoadHint(true)}`}
-                  </span>
-                ) : null}
-              </p>
-              <p
-                className="min-w-0 break-words text-xs text-muted-foreground"
-                data-testid="apv-h-status-note"
-                data-apv-h-status-scope="server"
-                title="本页的「按处理结果筛选」八态组是真正发到服务端的 status 维度（实测 listUrl 只发 status/limit/cursor）；上面搜索/审批人/时间/风险与排序都是当前已加载行上的本地过滤，二者不同源。"
-              >
-                结果下拉＝服务端 status 筛选（切换会重新请求）；搜索、审批人、时间窗、风险档、排序都是本地过滤，只在已加载行内生效。
-              </p>
               <ActorBuckets rows={riskBaseRows} phase={list.phase} actor={actor} onPick={pickActor} hasMore={hasMore} />
               <SinceQuickFilter phase={list.phase} since={since} loadedCount={list.rows.length} onPick={pickSince} hasMore={hasMore} />
               <RiskQuickFilter rows={actorBaseRows} phase={list.phase} risk={risk} onPick={pickRisk} hasMore={hasMore} />
-              <p className="apr5-panel__note">风险档、时间窗、审批人、排序都只在当前已加载行内过滤，不会发新请求。</p>
+              {/* 三条口径原本各占一段、在同一面板里重复说同一件事；收成一条可折叠说明。 */}
+              <details className="apr5-scope" data-testid="apv-h-scope-details">
+                <summary>哪些筛选走服务端？</summary>
+                <p
+                  className="min-w-0 break-words text-xs text-muted-foreground"
+                  data-testid="apv8-scope-note"
+                  data-apv8-scope-note="local-search"
+                  title="实测：本页读口带 q/keyword/title 任一参数都与不带时返回同一全量（同集合），后台不做关键字过滤；为避免「假服务端搜索」，这里只做前端本地过滤。"
+                >
+                  仅在当前已加载 {list.rows.length} 条内搜索；关键字是前端本地过滤，不产生新请求（实测后台 q/keyword/title 参数被忽略）。
+                  {hasMore ? (
+                    <span data-testid="apv8-search-crosspage" data-apv8-search-crosspage="needs-load">
+                      {` ${crossPageLoadHint(true)}`}
+                    </span>
+                  ) : null}
+                </p>
+                <p
+                  className="min-w-0 break-words text-xs text-muted-foreground"
+                  data-testid="apv-h-status-note"
+                  data-apv-h-status-scope="server"
+                  title="本页的「按处理结果筛选」八态组是真正发到服务端的 status 维度（实测 listUrl 只发 status/limit/cursor）；上面搜索/审批人/时间/风险与排序都是当前已加载行上的本地过滤，二者不同源。"
+                >
+                  结果下拉＝服务端 status 筛选（切换会重新请求）；搜索、审批人、时间窗、风险档、排序都是本地过滤，只在已加载行内生效。
+                </p>
+                <p className="apr5-panel__note">风险档、时间窗、审批人、排序都只在当前已加载行内过滤，不会发新请求。</p>
+              </details>
             </div>
           ) : null}
 

@@ -1375,7 +1375,7 @@ describe("run-state — one answer per phase", () => {
     await render("/runs");
     await waitFor(() => q("run5-empty") !== null, "empty");
     expect(q("run-state")?.getAttribute("data-phase")).toBe("empty");
-    expect(q("run-state-empty-text")?.textContent).toContain("服务回答了");
+    expect(q("run-state-empty-text")?.textContent).toContain("时间窗口里确实没有运行记录");
     expect(q("run-state-clear")).toBeNull();
     const copy = qs<HTMLButtonElement>("run-list-copy");
     expect(copy?.disabled).toBe(true);

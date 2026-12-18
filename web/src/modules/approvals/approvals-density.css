@@ -766,6 +766,17 @@
   color: var(--color-text-subtle-ls);
 }
 
+/* 三条口径收成一条可折叠说明：默认只占一行 summary，展开才读细节。 */
+.apr5-scope > summary {
+  font-size: var(--font-size-ls-0);
+  color: var(--color-text-subtle-ls);
+  cursor: pointer;
+}
+
+.apr5-scope[open] > summary {
+  margin-bottom: var(--space-1);
+}
+
 /* 读屏保留区：汇总条/八态组/队列快捷钮在屏上由 filterbar 承担。 */
 .apr5-sr {
   display: none;

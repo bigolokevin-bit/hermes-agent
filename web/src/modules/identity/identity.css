@@ -558,6 +558,18 @@
   margin-top: var(--space-ls-2);
 }
 
+/* 长解释默认收进一行 summary，展开才读细则（P1：卡内不再常驻字墙）。 */
+.id-scope > summary {
+  margin-top: var(--space-ls-2);
+  font-size: var(--font-size-ls-0);
+  color: var(--color-text-subtle-ls);
+  cursor: pointer;
+}
+
+.id-scope[open] > summary {
+  margin-bottom: var(--space-ls-2);
+}
+
 /* 成员 chip 组：最多 3 枚 + 余数，溢出裁在组内，不撑破列。 */
 .id-chips {
   display: flex;
@@ -664,11 +676,11 @@
   outline-offset: var(--focus-ring-offset-ls);
 }
 
-/* 等宽两栏（条件说明 | 权限来源）与右栏堆叠。 */
+/* 等宽两栏（条件说明 | 权限来源）与右栏堆叠；两卡同高（stretch），避免瀑布式错位。 */
 .id-grid2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: var(--space-ls-2);
   min-width: 0;
 }
