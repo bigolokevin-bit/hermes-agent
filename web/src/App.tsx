@@ -1536,7 +1536,7 @@ export default function App() {
                 <PluginSlot name="post-main" />
               </div>
             </PageHeaderProvider>
-            <BuildIdentityFooter />
+            <BuildIdentityFooter className="hidden sm:flex" />
             </div>
         </div>
       </div>

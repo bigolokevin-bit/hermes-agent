@@ -7,7 +7,9 @@
   flex-direction: column;
   gap: var(--space-ls-3);
   min-width: 0;
-  padding: 0 var(--space-1) var(--space-ls-6);
+  /* 水平内边距归外壳（App 滚动区 px-3 sm:px-6）；这里再加一层会让
+     卡面比顶栏窄一截（Oracle C2 的 padding 叠加）。 */
+  padding: 0 0 var(--space-ls-6);
   overflow-x: hidden;
 }
 

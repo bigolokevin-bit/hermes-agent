@@ -131,16 +131,14 @@ function groupHomeOf(module: string): string {
 }
 
 describe("层级 · 模块页/别名页面包屑（/metrics 实测缺陷的回归钉）", () => {
-  it("/metrics：两段，第一段是可点 href，第二段文本是页面本名「运行分析」", () => {
+  it("/metrics：只有分组一段（本页名归 h1），该段是可点的站内 href", () => {
     renderTopBar("/metrics");
     const segs = crumbs();
-    expect(segs.map((s) => s.text)).toEqual(["运营", "运行分析"]);
+    expect(segs.map((s) => s.text)).toEqual(["运营"]);
     // 全应用内可点的真链接：必须是站内路径，不是 "#"、不是空。
     expect(segs[0].href, "第一段没有 href —— 面包屑又退回点不动的死文本").toBe("/overview");
     expect(segs[0].href).not.toBe("#");
     expect(segs[0].href?.startsWith("/"), "第一段 href 不是站内路径").toBe(true);
-    // 第二段是当前页，不链自己。
-    expect(segs[1].href).toBeNull();
   });
 
   it("/metrics 顶栏标题取页面本名「运行分析」，不再拿分组名/模块名顶", () => {
@@ -150,10 +148,10 @@ describe("层级 · 模块页/别名页面包屑（/metrics 实测缺陷的回�
     expect(topbarTitle()).not.toBe("运营");
   });
 
-  it("/work?tab=runs：两段且第一段 href 指向该分组第一个可见路由", () => {
+  it("/work?tab=runs：只有分组一段且它的 href 指向该分组第一个可见路由", () => {
     renderTopBar("/work?tab=runs");
     const segs = crumbs();
-    expect(segs.map((s) => s.text)).toEqual(["运营", "任务与运行"]);
+    expect(segs.map((s) => s.text)).toEqual(["运营"]);
     expect(segs[0].href).toBe(groupHomeOf("work"));
     // 指向的确实是一个可进入导航的路由（元数据反查，不比对硬编码字符串）。
     const hit = must(findRoute(must(segs[0].href, "第一段 href")), "第一段 href 的路由行");
@@ -166,13 +164,12 @@ describe("层级 · 模块页/别名页面包屑（/metrics 实测缺陷的回�
     expect(mustText("url-probe")).toBe(must(segs[0].href, "第一段 href"));
   });
 
-  it("模块列表页 /employees：两段（运营 › 数字员工），首段回分组首页、末段不链自己", () => {
+  it("模块列表页 /employees：只有分组一段（运营），首段回分组首页，标题是本页名", () => {
     // 覆盖规格 Scenario: 停留在模块列表页
     renderTopBar("/employees");
     const segs = crumbs();
-    expect(segs.map((s) => s.text)).toEqual(["运营", "数字员工"]);
+    expect(segs.map((s) => s.text)).toEqual(["运营"]);
     expect(segs[0].href).toBe("/overview");
-    expect(segs[1].href).toBe(null);
     expect(topbarTitle()).toBe("数字员工");
   });
   it("模块列表页只有一个返回钮，去向为面包屑首段（模块页只有一个返回钮）", () => {
@@ -187,7 +184,7 @@ describe("层级 · 模块页/别名页面包屑（/metrics 实测缺陷的回�
     });
     expect(mustText("url-probe")).toBe("/overview");
   });
-  it("旧行为反例：全表非详情路由都不存在「只有一段且无 href」的面包屑", () => {
+  it("旧行为反例：全表非详情路由都给出可点的祖先段，且面包屑不自指本页名", () => {
     // 判据来自 ROUTE_TABLE 自身（46 条非详情行）+ 演示行，不列路径白名单。
     const rows = [...ROUTE_TABLE.filter((e) => e.kind !== "detail-zone"), DEMO_ROUTE];
     const forms = rows.map((e) => {
@@ -203,9 +200,13 @@ describe("层级 · 模块页/别名页面包屑（/metrics 实测缺陷的回�
         offenders.push(`${form.location} 整壳丢失（consoleSurface 返回 null）`);
         continue;
       }
-      if (surface.trail.length < 2) {
-        offenders.push(`${form.location} 面包屑只有 ${surface.trail.length} 段`);
+      if (surface.trail.length === 0) {
+        offenders.push(`${form.location} 面包屑没有任何祖先段`);
         continue;
+      }
+      // 2026-12-18 规则：本页名归 h1 独占，面包屑里再念一遍就是自指（Oracle B1/C9）。
+      if (surface.trail.some((crumb) => crumb.label === surface.title)) {
+        offenders.push(`${form.location} 面包屑自指本页名「${surface.title}」`);
       }
       const first = must(surface.trail[0], "面包屑第一段");
       // 分组落地页自己不链自己，其余页第一段必须给得出 href。
@@ -222,18 +223,18 @@ describe("层级 · 模块页/别名页面包屑（/metrics 实测缺陷的回�
     expect(groupAsTitle, groupAsTitle.join(" / ")).toEqual([]);
   });
 
-  it("别名页 /audit：两段，标题取页面本名「审计事件」而不是模块名「系统设置」", () => {
+  it("别名页 /audit：只有分组一段，标题取页面本名「审计事件」而不是模块名「系统设置」", () => {
     renderTopBar("/audit");
     const segs = crumbs();
-    expect(segs.map((s) => s.text)).toEqual(["系统", "审计事件"]);
+    expect(segs.map((s) => s.text)).toEqual(["系统"]);
     expect(segs[0].href).toBe("/system");
     expect(topbarTitle()).toBe("审计事件");
   });
 
-  it("演示页 /demo/overview：标题取行自己的名字「总览（示例租户）」，第一段可点回 /overview", () => {
+  it("演示页 /demo/overview：只有分组一段，标题取行自己的名字「总览（示例租户）」", () => {
     renderTopBar("/demo/overview");
     const segs = crumbs();
-    expect(segs.map((s) => s.text)).toEqual(["运营", "总览（示例租户）"]);
+    expect(segs.map((s) => s.text)).toEqual(["运营"]);
     expect(segs[0].href).toBe("/overview");
     expect(topbarTitle()).toBe("总览（示例租户）");
   });

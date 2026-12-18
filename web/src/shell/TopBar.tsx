@@ -159,14 +159,12 @@ export function consoleSurface(
   const meta = CONSOLE_MODULES.find((m) => m.module === hit.entry.module);
   if (meta === undefined) return null;
 
-  // 模块列表页 / 模块 tab 页 / 别名页 / 视图页：两段「分组 › 本页」，第一段可点。
+  // 模块列表页 / 模块 tab 页 / 别名页 / 视图页：面包屑只放分组一段（可点）。
+  // 本页名归 h1 独占——末段与 h1 同字即「自指面包屑」，2026-12-18 裁定全站去重，
+  // 不只 /overview：每个模块落地页都会把页面名念两遍（Oracle B1/C9）。
   if (hit.entry.kind !== "detail-zone") {
     const name = pageOwnName(hit.entry, meta, pathname);
-    return withBack(
-      [groupCrumb(hit.entry.module, meta, current), { label: name }],
-      name,
-      current,
-    );
+    return withBack([groupCrumb(hit.entry.module, meta, current)], name, current);
   }
 
   const employeeId = hit.params.employeeId ?? "";

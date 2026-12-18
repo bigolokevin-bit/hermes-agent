@@ -218,9 +218,11 @@
 }
 
 .sidebar-usage-row {
-  display: flex;
+  /* 两列定宽：标签一列可缩，读数一列 auto 不换行——375/窄侧栏下不再把「$0.00 /」
+     留在上一行、把金额孤字挤到下一行（Oracle B1）。 */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  justify-content: space-between;
   gap: var(--space-2);
   min-width: 0;
 }
@@ -228,7 +230,7 @@
 .sidebar-usage-k {
   font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-0);
-  letter-spacing: 0.16em;
+  letter-spacing: 0.01em;
   color: var(--color-text-faint-ls);
 }
 
@@ -239,6 +241,9 @@
   font-variant-numeric: tabular-nums;
   color: var(--color-text-subtle-ls);
   white-space: nowrap;
+  /* 读数一律贴右：与标签同一基线，但不许被挤到下一行（grid 第二列 auto）。 */
+  justify-self: end;
+  text-align: right;
 }
 
 /* 未到数的读数语：11px 弱色，占位与真值同高，几何不跳。 */

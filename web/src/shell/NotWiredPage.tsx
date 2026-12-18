@@ -19,7 +19,7 @@ export function NotWiredPage({ label, testId }: { label: string; testId: string 
         如果你是从旧链接或外部入口进来的，说明该功能还在规划中；当前版本没有可读取的数据。
       </p>
       <Link className="text-sm underline" to="/overview">
-        返回值班台
+        返回运营总览
       </Link>
     </div>
   );

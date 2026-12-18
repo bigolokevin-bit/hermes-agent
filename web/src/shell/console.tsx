@@ -326,7 +326,7 @@ function PlannedBlock({ entry }: { entry: ConsoleRoute }) {
         to="/overview"
         className="console-note is-link text-xs underline underline-offset-2"
       >
-        返回值班台
+        返回运营总览
       </Link>
     </div>
   );
