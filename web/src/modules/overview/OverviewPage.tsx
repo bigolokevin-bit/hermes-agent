@@ -507,7 +507,7 @@ export function OverviewView({
         </div>
       </details>
       <footer className="ov5-pagefoot">
-        <span>数据更新于 {summaryAsOf ?? '—'}（北京时间） · SEAKOI · 数字员工控制台</span>
+        <span>数据更新于 {summaryAsOf ?? '—'}（北京时间） · SEAKOI Agent OS</span>
         <div
           className="ov5-health"
           data-testid="ov6-kpi-health"

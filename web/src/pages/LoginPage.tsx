@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useNavigate, useSearchParams } from "react-router";
 
 import { RequestIdCopy } from "@/components/RequestIdCopy";
+import { SeakoiFishMark } from "@/components/brand/SeakoiFishMark";
 
 type Captcha = { captcha_key: string; captcha: string; request_id?: string | null; rid?: string | null };
 type LoginReply = { ok?: boolean; code?: string; request_id?: string | null; rid?: string | null };
@@ -291,6 +292,13 @@ export default function LoginPage(): ReactNode {
         className="flex w-full max-w-sm min-w-0 flex-col gap-3 rounded-md border border-border bg-card p-5"
         data-testid="auth5-form"
       >
+        <div className="mb-1 flex min-w-0 items-center gap-2.5" data-testid="auth5-brand">
+          <SeakoiFishMark size={26} className="shrink-0 text-foreground" />
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="text-sm font-semibold tracking-[0.09em] text-foreground">SEAKOI</span>
+            <span className="text-xs text-muted-foreground">Agent OS</span>
+          </span>
+        </div>
         <h1 className="text-base font-medium">登录控制台</h1>
         <p className="text-xs text-muted-foreground">登录后即可访问数字员工、审批与运行等页面。</p>
 
