@@ -55,8 +55,9 @@ describe("console-release-surface 3.0：?view=release 渲染服务端权威上�
     expect(q("apr5-page-pending")).toBeNull();
     expect(text("apr5-release-title")).toBe("对外上线");
     expect(text("apr5-release-sub")).toContain("不是待处理队列");
-    // 3.0：数据源声明为服务端权威读口（不再是本地汇总）。
-    expect(text("apr5-release-sub")).toContain("/agent-api/api/release/overview");
+    // 3.0 的数据源声明保留人话；wave-4G P2-2：默认正文不再出现 API 路径。
+    expect(text("apr5-release-sub")).toContain("以服务端发布读数与发布记录为准");
+    expect(text("apr5-release-sub")).not.toContain("/agent-api");
     const back = q("apr5-release-back")?.getAttribute("href") ?? "";
     expect(back).toBe("/approvals?tab=pending");
     // 375 不横溢：根容器沿用 min-w-0 / max-w-full（壳层不替它兜底）。

@@ -1146,7 +1146,7 @@ function IdentityEditor({
       const nextRev = readRevision(body) ?? rev + 1;
       setState({
         k: "localOnly",
-        text: `已写入档案（revision ${nextRev}）。`,
+        text: `已写入档案（版本 ${nextRev}）。`,
       });
     } catch (err: unknown) {
       const e = writeErrorText(err, "保存没有成功：");
@@ -1163,7 +1163,7 @@ function IdentityEditor({
         <div className="ui-c-head">
           <h3 className="ui-c-head-title">身份与组织</h3>
           <span className="text-[11px] text-white/45" data-testid="edcfg-id-revision">
-            {rev === null ? "revision 未回传" : `revision ${rev}`}
+            {rev === null ? "档案版本未回传" : `版本 ${rev}`}
           </span>
         </div>
         <EffectNote id="identity" effect="archive-write" />
@@ -1921,7 +1921,7 @@ function AccessEditor({
       onReplaced(body);
       const nextRev = readRevision(body) ?? rev + 1;
       // 回包就是最新档案：就地替换基线，模式以服务端回包为准。
-      setState({ k: "localOnly", text: `已保存访问范围（revision ${nextRev}）。` });
+      setState({ k: "localOnly", text: `已保存访问范围（版本 ${nextRev}）。` });
     } catch (err: unknown) {
       const e = writeErrorText(err, "保存访问范围没有成功：");
       if (e.readOnly) setReadOnly(true);

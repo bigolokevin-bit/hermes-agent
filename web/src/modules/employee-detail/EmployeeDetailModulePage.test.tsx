@@ -1414,7 +1414,7 @@ describe("EmployeeDetailModulePage — 配置写口（身份 / 生命周期 / �
     await renderAt(page, at("config"));
     expect((qid("edcfg-id-input-name") as HTMLInputElement).value).toBe("AgentOS 产品助理");
     expect((qid("edcfg-id-input-department") as HTMLInputElement).value).toBe("产品部");
-    expect(qid("edcfg-id-revision")?.textContent).toBe("revision 5");
+    expect(qid("edcfg-id-revision")?.textContent).toBe("版本 5");
 
     await typeInto("edcfg-id-input-title", "资深产品助理");
     await press("edcfg-id-save");
@@ -1428,8 +1428,8 @@ describe("EmployeeDetailModulePage — 配置写口（身份 / 生命周期 / �
     expect(headers["content-type"]).toBe("application/json");
     expect(JSON.parse(String(patch!.init!.body))).toEqual({ title: "资深产品助理" });
 
-    expect(qid("edcfg-id-status")?.textContent).toContain("已写入档案（revision 6）");
-    expect(qid("edcfg-id-revision")?.textContent).toBe("revision 6");
+    expect(qid("edcfg-id-status")?.textContent).toContain("已写入档案（版本 6）");
+    expect(qid("edcfg-id-revision")?.textContent).toBe("版本 6");
     expect((qid("edcfg-id-input-title") as HTMLInputElement).value).toBe("资深产品助理");
   });
 
@@ -1453,7 +1453,7 @@ describe("EmployeeDetailModulePage — 配置写口（身份 / 生命周期 / �
   const effect = qid("edcfg-effect-identity")?.textContent ?? "";
   expect(effect).toContain("不会生成新版本");
   expect(effect).toContain("不会生成新版本");
-  expect(qid("edcfg-id-status")?.textContent).toContain("已写入档案（revision 6）");
+  expect(qid("edcfg-id-status")?.textContent).toContain("已写入档案（版本 6）");
 });
 
 it("409 revision 过期：原样显示上游码并静默重读新 revision，用户输入不清空", async () => {
@@ -1485,7 +1485,7 @@ it("409 revision 过期：原样显示上游码并静默重读新 revision，用
     expect(err?.textContent).toContain("别处已更新，已为你刷新");
     expect(err?.textContent).toContain("rid-conflict");
     // 静默重读拿到新 revision，但草稿保留。
-    expect(qid("edcfg-id-revision")?.textContent).toBe("revision 8");
+    expect(qid("edcfg-id-revision")?.textContent).toBe("版本 8");
     expect((qid("edcfg-id-input-title") as HTMLInputElement).value).toBe("改到一半");
 
     await press("edcfg-id-save");
@@ -1957,7 +1957,7 @@ describe("EmployeeDetailModulePage — 访问范围（accessMode 三态 + 白名
     expect(headers["X-Console-CSRF"]).toBe("csrf-test");
     expect(JSON.parse(String(patches[0]!.init!.body))).toEqual({ accessMode: "open" });
     expect(qid("edcfg-access-current")?.textContent).toBe("当前：不限制");
-    expect(qid("edcfg-access-status")?.textContent).toContain("已保存访问范围（revision 6）");
+    expect(qid("edcfg-access-status")?.textContent).toContain("已保存访问范围（版本 6）");
   });
 
   it("读口有数据：每行显示成员标识、加入时间（北京时间）与操作人", async () => {
@@ -2327,7 +2327,7 @@ describe("EmployeeDetailModulePage — 保存反馈四态", () => {
     expect(kindOf()).toBe("localOnly");
     expect(qid("edcfg-save-state")?.getAttribute("data-kind")).toBe("localOnly");
     const line = must(qid("edcfg-id-status"), "文本节点").textContent;
-    expect(line).toContain("已写入档案（revision 6）");
+    expect(line).toContain("已写入档案（版本 6）");
     // 2026-12-02 P0-2：生效说法只在逐节声明里，保存反馈自己不再追加。
     expect(line).not.toContain("生效");
     expect(qid("edcfg-effect-identity")?.textContent).toBe("保存后立即生效（不会生成新版本）。");

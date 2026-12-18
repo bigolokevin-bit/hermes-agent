@@ -30,8 +30,6 @@ type UpstreamState =
   | { k: "ready"; version: string | null; releaseDate: string | null; canUpdate: boolean | null; configVersion: number | null; latestConfigVersion: number | null }
   | { k: "error"; status: number; message: string };
 
-/** 骨架 version pane「变更记录」的列名（同骨架同序）：整表无读口时不渲染空列，缺哪列在卡底可用性块点名。 */
-const CHANGELOG_COLUMNS = ["版本", "日期", "变更", "类型", "操作人"] as const;
 
 function CopyRequestId({ id }: { id: string | null }) {
   const [copied, setCopied] = useState(false);
@@ -281,13 +279,13 @@ export function VersionPage() {
         </ConsoleCard>
       </div>
 
+      {/* P2-14：没有变更记录读口——一行说完，不再用五个「列缺失」声明撑成 165px 空卡。 */}
       <ConsoleCard
         label="变更记录"
-        action={<span className="ver5-card-action">近 5 个版本</span>}
-        availability={CHANGELOG_COLUMNS.map((column) => ({ label: `列「${column}」` }))}
-        note="只列已发布版本，不按提交号拼时间线。"
+        action={<span className="ver5-card-action">只列已发布版本</span>}
+        note="平台未提供变更记录读数；这里不按提交号拼时间线。"
       >
-        <p className="ver5-dash" data-testid="ver5-changelog">—</p>
+        <p className="ver5-oneline" data-testid="ver5-changelog">平台未提供：变更记录</p>
       </ConsoleCard>
 
       <ConsoleCard

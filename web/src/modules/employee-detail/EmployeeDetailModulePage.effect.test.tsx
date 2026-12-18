@@ -225,7 +225,7 @@ describe("EmployeeDetailModulePage — 逐节生效声明（P0-2）", () => {
     expect(qid("edcfg-save-state-kind")?.textContent?.trim()).toBe("localOnly");
     expect(qid("edcfg-save-state")?.querySelector(".edw-save-chip")?.textContent).toBe("已保存");
     const status = must(qid("edcfg-id-status"), "保存反馈").textContent ?? "";
-    expect(status).toContain("已写入档案（revision 4）");
+    expect(status).toContain("已写入档案（版本 4）");
     expect(status).not.toContain("生效");
     // 生效说法只出现在本节的声明节点里（一次，且带「生效条件：」）。
     expect(effectText("identity")).toBe("保存后立即生效（不会生成新版本）。");
