@@ -5,10 +5,10 @@
  *
  * 契约（每条都能单独证伪）：
  * 1) 清单读不到 → 不渲染任何选择器，明说「模型清单没有读出来」并禁保存（不给空下拉）；
- * 2) 保存成功 → 文案写明「下一次新会话生效」，本块不出现「立即生效」；
+ * 2) 保存成功 → 文案写明「下一次对话开始时生效」，本块不出现「立即生效」；
  * 3) 保存失败 → 上游 code · message 与请求编号原样上屏，零成功字样；
  * 4) profile 形制：两条读口的 URL 与写口第二参数都必须是该员工的 `emp-<8位>`；
- * 5) 当前配置读不到 → 「当前值未知」+ 原因，不预填一个默认模型；
+ * 5) 当前配置读不到 → 「平台没有返回这位员工当前的模型」+ 原因，不预填一个默认模型；
  * 6) SOUL 与模型互不干扰：模型保存不碰 soul，soul 保存不碰模型，两条状态各自独立。
  */
 import { act } from "react";
@@ -201,7 +201,7 @@ describe("按员工选模型 — 写 profile 的 config.yaml", () => {
     expect(noteEl.getAttribute("title")).toContain("4b13702a4e");
   });
 
-  it("保存成功：文案写明下一次新会话生效，本块不出现立即生效", async () => {
+  it("保存成功：文案写明下一次对话开始时生效，本块不出现立即生效", async () => {
     reads({
       options: optionsBody(),
       info: { model: "anthropic/claude-sonnet-4", provider: "openrouter" },
@@ -219,8 +219,8 @@ describe("按员工选模型 — 写 profile 的 config.yaml", () => {
 
     const status = mustText("edcfg-model-assign-status");
     expect(status).toBe(MODEL_SAVED_TEXT);
-    expect(status).toContain("下一次新会话生效");
-    expect(status).toContain("正在进行的会话不变");
+    expect(status).toContain("下一次对话开始时生效");
+    expect(status).toContain("当前对话不变");
     expect(mustText("edcfg-model-assign")).not.toContain("立即生效");
     // 失败节点不存在：成功态不许同时挂着错误行。
     expect(container.querySelector("[data-testid='edcfg-model-assign-error']")).toBeNull();
@@ -276,7 +276,7 @@ describe("按员工选模型 — 写 profile 的 config.yaml", () => {
     expect(body).toEqual({ scope: "main", provider: "openrouter", model: SELECTED });
   });
 
-  it("当前配置读不到：如实写当前值未知，不预填默认模型", async () => {
+  it("当前配置读不到：如实写平台没有返回这位员工当前的模型，不预填默认模型", async () => {
     serveReads((url) => {
       if (url.startsWith("/api/model/options")) return optionsBody();
       return new ApiError("Profile 'emp-a3f1b2c4' does not exist.", {
@@ -289,9 +289,9 @@ describe("按员工选模型 — 写 profile 的 config.yaml", () => {
     await renderSection();
 
     const line = mustText("edcfg-model-assign-current");
-    expect(line).toContain("当前值未知");
+    expect(line).toContain("平台没有返回这位员工当前的模型");
     expect(line).toContain("404");
-    expect(line).toContain("不猜值");
+    expect(line).toContain("不显示推断值");
     expect(node("edcfg-model-assign-model").getAttribute("data-value")).toBe("");
   });
 

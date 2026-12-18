@@ -450,14 +450,14 @@ describe("写口 6：上游 error_code 如实显示，不冒充已绑定", () =>
       () => textOf("edcfg-bridge-status-feishu").includes("feishu_app_locked"),
       "错误码出现",
     );
-    expect(textOf("edcfg-bridge-status-feishu")).toContain("已提交，但上游报错");
+    expect(textOf("edcfg-bridge-status-feishu")).toContain("已提交，但平台报错");
     expect(textOf("edcfg-bridge-upstream-feishu")).toContain("feishu_app_locked");
     expect(mustText("edcfg-bridge")).not.toContain("已绑定");
   });
 });
 
-describe("写口 6b：写口未接（405 console.read_only）⇒ 先说清已降级只读，再附上游码", () => {
-  it("PUT 405 ⇒ 出现「写口未接，已降级为只读。」与 console.read_only，且不出现已保存", async () => {
+describe("写口 6b：目前只能查看（405 console.read_only）⇒ 先说清已降级只读，再附上游码", () => {
+  it("PUT 405 ⇒ 出现「目前只能查看。」与 console.read_only，且不出现已保存", async () => {
     onPut = () =>
       Promise.reject(
         new ApiError("first console is read-only; only GET/HEAD allowed", {
@@ -475,11 +475,11 @@ describe("写口 6b：写口未接（405 console.read_only）⇒ 先说清已降
     await click("edcfg-bridge-save-feishu");
 
     await waitFor(
-      () => textOf("edcfg-bridge-error-feishu").includes("写口未接"),
+      () => textOf("edcfg-bridge-error-feishu").includes("目前只能查看"),
       "只读降级提示出现",
     );
     const err = textOf("edcfg-bridge-error-feishu");
-    expect(err).toContain("写口未接，已降级为只读。");
+    expect(err).toContain("目前只能查看。");
     expect(err).toContain("console.read_only");
     expect(err).toContain("请求编号 REQ-405");
     expect(mustText("edcfg-bridge")).not.toContain("已保存并读回生效");
@@ -510,9 +510,9 @@ describe("写口 7：解绑 = 全键 clear_env + enabled:false", () => {
     await mount();
     await click("edcfg-bridge-unbind-feishu");
     expect(textOf("edcfg-bridge-unbind-confirm-feishu")).toContain(
-      "解绑后该员工不再接收该渠道消息",
+      "断开后，这位员工不再收",
     );
-    expect(textOf("edcfg-bridge-unbind-confirm-feishu")).toContain("不会影响默认档案");
+    expect(textOf("edcfg-bridge-unbind-confirm-feishu")).toContain("只清这位员工的凭据");
 
     await click("edcfg-bridge-unbind-yes-feishu");
     await waitFor(() => puts().length === 1, "解绑 PUT 发出");
@@ -537,7 +537,7 @@ describe("写口 8：身份未确认 ⇒ 不让保存", () => {
 
     expect(container.querySelector("[data-testid^='edcfg-bridge-save-']")).toBeNull();
     expect(mustText("edcfg-bridge")).not.toContain("已绑定");
-    expect(mustText("edcfg-bridge-unconfirmed")).toContain("不能在这里保存");
+    expect(mustText("edcfg-bridge-unconfirmed")).toContain("保存都不可用");
   });
 });
 
@@ -581,7 +581,7 @@ describe("写口 9：保存后的连通性必须三态，不许把旧连接说�
     expect(status).not.toContain("已生效");
     expect(status).not.toContain("连接成功");
     // 给的是真命令，不是假按钮。
-    expect(mustText("edcfg-bridge-status-feishu")).toContain("hermes -p default gateway restart");
+    expect(mustText("edcfg-bridge-status-feishu")).toContain("请联系平台管理员");
     expect(must(node("edcfg-bridge-recheck-feishu"), "重新校验按钮")).toBeTruthy();
   });
 
@@ -707,7 +707,7 @@ describe("写口 11：verify accepted + reconnect reconnected ⇒ 连接已验�
 });
 
 describe("写口 12：verify 各态如实，不许混说三个维度", () => {
-  it("rejected ⇒ 红色「凭据或连接被拒（上游码 10014）」+ 原文，且不出现已保存/已生效/已验证", async () => {
+  it("rejected ⇒ 红色「凭据或连接被拒（平台码 10014）」+ 原文，且不出现已保存/已生效/已验证", async () => {
     verifyResp = {
       ok: false,
       checked: true,
@@ -730,7 +730,7 @@ describe("写口 12：verify 各态如实，不许混说三个维度", () => {
 
     const statusNode = must(node("edcfg-bridge-status-feishu"), "状态块");
     const status = mustText("edcfg-bridge-status-feishu");
-    expect(status).toContain("凭据或连接被拒（上游码 10014）");
+    expect(status).toContain("凭据或连接被拒（平台码 10014）");
     expect(statusNode.className).not.toContain("edw-write-ok");
     // 原文 message 上屏（英文原样）。
     expect(mustText("edcfg-bridge-reject-msg-feishu")).toContain("app_secret invalid");
@@ -821,8 +821,8 @@ describe("写口 13：reconnect failed / verify 缺席 / 未保存重校验", ()
     expect(status).toContain("凭据有效，但连接没能重建");
     expect(status).toContain("gateway refused");
     // 兜底命令保留，但明确不是唯一路径。
-    expect(status).toContain("hermes -p default gateway restart");
-    expect(status).toContain("这是兜底，不是唯一路径");
+    expect(status).toContain("请联系平台管理员");
+    expect(status).toContain("请联系平台管理员");
     expect(status).not.toContain("连接已验证");
     // 黄档不是红也不是绿。
     const statusNode = must(node("edcfg-bridge-status-feishu"), "状态块");
@@ -848,7 +848,7 @@ describe("写口 13：reconnect failed / verify 缺席 / 未保存重校验", ()
     expect(postCalls("/verify?").length).toBe(1);
     const status = mustText("edcfg-bridge-status-feishu");
     expect(status).toContain("凭据已保存，但连接未确认。");
-    expect(status).toContain("hermes -p default gateway restart");
+    expect(status).toContain("请联系平台管理员");
     // 回退不是错误：错误块不出现，也不炸 reconnect。
     expect(node("edcfg-bridge-error-feishu")).toBeNull();
     expect(postCalls("/reconnect?").length).toBe(0);

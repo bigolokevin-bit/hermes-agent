@@ -14,7 +14,7 @@ import type { ModelAssignmentRequest } from "@/lib/api";
 
 /** 写入成功的唯一一句话：写明只影响新会话。改这里必须同时改测试。 */
 export const MODEL_SAVED_TEXT =
-  "已写入该员工的模型配置，下一次新会话生效；正在进行的会话不变。";
+  "已写入该员工的模型配置，下一次对话开始时生效；当前对话不变。";
 
 /** 清单读不出来时的固定开头，调用点只追加原因。 */
 export const MODEL_LIST_UNREADABLE = "模型清单没有读出来";

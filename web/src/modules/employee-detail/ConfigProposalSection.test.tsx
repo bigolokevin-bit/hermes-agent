@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * 配置变更提案面板（只读审计半）：钉住 2026-12-17「保留纯读审计，去掉清空与写口」后的契约。
+ * 配置变更提案面板（只查看历史提案半）：钉住 2026-12-17「保留纯读审计，去掉清空与写口」后的契约。
  *
  * 1) 服务端 diff 原样上屏（before/after，对象走紧凑 JSON，禁 [object Object]），
  *    拿不到 diff 写「服务端未返回 diff」，前端不自算。
@@ -223,7 +223,7 @@ describe("ConfigProposalSection", () => {
     serve({ list: { items: [] } });
     await render();
 
-    expect(text("edcfg-proposal-empty")).toContain("该员工暂无配置变更提案。");
+    expect(text("edcfg-proposal-empty")).toContain("这位员工没有配置变更提案。");
 
     const select = must(
       container.querySelector<HTMLSelectElement>("[data-testid='edcfg-proposal-filter']"),
@@ -238,7 +238,7 @@ describe("ConfigProposalSection", () => {
     const empty = text("edcfg-proposal-empty");
     expect(empty).toContain("当前筛选（待审批）下没有提案。");
     expect(empty).toContain("切到「全部状态」");
-    expect(empty).not.toContain("该员工暂无配置变更提案。");
+    expect(empty).not.toContain("这位员工没有配置变更提案。");
   });
 
   it("⑧ 读失败：走 failureCopy 的句子并给重试，不冒充空态", async () => {
@@ -268,8 +268,8 @@ describe("ConfigProposalSection", () => {
     serve({ list: { items: [pending()] }, detail: { ...pending() } });
     await render();
 
-    expect(text("edcfg-proposal-readonly-note")).toContain("只读审计");
-    expect(text("edcfg-proposal-readonly-note")).toContain("写口（提交/批准/驳回）已撤除");
+    expect(text("edcfg-proposal-readonly-note")).toContain("只查看历史提案");
+    expect(text("edcfg-proposal-readonly-note")).toContain("现在不能在页面上提交或审批");
     expect(has("edcfg-proposal-approve-0")).toBe(false);
     expect(has("edcfg-proposal-reject-0")).toBe(false);
     expect(has("edcfg-proposal-submit")).toBe(false);

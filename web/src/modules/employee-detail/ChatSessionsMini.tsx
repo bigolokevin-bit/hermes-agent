@@ -73,7 +73,7 @@ export function ChatSessionsMini() {
       })
       .catch((e: Error) => {
         if (!alive) return;
-        setError(e.message || "会话读口不可用");
+        setError(e.message || "会话数据没有读出来");
         setRows(null);
       });
     fetchJSON<WorkspacesResp>("/api/chat/workspaces")
@@ -86,7 +86,7 @@ export function ChatSessionsMini() {
         if (!alive) return;
         // 审计 D-05：读失败不许静默降级成「没有工作区」——筛选器会凭空消失。
         setWorkspace(null);
-        setWorkspaceError(e.message || "工作区读口不可用");
+        setWorkspaceError(e.message || "工作区数据没有读出来");
       });
     return () => {
       alive = false;

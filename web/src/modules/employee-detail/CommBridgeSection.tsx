@@ -213,7 +213,6 @@ function AllowlistHint() {
   })).filter((entry): entry is { spec: BridgePlatformSpec; key: string } => entry.key !== null);
   if (withAllowlist.length === 0) return null;
   const keys = withAllowlist.map((entry) => entry.key).join(" / ");
-  const names = withAllowlist.map((entry) => entry.spec.name).join("、");
   return (
     <p
       className="min-w-0 break-words px-4 pt-2 text-[11px] leading-relaxed text-white/55"
@@ -221,15 +220,21 @@ function AllowlistHint() {
     >
       <span className="text-white/45">白名单口径：</span>
       <span className="break-all font-mono">{keys}</span>
-      （{names}的「允许使用的人员」）比对的是平台 user_id（8 位十六进制那种形制），只写 open_id（ou_…）不够。
-      不知道 user_id 时：先让本人私聊一次，被拦会在{" "}
-      <span className="break-all font-mono">~/.hermes/logs/gateway.log</span> 打出{" "}
-      <span className="break-all font-mono">unrecognized … (&lt;user_id&gt;)</span>
-      ，把括号里那串加进白名单。或在员工档案的{" "}
-      <span className="break-all font-mono">gateway.unauthorized_dm_behavior</span> 设为{" "}
-      <span className="break-all font-mono">pair</span>
-      ，陌生人首次私聊会收到配对码，终端执行{" "}
-      <span className="break-all font-mono">hermes pairing approve</span> 一次即永久放行。
+      允许名单比对的是平台里的用户编号；让对方先私聊一次，再把日志里出现的编号加进名单。
+      <details className="mt-1">
+        <summary className="cursor-pointer text-white/45">更多信息</summary>
+        <p className="mt-1">
+          比对的是平台 user_id（8 位十六进制那种形制），只写 open_id（ou_…）不够。
+          不知道 user_id 时：先让本人私聊一次，被拦会在{" "}
+          <span className="break-all font-mono">~/.hermes/logs/gateway.log</span> 打出{" "}
+          <span className="break-all font-mono">unrecognized … (&lt;user_id&gt;)</span>
+          ，把括号里那串加进白名单。或在员工档案的{" "}
+          <span className="break-all font-mono">gateway.unauthorized_dm_behavior</span> 设为{" "}
+          <span className="break-all font-mono">pair</span>
+          ，陌生人首次私聊会收到配对码，终端执行{" "}
+          <span className="break-all font-mono">hermes pairing approve</span> 一次即永久放行。
+        </p>
+      </details>
     </p>
   );
 }
@@ -258,7 +263,7 @@ function writeErrorInfo(err: unknown): { text: string; requestId: string | null 
     return { text: err.message, requestId: null };
   }
   const f = writeFailure(err);
-  const prefix = f.readOnly ? "写口未接，已降级为只读。" : "";
+  const prefix = f.readOnly ? "目前只能查看。" : "";
   return { text: `${prefix}${failureLine(f)}`, requestId: f.requestId };
 }
 
@@ -286,13 +291,13 @@ function rejectionReason(probe: BridgeConnectProbe): string {
     case "disabled":
       return "该渠道没有启用";
     case "gateway_stopped":
-      return "网关没有运行";
+      return "服务没有运行";
     case "startup_failed":
       return "适配器启动失败，凭据多半被拒绝";
     case "fatal":
       return "适配器报致命错误";
     case "pending_restart":
-      return "改动还没有被网关加载";
+      return "改动还没有生效";
     default:
       return "服务端自测没有通过";
   }
@@ -304,9 +309,9 @@ function UpstreamErrorNote({ spec, row }: { spec: BridgePlatformSpec; row: Bridg
     <p
       className="text-[11px] text-rose-300"
       data-testid={`edcfg-bridge-upstream-${spec.id}`}
-      title={`平台 ${spec.id} 的上游 error_code=${row.errorCode ?? "未上报"}；error_message=${row.errorMessage ?? "未上报"}。同一应用被另一个 Agent 占用时，这里会亮。`}
+      title={`平台 ${spec.id} 的错误码=${row.errorCode ?? "未上报"}；说明=${row.errorMessage ?? "未上报"}。同一应用被另一个 Agent 占用时，这里会亮。`}
     >
-      上游报错：{row.errorCode ?? "未给出错误码"}
+      平台报错：{row.errorCode ?? "未给出错误码"}
       {row.errorMessage ? `（${row.errorMessage}）` : ""}
     </p>
   );
@@ -743,7 +748,7 @@ function BridgePlatformCard({
 
       {!liveRow ? (
         <p className="text-[11px] text-amber-300" data-testid={`edcfg-bridge-missing-${spec.id}`}>
-          上游没有上报这个平台，暂不能写入。
+          平台没有上报这个渠道，暂不能保存。
         </p>
       ) : (
         <div className="edw-form">
@@ -758,7 +763,7 @@ function BridgePlatformCard({
             为该员工启用这个渠道
           </label>
           <p className="edw-write-note" data-testid={`edcfg-bridge-enabled-note-${spec.id}`}>
-            关闭时只保存开关状态，不提交凭据；凭据留空表示不改动已保存的值，「清除」才删除。
+            关闭只保存开关；凭据留空表示不改动，「删除凭据」才会清除。
           </p>
 
           <div className="edw-form-grid">{requiredFields.map(fieldControl)}</div>
@@ -814,7 +819,7 @@ function BridgePlatformCard({
 
           {confirmingUnbind ? (
             <p className="text-[11px] text-amber-300" data-testid={`edcfg-bridge-unbind-confirm-${spec.id}`}>
-              解绑后该员工不再接收该渠道消息；只清空这位员工自己的凭据，不会影响默认档案。运行中的连接仍持旧凭据，重启网关后才会断开。
+              断开后，这位员工不再收这个平台的消息；只清这位员工的凭据。正在使用的连接要等服务重启后才会断开。
             </p>
           ) : null}
 
@@ -885,7 +890,7 @@ function BridgePlatformCard({
                 data-testid={`edcfg-bridge-reject-code-${spec.id}`}
                 title={phase.probe.message ?? undefined}
               >
-                上游状态 {phase.probe.state ?? "未上报"}
+                平台状态 {phase.probe.state ?? "未上报"}
                 {phase.probe.message ? `；原始信息（英文）：${phase.probe.message}` : ""}
               </p>
             </div>
@@ -895,7 +900,7 @@ function BridgePlatformCard({
             <div className="space-y-1" data-testid={`edcfg-bridge-status-${spec.id}`}>
               <p role="alert" className="edw-write-error">
                 凭据或连接被拒
-                {phase.code !== null ? `（上游码 ${phase.code}）` : "（上游未给出错误码）"}
+                {phase.code !== null ? `（平台码 ${phase.code}）` : "（平台未给出错误码）"}
                 。
               </p>
               {phase.message ? (
@@ -904,7 +909,7 @@ function BridgePlatformCard({
                   className="text-[11px] text-rose-300"
                   data-testid={`edcfg-bridge-reject-msg-${spec.id}`}
                 >
-                  上游原话（英文）：{phase.message}
+                  平台原话：{phase.message}
                 </p>
               ) : null}
             </div>
@@ -916,7 +921,7 @@ function BridgePlatformCard({
                 自动校验回报：该平台没有可用凭据。刚才提交的凭据没有通过对方校验。
               </p>
               {phase.message ? (
-                <p className="text-[11px] text-white/45">上游原话（英文）：{phase.message}</p>
+                <p className="text-[11px] text-white/45">平台原话：{phase.message}</p>
               ) : null}
             </div>
           ) : null}
@@ -924,7 +929,7 @@ function BridgePlatformCard({
           {phase.k === "verifyUnsupported" ? (
             <p role="status" className="text-[11px] text-white/60" data-testid={`edcfg-bridge-status-${spec.id}`}>
               该平台不支持自动校验（凭据是否被对方接受无法确认）
-              {phase.message ? `；上游原话（英文）：${phase.message}` : ""}。
+              {phase.message ? `；平台原话：${phase.message}` : ""}。
             </p>
           ) : null}
 
@@ -932,14 +937,10 @@ function BridgePlatformCard({
             <div className="space-y-1" data-testid={`edcfg-bridge-status-${spec.id}`}>
               <p role="alert" className="text-[11px] text-amber-300">
                 凭据有效，但连接没能重建
-                {phase.message ? `（上游原话（英文）：${phase.message}）` : ""}。
+                {phase.message ? `（平台原话：${phase.message}）` : ""}。
               </p>
               <p className="text-[11px] text-white/60">
-                凭据已通过对方校验，是网关没能用它重建这条连接。下一步（这是兜底，不是唯一路径）：在终端运行{" "}
-                <code className="rounded bg-white/10 px-1 py-0.5 text-[11px]">
-                  hermes -p default gateway restart
-                </code>
-                ，再点「重新校验」。
+                凭据已通过对方校验，是网关没能用它重建这条连接。请稍后重试；仍失败请联系平台管理员。
               </p>
             </div>
           ) : null}
@@ -952,14 +953,10 @@ function BridgePlatformCard({
                   : "凭据已保存，但连接未确认。"}
               </p>
               <p className="text-[11px] text-white/60">
-                运行中的适配器仍在使用保存前的凭据：服务端自测回报的是那条旧连接，它不会因为凭据变更就重连，所以不能据此断定新凭据可连。
+                这次检查结果来自保存前的旧连接，不能说明新凭据可用。
               </p>
               <p className="text-[11px] text-white/60">
-                该员工的机器人连接需要重启网关后才会使用新凭据。下一步（这是兜底，不是唯一路径）：在终端运行{" "}
-                <code className="rounded bg-white/10 px-1 py-0.5 text-[11px]">
-                  hermes -p default gateway restart
-                </code>
-                ，再点「重新校验」。
+                该员工的机器人连接需要重启网关后才会使用新凭据。请稍后重试；仍失败请联系平台管理员。
               </p>
               {phase.probe ? (
                 <p
@@ -989,7 +986,7 @@ function BridgePlatformCard({
               <p role="alert" className="edw-write-error">
                 {phase.k === "notApplied"
                   ? "已提交，但读回未生效"
-                  : `已提交，但上游报错：${phase.row.errorCode ?? "未给出错误码"}`}
+                  : `已提交，但平台报错：${phase.row.errorCode ?? "未给出错误码"}`}
               </p>
               {phase.k === "notApplied"
                 ? phase.issues.map((issue) => (
@@ -1088,7 +1085,7 @@ export function CommBridgeSection({ empId }: { empId: string }) {
           </div>
         ) : state.k === "unconfirmed" ? (
           <p className="px-4 py-3 text-xs text-amber-300" data-testid="edcfg-bridge-unconfirmed">
-            通信桥身份未确认：读到的可能是默认 profile，这一节不显示绑定状态，也不能在这里保存。
+            暂时无法确认这位员工的身份，本节的绑定状态和保存都不可用。
           </p>
         ) : (
           <>
@@ -1118,7 +1115,7 @@ export function CommBridgeSection({ empId }: { empId: string }) {
         )}
 
         <p className="px-4 py-2 text-[11px] text-white/35" data-testid="edcfg-bridge-foot">
-          读写口：/api/messaging/platforms?profile={slug ?? "—"}（键名在各自行内，值不上屏；写入时档案名随请求正文提交）
+          来源：/api/messaging/platforms?profile={slug ?? "—"}（键名在各自行内，值不上屏；保存时档案名随请求正文提交）
         </p>
       </CardContent>
     </Card>

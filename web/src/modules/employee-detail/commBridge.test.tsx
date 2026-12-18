@@ -227,8 +227,8 @@ describe("通信桥 2：防假绑定（回包逐字相同 ⇒ 身份未确认）
     );
 
     const text = mustText("edcfg-bridge-unconfirmed");
-    expect(text).toContain("通信桥身份未确认");
-    expect(text).toContain("读到的可能是默认 profile，这一节不显示绑定状态");
+    expect(text).toContain("暂时无法确认这位员工的身份");
+    expect(text).toContain("本节的绑定状态");
     // 不许把 default 的读数冒充成这位员工的绑定。
     expect(sectionText()).not.toContain("已连接");
     expect(sectionText()).not.toContain("已绑定");
@@ -490,7 +490,7 @@ describe("通信桥 8：身份未确认时不编继承结论", () => {
 
     // 回落数据不能用来编「默认有配置」的继承结论。
     expect(container.querySelector("[data-testid='edcfg-bridge-effective']")).toBeNull();
-    expect(sectionText()).toContain("通信桥身份未确认");
+    expect(sectionText()).toContain("暂时无法确认这位员工的身份");
   });
 });
 

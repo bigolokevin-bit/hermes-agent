@@ -1,5 +1,5 @@
 /**
- * 配置变更提案面板（员工详情 → 配置 → 配置变更提案）——只读审计。
+ * 配置变更提案面板（员工详情 → 证据 → 变更记录）——只读。
  *
  * 2026-12-17 用户拍板「保留纯读审计，去掉清空与写口」：提交/批准/驳回
  * 三个写口已从 BFF 与域侧撤除（410 Gone），本面板只读展示历史提案，
@@ -185,7 +185,7 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
           ) : null}
         </div>
         <p className="px-4 py-2 text-[11px] text-white/45" data-testid="edcfg-proposal-readonly-note">
-          历史配置提案只读审计；写口（提交/批准/驳回）已撤除，本页不再改变任何提案状态。
+          这里只查看历史提案；现在不能在页面上提交或审批。
         </p>
         <div className="console-divider" />
 
@@ -255,7 +255,7 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
                     不能说成「该员工没有提案」（员工可能有已批准/已驳回的）。 */}
                 <p className="text-sm">
                   {filter === "all"
-                    ? "该员工暂无配置变更提案。"
+                    ? "这位员工没有配置变更提案。"
                     : `当前筛选（${filterLabel}）下没有提案。`}
                 </p>
                 <p className={`${NOTE_TEXT_CLASS} text-center`}>
@@ -287,7 +287,7 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
                         <span className="min-w-0 break-words text-xs text-white/65" data-testid={`edcfg-proposal-note-${i}`}>
                           {note}
                         </span>
-                        <span className="font-mono text-xs text-white/55" title={`提交时间 ${createdAt ?? "未回传"}`}>
+                        <span className="font-mono text-xs text-white/55" title={`提交时间 ${createdAt ?? "平台未提供"}`}>
                           {createdAt ? beijing(createdAt) : "—"}
                         </span>
                         <div className="flex flex-wrap gap-2 sm:justify-end">

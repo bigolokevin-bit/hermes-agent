@@ -108,17 +108,17 @@ export function ModelChoiceSection({ empId }: { empId: string }) {
     current.phase === "loading"
       ? "正在读取该员工的模型配置…"
       : current.phase === "failed"
-        ? `当前值未知：该员工的模型配置没读出来（${explainModelRead(current.message).label}）；本节不猜值。`
+        ? `平台没有返回这位员工当前的模型（${explainModelRead(current.message).label}）；这里不显示推断值。`
         : current.data === null
-          ? "当前值未知：该员工的配置档案里还没有模型（model 段为空）。"
-          : `当前配置：${current.data.provider || "提供方未回传"} · ${current.data.model}（下一次新会话会用它）`;
+          ? "平台未提供：这位员工的配置档案里还没有模型。"
+          : `当前配置：${current.data.provider || "服务商未提供"} · ${current.data.model}（下一次对话会用它）`;
 
   const listFailure = options.phase === "failed" ? explainModelRead(options.message) : null;
   const unreadableReason =
     listFailure !== null
       ? listFailure.label
       : options.phase === "ready"
-        ? "回包里没有任何可选模型"
+        ? "平台没有返回可选模型。"
         : "";
 
   const save = async (confirmExpensive: boolean) => {
@@ -139,7 +139,7 @@ export function ModelChoiceSection({ empId }: { empId: string }) {
       if (res.ok !== true) {
         setWrite({
           k: "failed",
-          text: `模型配置没有保存成功：服务端未确认写入（回包 ok=${String(res.ok)}）`,
+          text: `模型配置没有保存成功：平台没有确认写入。`,
           requestId: null,
         });
         return;
@@ -182,9 +182,9 @@ export function ModelChoiceSection({ empId }: { empId: string }) {
         <>
           <div className="edw-form-grid">
             <div className="edw-form-field">
-              <span className="edw-form-label">提供方</span>
+              <span className="edw-form-label">服务商</span>
               <ConsoleSelect
-                aria-label="提供方"
+                aria-label="服务商"
                 data-testid="edcfg-model-assign-provider"
                 value={activeProvider}
                 disabled={saving}
@@ -193,7 +193,7 @@ export function ModelChoiceSection({ empId }: { empId: string }) {
                   if (write.k !== "idle") setWrite({ k: "idle" });
                 }}
                 options={[
-                  { value: "", label: "选择提供方" },
+                  { value: "", label: "选择服务商" },
                   ...choices.map((p) => ({
                     value: p.slug,
                     label: p.label,
@@ -214,7 +214,7 @@ export function ModelChoiceSection({ empId }: { empId: string }) {
                   if (write.k !== "idle") setWrite({ k: "idle" });
                 }}
                 options={[
-                  { value: "", label: activeProvider === "" ? "先选提供方" : "选择模型" },
+                  { value: "", label: activeProvider === "" ? "先选服务商" : "选择模型" },
                   ...models.map((m) => ({ value: m, label: m })),
                 ]}
               />
@@ -272,8 +272,8 @@ export function ModelChoiceSection({ empId }: { empId: string }) {
       ) : null}
 
       <p className="edw-write-note" data-testid="edcfg-model-assign-note">
-        保存只写该员工档案（<code className="font-mono">{profile}</code>）的 config.yaml：
-        下一次新会话生效，正在进行的会话不变；要换当前这段对话的模型，用会话里的 /model。
+        只改这位员工的模型设置，下一次对话开始时生效；当前对话不变，
+        换当前对话的模型请在对话里切换。
       </p>
     </div>
     </>
