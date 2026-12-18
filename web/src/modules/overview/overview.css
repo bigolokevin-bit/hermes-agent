@@ -2169,3 +2169,73 @@ section.ov5-page > textarea[data-testid="ov6-summary-fallback"] {
   outline: var(--focus-ring-ls);
   outline-offset: var(--focus-ring-offset-ls);
 }
+
+/* 工作台首屏队列（wave-4A）：只列有真实读数的待办类别。 */
+.ov5-queue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ov5-queue-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-subtle-ls);
+}
+
+.ov5-queue-row:last-child { border-bottom: 0; }
+
+.ov5-queue-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ov5-queue-title {
+  color: var(--color-text-subtle-ls);
+  font-size: var(--font-size-ls-2);
+  font-weight: 500;
+}
+
+.ov5-queue-why {
+  color: var(--color-text-muted-ls);
+  font-size: var(--font-size-ls-1);
+}
+
+.ov5-queue-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  color: var(--color-text-ls);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ov5-queue-cta:hover { color: var(--color-text-subtle-ls); }
+
+.ov5-queue-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  color: var(--color-text-muted-ls);
+  font-size: var(--font-size-ls-1);
+}
+
+.ov5-queue-next a {
+  color: var(--color-text-ls);
+  text-decoration: none;
+}
+
+.ov5-queue-cta:focus-visible,
+.ov5-queue-next a:focus-visible {
+  outline: var(--focus-ring-ls);
+  outline-offset: var(--focus-ring-offset-ls);
+}

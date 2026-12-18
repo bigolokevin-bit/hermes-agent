@@ -216,7 +216,7 @@ describe("运营总览跨模块链接 · 点击后真渲染", () => {
     expect(must(surface.trail[0].to, "面包屑第一段的 href（分组段必须可点）")).toBe("/overview");
     expect(surface.trail[0].to).not.toBe("#");
     expect(surface.trail.some((c) => c.label === surface.title)).toBe(false);
-    expect(surface.title).toBe("任务与运行");
+    expect(surface.title).toBe("工作项");
   });
 
   it("对照腿：未登记的 tab 键（tasks）整壳丢失——这正是被修掉的形制", () => {

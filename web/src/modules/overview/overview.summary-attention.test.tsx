@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 /**
- * Oracle P1-13 / UI-02 行为契约：首屏摘要结论与 KPI 卡一「可服务员工」同一口径。
- * - confirmed=0 且可判定分母 >0（如 0/2），或存在受限员工 ⇒「需要关注」必须出现
- *   业务话（可服务数 / 受限数 / 阻断门），标题不得再说「今日运营平稳」；
- * - 全员可服务且无失败/待审批 ⇒ 保持「平稳」；
- * - readiness 腿缺失 / 读取中 / 失败 ⇒ 不假 0、不误报，保持原有诚实结论。
- * 门数学本身由 duty 的 duty.readiness.test.ts 钉住；本文件只钉摘要与卡面的一致性。
+ * 工作台首屏契约（原 Oracle P1-13 / UI-02，改用队列口径）：
+ * - 首屏是「需要我处理」队列，页头只说队列与读数状态；
+ * - confirmed=0 且可判定分母 >0（如 0/2）⇒ 队列必须出现「没有可上岗的数字员工」行，
+ *   带可判定分母 / 阻断门的人话，标题不得再说「平稳」；
+ * - 全员可服务且无失败/待审批 ⇒ 标题「现在没有需要你处理的事」，不出现就绪队列行；
+ * - 交集判不出但已有员工被显式拦下 ⇒ 队列照实写「N 名员工暂不可上岗」，不写 0 / N；
+ * - readiness 腿缺失 / 读取中 / 失败 ⇒ 不假 0、不误报。
+ * 门数学本身由 duty 的 duty.readiness.test.ts 钉住；本文件只钉首屏队列与卡面的一致性。
  */
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -70,7 +72,7 @@ const allPassEvidence: ReadinessEvidence = {
   coverage: { covered: 2, requested: 2 },
 };
 
-/** 干净底座：今日 0 失败、0 待审批、矩阵空 ⇒ attention 若出现只可能来自就绪口径。 */
+/** 干净底座：今日 0 失败、0 待审批、矩阵空 ⇒ 队列若出现只可能来自就绪口径。 */
 function data(over: Partial<DutyData> = {}): DutyData {
   return {
     employees: ready([
@@ -94,44 +96,49 @@ function data(over: Partial<DutyData> = {}): DutyData {
 }
 
 const head = () => container.querySelector('[data-testid="ov6-summary-head"]')?.textContent ?? '';
-const attention = () =>
-  container.querySelector('[data-testid="ov6-summary-attention"]')?.textContent ?? '';
+const queueRow = (key: string) =>
+  container.querySelector(`[data-testid="ov6-queue-${key}"]`)?.textContent ?? '';
 const kpiValue = () =>
   container.querySelector('[data-testid="ov6-kpi-employees"] .ov5-kpi-value')?.textContent ?? '';
+const facts = () => container.querySelector('.ov5-facts')?.textContent ?? '';
 
-describe('Oracle P1-13：摘要结论与 KPI 卡一同一口径', () => {
-  it('0/2 受限：标题不再说「平稳」，需要关注带可服务数 / 受限数 / 阻断门，且不上屏工程码', async () => {
+describe('工作台首屏队列与就绪口径', () => {
+  it('0/2 受限：标题不再说「平稳」，队列带可判定分母 / 阻断门，且不上屏工程码', async () => {
     await render(
       <OverviewView data={data({ readiness: ready(blockedEvidence) })} matrix={ready({ items: [] })} loading={false} onRetry={() => {}} />,
     );
-    // 与卡一同一口径：主数字 0 / 2，摘要句里的数就是卡上的数。
+    // 与卡一同一口径：主数字 0 / 2，队列句里的数就是卡上的数。
     expect(kpiValue()).toBe('0 / 2');
     expect(head()).not.toContain('平稳');
-    expect(head()).toContain('需要关注');
-    const attn = attention();
-    expect(attn).toContain('可服务员工 0 / 2');
-    expect(attn).toContain('2 人受限');
+    expect(head()).toContain('需要你处理');
+    const row = queueRow('readiness');
+    expect(row).toContain('现在没有可上岗的数字员工');
+    expect(row).toContain('2 人里 0 人过关');
     // 阻断原因用人话门名（审批），不出现 API 路径或 GAP 编号。
-    expect(attn).toContain('审批');
-    expect(attn).not.toContain('GAP-');
-    expect(attn).not.toContain('/api/');
-    // summary detail 文本形制保持原样（今日运行 / 失败 / 待审批 / 今日成本），与现有测试兼容。
+    expect(row).toContain('审批');
+    expect(row).not.toContain('GAP-');
+    expect(row).not.toContain('/api/');
+    // 页头事实同一口径：总数 + 可服务数一处说清。
+    expect(facts()).toContain('2 名数字员工');
+    expect(facts()).toContain('（0 可服务）');
+    // summary detail 文本形制保持原样（今日运行 / 失败 / 待审批 / 今日成本）。
     const detail = container.querySelector('[data-testid="ov6-summary-line"]')?.textContent ?? '';
     expect(detail).toContain('今日运行 6 次');
     expect(detail).toContain('失败 0 次');
     expect(detail).toContain('待审批 0 项');
   });
 
-  it('全员可服务且无失败/待审批：仍显「平稳」，不出现受限误报', async () => {
+  it('全员可服务且无失败/待审批：标题「没有需要处理的事」，不出现就绪队列行', async () => {
     await render(
       <OverviewView data={data({ readiness: ready(allPassEvidence) })} matrix={ready({ items: [] })} loading={false} onRetry={() => {}} />,
     );
     expect(kpiValue()).toBe('2 / 2');
-    expect(head()).toContain('今日运营平稳，暂无待处理事项');
-    expect(container.querySelector('[data-testid="ov6-summary-attention"]')).toBeNull();
+    expect(head()).toContain('现在没有需要你处理的事');
+    expect(container.querySelector('[data-testid="ov6-queue-readiness"]')).toBeNull();
+    expect(facts()).toContain('（2 可服务）');
   });
 
-  it('有人显式受限但交集判不出（confirmed=null）：仍不说「平稳」，受限数按 buckets 真读数', async () => {
+  it('有人显式受限但交集判不出（confirmed=null）：不写 0 / N，受限数按 buckets 真读数', async () => {
     // 审批腿没回答 ⇒ 谁都凑不齐「每道可判定门都有判定」⇒ confirmed=null、卡一主数字「—」；
     // 但 emp_2 无群绑定是可证明的未达 ⇒ buckets.failing=1 仍是真读数，必须上屏。
     const partial: ReadinessEvidence = {
@@ -146,26 +153,31 @@ describe('Oracle P1-13：摘要结论与 KPI 卡一同一口径', () => {
     );
     expect(kpiValue()).toBe('—');
     expect(head()).not.toContain('平稳');
-    const attn = attention();
-    expect(attn).toContain('1 名员工受限，暂不可上岗');
-    expect(attn).toContain('群内触发');
+    const row = queueRow('readiness');
+    expect(row).toContain('1 名员工暂不可上岗');
+    expect(row).toContain('群内触发');
+    expect(row).not.toContain('0 / 2');
+    expect(row).not.toContain('受限');
+    expect(facts()).not.toContain('可服务）');
   });
 
-  it('readiness 腿缺失：不假造「0/2 受限」误报，摘要保持原有诚实结论', async () => {
+  it('readiness 腿缺失：不假造「0/2 受限」误报，也不冒出就绪队列行', async () => {
     await render(<OverviewView data={data()} matrix={ready({ items: [] })} loading={false} onRetry={() => {}} />);
-    // 证据缺席 ⇒ confirmed=null ⇒ 卡一「—」，摘要不得冒出受限/可服务员工句。
+    // 证据缺席 ⇒ confirmed=null ⇒ 卡一「—」。
     expect(kpiValue()).toBe('—');
-    expect(container.querySelector('[data-testid="ov6-summary-attention"]')).toBeNull();
-    expect(attention()).not.toContain('受限');
-    expect(attention()).not.toContain('可服务员工');
+    expect(container.querySelector('[data-testid="ov6-queue-readiness"]')).toBeNull();
+    // 首屏层面不得出现就绪话术（KPI 卡自身的「受限 0」三段计数不在本断言范围）。
+    expect(head()).not.toContain('受限');
+    expect(head()).not.toContain('可服务员工');
+    expect(facts()).not.toContain('可服务）');
   });
 
   it('readiness 腿读取中：标题保持「正在读取」，不合并三态、不误报', async () => {
     await render(
       <OverviewView data={data({ readiness: { k: 'loading' } })} matrix={ready({ items: [] })} loading={false} onRetry={() => {}} />,
     );
-    expect(head()).toContain('正在读取今日运营数据');
-    expect(container.querySelector('[data-testid="ov6-summary-attention"]')).toBeNull();
+    expect(head()).toContain('正在读取今天的待办');
+    expect(container.querySelector('[data-testid="ov6-queue-readiness"]')).toBeNull();
   });
 
   it('readiness 腿失败：不当成「0 人受限」也不并入「平稳」误报，卡一保持「—」', async () => {
@@ -178,8 +190,9 @@ describe('Oracle P1-13：摘要结论与 KPI 卡一同一口径', () => {
       />,
     );
     expect(kpiValue()).toBe('—');
-    expect(container.querySelector('[data-testid="ov6-summary-attention"]')).toBeNull();
-    expect(attention()).not.toContain('受限');
-    expect(attention()).not.toContain('可服务员工');
+    expect(container.querySelector('[data-testid="ov6-queue-readiness"]')).toBeNull();
+    // 首屏层面不得出现就绪话术（KPI 卡自身的「受限 0」三段计数不在本断言范围）。
+    expect(head()).not.toContain('受限');
+    expect(head()).not.toContain('可服务员工');
   });
 });

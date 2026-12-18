@@ -105,7 +105,7 @@ describe('OverviewView', () => {
     expect(container.querySelectorAll('[data-duty-testid^="duty-kpi-"]')).toHaveLength(5);
   });
 
-  it('页头：模块内不再重复标题/不多出 h1；元数据为真值；搜索/导出无读口只给可见提示', async () => {
+  it('页头：模块内不再重复标题/不多出 h1；元数据为真值；未接的搜索/导出已从动作区移除', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     await render(
@@ -123,12 +123,10 @@ describe('OverviewView', () => {
     expect(facts).toContain('2 名数字员工');
     expect(facts).toContain('在跑');
 
-    const search = container.querySelector('[data-testid="ov6-search"]') as HTMLButtonElement;
-    expect(search.disabled).toBe(true);
-    expect(search.getAttribute('title')).toContain('搜索读口未接入');
-    const exportBtn = container.querySelector('[data-testid="ov6-export"]') as HTMLButtonElement;
-    expect(exportBtn.disabled).toBe(true);
-    expect(exportBtn.getAttribute('title')).toContain('导出接口未接入');
+    // 减法：没有读口的搜索/导出不摆禁用按钮，直接从动作区移除。
+    expect(container.querySelector('[data-testid="ov6-search"]')).toBeNull();
+    expect(container.querySelector('[data-testid="ov6-export"]')).toBeNull();
+    expect(container.querySelector('[data-testid="ov6-summary-copy"]')).toBeTruthy();
     expect(container.querySelector('[data-testid="ov6-action-hint"]')).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -179,8 +177,9 @@ describe('OverviewView', () => {
     await render(
       <OverviewView data={data} matrix={{ k: 'ready', data: { items: [] } }} loading={false} onRetry={onRetry} />,
     );
-    expect(container.querySelector('[data-testid="ov6-summary-head"]')?.textContent).toContain('今日有 1 类事项需要关注');
-    expect(container.querySelector('[data-testid="ov6-summary-attention"]')?.textContent).toContain('3 项审批待处理');
+    expect(container.querySelector('[data-testid="ov6-summary-head"]')?.textContent).toMatch(/有 \d+ 类事项需要你处理/);
+    expect(container.querySelector('[data-testid="ov6-queue-approvals"]')?.textContent).toContain('1 项审批等你处理');
+    expect(container.querySelector('[data-testid="ov6-summary-attention"]')).toBeNull();
     const retry = container.querySelector('[data-testid="ov6-kpi-runs-issue-retry"]') as HTMLButtonElement;
     expect(retry).toBeTruthy();
     await act(async () => {

@@ -38,21 +38,19 @@ import {
   IconArrowRight,
   IconCheck,
   IconCopy,
-  IconDownload,
   IconRefresh,
-  IconSearch,
   IconServer,
   IssueRows,
   PageStampContext,
   RequestId,
   sumCost,
 } from './OverviewPage_parts';
+import { buildQueue, ContinueAndAccept, WorkbenchQueue } from './WorkbenchQueue';
 import {
   Blockers,
-  GATE_HUMAN,
+  PendingCard,
   HourActivity,
   KpiStrip,
-  PendingCard,
   RecentActivity,
   Trend,
   WeekTable,
@@ -253,10 +251,6 @@ export function OverviewView({
   }, [summaryText]);
 
   const allReady = coreStates.every((state) => state.k === 'ready');
-  const attentionParts: string[] = [];
-  if (kpis.failed !== null && kpis.failed > 0) attentionParts.push(`${kpis.failed} 次运行失败`);
-  if (kpis.pending !== null && kpis.pending > 0) attentionParts.push(`${kpis.pending} 项审批待处理`);
-  if (kpis.atRisk !== null && kpis.atRisk > 0) attentionParts.push(`${kpis.atRisk} 名员工需关注`);
   // Oracle P1-13 / UI-02：页头摘要与 KPI 卡一「可服务员工」必须同一口径——直接复用
   // duty 的 buildReadiness，输入与 KpiStrip 逐字相同（员工目录 / 员工统计 / 四门证据），
   // 不自造第二套口径。证据不全或分母不可判时 confirmed/buckets 为 null：不假 0、不误报。
@@ -266,26 +260,22 @@ export function OverviewView({
     () => buildReadiness(employeeRows, stats, readinessEvidence),
     [employeeRows, stats, readinessEvidence],
   );
-  const limitedCount = readiness.buckets ? readiness.buckets.failing : null;
-  // topGate 沿 KpiStrip 同一口径：拦下最多的可判定门（readiness.narrowest 即同一定义）。
-  const topGate = readiness.narrowest;
-  const gateWhy = topGate ? `，主要卡在${GATE_HUMAN[topGate.name] ?? topGate.name}` : '';
-  if (readiness.confirmed === 0 && readiness.decidableDenom !== null && readiness.decidableDenom > 0) {
-    attentionParts.push(
-      limitedCount !== null && limitedCount > 0
-        ? `可服务员工 0 / ${readiness.decidableDenom}（${limitedCount} 人受限${gateWhy}）`
-        : `可服务员工 0 / ${readiness.decidableDenom}${gateWhy}`,
-    );
-  } else if (limitedCount !== null && limitedCount > 0) {
-    attentionParts.push(`${limitedCount} 名员工受限，暂不可上岗${gateWhy}`);
-  }
+  const queueReadiness = {
+    confirmed: readiness.confirmed,
+    decidableDenom: readiness.decidableDenom,
+    failing: readiness.buckets ? readiness.buckets.failing : null,
+    narrowestName: readiness.narrowest?.name ?? null,
+  };
+  const queueRows = buildQueue(data, queueReadiness);
+  // 首屏是「需要我处理」队列，页头只说队列与读数状态；
+  // 六路读数/服务探针等工程口径已下沉到「技术详情」。
   const summaryHeadline = criticalWaiting
-    ? '正在读取今日运营数据…'
-    : attentionParts.length > 0
-      ? `今日有 ${attentionParts.length} 类事项需要关注`
+    ? '正在读取今天的待办…'
+    : queueRows.length > 0
+      ? `有 ${queueRows.length} 类事项需要你处理`
       : allReady
-        ? '今日运营平稳，暂无待处理事项'
-        : '部分数据尚未就绪，先展示已读到的内容';
+        ? '现在没有需要你处理的事'
+        : '部分数据没读出来，先看已读到的内容';
   const summaryDetail = `今日运行 ${dashed(kpis.runs)} 次，失败 ${dashed(kpis.failed)} 次；待审批 ${dashed(kpis.pending)} 项；今日成本 ${kpis.costUsd === null ? '—' : usd(kpis.costUsd)}。`;
   const retrySource = (source: OverviewSource) => onRetry(source);
   if (allReady && kpis.total === 0 && kpis.runs === 0 && kpis.pending === 0) {
@@ -334,9 +324,6 @@ export function OverviewView({
           <div className="ov5-summary" data-testid="ov6-summary">
             <p className="ov5-summary-head" data-testid="ov6-summary-head">{summaryHeadline}</p>
             <p className="ov5-summary-line" data-testid="ov6-summary-line">{summaryDetail}</p>
-            {attentionParts.length > 0 ? (
-              <p className="ov5-summary-attn" data-testid="ov6-summary-attention">需要关注：{attentionParts.join('、')}</p>
-            ) : null}
           </div>
           <div className="ov5-facts">
             {criticalWaiting ? (
@@ -344,7 +331,10 @@ export function OverviewView({
             ) : (
               <>
                 <AsofLine states={[data.stats, data.todayStats, data.employees, data.approvalStats, data.budgetDay]} />
-                <span className="ov5-fact"><b>{dashed(kpis.total)}</b> 名数字员工</span>
+          <span className="ov5-fact">
+            <b>{dashed(kpis.total)}</b> 名数字员工
+            {readiness.confirmed === null ? null : <>（<b>{readiness.confirmed}</b> 可服务）</>}
+          </span>
                 <span className="ov5-fact">
                   {runningToday === null ? <>在跑 <b>—</b></> : <><b>{runningToday}</b> 个运行在跑</>}
                 </span>
@@ -409,27 +399,7 @@ export function OverviewView({
                   复制失败：已选中摘要文本，可手动复制。
                 </span>
               ) : null}
-              <button
-                type="button"
-                className="ov5-more-item"
-                data-testid="ov6-search"
-                disabled
-                title="搜索读口未接入：⌘K 暂不可用"
-              >
-                <IconSearch className="ov5-i ov5-i-13" />
-                搜索 ⌘K
-              </button>
-              <button
-                type="button"
-                className="ov5-more-item"
-                data-testid="ov6-export"
-                disabled
-                title="导出接口未接入：日报导出暂不可用"
-              >
-                <IconDownload className="ov5-i ov5-i-13" />
-                导出日报
-              </button>
-            </div>
+                </div>
           </details>
         </div>
       </header>
@@ -445,8 +415,13 @@ export function OverviewView({
         />
       ) : null}
 
-      {/* 运营汇总优先，略融合值班处置：先看今日概况与需要处理，再看趋势与最近动态；
-          数据说明与诊断下沉折叠区，工程口径与缺读口不再占首屏。 */}
+      {/* 首屏是「需要我处理」的队列；指标与趋势降级到下方，工程口径下沉到技术详情。 */}
+      <section className="ov5-band ov5-band-action">
+        <h2 className="ov5-band-title">需要我处理</h2>
+        <WorkbenchQueue data={data} readiness={queueReadiness} />
+        <ContinueAndAccept data={data} />
+      </section>
+
       <section className="ov5-band ov5-band-metrics">
         <h2 className="ov5-band-title">今日概况</h2>
         <KpiStrip
@@ -461,21 +436,6 @@ export function OverviewView({
           onRetry={onRetry}
           onRetrySource={retrySource}
         />
-      </section>
-
-      <section className="ov5-band ov5-band-action">
-        <h2 className="ov5-band-title">需要处理</h2>
-        <Blockers
-          data={data}
-          onRetry={onRetry}
-          onRetrySource={retrySource}
-          health={health}
-          gateway={probeStatus}
-          gatewayLoading={probeState.k === 'loading'}
-          pending={approvalStats?.pending ?? null}
-          queueLoading={data.approvalStats.k === 'loading'}
-        />
-        <PendingCard data={data} onRetry={onRetry} onRetrySource={retrySource} />
       </section>
 
       <section className="ov5-band ov5-band-trend">
@@ -501,32 +461,44 @@ export function OverviewView({
       </section>
 
       <details className="ov5-diagnostics" data-testid="ov6-diagnostics">
-        <summary>数据说明与诊断</summary>
+        <summary>技术详情</summary>
         <div className="ov5-diagnostics-body">
           <WeekTable trend={trend} />
+          <Blockers
+            data={data}
+            onRetry={onRetry}
+            onRetrySource={retrySource}
+            health={health}
+            gateway={probeStatus}
+            gatewayLoading={probeState.k === 'loading'}
+            pending={approvalStats?.pending ?? null}
+            queueLoading={data.approvalStats.k === 'loading'}
+          />
+          <PendingCard data={data} onRetry={onRetry} onRetrySource={retrySource} />
+          <div
+            className="ov5-health"
+            data-testid="ov6-kpi-health"
+            data-duty-testid="duty-kpi-health"
+            title={`GET /api/hermes-summary · ${healthSynthesis}（本页读数合成状态，不等于服务健康）`}
+          >
+            <IconServer className="ov5-i ov5-i-13" />
+            服务探针 <span className="ov5-kpi-value">{probeText}</span>
+            <span className="ov5-sr">
+              GET /api/hermes-summary · {healthSynthesis}（本页读数合成状态，不等于服务健康）
+              {probeState.k === 'ready' && !probeStatus ? ' · 服务探针未返回状态；不以本页读数冒充。' : ''}
+            </span>
+            <IssueRows
+              issues={probeState.k === 'error' ? [{ label: '服务探针', state: probeState as Loadable<unknown>, gap: OVERVIEW_GAP.health, onRetry: () => retrySource('probe') }] : []}
+              onRetry={onRetry}
+              testid="ov6-kpi-health"
+            />
+            <Freshness items={[{ source: '服务探针', state: probeForStamp }]} testid="ov6-kpi-health-stamp" />
+          </div>
         </div>
       </details>
+
       <footer className="ov5-pagefoot">
         <span>数据更新于 {summaryAsOf ?? '—'}（北京时间） · SEAKOI Agent OS</span>
-        <div
-          className="ov5-health"
-          data-testid="ov6-kpi-health"
-          data-duty-testid="duty-kpi-health"
-          title={`GET /api/hermes-summary · ${healthSynthesis}（本页读数合成状态，不等于服务健康）`}
-        >
-          <IconServer className="ov5-i ov5-i-13" />
-          服务探针 <span className="ov5-kpi-value">{probeText}</span>
-          <span className="ov5-sr">
-            GET /api/hermes-summary · {healthSynthesis}（本页读数合成状态，不等于服务健康）
-            {probeState.k === 'ready' && !probeStatus ? ' · 服务探针未返回状态；不以本页读数冒充。' : ''}
-          </span>
-          <IssueRows
-            issues={probeState.k === 'error' ? [{ label: '服务探针', state: probeState as Loadable<unknown>, gap: OVERVIEW_GAP.health, onRetry: () => retrySource('probe') }] : []}
-            onRetry={onRetry}
-            testid="ov6-kpi-health"
-          />
-          <Freshness items={[{ source: '服务探针', state: probeForStamp }]} testid="ov6-kpi-health-stamp" />
-        </div>
       </footer>
     </section>
     </PageStampContext.Provider>
