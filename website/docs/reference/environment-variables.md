@@ -458,6 +458,10 @@ These are set automatically by the Docker terminal backend when `proxy.enabled: 
 | `FEISHU_HOME_CHANNEL` | Feishu chat ID for cron delivery and notifications |
 | `FEISHU_HOME_CHANNEL_NAME` | Display name for the Feishu home channel. |
 | `FEISHU_ALLOW_ALL_USERS` | Allow any Feishu user to trigger the bot (dev only). |
+| `SEAKOI_W11_INTAKE` | `off` (default) / `on` — enable the W11 Feishu ticket-intake side-channel: a group @bot natural-language requirement is judged for maturity and, when actionable, creates a workflow record + first PRD artifact via the BFF, then replies with a receipt. Pure side-channel; never alters Q&A. Rollback = flip to `off` (requires adapter restart — settings are a construction-time snapshot). |
+| `SEAKOI_BFF_BASE_URL` | Base URL of the BFF domain service consumed by intake (e.g. `http://host:8101`). Required when `SEAKOI_W11_INTAKE=on`. |
+| `SEAKOI_BFF_INTERNAL_TOKEN` | Shared internal token sent as `X-Internal-Token` on intake calls. Required when intake is enabled; never logged. |
+| `SEAKOI_BFF_TENANT_ID` | Tenant sent as `X-Tenant-Id` on intake calls. Default: `default`. |
 | `WECOM_BOT_ID` | WeCom AI Bot ID from admin console |
 | `WECOM_SECRET` | WeCom AI Bot secret |
 | `WECOM_WEBSOCKET_URL` | Custom WebSocket URL (default: `wss://openws.work.weixin.qq.com`) |

@@ -324,6 +324,11 @@ class FeishuAdapterSettings:
     allow_bots: str = "none"  # "none" | "mentions" | "all"
     require_mention: bool = True
     allow_all_dm: bool = False  # resolved per-profile so multiplexed adapters honor their own .env
+    # W11 ticket-intake side-channel (default off; rollback = flip SEAKOI_W11_INTAKE off).
+    w11_intake_enabled: bool = False
+    w11_intake_base_url: str = ""  # BFF base URL (SEAKOI_BFF_BASE_URL), e.g. http://host:8101
+    w11_intake_internal_token: str = ""  # X-Internal-Token (SEAKOI_BFF_INTERNAL_TOKEN), never logged
+    w11_intake_tenant_id: str = "default"  # X-Tenant-Id (SEAKOI_BFF_TENANT_ID)
 
 
 @dataclass
@@ -1421,6 +1426,12 @@ class FeishuAdapter(FeishuChoiceCardsMixin, BasePlatformAdapter):
             default_group_policy=str(extra.get("default_group_policy", "")).strip().lower(),
             group_rules=group_rules, allow_bots=allow_bots, allow_all_dm=allow_all_dm,
             require_mention=_to_boolean(extra.get("require_mention", _get_scoped_secret("FEISHU_REQUIRE_MENTION", "true"))),
+            # W11 ticket-intake side-channel config (profile-scoped snapshot; secrets never logged).
+            # Forgiving truthy parse (on/true/1/yes) so the documented ``on`` never silently no-ops.
+            w11_intake_enabled=_get_scoped_secret("SEAKOI_W11_INTAKE", "off").strip().lower() in ("1", "true", "on", "yes"),
+            w11_intake_base_url=_secret("SEAKOI_BFF_BASE_URL"),
+            w11_intake_internal_token=_secret("SEAKOI_BFF_INTERNAL_TOKEN"),
+            w11_intake_tenant_id=_secret("SEAKOI_BFF_TENANT_ID") or "default",
         )
 
     def _apply_settings(self, settings: FeishuAdapterSettings) -> None:
@@ -2704,6 +2715,7 @@ class FeishuAdapter(FeishuChoiceCardsMixin, BasePlatformAdapter):
             reply_to_message_id=reply_to_message_id, reply_to_text=reply_to_text,
             channel_prompt=self._resolve_channel_prompt(chat_id, thread_id or None),
             timestamp=datetime.now(),
+            metadata={"feishu_bot_mentioned": any(m.is_self for m in mentions)},
         )
         await self._dispatch_inbound_event(normalized)
 
@@ -3034,7 +3046,109 @@ class FeishuAdapter(FeishuChoiceCardsMixin, BasePlatformAdapter):
         return self._pending_text_batches.pop(key, None)
 
     async def _dispatch_text_batch(self, event: MessageEvent) -> None:
+        # W11: fire-and-forget ticket-intake side-channel before the normal
+        # agent path. Never blocks or alters Q&A (all failures are swallowed).
+        self._maybe_start_w11_intake(event)
         await self._handle_message_with_guards(event)
+
+    def _maybe_start_w11_intake(self, event: MessageEvent) -> None:
+        """W11: decide whether to spawn the ticket-intake side-channel.
+
+        Synchronous and non-blocking: returns immediately. Spawns a
+        fire-and-forget asyncio task only when every gate passes — flag on,
+        TEXT non-command, group/channel/thread chat, bot mentioned. Any failure
+        is logged and swallowed so normal Q&A is never affected.
+        """
+        try:
+            if not getattr(self, "_w11_intake_enabled", False):
+                return
+            if event.message_type != MessageType.TEXT or event.is_command():
+                return
+            source = getattr(event, "source", None)
+            chat_type = getattr(source, "chat_type", "") if source is not None else ""
+            if chat_type not in ("group", "channel", "thread"):
+                return  # p2p/dm: intake is group-only per W11 spec
+            metadata = getattr(event, "metadata", None) or {}
+            if not metadata.get("feishu_bot_mentioned"):
+                return
+            tasks = getattr(self, "_w11_intake_tasks", None)
+            if tasks is None:
+                tasks = set()
+                self._w11_intake_tasks = tasks
+            task = asyncio.create_task(self._run_w11_intake(event))
+            tasks.add(task)
+            task.add_done_callback(tasks.discard)
+        except Exception:
+            logger.warning("[Feishu] W11 intake spawn failed", exc_info=True)
+
+    async def _run_w11_intake(self, event: MessageEvent) -> None:
+        """W11: run the intake side-channel for one gated group message.
+
+        Assesses maturity, then either creates a workflow ticket via the BFF
+        and sends a receipt, or (insufficient) sends a missing-item checklist
+        without creating anything. ``not_a_request`` stays silent. Every step
+        is guarded so failures cannot affect the agent Q&A path. Idempotency
+        is the BFF's job (it dedupes on ``sourceRef`` = the Feishu message_id).
+        """
+        try:
+            from .feishu_intake import (
+                IntakeConfig,
+                assess_maturity,
+                build_insufficient_receipt,
+                build_receipt,
+                build_title,
+                post_intake,
+            )
+
+            text = (event.text or "").strip()
+            if not text:
+                return
+            verdict = assess_maturity(text)
+            source = getattr(event, "source", None)
+            chat_id = getattr(source, "chat_id", "") if source is not None else ""
+            if not chat_id:
+                return
+
+            if not verdict.mature:
+                if verdict.reason == "insufficient" and verdict.missing:
+                    await self.send(
+                        chat_id,
+                        build_insufficient_receipt(verdict.missing),
+                        reply_to=event.message_id,
+                    )
+                # not_a_request: stay silent, the normal agent answers.
+                return
+
+            cfg = IntakeConfig(
+                enabled=True,
+                base_url=getattr(self, "_w11_intake_base_url", ""),
+                internal_token=getattr(self, "_w11_intake_internal_token", ""),
+                tenant_id=getattr(self, "_w11_intake_tenant_id", "default") or "default",
+            )
+            requested_by = (
+                event.user_id
+                or (getattr(source, "user_id", "") if source is not None else "")
+                or "feishu"
+            )
+            result = await asyncio.to_thread(
+                post_intake,
+                cfg,
+                title=build_title(text),
+                requirement=text,
+                source_ref=event.message_id or "",
+                requested_by=requested_by,
+            )
+            await self.send(
+                chat_id,
+                build_receipt(
+                    result.get("workflowId") or "",
+                    result.get("artifactId"),
+                    result.get("created", True),
+                ),
+                reply_to=event.message_id,
+            )
+        except Exception:
+            logger.warning("[Feishu] W11 intake failed", exc_info=True)
 
     # --- Message content extraction and resource download ---
     def _normalize(self, message_type: Any, raw_content: Any, mentions: Any) -> FeishuNormalizedMessage:
