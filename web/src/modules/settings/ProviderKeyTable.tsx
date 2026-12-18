@@ -5,13 +5,13 @@ import { fetchJSON } from "@/lib/api";
 /**
  * console-capabilities-gates 2.1 —— Provider 密钥表。
  *
- * 读口：`GET /api/config`（9122 → Hermes 仪表盘 54458），回包里的 `providers` 是本环境
- * 当前配置的 provider 映射。实测本环境为 `{}`（**真零**：读取成功、确实一个都没配），
+ * 读口：`GET /api/config`（9122 → Hermes 仪表盘 54458），平台返回里的 `providers` 是本环境
+ * 当前配置的 provider 映射。实测本环境为 `{}`（**已确认没有**：读取成功、确实一个都没配），
  * 所以空对象写「本环境没有配置任何 provider · 不是读取失败」，请求本身失败则写
- * 「读取失败 + 点名读口 + 原因」（读口真实在线，失败是瞬时/服务端，不能写成未接入）。
+ * 「读取失败 + 点名读口 + 原因」（读口真实在线，失败是瞬时/服务端，不能写成平台未提供）。
  *
  * 纪律（2.1 五条口径）：
- *   1. 空对象 = 真零；读口失败 = 读取失败（不是未接入）。
+ *   1. 空对象 = 已确认没有；读口失败 = 读取失败（不是平台未提供）。
  *   2. 末四位不许编：上游没给 maskedKey / last4 就写「上游不返回密钥尾号」，
  *      也不用 id 截断或 hash 冒充。密钥值本身永不上屏，连占位符都不给。
  *   3. 轮换 / 删除没有写口 ⇒ 按钮 disabled + aria-disabled + data-available="0"，
@@ -133,7 +133,7 @@ export function ProviderKeyTable() {
         if (!alive) return;
         const rows = readProviderRows(body);
         if (rows === null) {
-          setPhase({ kind: "failed", reason: "配置读口的回包里没有可识别的 provider 表" });
+          setPhase({ kind: "failed", reason: "配置读口的平台返回里没有可识别的 provider 表" });
           return;
         }
         setPhase({ kind: "ready", rows });
@@ -169,7 +169,7 @@ export function ProviderKeyTable() {
 
       {phase.kind === "failed" ? (
         <p className="set5-provkeys-note" data-testid="set5-provkeys-failed">
-          读取失败：配置读口 /api/config 这次没读到（{phase.reason}）。这不是「没有配置任何 provider」，也不是「未接入」。
+          读取失败：配置读口 /api/config 这次没读到（{phase.reason}）。这不是「没有配置任何 provider」，也不是「平台未提供」。
         </p>
       ) : null}
 
@@ -177,7 +177,7 @@ export function ProviderKeyTable() {
         <>
           {phase.rows.length === 0 ? (
             <p className="set5-provkeys-note" data-testid="set5-provkeys-zero">
-              本环境没有配置任何 provider。这是读取成功的真零，不是读取失败。
+              本环境没有配置任何 provider。这是读取成功的已确认没有，不是读取失败。
             </p>
           ) : null}
           <div className="set5-provkeys-scroll" data-testid="set5-provkeys-scroll" tabIndex={0}>
@@ -196,7 +196,7 @@ export function ProviderKeyTable() {
                 {rows.length === 0 ? (
                   <tr data-testid="set5-provkeys-row-empty">
                     <td colSpan={6} className="set5-micro">
-                      没有可列的供应商行（真零）。
+                      没有可列的供应商行（已确认没有）。
                     </td>
                   </tr>
                 ) : (

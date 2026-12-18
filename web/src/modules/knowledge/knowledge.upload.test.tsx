@@ -26,7 +26,7 @@ const UPLOAD_URL = "/agent-api/api/knowledge/upload/sp_1";
 const PROCESS_URL = "/agent-api/api/knowledge/process";
 
 const READ_FAILED = failureCopy("read_failed").headline;
-const TOO_LARGE = "文件超过 200MB，未上传（BFF 未转发）";
+const TOO_LARGE = "文件超过 200MB，没有上传。";
 const FILES_NOT_YET = "上游文件列表里还没出现这个文件";
 const NO_FILE_ID = "上游没给文件编号，无法删除";
 
@@ -58,7 +58,7 @@ function wireReads() {
     if (url === SPACES) {
       return Promise.resolve({
         asOf: "2026-11-19T08:00:00Z",
-        items: [{ spaceId: "sp_1", name: "制度空间", docCount: docs.length, status: "synced" }],
+        items: [{ spaceId: "sp_1", name: "制度知识库", docCount: docs.length, status: "synced" }],
       });
     }
     if (url === DOCUMENTS_PLAIN) {
@@ -306,7 +306,7 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
     await clickNode(del, "delete-by-file-id");
     const deletes = writeCalls("/knowledge/file/");
     expect(deletes).toHaveLength(1);
-    // 空间文件的删除口长在库里：必须把库标识带上，否则打到旧的库级删除口
+    // 知识库文件的删除口长在库里：必须把库标识带上，否则打到旧的库级删除口
     // 会被上游判 25008（权限投影未就绪），文件永远删不掉。
     expect(String(deletes[0][0])).toBe("/agent-api/api/knowledge/file/5?spaceId=sp_1");
     expect(deletes[0][1]).toMatchObject({ method: "DELETE" });
@@ -358,7 +358,7 @@ describe("knowledge 上传 → 解析 → 文件级读口 → 失败删除", () 
     expect(nodeText("kn-upload-error-stage")).toBe("上传失败");
     expect(nodeText("kn-upload-error-copy")).toBe(TOO_LARGE);
     expect(writeCalls("/knowledge/process")).toHaveLength(0);
-    expect(document.body.textContent).toContain("文件超过 200MB，未上传（BFF 未转发）");
+    expect(document.body.textContent).toContain("文件超过 200MB，没有上传。");
   });
 
   it("⑪ 没有 CSRF 会话就不发任何写请求，如实说需要登录", async () => {

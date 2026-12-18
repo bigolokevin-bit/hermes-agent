@@ -3,7 +3,7 @@
  *
  * - CapabilityChip：这块能力「验证到哪一步」——真实 / 部分 / 未接 / 示例，
  *   外加「尚未确认」兜底。它描述证据强度，不描述这次业务执行成没成。
- * - DataStateLine：这次读数为什么没有数——真 0（窗口内）/ 筛空 / 无权 /
+ * - DataStateLine：这次读数为什么没有数——已确认没有（窗口内）/ 筛空 / 无权 /
  *   读失败 / 未接。调用方只在对应分支渲染，永不把失败写成 0。
  */
 import type { ReactNode } from "react";
@@ -44,7 +44,7 @@ export function CapabilityChip({
 export type DataStateKind = "empty_true" | "filtered_empty" | "forbidden" | "read_failed" | "not_wired";
 
 const DATA_PREFIX: Record<DataStateKind, string> = {
-  empty_true: "真 0",
+  empty_true: "已确认没有",
   filtered_empty: "筛空",
   forbidden: "无权",
   read_failed: "读失败",

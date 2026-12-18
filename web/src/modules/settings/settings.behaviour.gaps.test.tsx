@@ -80,8 +80,14 @@ describe("6.1 默认设置三块：无读口时保留声明、不留 kv 占位",
       const gap = q(`set5-gap-${id}`);
       expect(gap, `块 ${id} 必须仍在页面上`).not.toBeNull();
       expect(gap?.getAttribute("data-state")).toBe("failed");
-      expect(text(`set5-gap-port-${id}`), `块 ${id} 必须点名缺的读口`).not.toBe("");
-      expect(text(`set5-gap-needs-${id}`), `块 ${id} 必须点名所需字段`).not.toBe("");
+      const detail = text(`set5-gap-detail-${id}`);
+      expect(detail, `块 ${id} 必须写出失败原因`).toContain("读取失败");
+      expect(detail, `块 ${id} 必须说明不当作没有`).toContain("不当作「没有」");
+    }
+    // 工程路径与「需要什么字段」不上屏（改由人话说明），三块仍各自声明失败。
+    for (const id of ["keystore", "rotation", "snapshots"]) {
+      expect(q(`set5-gap-port-${id}`)).toBeNull();
+      expect(q(`set5-gap-needs-${id}`)).toBeNull();
     }
     // 三块都没有可读数据时：不出表、不出 kv 对、不用「0 行」冒充空表
     expect(container.querySelector(".set5-kv")).toBeNull();

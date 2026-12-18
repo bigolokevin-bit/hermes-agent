@@ -82,7 +82,7 @@ describe("console-release-surface 3.0：?view=release 渲染服务端权威上�
     expect(text("apr5-release-no-fixtures")).toContain("配置已保存");
     // 已有的「配置发布审批」骨架卡仍只声明缺读口，不摆示例行。
     expect(q("apr5-release-card")).not.toBeNull();
-    expect(text("apr5-release-missing")).toContain("缺读口");
+    expect(text("apr5-release-missing")).toContain("平台未提供");
   });
 
   it("默认深链（待处理）仍渲染队列，上线面不外溢", async () => {

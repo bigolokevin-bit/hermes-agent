@@ -232,7 +232,7 @@ function FailurePanel({
 }): ReactNode {
   const denied = kind === "denied";
   const login = kind === "login";
-  const heading = denied ? "工具读口未接入" : login ? "需要重新登录" : "工具与 MCP 清单没能加载出来";
+  const heading = denied ? "工具读口平台未提供" : login ? "需要重新登录" : "工具与 MCP 清单没能加载出来";
   const sentence = denied
     ? failure?.sentence ?? "这块内容要么尚未接入本控制台，要么当前账号无权查看；这里不显示猜测的行，也不展示样例。"
     : login

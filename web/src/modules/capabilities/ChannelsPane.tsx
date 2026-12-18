@@ -6,7 +6,7 @@
 // 读口真相（2026-11-24 实测，2026-12-04 复核）：两个真读口 —— 网关运行摘要（平台名、
 // 连接状态、状态更新时刻、网关级当日计数）与渠道目录（平台清单 + `enabled`/`configured`
 // + 每个环境变量只回 `is_set`，不回明文）。模式、限流、逐平台消息数与调用时刻、
-// 发送门计数、熔断状态、拦截台账仍没有读口。
+// 发送门计数、熔断状态、拦截台账仍平台未提供。
 // 规则：整列/整行无读口就不画，缺失只在卡底「数据可用性」声明一次，正文只留「—」；
 // 一行真读数都没有的表保留骨架表头 + 一行声明，不把整表抹掉。
 import { useEffect, useState } from "react";
@@ -195,7 +195,7 @@ function parseGateway(body: unknown): Gateway | null {
   const gateway = recordOf(root.gateway);
   const platforms = recordOf(gateway.platforms);
   if (platforms === null || Object.keys(platforms).length === 0) {
-    // 网关没有报平台也算读到了：平台清单为空是真零，不是解析失败。
+    // 网关没有报平台也算读到了：平台清单为空是已确认没有，不是解析失败。
     if (body === null) return null;
     return { platforms: [], updatedAt: textOf(gateway.updated_at), raw: gateway };
   }
@@ -236,7 +236,7 @@ export function CapChannelsPane() {
   const connected = grounded ? platforms.filter((p) => p.connected === true).length : null;
   const updated = beijingMinute(data?.updatedAt ?? null);
   const catalogReady = catalogPort.read.k === "ready" || catalogPort.read.k === "empty";
-  // 3.2：目录这份回包没有采集时刻字段，所以记「读取于」= 本次请求完成的本地时刻，
+  // 3.2：目录这份平台返回没有采集时刻字段，所以记「读取于」= 本次请求完成的本地时刻，
   // 与明细的「采集时刻」分开写，不把两者混成一个时间。
   const [catalogAt, setCatalogAt] = useState<string | null>(null);
   useEffect(() => {
@@ -304,14 +304,14 @@ export function CapChannelsPane() {
           </div>
         ) : catalogReady ? (
           <p className="cap-para" data-testid="cap-credential-empty">
-            目录没有已启用的平台（真零）：启用平台后这里会列出已设置与缺失的凭据。
+            目录没有已启用的平台（已确认没有）：启用平台后这里会列出已设置与缺失的凭据。
           </p>
         ) : (
           <p className="cap-para">
             <GapBody
               read={catalogPort.read}
               loading="正在读取渠道目录…"
-              zero="渠道目录回了空清单（真零）"
+              zero="渠道目录回了空清单（已确认没有）"
               onRetry={catalogPort.reload}
               retrying={catalogPort.retrying}
             />
@@ -340,7 +340,7 @@ export function CapChannelsPane() {
               <span className="cap-grow" />
               <span
                 className="cap-mono cap-mut"
-                title={platform.stateRaw ? undefined : "服务端回包没有给出状态值。"}
+                title={platform.stateRaw ? undefined : "服务端没有给出状态值。"}
               >
                 {platform.stateRaw ?? "—"}
               </span>
@@ -368,7 +368,7 @@ export function CapChannelsPane() {
               <GapBody
                 read={gateway.read}
                 loading="正在读取网关运行摘要…"
-                zero="网关没有报出任何平台（真零）"
+                zero="网关没有报出任何平台（已确认没有）"
                 onRetry={gateway.reload}
                 retrying={gateway.retrying}
               />
@@ -393,14 +393,14 @@ export function CapChannelsPane() {
                 { label: "列「模式」" },
                 { label: "列「限流 / 分钟」" },
                 { label: "列「最近调用」", reason: "网关只报全局当日计数，不按平台拆消息数与回调时刻" },
-                { label: "列「操作」", reason: "轮换与验证写口未开放" },
+                { label: "列「操作」", reason: "轮换与验证暂不能操作" },
               ]
             : [
                 { label: "列「凭证」", reason: "渠道目录未读到，无法判断凭据是否已设置" },
                 { label: "列「模式」" },
                 { label: "列「限流 / 分钟」" },
                 { label: "列「最近调用」", reason: "网关只报全局当日计数，不按平台拆消息数与回调时刻" },
-                { label: "列「操作」", reason: "轮换与验证写口未开放" },
+                { label: "列「操作」", reason: "轮换与验证暂不能操作" },
               ]
         }
         note="凭据只显示是否已设置（不含明文）；模式与调用时刻来自网关，本控制台没有逐平台读数"
@@ -433,12 +433,12 @@ export function CapChannelsPane() {
                 <GapRow colSpan={6}>
                   {grounded ? (
                     catalogReady ? (
-                      "目录没有已启用的平台（真零），本表没有可填真读数的行。"
+                      "目录没有已启用的平台（已确认没有），本表没有可填真读数的行。"
                     ) : (
                       <GapBody
                         read={catalogPort.read}
                         loading="正在读取渠道目录…"
-                        zero="渠道目录回了空清单（真零）"
+                        zero="渠道目录回了空清单（已确认没有）"
                         onRetry={catalogPort.reload}
                         retrying={catalogPort.retrying}
                       />
@@ -447,7 +447,7 @@ export function CapChannelsPane() {
                     <GapBody
                       read={gateway.read}
                       loading="正在读取网关运行摘要…"
-                      zero="网关没有报出任何平台（真零）"
+                      zero="网关没有报出任何平台（已确认没有）"
                       onRetry={gateway.reload}
                       retrying={gateway.retrying}
                     />
@@ -467,7 +467,7 @@ export function CapChannelsPane() {
             ? <span className="cap-action" data-testid="cap-channel-connectable-count">{`${count(split.connectable.length)} 个可接入`}</span>
             : <span className="cap-action">读数无</span>
         }
-        availability={[{ label: "准入条件", reason: "可开通平台的开通条件没有读口；这里只列目录状态" }]}
+        availability={[{ label: "准入条件", reason: "平台未提供可开通平台的开通条件；这里只列目录状态" }]}
       >
         <p className="cap-para cap-mut">
           来源：渠道目录（平台清单与目录状态）。连接明细来自网关运行摘要，两份已做集合互斥：
@@ -508,7 +508,7 @@ export function CapChannelsPane() {
               <GapBody
                 read={catalogPort.read}
                 loading="正在读取渠道目录…"
-                zero="渠道目录回了空清单（真零）"
+                zero="渠道目录回了空清单（已确认没有）"
                 onRetry={catalogPort.reload}
                 retrying={catalogPort.retrying}
               />
@@ -516,7 +516,7 @@ export function CapChannelsPane() {
               <GapBody
                 read={gateway.read}
                 loading="正在读取网关运行摘要…"
-                zero="网关没有报出任何平台（真零）"
+                zero="网关没有报出任何平台（已确认没有）"
                 onRetry={gateway.reload}
                 retrying={gateway.retrying}
               />
@@ -526,7 +526,7 @@ export function CapChannelsPane() {
           <>
             {split.connectable.length === 0 ? (
               <p className="cap-para" data-testid="cap-channel-connectable-empty">
-                目录里没有可接入的平台（真零）：目录里的平台要么已连接，要么状态未识别。
+                目录里没有可接入的平台（已确认没有）：目录里的平台要么已连接，要么状态未识别。
               </p>
             ) : (
               <ul className="cap-list" data-testid="cap-channel-connectable">
@@ -540,7 +540,7 @@ export function CapChannelsPane() {
                     <span className="cap-tile-name">{row.name}</span>
                     <Pill tone="mut">可接入，尚未连接</Pill>
                     <span className="cap-grow" />
-                    <span className="cap-mono cap-mut" title={row.stateRaw ? undefined : "服务端回包没有给出状态值。"}>{row.stateRaw ?? "—"}</span>
+                    <span className="cap-mono cap-mut" title={row.stateRaw ? undefined : "服务端平台返回没有给出状态值。"}>{row.stateRaw ?? "—"}</span>
                   </li>
                 ))}
               </ul>
@@ -568,7 +568,7 @@ export function CapChannelsPane() {
             { label: "放行计数" },
             { label: "拦截计数" },
             { label: "超时退回计数" },
-            { label: "管理员代发开关", reason: "写口未开放" },
+            { label: "管理员代发开关", reason: "暂不能修改" },
           ]}
         >
           <GateGapNote gap={gates.sendGate} testid="cap-send-gate" />
@@ -593,7 +593,7 @@ export function CapChannelsPane() {
         label={<CardTitle title="最近拦截明细" />}
         action={<span className="cap-action">近 24 小时</span>}
         flush
-        availability={[{ label: "拦截台账", reason: "拦截事件清单没有读口" }]}
+        availability={[{ label: "拦截台账", reason: "拦截事件清单平台未提供" }]}
         note={
           <span className="cap-inline">
             <span className="cap-note">审批与拦截明细另有两处入口</span>

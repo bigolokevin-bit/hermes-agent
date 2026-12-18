@@ -1,10 +1,10 @@
 /**
- * R61 — `/knowledge` 两面（空间列表、全库文档名搜索）共用的「数据来源与新鲜度」台账。
+ * R61 — `/knowledge` 两面（知识库列表、全库文档名搜索）共用的「数据来源与新鲜度」台账。
  *
  * 台账不发起任何请求：两个面本来要发的读取（spaces / documents）在各自的落点把结果
  * 上报过来，块的展开与收起、切面与切回都不产生新读取。采集时刻
  * 只取响应顶层 ISO（knAsOfFacts 的六别名），本机时钟不参与；缺失或非 ISO 就是「—」，
- * 原因在 title。403（没有权限）与 404（读口未接入）分列两态，GAP 号只进 title。
+ * 原因在 title。403（没有权限）与 404（读口平台未提供）分列两态，GAP 号只进 title。
  *
  * 形态与 health 车道的 sourceReads 同构（module store + useSyncExternalStore），
  * 但不跨模块 import——知识面自带一份，上游改动波及不到这里。展开态不落 URL，
@@ -37,7 +37,7 @@ export type KnmStatus =
   | "unwired"
   // 403 是没有权限：不能报成「还没有接通」，否则管理员会去找研发补读口。
   | "denied"
-  // 2026-12-01：登录态失效必须单列。以前它和「缺读口」共用 404 一档，
+  // 2026-12-01：登录态失效必须单列。以前它和「平台未提供」共用 404 一档，
   // 界面写成「这条读口没有接通」，管理员会去找研发补读口，其实重新登录就好。
   | "needs-auth"
   | "failed";
@@ -68,18 +68,18 @@ export interface KnmRow {
   asOfAlias: string | null;
   asOfSource: string | null;
   asOfReason: string | null;
-  /** knowledge-space 1.2：本次回包的行数；形状不认识为 null（不得当 0 条）。 */
+  /** knowledge-space 1.2：本次平台返回的行数；形状不认识为 null（不得当 0 条）。 */
   rowCount: number | null;
-  /** knowledge-space 2.1：空间瓦片（只有 spaces 口会填）；形状不认识为 null。 */
+  /** knowledge-space 2.1：知识库瓦片（只有 spaces 口会填）；形状不认识为 null。 */
   spaceTiles: SpaceTile[] | null;
-  /** knowledge-space 2.1：库明细按空间归行的行数（documents 两口会填）；不认识为 null。 */
+  /** knowledge-space 2.1：库明细按知识库归行的行数（documents 两口会填）；不认识为 null。 */
   docCountsBySpace: Record<string, number> | null;
   /** knowledge-space 2.2：库明细行（documents 两口会填）；形状不认识为 null，不得当空库。 */
   libraryRows: LibraryRow[] | null;
 }
 
 const LABELS: Record<KnmId, string> = {
-  spaces: "知识空间列表",
+  spaces: "知识库列表",
   "doc-search": "全库文档名搜索",
 };
 
@@ -187,7 +187,7 @@ export function settleKnwOk(id: KnmId, path: string, body: unknown): void {
   });
 }
 
-/** 读取失败：401/upstream_unauthorized=登录态失效，403=没有权限，404=读口未接入，其它归「读不到」；原文只进 title。 */
+/** 读取失败：401/upstream_unauthorized=登录态失效，403=没有权限，404=读口平台未提供，其它归「读不到」；原文只进 title。 */
 export function settleKnwFail(id: KnmId, path: string, cause: unknown): void {
   const api = cause instanceof ApiError ? cause : null;
   const authLost = api?.status === 401 || api?.body?.includes("knowledge.upstream_unauthorized") === true;
@@ -204,13 +204,13 @@ export function settleKnwFail(id: KnmId, path: string, cause: unknown): void {
     statusReason: authLost
       ? "知识服务的登录态已失效：重新登录后刷新即可读取，不需要等研发补读口。"
       : upstreamDown
-        ? "上游知识服务这次没有答上来（不是缺读口）：登录态失效或服务不可达，重试前先确认上游在跑。"
+        ? "上游知识服务这次没有答上来（不是平台未提供）：登录态失效或服务不可达，重试前先确认上游在跑。"
       : denied
-        ? "当前账号没有读取这条数据的权限；需要管理员授权，不是功能未接入。"
+        ? "当前账号没有读取这条数据的权限；需要管理员授权，不是功能平台未提供。"
       : unwired
         ? failureCopy("forbidden").headline
         : notReached
-          ? "请求没有到达服务端：断网或网关不通（不是缺读口，也不是真空集），网络恢复后重试即可。"
+          ? "请求没有到达服务端：断网或网关不通（不是平台未提供，也不是真空集），网络恢复后重试即可。"
           : `${failureCopy("read_failed").headline}数据面的状态见上方主面板。`,
     statusDetail: api?.message ?? null,
     requestId: api?.requestId ?? null,

@@ -45,10 +45,10 @@ function draw() {
   });
 }
 
-describe("知识空间四块常驻块位（1.1）", () => {
-  it("四块都在屏上；读过的口写已接入，没读过的写未读取，无路由的两块声明缺读口", () => {
+describe("知识库四块常驻块位（1.1）", () => {
+  it("四块都在屏上；读过的口写已接入，没读过的写未读取，无路由的两块声明平台未提供", () => {
     act(() => {
-      settleKnwOk("spaces", SPACES_URL, { asOf: "2026-11-19T06:05:00.000Z", items: [{ id: "1", name: "产品空间" }] });
+      settleKnwOk("spaces", SPACES_URL, { asOf: "2026-11-19T06:05:00.000Z", items: [{ id: "1", name: "产品知识库" }] });
     });
     draw();
 
@@ -56,7 +56,7 @@ describe("知识空间四块常驻块位（1.1）", () => {
     expect(attr("knw5-block-spaces", "data-state")).toBe("ok");
     expect(text("knw5-block-status-spaces")).toBe("已接入");
     expect(text("knw5-block-body-spaces")).toContain("数据截至");
-    expect(text("knw5-block-body-spaces")).toContain("本次回包 1 条");
+    expect(text("knw5-block-body-spaces")).toContain("本次平台返回 1 条");
 
     expect(attr("knw5-block-docs", "data-state")).toBe("idle");
     expect(text("knw5-block-status-docs")).toBe("未读取");
@@ -64,7 +64,7 @@ describe("知识空间四块常驻块位（1.1）", () => {
 
     expect(attr("knw5-block-grants", "data-state")).toBe("unwired");
     expect(attr("knw5-block-port-grants", "data-port")).toBe("/api/knowledge/grants");
-    expect(text("knw5-block-body-grants")).toContain("空间授权");
+    expect(text("knw5-block-body-grants")).toContain("知识库授权");
     expect(text("knw5-block-body-grants")).toContain("不写「全员可见」");
 
     expect(attr("knw5-block-memory", "data-state")).toBe("unwired");
@@ -73,9 +73,9 @@ describe("知识空间四块常驻块位（1.1）", () => {
     expect(text("knw5-block-status-memory")).toBe("还没有接通");
   });
 
-  it("读口 404：块位仍在、写缺读口，原文只进 title；另一块照常已接入", () => {
+  it("读口 404：块位仍在、写平台未提供，原文只进 title；另一块照常已接入", () => {
     act(() => {
-      settleKnwFail("spaces", SPACES_URL, new ApiError("知识空间读口不可达", { status: 404, body: "{}", url: SPACES_URL }));
+      settleKnwFail("spaces", SPACES_URL, new ApiError("知识库读口不可达", { status: 404, body: "{}", url: SPACES_URL }));
       settleKnwOk("doc-search", DOCUMENTS_URL, { items: [{ id: "d1" }] });
     });
     draw();
@@ -89,7 +89,7 @@ describe("知识空间四块常驻块位（1.1）", () => {
     expect(text("knw5-block-body-docs")).toContain("数据已接通");
   });
 
-  it("5xx：写故障并保留四块，不冒充缺读口也不冒充真零", () => {
+  it("5xx：写故障并保留四块，不冒充平台未提供也不冒充已确认没有", () => {
     act(() => {
       settleKnwFail("doc-search", DOCUMENTS_URL, new ApiError("数据服务暂时没有响应", { status: 503, body: "{}", url: DOCUMENTS_URL }));
     });
@@ -107,8 +107,8 @@ describe("知识空间四块常驻块位（1.1）", () => {
   });
 });
 
-describe("知识空间 1.2 三态互不冒充 + 故障可重试", () => {
-  it("同屏三态各归各位：真空集 / 缺读口 / 故障，文案互不借用", () => {
+describe("知识库 1.2 三态互不冒充 + 故障可重试", () => {
+  it("同屏三态各归各位：真空集 / 平台未提供 / 故障，文案互不借用", () => {
     act(() => {
       settleKnwOk("spaces", SPACES_URL, { asOf: "2026-11-19T06:05:00.000Z", items: [] });
       settleKnwFail(
@@ -121,7 +121,7 @@ describe("知识空间 1.2 三态互不冒充 + 故障可重试", () => {
 
     expect(attr("knw5-block-spaces", "data-state")).toBe("empty");
     expect(text("knw5-block-status-spaces")).toBe("真空集");
-    expect(text("knw5-block-body-spaces")).toContain("回包 0 条");
+    expect(text("knw5-block-body-spaces")).toContain("平台返回 0 条");
     expect(text("knw5-block-body-spaces")).toContain("不是没有接通，也不是故障");
 
     expect(attr("knw5-block-docs", "data-state")).toBe("error");
@@ -155,7 +155,7 @@ describe("知识空间 1.2 三态互不冒充 + 故障可重试", () => {
 
     expect(fetchMock).toHaveBeenCalledWith(SPACES_URL);
     expect(attr("knw5-block-spaces", "data-state")).toBe("ok");
-    expect(text("knw5-block-body-spaces")).toContain("本次回包 1 条");
+    expect(text("knw5-block-body-spaces")).toContain("本次平台返回 1 条");
     expect(container.querySelector('[data-testid="knw5-block-retry-spaces"]')).toBeNull();
   });
 
@@ -168,16 +168,16 @@ describe("知识空间 1.2 三态互不冒充 + 故障可重试", () => {
     expect(attr("knw5-block-spaces", "data-state")).toBe("ok");
     expect(text("knw5-block-status-spaces")).toBe("已接入");
     expect(text("knw5-block-body-spaces")).not.toContain("真空集");
-    expect(text("knw5-block-body-spaces")).not.toContain("本次回包");
+    expect(text("knw5-block-body-spaces")).not.toContain("本次平台返回");
   });
 });
 
-describe("知识空间 2.1 空间瓦片（空间名 / 库数 / 条目数 / 索引状态 + 同源核对）", () => {
+describe("知识库 2.1 知识库瓦片（知识库名 / 库数 / 条目数 / 索引状态 + 同源核对）", () => {
   const SPACES_BODY = {
     asOf: "2026-11-30T10:00:00.000Z",
     items: [
-      { id: "1", name: "产品空间", libraryCount: 3, documentCount: 12, status: "ready" },
-      { id: "2", name: "合同空间", documentCount: 0, status: "pending" },
+      { id: "1", name: "产品知识库", libraryCount: 3, documentCount: 12, status: "ready" },
+      { id: "2", name: "合同知识库", documentCount: 0, status: "pending" },
     ],
   };
   const DOCS_BODY = {
@@ -189,7 +189,7 @@ describe("知识空间 2.1 空间瓦片（空间名 / 库数 / 条目数 / 索�
     ],
   };
 
-  it("瓦片逐空间列名/库数/条目数/索引状态；上游没给库数写「—」不拿条目数顶", () => {
+  it("瓦片逐知识库列名/库数/条目数/索引状态；上游没给库数写「—」不拿条目数顶", () => {
     act(() => {
       settleKnwOk("spaces", SPACES_URL, SPACES_BODY);
       settleKnwOk("doc-search", DOCUMENTS_URL, DOCS_BODY);
@@ -197,7 +197,7 @@ describe("知识空间 2.1 空间瓦片（空间名 / 库数 / 条目数 / 索�
     draw();
 
     expect(attr("knw5-space-tiles", "data-tile-count")).toBe("2");
-    expect(text("knw5-space-tile-name-1")).toBe("产品空间");
+    expect(text("knw5-space-tile-name-1")).toBe("产品知识库");
     expect(text("knw5-space-tile-libs-1")).toBe("3");
     expect(text("knw5-space-tile-entries-1")).toContain("12");
     expect(text("knw5-space-tile-status-1")).not.toBe("");
@@ -218,7 +218,7 @@ describe("知识空间 2.1 空间瓦片（空间名 / 库数 / 条目数 / 索�
     resetKnwSources();
     root = createRoot(container);
     act(() => {
-      settleKnwOk("spaces", SPACES_URL, { asOf: "2026-11-30T10:00:00.000Z", items: [{ id: "1", name: "产品空间", libraryCount: 9 }] });
+      settleKnwOk("spaces", SPACES_URL, { asOf: "2026-11-30T10:00:00.000Z", items: [{ id: "1", name: "产品知识库", libraryCount: 9 }] });
       settleKnwOk("doc-search", DOCUMENTS_URL, DOCS_BODY);
     });
     draw();
@@ -238,12 +238,12 @@ describe("知识空间 2.1 空间瓦片（空间名 / 库数 / 条目数 / 索�
   });
 });
 
-describe("知识空间 2.2 库明细（按空间归组 · 五列 · 空库与读失败分陈）", () => {
+describe("知识库 2.2 库明细（按知识库归组 · 五列 · 空库与读失败分陈）", () => {
   const SPACES_BODY = {
     asOf: "2026-11-30T10:00:00.000Z",
     items: [
-      { id: "1", name: "产品空间", libraryCount: 2, documentCount: 2, status: "ready" },
-      { id: "3", name: "合同空间", documentCount: 0, status: "ready" },
+      { id: "1", name: "产品知识库", libraryCount: 2, documentCount: 2, status: "ready" },
+      { id: "3", name: "合同知识库", documentCount: 0, status: "ready" },
     ],
   };
   const DOCS_BODY = {
@@ -263,13 +263,13 @@ describe("知识空间 2.2 库明细（按空间归组 · 五列 · 空库与读
     ],
   };
 
-  it("按所属空间归组，五列来自同一条文档行；条目数缺就给「—」不拿大小顶", () => {
+  it("按所属知识库归组，五列来自同一条文档行；条目数缺就给「—」不拿大小顶", () => {
     act(() => {
       settleKnwOk("doc-search", DOCUMENTS_URL, DOCS_BODY);
     });
     draw();
 
-    // 空间 id=1 一组 + 没有空间 id 的行归「未标注空间」一组
+    // 知识库 id=1 一组 + 没有知识库 id 的行归「未标注知识库」一组
     expect(attr("knw5-lib-groups", "data-group-count")).toBe("2");
     expect(attr("knw5-lib-group-1", "data-row-count")).toBe("2");
     expect(attr("knw5-lib-group-__unlabeled", "data-row-count")).toBe("1");
@@ -292,11 +292,11 @@ describe("知识空间 2.2 库明细（按空间归组 · 五列 · 空库与读
     expect(container.querySelector('[data-testid="knw5-lib-scale-d_b"]')?.getAttribute("title")).toContain("没有给出");
     expect(text("knw5-lib-status-d_b")).toBe("处理中");
 
-    // 没有空间 id 的行归到「未标注空间」，不猜归属
-    expect(text("knw5-lib-group-name-__unlabeled")).toBe("未标注空间");
+    // 没有知识库 id 的行归到「未标注知识库」，不猜归属
+    expect(text("knw5-lib-group-name-__unlabeled")).toBe("未标注知识库");
   });
 
-  it("空间台账里有、文档回包一行也没有的空间写「空库（不是读取失败）」", () => {
+  it("知识库台账里有、文档平台返回一行也没有的知识库写「空库（不是读取失败）」", () => {
     act(() => {
       settleKnwOk("spaces", SPACES_URL, SPACES_BODY);
       settleKnwOk("doc-search", DOCUMENTS_URL, DOCS_BODY);
@@ -306,11 +306,11 @@ describe("知识空间 2.2 库明细（按空间归组 · 五列 · 空库与读
     expect(attr("knw5-lib-empty-3", "data-row-count")).toBe("0");
     expect(text("knw5-lib-empty-note-3")).toContain("空库");
     expect(text("knw5-lib-empty-note-3")).toContain("不是读取失败");
-    // 有文档的空间不出空库块
+    // 有文档的知识库不出空库块
     expect(container.querySelector('[data-testid="knw5-lib-empty-1"]')).toBeNull();
   });
 
-  it("回包形状读不出明细时照实声明，不当作空库", () => {
+  it("平台返回形状读不出明细时照实声明，不当作空库", () => {
     act(() => {
       settleKnwOk("spaces", SPACES_URL, SPACES_BODY);
       settleKnwOk("doc-search", DOCUMENTS_URL, { asOf: "2026-11-30T10:00:00.000Z", meta: { note: "shape changed" } });
@@ -335,16 +335,16 @@ describe("知识空间 2.2 库明细（按空间归组 · 五列 · 空库与读
   });
 });
 
-describe("知识空间 2.3 权限边界（逐空间列主体，缺读口不写全员可见）", () => {
+describe("知识库 2.3 权限边界（逐知识库列主体，平台未提供不写全员可见）", () => {
   const SPACES_BODY = {
     asOf: "2026-11-30T10:00:00.000Z",
     items: [
-      { id: "1", name: "产品空间", status: "ready" },
-      { id: "2", name: "合同空间", status: "ready" },
+      { id: "1", name: "产品知识库", status: "ready" },
+      { id: "2", name: "合同知识库", status: "ready" },
     ],
   };
 
-  it("有空间台账时逐空间列可读/可写主体与读取时刻，三列一律「未接入」", () => {
+  it("有知识库台账时逐知识库列可读/可写主体与读取时刻，三列一律「平台未提供」", () => {
     act(() => {
       settleKnwOk("spaces", SPACES_URL, SPACES_BODY);
     });
@@ -352,30 +352,30 @@ describe("知识空间 2.3 权限边界（逐空间列主体，缺读口不写�
 
     expect(attr("knw5-grant-table", "data-auth")).toBe("unwired");
     expect(attr("knw5-grant-row-1", "data-auth")).toBe("unwired");
-    expect(text("knw5-grant-space-1")).toBe("产品空间");
+    expect(text("knw5-grant-space-1")).toBe("产品知识库");
     expect(text("knw5-grant-read-1")).toBe("未知");
     expect(text("knw5-grant-write-1")).toBe("未知");
     expect(text("knw5-grant-at-1")).toBe("未知");
     expect(attr("knw5-grant-row-2", "data-auth")).toBe("unwired");
 
     const head = container.querySelector('[data-testid="knw5-grant-table"] thead') as HTMLElement;
-    expect(head.textContent).toContain("空间");
+    expect(head.textContent).toContain("知识库");
     expect(head.textContent).toContain("可读主体");
     expect(head.textContent).toContain("可写主体");
     expect(head.textContent).toContain("读取时刻");
 
-    // 权限块本身仍是缺读口态，不是「已接入」
+    // 权限块本身仍是平台未提供态，不是「已接入」
     expect(attr("knw5-block-grants", "data-state")).toBe("unwired");
   });
 
-  it("空间台账未读时不凭想象补空间，只声明缺读口", () => {
+  it("知识库台账未读时不凭想象补知识库，只声明平台未提供", () => {
     draw();
     expect(container.querySelector('[data-testid="knw5-grant-table"]')).toBeNull();
-    expect(text("knw5-grant-nospaces")).toContain("不凭想象补空间");
+    expect(text("knw5-grant-nospaces")).toContain("不凭想象补知识库");
     expect(attr("knw5-block-grants", "data-state")).toBe("unwired");
   });
 
-  it("空间回包形状认不出时同样不列表，改不了「不知道谁有权」的结论", () => {
+  it("知识库平台返回形状认不出时同样不列表，改不了「不知道谁有权」的结论", () => {
     act(() => {
       settleKnwOk("spaces", SPACES_URL, { asOf: "2026-11-30T10:00:00.000Z", meta: { note: "shape changed" } });
     });
@@ -386,12 +386,12 @@ describe("知识空间 2.3 权限边界（逐空间列主体，缺读口不写�
   });
 });
 
-describe("知识空间 2.4 记忆条目（四列表头 · 按空间过滤 · 缺读口不写 0 条）", () => {
+describe("知识库 2.4 记忆条目（四列表头 · 按知识库过滤 · 平台未提供不写 0 条）", () => {
   const SPACES_BODY = {
     asOf: "2026-11-30T10:00:00.000Z",
     items: [
-      { id: "1", name: "产品空间", status: "ready" },
-      { id: "2", name: "合同空间", status: "ready" },
+      { id: "1", name: "产品知识库", status: "ready" },
+      { id: "2", name: "合同知识库", status: "ready" },
     ],
   };
 
@@ -402,7 +402,7 @@ describe("知识空间 2.4 记忆条目（四列表头 · 按空间过滤 · 缺
     });
   }
 
-  it("四列表头齐、过滤只枚举已登记空间；表体不列任何条目、计数写未接入", () => {
+  it("四列表头齐、过滤只枚举已登记知识库；表体不列任何条目、计数写平台未提供", () => {
     act(() => {
       settleKnwOk("spaces", SPACES_URL, SPACES_BODY);
     });
@@ -416,7 +416,7 @@ describe("知识空间 2.4 记忆条目（四列表头 · 按空间过滤 · 缺
     expect(head.textContent).toContain("来源会话");
     expect(head.textContent).toContain("写入时刻");
 
-    // 表体只有一行「未接入」说明，没有编出来的条目行
+    // 表体只有一行「平台未提供」说明，没有编出来的条目行
     expect(table.querySelectorAll("tbody tr").length).toBe(1);
     expect(text("knw5-memory-unwired")).toContain("未知");
     expect(text("knw5-memory-unwired")).toContain("不列任何条目");
@@ -424,44 +424,44 @@ describe("知识空间 2.4 记忆条目（四列表头 · 按空间过滤 · 缺
     // 过滤是按钮 chips（本页零写入口契约禁 select/textarea）
     expect(container.querySelector('[data-testid="knw5-page"] select, [data-testid="knw5-page"] textarea')).toBeNull();
     expect(attr("knw5-memory-space-all", "aria-pressed")).toBe("true");
-    expect(text("knw5-memory-space-1")).toBe("产品空间");
-    expect(text("knw5-memory-space-2")).toBe("合同空间");
-    expect(text("knw5-memory-scope")).toBe("当前范围：全部空间");
-    expect(text("knw5-memory-count")).toContain("没有回包就没有计数");
+    expect(text("knw5-memory-space-1")).toBe("产品知识库");
+    expect(text("knw5-memory-space-2")).toBe("合同知识库");
+    expect(text("knw5-memory-scope")).toBe("当前范围：全部知识库");
+    expect(text("knw5-memory-count")).toContain("没有平台返回就没有计数");
 
-    // 块位本身仍是缺读口态
+    // 块位本身仍是平台未提供态
     expect(attr("knw5-block-memory", "data-state")).toBe("unwired");
   });
 
-  it("按空间过滤：点空间 chip 后范围跟着变（读口未接入，条目数仍不编）", () => {
+  it("按知识库过滤：点知识库 chip 后范围跟着变（读口平台未提供，条目数仍不编）", () => {
     act(() => {
       settleKnwOk("spaces", SPACES_URL, SPACES_BODY);
     });
     draw();
 
     clickChip("knw5-memory-space-2");
-    expect(text("knw5-memory-scope")).toBe("当前范围：合同空间");
+    expect(text("knw5-memory-scope")).toBe("当前范围：合同知识库");
     expect(attr("knw5-memory-space-2", "aria-pressed")).toBe("true");
     expect(attr("knw5-memory-space-all", "aria-pressed")).toBe("false");
     expect((container.querySelector('[data-testid="knw5-memory-table"]') as HTMLElement).querySelectorAll("tbody tr").length).toBe(1);
 
     clickChip("knw5-memory-space-all");
-    expect(text("knw5-memory-scope")).toBe("当前范围：全部空间");
+    expect(text("knw5-memory-scope")).toBe("当前范围：全部知识库");
   });
 
-  it("空间台账未读时只留「全部空间」并说明不凭想象补，表头与缺读口声明照常在场", () => {
+  it("知识库台账未读时只留「全部知识库」并说明不凭想象补，表头与平台未提供声明照常在场", () => {
     draw();
 
     expect(container.querySelector('[data-testid="knw5-memory-space-1"]')).toBeNull();
     expect(text("knw5-memory-nospaces")).toContain("不凭想象补");
-    expect(text("knw5-memory-scope")).toBe("当前范围：全部空间");
+    expect(text("knw5-memory-scope")).toBe("当前范围：全部知识库");
     expect(container.querySelector('[data-testid="knw5-memory-table"]')).not.toBeNull();
     expect(text("knw5-memory-count")).toContain("未知");
   });
 });
 
 // 3.2 补证：请求没到服务端（status 0 / 非 ApiError）与 5xx 的原因句必须不同。
-describe("知识空间 3.2 补证：断网原因句与 5xx 分陈", () => {
+describe("知识库 3.2 补证：断网原因句与 5xx 分陈", () => {
   it("status 0：原因写「请求没有到达服务端」，不说成读口缺失或真空集", () => {
     act(() => {
       settleKnwFail("spaces", SPACES_URL, new ApiError("网络断开", { status: 0, body: "", url: SPACES_URL }));
@@ -472,7 +472,7 @@ describe("知识空间 3.2 补证：断网原因句与 5xx 分陈", () => {
     expect(attr("knw5-block-spaces", "data-state")).toBe("error");
     expect(body).toContain("请求没有到达服务端");
     expect(body).toContain("断网或网关不通");
-    // 状态标签只能是「故障」：不许落成真空集或缺读口（原因句里的否定说明不算冒充，故只断言标签与状态）。
+    // 状态标签只能是「故障」：不许落成真空集或平台未提供（原因句里的否定说明不算冒充，故只断言标签与状态）。
     expect(text("knw5-block-status-spaces")).toBe("故障");
     expect(attr("knw5-block-spaces", "data-state")).toBe("error");
     expect(attr("knw5-block-spaces", "title")).toContain("网络断开");
@@ -533,7 +533,7 @@ describe("知识页三态分列：403=没有权限，404=未接通，401/upstrea
 
     expect(attr("ledger-spaces", "data-status")).toBe("denied");
     expect(text("ledger-spaces")).toContain("当前账号没有读取这条数据的权限");
-    expect(text("ledger-spaces")).toContain("不是功能未接入");
+    expect(text("ledger-spaces")).toContain("不是功能平台未提供");
     expect(attr("knw5-block-spaces", "data-state")).toBe("denied");
     expect(text("knw5-block-status-spaces")).toBe("没有权限");
     const body = text("knw5-block-body-spaces");

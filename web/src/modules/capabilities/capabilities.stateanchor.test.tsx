@@ -183,7 +183,7 @@ describe("capF state anchors on skills", () => {
 
     await showSkills(SKILLS_ENTRY, skillRejects(404, "这条读口没有接入"));
     const denied = readAnchor("capF-state-unavailable");
-    expect(denied.text).toMatch(/^无权读取这条数据。技能读口未接入。原因：.+$/s);
+    expect(denied.text).toMatch(/^无权读取这条数据。技能读口平台未提供。原因：.+$/s);
     expect(denied.title).toContain("审批中心");
 
     const texts = [loading, empty, filtered, error, denied].map((reading) => reading.text);
@@ -222,7 +222,7 @@ describe("capF state anchors on tools", () => {
 
     await showTools(`${TOOLS_ENTRY}&state=denied`, PENDING);
     const denied = readAnchor("capF-state-unavailable");
-    expect(headOf(denied.text, "无权读取这条数据。工具读口未接入。原因：")).toBe("无权读取这条数据。工具读口未接入。原因：");
+    expect(headOf(denied.text, "无权读取这条数据。工具读口平台未提供。原因：")).toBe("无权读取这条数据。工具读口平台未提供。原因：");
     expect(denied.title).toContain("审批中心");
 
     await showTools(TOOLS_ENTRY, toolsRejects(401, "会话失效"));

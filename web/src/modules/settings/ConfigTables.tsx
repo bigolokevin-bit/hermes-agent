@@ -6,12 +6,12 @@ import { fetchJSON } from "@/lib/api";
  *
  * 先分清哪张表有读口：
  *   · 检查点：`GET /api/config` 的 `checkpoints` 是**真实策略值**（上限、自动创建、保留天数…）
- *     ⇒ 做成「项 / 值 / 来源字段」表，值逐字来自回包，缺字段写「上游无此字段」。
+ *     ⇒ 做成「项 / 值 / 来源字段」表，值逐字来自平台返回，缺字段写「上游无此字段」。
  *   · 最近轮换：**没有任何读口**（`/api/providers`、`/api/credentials` 均 404，`/api/config`
  *     也没有轮换记录）⇒ 整块只出块级声明 + 「因此本页不提供轮换历史」，
  *     **不建空表框架**：一张永远空的表会让人以为「轮换过但没记录」。
  *
- * 两处都遵守同一套三态：真零写「无」、缺读口写「未接入 + 点名读口」、失败写原因；禁 0 冒充。
+ * 两处都遵守同一套三态：已确认没有写「无」、平台未提供写「平台未提供 + 点名读口」、失败写原因；禁 0 冒充。
  */
 
 const CONFIG_URL = "/api/config";
@@ -74,11 +74,11 @@ export function CheckpointTable() {
         if (!alive) return;
         const rows = readCheckpointRows(body);
         if (rows === null) {
-          setPhase({ kind: "failed", reason: "配置读口的回包形状读不出检查点策略" });
+          setPhase({ kind: "failed", reason: "配置读口的平台返回形状读不出检查点策略" });
           return;
         }
         if (rows === "absent") {
-          setPhase({ kind: "absent", reason: "配置回包里没有 checkpoints 这一段" });
+          setPhase({ kind: "absent", reason: "配置平台返回里没有 checkpoints 这一段" });
           return;
         }
         setPhase({ kind: "ready", policies: rows });
@@ -112,7 +112,7 @@ export function CheckpointTable() {
 
       {phase.kind === "absent" ? (
         <p className="set5-ctable-note" data-testid="set5-checkpoint-absent">
-          未接入：配置读口 /api/config 里没有 checkpoints 这一段（{phase.reason}）。这不是「没有检查点策略」。
+          平台未提供：配置读口 /api/config 里没有 checkpoints 这一段（{phase.reason}）。这不是「没有检查点策略」。
         </p>
       ) : null}
 
@@ -149,7 +149,7 @@ export function CheckpointTable() {
             </table>
           </div>
           <p className="set5-ctable-foot set5-micro" data-testid="set5-checkpoint-foot">
-            快照列表（每条快照的时刻与大小）没有读口，本表只呈现策略值；「无」只会出现在上游真的给了空集合的列。
+            快照列表（每条快照的时刻与大小）平台未提供，本表只呈现策略值；「无」只会出现在上游真的给了空集合的列。
           </p>
         </>
       ) : null}

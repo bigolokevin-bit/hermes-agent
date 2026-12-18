@@ -2,7 +2,7 @@
 //
 // 骨架 6 块 + 两张写口卡 + 一张只读卡：接入模型供应商 / 正在服务的凭据 / 可用模型 /
 // 本机模型（只读：运行时装没装、服务起没起、显存预算、候选目录）/ 调用分布 /
-// 健康 / 未接入 / 当前单价 / 用量与账本。
+// 健康 / 有密钥未登记模型 / 当前单价 / 用量与账本。
 // 读口真相（2026-11-26 实测）：模型目录 /api/models 在 54458 上没有这个口；价目表
 // 未接线（输入、输出、货币、生效日期、版本各列一律无值）；用量只回全局金额，
 // 不按模型拆分。规则统一为：
@@ -200,7 +200,7 @@ export function CapModelsPane() {
   const priceCount = prices.read.k === "ready" ? priceRows.length : prices.read.k === "empty" ? 0 : null;
   const priceVersion = priceRows.find((row) => row.version)?.version ?? null;
 
-  // 单价按模型名对接价目行；价目没有读口时整列不画。
+  // 单价按模型名对接价目行；价目平台未提供时整列不画。
   const priceOf = (row: ModelRow): PriceRow | null =>
     priceRows.find((p) => p.model !== null && (p.model === row.name || p.model === row.id)) ?? null;
   const callsOf = (row: ModelRow): number | null => {
@@ -210,7 +210,7 @@ export function CapModelsPane() {
     return hit ? hit.calls : null;
   };
 
-  // 「未接入」= 供应商目录（GET /api/env）里配了密钥、但模型目录里还没登记模型的供应商。
+  // 「有密钥未登记模型」= 供应商目录（GET /api/env）里配了密钥、但模型目录里还没登记模型的供应商。
   // 两边都是真读口，差集是真读数；任一没读全就只写依赖，不列清单、也不写「没有」。
   const envReady = env.read.k === "ready";
   const modelsReady = models.read.k === "ready";
@@ -327,7 +327,7 @@ export function CapModelsPane() {
                   <GapBody
                     read={models.read}
                     loading="正在读取模型目录…"
-                    zero="模型目录是空的（真零）"
+                    zero="模型目录是空的（已确认没有）"
                     onRetry={models.reload}
                     retrying={models.retrying}
                   />
@@ -377,9 +377,9 @@ export function CapModelsPane() {
           <p className="cap-dash">—</p>
         </ConsoleCard>
 
-        {/* 4 未接入：配了密钥但模型目录里还没登记模型 —— 两个真读口比对得出，不猜 */}
+        {/* 4 有密钥未登记模型：供应商目录里配了密钥、模型目录里还没登记 —— 两个真读口比对得出，不猜 */}
         <ConsoleCard
-          label={<CardTitle title="未接入" />}
+          label={<CardTitle title="有密钥未登记模型" />}
           action={<span className="cap-action">有密钥未启用</span>}
           availability={
             idleReason === null ? [] : [{ label: "密钥与启用状态清单", reason: idleReason }]
@@ -416,7 +416,7 @@ export function CapModelsPane() {
         flush
         availability={[
           { label: "价目表", reason: "服务端没有可用的价目读数" },
-          { label: "写口「编辑」", reason: "价格写入未开放" },
+          { label: "「编辑」", reason: "价格暂不能修改" },
         ]}
         note="单价在此定义，只用于成本估算与预算预检；实际金额以成本账本为准"
       >
@@ -452,7 +452,7 @@ export function CapModelsPane() {
                   <GapBody
                     read={prices.read}
                     loading="正在读取价目表…"
-                    zero="价目表是空的（真零）"
+                    zero="价目表是空的（已确认没有）"
                     onRetry={prices.reload}
                     retrying={prices.retrying}
                   />
@@ -469,7 +469,7 @@ export function CapModelsPane() {
         action={<span className="cap-action">明细在总览</span>}
         availability={[
           { label: "浪费拆账", reason: "失败与重试没有单独入账" },
-          { label: "最近对账", reason: "对账结果没有读口" },
+          { label: "最近对账", reason: "平台未提供对账结果" },
         ]}
       >
         <div className="cap-minis cap-minis--2">

@@ -1,5 +1,5 @@
 // R76 — 「最近更新」口径护栏（纯测试单：禁改产品行为；测出真缺陷需同单修并列改前/改后）。
-// 口径声明：空间列按 R75 保留语义前缀（最近同步/最近更新由记录键选择），护栏锁的是前缀后的
+// 口径声明：知识库列按 R75 保留语义前缀（最近同步/最近更新由记录键选择），护栏锁的是前缀后的
 // 时间值本体与 title 两句——三处的前缀剥离段、两处表格列的全文，都与 updatedText 逐字对账。
 // @vitest-environment jsdom
 import { act, createElement, type ReactNode } from "react";
@@ -77,10 +77,10 @@ const wire = () =>
       return Promise.resolve({
         asOf: "2026-11-20T07:00:00Z",
         items: [
-          { spaceId: "sp_iso", name: "同刻空间", docCount: 4, lastSyncAt: ISO },
-          { spaceId: "sp_bad", name: "坏刻空间", docCount: 1, updatedAt: BAD },
-          { spaceId: "sp_empty", name: "空刻空间", docCount: 1, updatedAt: "" },
-          { spaceId: "sp_none", name: "无刻空间", docCount: 1 },
+          { spaceId: "sp_iso", name: "同刻知识库", docCount: 4, lastSyncAt: ISO },
+          { spaceId: "sp_bad", name: "坏刻知识库", docCount: 1, updatedAt: BAD },
+          { spaceId: "sp_empty", name: "空刻知识库", docCount: 1, updatedAt: "" },
+          { spaceId: "sp_none", name: "无刻知识库", docCount: 1 },
         ],
       });
     if (url.startsWith("/agent-api/api/documents?")) return Promise.resolve(DOC_BODY);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Input, Select, SelectOption, Switch } from "@nous-research/ui";
+import { Button, Input, Select, SelectOption } from "@nous-research/ui";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { fetchJSON } from "@/lib/api";
 import { currentFixtureState } from "../../shell/fixtures";
@@ -26,18 +26,12 @@ import {
 import { ProviderKeyTable } from "./ProviderKeyTable";
 import "./settings.css";
 
-/**
- * 骨架控件 tooltip：写口已开放，只是这个字段没有对应配置键，仅展示。
- * 不再用「全页只读」这种不实口径。
- */
-const SKELETON_TITLE = "未读到该配置项；仅展示，写入口未开放";
-
 const LOADING_RUNTIME: RuntimeFacts = { phase: "loading", values: {}, collectedAt: null };
 const LOADING_SOURCES: SourcesFacts = { phase: "loading", rows: [], collectedAt: null };
 const ABSENT_RUNTIME: RuntimeFacts = { phase: "unavailable", values: {}, collectedAt: null };
 const ABSENT_SOURCES: SourcesFacts = { phase: "unavailable", rows: [], collectedAt: null };
 const LOADING_CONFIG: ConfigProbe = { phase: "loading", data: null, error: null };
-/** 预览态（empty/error）：回包按空对象处理，逐键声明「无此键」，不假装读到。 */
+/** 预览态（empty/error）：平台返回按空对象处理，逐键声明「无此键」，不假装读到。 */
 const ABSENT_CONFIG: ConfigProbe = { phase: "ready", data: {}, error: null };
 
 type SaveState =
@@ -46,9 +40,8 @@ type SaveState =
   | { kind: "failed"; sentence: string; requestId: string | null; code: string | null };
 
 /**
- * 字段控件：有 `edit` 且拿到基线值时渲染可编辑控件（text/number/select）；
- * 否则是骨架控件：disabled + aria-disabled，title 如实说「未读到该配置项」。
- * select 用设计系统 Select（role=combobox，非原生 select），input/switch 同源。
+ * 字段控件：只有带 `edit` 且拿到基线值的字段才画控件（文本 / 数字 / 下拉）。
+ * 不可写字段不画控件，由 FieldRow 按只读读数上屏。
  */
 function FieldControl({
   field,
@@ -61,65 +54,14 @@ function FieldControl({
 }) {
   const testid = `set5-ctl-${field.key}`;
   const edit = field.edit;
-  const editable = edit !== undefined && value !== undefined && onValueChange !== undefined;
+  if (edit === undefined) return null;
+  const onChange = (next: string) => onValueChange?.(next);
 
-  if (editable && edit.control === "select") {
+  if (edit.control === "select") {
     return (
       <span className="set5-ctl-select-wrap" data-testid={testid}>
-        <Select
-          className="set5-ctl-select"
-          value={value}
-          onValueChange={onValueChange}
-        >
+        <Select className="set5-ctl-select" value={value} onValueChange={onChange}>
           {(edit.options ?? []).map((option) => (
-            <SelectOption key={option} value={option}>
-              {option}
-            </SelectOption>
-          ))}
-        </Select>
-      </span>
-    );
-  }
-
-  if (editable) {
-    return (
-      <Input
-        className="set5-ctl-input"
-        inputMode={edit.control === "number" ? "numeric" : undefined}
-        placeholder={edit.placeholder}
-        aria-label={field.label}
-        value={value}
-        onChange={(event) => onValueChange(event.target.value)}
-        data-testid={testid}
-      />
-    );
-  }
-
-  if (field.kind === "switch") {
-    // 4 个真字段里没有 switch；开关一律骨架化。
-    return (
-      <Switch
-        checked={field.checked ?? false}
-        onCheckedChange={() => {}}
-        disabled
-        aria-disabled="true"
-        aria-label={`${field.label}（未读到）`}
-        title={SKELETON_TITLE}
-        data-testid={testid}
-      />
-    );
-  }
-
-  if (field.kind === "select") {
-    return (
-      <span className="set5-ctl-select-wrap" aria-disabled="true" title={SKELETON_TITLE} data-testid={testid}>
-        <Select
-          className="set5-ctl-select"
-          disabled
-          value={field.value}
-          onValueChange={() => {}}
-        >
-          {(field.options ?? [field.value]).map((option) => (
             <SelectOption key={option} value={option}>
               {option}
             </SelectOption>
@@ -132,19 +74,17 @@ function FieldControl({
   return (
     <Input
       className="set5-ctl-input"
-      disabled
-      readOnly
-      aria-disabled="true"
-      aria-label={`${field.label}（未读到）`}
-      title={SKELETON_TITLE}
-      value={field.value}
-      onChange={() => {}}
+      inputMode={edit.control === "number" ? "numeric" : undefined}
+      placeholder={edit.placeholder}
+      aria-label={field.label}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
       data-testid={testid}
     />
   );
 }
 
-/** 一行 = label（左，13px）| 控件（右）| 当前值/说明（12px 弱色，行下）；校验错误顶替说明行。 */
+/** 一行 = label（左，13px）| 控件或只读读数（右）| 说明（12px 弱色，行下）；校验错误顶替说明行。 */
 function FieldRow({
   field,
   value,
@@ -156,11 +96,18 @@ function FieldRow({
   error?: string;
   onValueChange?: (value: string) => void;
 }) {
+  const editable = field.edit !== undefined;
   return (
-    <div className="set5-field" data-testid={`set5-field-${field.key}`}>
+    <div className="set5-field" data-testid={`set5-field-${field.key}`} data-readout={editable ? undefined : "true"}>
       <span className="set5-field-label">{field.label}</span>
       <span className="set5-field-control">
-        <FieldControl field={field} value={value} onValueChange={onValueChange} />
+        {editable ? (
+          <FieldControl field={field} value={value} onValueChange={onValueChange} />
+        ) : (
+          <span className="set5-field-value" data-testid={`set5-value-${field.key}`}>
+            {value ?? field.value}
+          </span>
+        )}
       </span>
       {error ? (
         <span className="set5-field-error set5-micro" role="alert" data-testid={`set5-error-${field.key}`}>
@@ -172,18 +119,6 @@ function FieldRow({
     </div>
   );
 }
-
-const CONFIG_CARDS = new Set([
-  "schedule",
-  "retrieval",
-  "models",
-  "notify",
-  "network",
-  "storage",
-  "approval",
-  "rules",
-  "hooks",
-]);
 
 function BlockCard({
   block,
@@ -198,6 +133,7 @@ function BlockCard({
   errors: Record<string, string>;
   onValueChange: (key: string, value: string) => void;
 }) {
+  const tables = block.tables ?? [];
   return (
     <ConsoleCard
       label={block.label}
@@ -216,21 +152,28 @@ function BlockCard({
             onValueChange={(value) => onValueChange(field.key, value)}
           />
         ))}
+        {(block.readouts ?? []).map((field) => (
+          <FieldRow key={field.key} field={field} value={field.value} />
+        ))}
       </div>
-      {/* console-capabilities-gates 2.1 / 2.2 / 2.3：默认设置三块改表形制，
-          原来的 kv 只读行已删除；读不到的维度由 ConfigGapNotes 逐块声明
-          「未接入 + 为什么 + 需要什么字段」，且声明跟着回包走（字段出现即让位给真值）。 */}
-      {CONFIG_CARDS.has(block.id) ? <ConfigCardReadout cardId={block.id} probe={config} /> : null}
-      {block.id === "keys" ? (
-        <>
-          <ProviderKeyTable />
-          <ConfigGapNotes scope="keys" />
-        </>
+      {block.provided !== undefined && block.provided.length > 0 ? (
+        <p className="set5-provided set5-micro" data-testid={`set5-provided-${block.id}`}>
+          平台未提供：{block.provided.join("、")}。
+        </p>
       ) : null}
-      {block.id === "checkpoints" ? (
+      {(block.readoutCards ?? []).map((cardId) => (
+        <ConfigCardReadout key={cardId} cardId={cardId} probe={config} />
+      ))}
+      {tables.includes("checkpoints") ? (
         <>
           <CheckpointTable />
           <ConfigGapNotes scope="checkpoints" />
+        </>
+      ) : null}
+      {tables.includes("keys") ? (
+        <>
+          <ProviderKeyTable />
+          <ConfigGapNotes scope="keys" />
         </>
       ) : null}
     </ConsoleCard>
@@ -290,7 +233,7 @@ export function SettingsPage() {
   const configView = previewAbsent ? ABSENT_CONFIG : config;
   const blocks = buildBlocks(runtimeView, sourcesView, configView);
 
-  // 基线 = 当前回包派生的可编辑初值（与 FieldSpec.edit.initial 同源）。
+  // 基线 = 当前平台返回派生的可编辑初值（与 FieldSpec.edit.initial 同源）。
   const baseline: Record<string, string> = {};
   for (const block of blocks) {
     for (const field of block.fields) {
@@ -339,7 +282,7 @@ export function SettingsPage() {
     const result = await saveConfigPartial(partial);
     setSaving(false);
     if (result.ok) {
-      // 回读为准：写成功后以 GET /api/config 回包刷新读数，清掉编辑态，不做乐观更新。
+      // 回读为准：写成功后以 GET /api/config 平台返回刷新读数，清掉编辑态，不做乐观更新。
       setConfig({ phase: "ready", data: result.config, error: null });
       setEdits({});
       setSaveState({ kind: "saved" });
@@ -352,7 +295,7 @@ export function SettingsPage() {
   const updated =
     runtimeView.collectedAt ??
     sourcesView.collectedAt ??
-    (runtimeView.phase === "loading" || sourcesView.phase === "loading" ? "读取中…" : "未读到");
+    (runtimeView.phase === "loading" || sourcesView.phase === "loading" ? "读取中…" : "平台未提供");
 
   const saveTitle = saving
     ? "正在保存…"
@@ -372,7 +315,7 @@ export function SettingsPage() {
       <header className="set5-head">
         <div className="min-w-0">
           <h2 className="set5-title" data-testid="set5-title">默认设置</h2>
-          <p className="set5-sub" data-testid="set5-sub">运行时 · 密钥 · 插件 · 检查点</p>
+          <p className="set5-sub" data-testid="set5-sub">运行时 · 调度 · 模型 · 存储与安全</p>
         </div>
         <div className="set5-toolbar" data-testid="set5-toolbar">
           <Button
@@ -421,17 +364,17 @@ export function SettingsPage() {
               ) : null}
             </span>
           ) : null}
-          {/* 首层只说写口状态；为什么某些字段不能写已在各控件的 title 里。 */}
-          <span className="set5-micro">配置写已开放（保存后回读确认）</span>
+          {/* 首层只承诺字段级写状态：4 项可修改，其余只读。 */}
+          <span className="set5-micro">4 项可修改，保存后回读确认</span>
         </div>
       </header>
 
       {/* 首层留「更新时刻 + 对象」；缺值口径进详情，不再是首屏一整行。 */}
       <div className="set5-caliber set5-micro" data-testid="set5-caliber">
-        <span>更新 {updated} · 运行时摘要 + 服务探测</span>
+        <span>更新 {updated} · 运行时摘要、服务探测与平台配置</span>
         <details>
           <summary>详情</summary>
-          <span>范围 运行时摘要 + 服务探测 + /api/config · 口径 缺值按缺口标注，不补 0、不估算；4 项配置可写</span>
+          <span>范围 运行时摘要 + 服务探测 + 平台配置 · 口径 缺值按缺口标注，不补 0、不估算；4 项可修改</span>
         </details>
       </div>
 

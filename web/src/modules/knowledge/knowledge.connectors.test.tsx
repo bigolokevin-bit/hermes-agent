@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 // knowledge-connectors 1.1 / 1.2 / 4.2 反例：
-//   1.1 连接器表六列（名称/类型/目标库/负责人/最近同步/连接状态）都从真实回包取，
+//   1.1 连接器表六列（名称/类型/目标库/负责人/最近同步/连接状态）都从真实平台返回取，
 //       上游没给目标库/负责人就写「未标注（上游无此字段）」，不拿「—」冒充 0 个库；
 //   1.2 连接状态只认探测时刻与探测结果：配置写 enabled 但没有探测时刻 ⇒ 「未探测」；
 //   4.2 反例腿：配置声明已启用、探测失败 ⇒ 「探测失败」+ 时刻，页面不出现「已连接」。
-// 覆盖规格 Scenario: 连接器读口未接入
+// 覆盖规格 Scenario: 连接器读口平台未提供
 // 覆盖规格 Scenario: 探测失败与配置冲突
 // 覆盖规格 Scenario: 目标库与负责人缺失
 import { act } from "react";
@@ -67,8 +67,8 @@ afterEach(() => {
   fetchMock.mockReset();
 });
 
-describe("连接器表 1.1：六列都从回包取", () => {
-  it("给了空间 id 与负责人就照实上屏，目标库按 space_ids 派生", async () => {
+describe("连接器表 1.1：六列都从平台返回取", () => {
+  it("给了知识库 id 与负责人就照实上屏，目标库按 space_ids 派生", async () => {
     await renderConnectors([
       {
         sourceId: "src_hr",
@@ -84,7 +84,7 @@ describe("连接器表 1.1：六列都从回包取", () => {
     for (const head of ["连接器", "类型", "目标库", "负责人", "最近同步", "连接状态"]) {
       expect(heads, head).toContain(head);
     }
-    expect(node("knw5-ingest-tasks-target")?.textContent?.trim()).toBe("空间 sp_hr、sp_fin");
+    expect(node("knw5-ingest-tasks-target")?.textContent?.trim()).toBe("知识库 sp_hr、sp_fin");
     expect(node("knw5-ingest-tasks-owner")?.textContent?.trim()).toBe("王芳");
   });
 
@@ -93,7 +93,7 @@ describe("连接器表 1.1：六列都从回包取", () => {
 
     expect(node("knw5-ingest-tasks-target")?.textContent?.trim()).toBe("未标注（上游无此字段）");
     expect(node("knw5-ingest-tasks-owner")?.textContent?.trim()).toBe("未标注（上游无此字段）");
-    expect(text()).toContain("上游回包没有给目标库/空间 id");
+    expect(text()).toContain("上游平台返回没有给目标库/知识库 id");
     expect(text()).toContain("不拿「—」冒充 0 个库");
   });
 });
@@ -142,9 +142,9 @@ describe("连接状态 1.2：只认探测时刻与探测结果", () => {
   });
 });
 
-// 1.3 三态文案分层：真零 / 缺读口 / 故障互不冒充，故障态带原因与重试。
+// 1.3 三态文案分层：已确认没有 / 平台未提供 / 故障互不冒充，故障态带原因与重试。
 // 判据只认状态机（data-state）与各自的块，不做正文词表扫描（否定句会误伤）。
-describe("三态分层 1.3：真零 / 缺读口 / 故障", () => {
+describe("三态分层 1.3：已确认没有 / 平台未提供 / 故障", () => {
   const INGEST = "/agent-api/api/knowledge/ingest-status?limit=20";
 
   async function renderWith(impl: (url: string) => Promise<unknown>) {
@@ -162,7 +162,7 @@ describe("三态分层 1.3：真零 / 缺读口 / 故障", () => {
     }
   }
 
-  it("读口 404 ⇒ 缺读口：点名读口 + 重试，不显示空表也不写 0 个源", async () => {
+  it("读口 404 ⇒ 平台未提供：点名读口 + 重试，不显示空表也不写 0 个源", async () => {
     await renderWith((url) =>
       Promise.reject(new ApiError("本控制台不提供连接器", { status: 404, body: "knowledge.not_wired", url })),
     );
@@ -176,7 +176,7 @@ describe("三态分层 1.3：真零 / 缺读口 / 故障", () => {
     expect(INGEST).toContain("ingest-status");
   });
 
-  it("读口 5xx ⇒ 故障：带原因与重试，不冒充缺读口", async () => {
+  it("读口 5xx ⇒ 故障：带原因与重试，不冒充平台未提供", async () => {
     await renderWith((url) =>
       Promise.reject(
         new ApiError("数据源服务暂时没有响应，请稍后重试。", { status: 502, body: "upstream down", url }),
@@ -189,7 +189,7 @@ describe("三态分层 1.3：真零 / 缺读口 / 故障", () => {
     expect(node("knw5-ingest-tasks-unwired")).toBeNull();
   });
 
-  it("读口成功但回包为空 ⇒ 真零：说明是真空集，不是缺读口也不是故障", async () => {
+  it("读口成功但平台返回为空 ⇒ 已确认没有：说明是真空集，不是平台未提供也不是故障", async () => {
     await renderWith(() => Promise.resolve({ items: [], asOf: "2026-12-01T02:00:00.000Z" }));
     const card = node("knw5-ingest-tasks");
     expect(card?.getAttribute("data-state")).toBe("ready");
@@ -218,7 +218,7 @@ describe("写操作 2.4：未接通就禁用并说明原因", () => {
     }
   }
 
-  it("缺读口态也给出禁用的写操作按钮与原因，点击不产生任何请求", async () => {
+  it("平台未提供态也给出禁用的写操作按钮与原因，点击不产生任何请求", async () => {
     await renderWith((url) =>
       Promise.reject(new ApiError("本控制台不提供连接器", { status: 404, body: "knowledge.not_wired", url })),
     );

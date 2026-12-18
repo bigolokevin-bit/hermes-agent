@@ -255,7 +255,7 @@ describe("failures and gaps", () => {
     await mount(failed(403, "/api/tools/toolsets", "req-deny"));
     expect(document.querySelector("[data-testid='tol5-denied']")).toBeTruthy();
     expect(rows()).toHaveLength(0);
-    expect(text()).toContain("工具读口未接入");
+    expect(text()).toContain("工具读口平台未提供");
     expect(text()).toContain("请求编号：req-deny");
     expect(document.querySelector("[data-testid='tl3-apply']")).toBeTruthy();
     expect(document.querySelector("[data-testid='tl3-request-id']")).toBeTruthy();
@@ -264,7 +264,7 @@ describe("failures and gaps", () => {
     expect(document.querySelector("[data-testid='cap9-state-denied']")).toBeTruthy();
     expect(document.querySelector("[data-testid='cap9-state-unavailable']")).toBeNull();
     expect(document.querySelector("[data-testid='capF-state-unavailable']")).toBeTruthy();
-    expect(document.querySelector("[data-testid='capF-state-unavailable']")?.textContent).toContain("工具读口未接入");
+    expect(document.querySelector("[data-testid='capF-state-unavailable']")?.textContent).toContain("工具读口平台未提供");
     expect(document.querySelector("[data-testid='tol5-page']")?.getAttribute("data-cap-state")).toBe("unavailable");
     const count = document.querySelector("[data-testid='cap4-count-tools']")!;
     expect(count.textContent).toContain("—");
@@ -274,10 +274,10 @@ describe("failures and gaps", () => {
     const csv = document.querySelector<HTMLButtonElement>('[data-testid="cap6-export"]')!;
     expect(copy.disabled).toBe(true);
     expect(csv.disabled).toBe(true);
-    expect(copy.title).toContain("读口未接入");
+    expect(copy.title).toContain("读口平台未提供");
     expect(copy.title).toContain("审批中心");
     expect(copy.title).toContain("GAP-04");
-    expect(csv.title).toContain("读口未接入");
+    expect(csv.title).toContain("读口平台未提供");
     expect(document.querySelector('[data-testid="cap6-export-count"]')?.textContent).toBe("—");
     expect(document.querySelector<HTMLInputElement>("[data-testid='cap5-search']")?.disabled).toBe(true);
     expect(document.querySelector("[data-testid='cap-gates-counts']")?.getAttribute("data-enabled")).toBe("false");
@@ -291,22 +291,22 @@ describe("failures and gaps", () => {
     expect(document.querySelector("[data-testid='tol5-denied']")).toBeTruthy();
     expect(document.querySelector("[data-testid='tol5-fixture-note']")).toBeNull();
     expect(rows()).toHaveLength(0);
-    expect(text()).toContain("工具读口未接入");
+    expect(text()).toContain("工具读口平台未提供");
     expect(text()).toContain("请求编号：req-deny");
     expect(textNoFileName()).not.toMatch(/\/api\/|403|404|GAP-04|字段示例/);
     expect(document.querySelector("[data-testid='tol5-denied']")?.getAttribute("title")).toBe("GAP-04");
     expect(document.querySelector("[data-testid='cap9-state-unavailable']")).toBeTruthy();
     expect(document.querySelector("[data-testid='cap9-state-denied']")).toBeNull();
     expect(document.querySelector("[data-testid='capF-state-unavailable']")).toBeTruthy();
-    expect(document.querySelector("[data-testid='capF-state-unavailable']")?.textContent).toContain("工具读口未接入");
+    expect(document.querySelector("[data-testid='capF-state-unavailable']")?.textContent).toContain("工具读口平台未提供");
     const copy = document.querySelector<HTMLButtonElement>('[data-testid="capC-copy"]')!;
     const csv = document.querySelector<HTMLButtonElement>('[data-testid="cap6-export"]')!;
     expect(copy.disabled).toBe(true);
     expect(csv.disabled).toBe(true);
-    expect(copy.title).toContain("读口未接入");
+    expect(copy.title).toContain("读口平台未提供");
     expect(copy.title).toContain("审批中心");
     expect(copy.title).toContain("GAP-04");
-    expect(csv.title).toContain("读口未接入");
+    expect(csv.title).toContain("读口平台未提供");
     expect(document.querySelector("[data-testid='cap6-export-count']")?.textContent).toBe("—");
     expect(document.querySelectorAll("[data-testid='tol5-row'][tabindex]")).toHaveLength(0);
   });
@@ -350,7 +350,7 @@ describe("failures and gaps", () => {
       return Promise.reject(new ApiError("不是数据", { status, body: "<!doctype html>", url }));
     });
     expect(document.querySelector("[data-testid='tol5-denied']")).toBeTruthy();
-    expect(text()).toContain("工具读口未接入");
+    expect(text()).toContain("工具读口平台未提供");
     expect(text()).not.toMatch(/Unexpected token|<!doctype|HTTP|\/api\//i);
   });
 

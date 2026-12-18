@@ -29,16 +29,16 @@ describe("capability action gates", () => {
     const gates = blocked({
       ...base,
       phase: "denied",
-      reason: "技能读口未接入：服务端接口还没有接入，或当前账号无权查看。",
+      reason: "技能读口平台未提供：服务端接口还没有接入，或当前账号无权查看。",
       gap: "GAP-SKL4-01",
       rowsLoaded: 0,
       rowsVisible: 0,
     });
     for (const gate of Object.values(gates)) {
       expect(gate.enabled).toBe(false);
-      expect(gate.title).toContain("读口未接入");
+      expect(gate.title).toContain("读口平台未提供");
       expect(gate.title).toContain("GAP-SKL4-01");
-      expect(gate.title).not.toContain("技能读口未接入：技能读口未接入");
+      expect(gate.title).not.toContain("技能读口平台未提供：技能读口平台未提供");
     }
     expect(gates.export.title).toBe(gates.copy.title);
     expect(gates.search.title).toBe(gates.export.title);
@@ -106,9 +106,9 @@ describe("capability action gates", () => {
   });
 
   it("lets counts report a partial source while keeping row actions usable", () => {
-    const gates = blocked({ ...base, partialCounts: "1 个来源未接入，无法给出完整计数。" });
+    const gates = blocked({ ...base, partialCounts: "1 个来源平台未提供，无法给出完整计数。" });
     expect(gates.counts.enabled).toBe(false);
-    expect(gates.counts.title).toContain("1 个来源未接入");
+    expect(gates.counts.title).toContain("1 个来源平台未提供");
     expect(gates.export.enabled).toBe(true);
     expect(gates.sort.enabled).toBe(true);
     expect(gates.rowDetail.enabled).toBe(true);

@@ -9,7 +9,7 @@
  * Reads need `capability.read`. Writes need `capability.write` and pass the
  * console write gate (CSRF / Idempotency-Key / X-Console-Write /
  * Content-Type); when the deployment's write flag is off the BFF answers 405
- * `console.read_only` — an honest 「本环境写口未开放」, never a fake success.
+ * `console.read_only` — an honest 「本环境暂不能操作」, never a fake success.
  *
  * The register form mirrors the BFF allowlist validator: type ∈ tool|mcp|skill,
  * risk ∈ low|medium|high, version/owner/source non-empty strings ≤200 chars,

@@ -1,17 +1,17 @@
-// 知识空间页四块常驻块位（knowledge-space 1.1 + 1.2）。
+// 知识库页四块常驻块位（knowledge-space 1.1 + 1.2）。
 //
 // 页面回答一个治理问题：这些数字员工能读到什么、谁允许他们读。四块各守一个读口，
 // 读口没接时块位照样在屏上、并写明缺的是什么——不隐藏、不留白、也不拿 0 顶。
 //
 // 块位**自己不发起请求**：spaces / doc-search 两条口的状态取自页面既有的读取台账
 // （`useKnwSources`，R61 起三面共用），读一次、多处引用；本视图还没读就写「未读取」，
-// 不假装读过也不假装缺读口。权限边界与记忆条目在控制台根本没有路由（0.1 契约实测
-// 404 console.unknown_route），因此恒为「缺读口」声明。
+// 不假装读过也不假装平台未提供。权限边界与记忆条目在控制台根本没有路由（0.1 契约实测
+// 404 console.unknown_route），因此恒为「平台未提供」声明。
 //
 // 1.2 四态互不冒充：
-//   · 真空集 — 读口接通、回包 0 行：写「真空集」，与「缺读口」「没有权限」「故障」分文案；
-//   · 缺读口 — 404：写「缺读口」，不写 0；
-//   · 没有权限 — 403：写「没有权限」，不说成缺读口；
+//   · 真空集 — 读口接通、平台返回 0 行：写「真空集」，与「平台未提供」「没有权限」「故障」分文案；
+//   · 平台未提供 — 404：写「平台未提供」，不写 0；
+//   · 没有权限 — 403：写「没有权限」，不说成平台未提供；
 //   · 故障   — 其它失败：写「故障」+ 台账里的人话原因，并给「重试」。
 // 两个无路由块没有可重试的目标，故不给重试按钮（点了也只会再得 404）。
 // 「重试」是用户显式动作，才发请求；块位渲染本身请求数仍为 0。
@@ -52,7 +52,7 @@ const STATUS_LABEL: Record<BlockState["kind"], string> = {
   error: "故障",
 };
 
-/** 台账一行 → 块位状态。403=没有权限，404=缺读口，二者不互相冒充；原文只进 title。 */
+/** 台账一行 → 块位状态。403=没有权限，404=平台未提供，二者不互相冒充；原文只进 title。 */
 function stateOf(row: KnmRow | undefined): BlockState {
   if (!row) return { kind: "idle" };
   switch (row.status) {
@@ -93,10 +93,10 @@ function stateOf(row: KnmRow | undefined): BlockState {
 /** 两个无路由的块：0.1 契约实测都是 404 console.unknown_route，块位必须仍在屏上。 */
 const STATIC_UNWIRED: Record<"grants" | "memory", { label: string; port: string; reason: string }> = {
   grants: {
-    label: "空间授权",
+    label: "知识库授权",
     port: "/api/knowledge/grants",
     reason:
-      "这条还没有接通：这页没有空间授权的数据来源。没有数据就不猜，也不写「全员可见」之类的默认结论。",
+      "这条还没有接通：这页没有知识库授权的数据来源。没有数据就不猜，也不写「全员可见」之类的默认结论。",
   },
   memory: {
     label: "记忆条目",
@@ -185,12 +185,12 @@ function bodyOf(state: BlockState, idleNote: string): ReactNode {
     case "ok": {
       const head = state.asOf ? `数据已接通，数据截至 ${state.asOf}。` : "数据已接通（回答没有给出采集时刻）。";
       if (state.count === null) return head;
-      return `${head} 本次回包 ${state.count} 条。`;
+      return `${head} 本次平台返回 ${state.count} 条。`;
     }
     case "empty":
       return state.asOf
-        ? `数据已接通，本次回包 0 条——真空集（不是没有接通，也不是故障），数据截至 ${state.asOf}。`
-        : "数据已接通，本次回包 0 条——真空集（不是没有接通，也不是故障）。";
+        ? `数据已接通，本次平台返回 0 条——真空集（不是没有接通，也不是故障），数据截至 ${state.asOf}。`
+        : "数据已接通，本次平台返回 0 条——真空集（不是没有接通，也不是故障）。";
     case "unwired":
       return state.reason;
     case "denied":
@@ -205,10 +205,10 @@ function bodyOf(state: BlockState, idleNote: string): ReactNode {
 }
 
 /**
- * 2.1 空间瓦片：空间名 / 库数 / 条目数 / 索引状态 + 与库明细的**同源核对**。
+ * 2.1 知识库瓦片：知识库名 / 库数 / 条目数 / 索引状态 + 与库明细的**同源核对**。
  *
- * 库数取上游真正表示「这个空间下有几个库」的字段（`readSpaceTiles`），没给就写「—」
- * 并说明缺什么——不拿条目数顶。核对对象是库明细按空间归行的行数（同一次文档读取的
+ * 库数取上游真正表示「这个知识库下有几个库」的字段（`readSpaceTiles`），没给就写「—」
+ * 并说明缺什么——不拿条目数顶。核对对象是库明细按知识库归行的行数（同一次文档读取的
  * 台账行），两数一致写「一致」，不一致照实写「不一致」，任一侧读不到写「无法核对」，
  * 三种结果都不隐藏。
  */
@@ -218,7 +218,7 @@ function tileCheckOf(tile: SpaceTile, docsCounts: Record<string, number> | null)
   if (docsCounts === null) return { check: "unknown", note: "库明细还没有读取，暂时无法核对。" };
   if (tile.libs === null) return { check: "unknown", note: "上游没有给出库数，无法核对。" };
   const seen = docsCounts[tile.id];
-  if (seen === undefined) return { check: "unknown", note: "库明细里还没有这个空间的行，无法核对。" };
+  if (seen === undefined) return { check: "unknown", note: "库明细里还没有这个知识库的行，无法核对。" };
   return seen === tile.libs
     ? { check: "match", note: `库明细同源核对：一致（${seen}）。` }
     : { check: "diff", note: `库明细同源核对：不一致——瓦片 ${tile.libs}，库明细 ${seen}。` };
@@ -274,12 +274,12 @@ function SpaceTiles({ tiles, docsCounts }: { tiles: SpaceTile[]; docsCounts: Rec
 }
 
 /**
- * knowledge-space 2.2 — 库明细：把文档回包按所属空间归组，五列表格。
+ * knowledge-space 2.2 — 库明细：把文档平台返回按所属知识库归组，五列表格。
  *
- * 归组只认行内自带的所属空间 id（与 2.1 的归行计数同一处解析），没有 id 的行归到
- * 「未标注空间」，不猜。`rows === null` 表示回答形状读不出明细：照实声明，
- * 不当作空库。空间台账里有、文档回包里一行也没有的空间单独列一组并写「空库」——
- * 空库（真 0 条）与读失败（整块 error 态、本组件不渲染）是两种不同的说法。
+ * 归组只认行内自带的所属知识库 id（与 2.1 的归行计数同一处解析），没有 id 的行归到
+ * 「未标注知识库」，不猜。`rows === null` 表示回答形状读不出明细：照实声明，
+ * 不当作空库。知识库台账里有、文档平台返回里一行也没有的知识库单独列一组并写「空库」——
+ * 空库（已确认没有 条）与读失败（整块 error 态、本组件不渲染）是两种不同的说法。
  */
 function groupLibrary(rows: LibraryRow[]): { key: string; label: string; rows: LibraryRow[] }[] {
   const groups: { key: string; label: string; rows: LibraryRow[] }[] = [];
@@ -376,7 +376,7 @@ function LibraryDetail({ rows, tiles }: { rows: LibraryRow[] | null; tiles: Spac
           <div className="knw5-lib-group-head">
             <span>{tile.name}</span>
             <span className="knw5-block-muted" data-testid={`knw5-lib-empty-note-${tile.id}`}>
-              该空间本次没有文档——空库（不是读取失败）。
+              该知识库本次没有文档——空库（不是读取失败）。
             </span>
           </div>
         </section>
@@ -385,21 +385,21 @@ function LibraryDetail({ rows, tiles }: { rows: LibraryRow[] | null; tiles: Spac
   );
 }
 
-const GRANT_COLUMNS = ["空间", "可读主体", "可写主体", "读取时刻"] as const;
+const GRANT_COLUMNS = ["知识库", "可读主体", "可写主体", "读取时刻"] as const;
 
 /**
- * knowledge-space 2.3 — 权限边界：逐个已登记的空间列出可读 / 可写主体与读取时刻。
+ * knowledge-space 2.3 — 权限边界：逐个已登记的知识库列出可读 / 可写主体与读取时刻。
  *
- * 授权读口在控制台根本没有路由（0.1 契约实测 404），所以三列一律写「未接入」，
- * 只在有真实空间台账时才列出空间行（不然就是凭空造空间）。**任何情况下都不写
- * 「全员可见」或其它默认放行结论**：缺读口的正确表达是「不知道谁有权」，
+ * 授权读口在控制台根本没有路由（0.1 契约实测 404），所以三列一律写「平台未提供」，
+ * 只在有真实知识库台账时才列出知识库行（不然就是凭空造知识库）。**任何情况下都不写
+ * 「全员可见」或其它默认放行结论**：平台未提供的正确表达是「不知道谁有权」，
  * 不是「所有人都有权」。
  */
 function PermissionBoundary({ tiles }: { tiles: SpaceTile[] | null }): ReactNode {
   if (tiles === null || tiles.length === 0) {
     return (
       <p className="knw5-block-muted" data-testid="knw5-grant-nospaces">
-        空间台账也还没有可用的空间行，无法列出权限边界；本块不凭想象补空间。
+        知识库台账也还没有可用的知识库行，无法列出权限边界；本块不凭想象补知识库。
       </p>
     );
   }
@@ -445,12 +445,12 @@ function PermissionBoundary({ tiles }: { tiles: SpaceTile[] | null }): ReactNode
 const MEMORY_COLUMNS = ["摘要", "归属员工", "来源会话", "写入时刻"] as const;
 
 /**
- * knowledge-space 2.4 — 记忆条目：摘要 / 归属员工 / 来源会话 / 写入时刻，可按空间过滤。
+ * knowledge-space 2.4 — 记忆条目：摘要 / 归属员工 / 来源会话 / 写入时刻，可按知识库过滤。
  *
  * 控制台没有记忆条目读口（0.1 契约实测 `/api/memory/entries` 404 `console.unknown_route`），
  * 所以这里只把「筛选 + 表头 + 计数口径」这三件事先立起来：
- *   · 筛选项只枚举空间台账里已登记的空间，台账没读出来就禁用并说明，不凭想象补空间；
- *   · 表体只有一行「未接入」说明，**不列任何条目、不写「0 条」**——没有回包就没有计数；
+ *   · 筛选项只枚举知识库台账里已登记的知识库，台账没读出来就禁用并说明，不凭想象补知识库；
+ *   · 表体只有一行「平台未提供」说明，**不列任何条目、不写「0 条」**——没有平台返回就没有计数；
  *   · 接入后本表只列摘要，正文不在治理页展开（「不展开正文」是口径，不是暂缓）。
  */
 function MemoryEntries({ tiles }: { tiles: SpaceTile[] | null }): ReactNode {
@@ -459,8 +459,8 @@ function MemoryEntries({ tiles }: { tiles: SpaceTile[] | null }): ReactNode {
   const scopeLabel = scope ? (spaces.find((tile) => tile.id === scope)?.name ?? scope) : null;
   return (
     <>
-      <div className="knw5-memory-filter" role="group" aria-label="按空间过滤记忆条目">
-        <span className="knw5-block-muted">按空间过滤</span>
+      <div className="knw5-memory-filter" role="group" aria-label="按知识库过滤记忆条目">
+        <span className="knw5-block-muted">按知识库过滤</span>
         <button
           type="button"
           className="knw5-memory-chip"
@@ -468,7 +468,7 @@ function MemoryEntries({ tiles }: { tiles: SpaceTile[] | null }): ReactNode {
           aria-pressed={scope === ""}
           onClick={() => setScope("")}
         >
-          全部空间
+          全部知识库
         </button>
         {spaces.map((tile) => {
           const key = tile.id || tile.name;
@@ -480,7 +480,7 @@ function MemoryEntries({ tiles }: { tiles: SpaceTile[] | null }): ReactNode {
               data-testid={`knw5-memory-space-${key}`}
               aria-pressed={scope === tile.id}
               onClick={() => setScope(tile.id)}
-              title="记忆条目还没有接通：筛选项只枚举已登记空间，不代表这些空间下就有记忆。"
+              title="记忆条目还没有接通：筛选项只枚举已登记知识库，不代表这些知识库下就有记忆。"
             >
               {tile.name}
             </button>
@@ -488,11 +488,11 @@ function MemoryEntries({ tiles }: { tiles: SpaceTile[] | null }): ReactNode {
         })}
         {spaces.length === 0 ? (
           <span className="knw5-block-muted" data-testid="knw5-memory-nospaces">
-            空间台账里还没有可用空间：筛选项不凭想象补。
+            知识库台账里还没有可用知识库：筛选项不凭想象补。
           </span>
         ) : null}
         <span className="knw5-block-muted knw5-memory-scope" data-testid="knw5-memory-scope">
-          {scopeLabel ? `当前范围：${scopeLabel}` : "当前范围：全部空间"}
+          {scopeLabel ? `当前范围：${scopeLabel}` : "当前范围：全部知识库"}
         </span>
       </div>
       <table className="knw5-memory-table" data-testid="knw5-memory-table" data-auth="unwired">
@@ -517,9 +517,9 @@ function MemoryEntries({ tiles }: { tiles: SpaceTile[] | null }): ReactNode {
       <p
         className="knw5-block-muted"
         data-testid="knw5-memory-count"
-        title="计数口径与回包一致：没有回包就没有计数，不拿零顶。接入后这里只给条数，正文不在本页展开。"
+        title="计数口径与平台返回一致：没有平台返回就没有计数，不拿零顶。接入后这里只给条数，正文不在本页展开。"
       >
-        条目计数：未知（没有回包就没有计数，不拿零顶；接入后只给条数，正文不在本页展开）
+        条目计数：未知（没有平台返回就没有计数，不拿零顶；接入后只给条数，正文不在本页展开）
       </p>
     </>
   );
@@ -549,19 +549,19 @@ export function KnowledgeSpaceBlocks(): ReactNode {
       className="knw5-blocks"
       data-testid="knw5-blocks"
       data-block-count={4}
-      aria-label="知识空间四块"
+      aria-label="知识库四块"
     >
       <Block
         blockKey="spaces"
-        title="空间台账"
-        portLabel="空间登记"
+        title="知识库台账"
+        portLabel="知识库登记"
         port="/api/knowledge/spaces"
         state={spacesState}
         detail={spacesRow ? KNM_STATUS_LABEL[spacesRow.status] : null}
         titleAttr={spacesRow?.statusDetail ?? undefined}
         onRetry={spacesState.kind === "error" ? () => retry("spaces") : undefined}
       >
-        {bodyOf(spacesState, "这个视图还没有读取空间台账；发起的请求会记在下方「数据来源与新鲜度」里。")}
+        {bodyOf(spacesState, "这个视图还没有读取知识库台账；发起的请求会记在下方「数据来源与新鲜度」里。")}
         {spacesState.kind === "ok" && spacesRow?.spaceTiles && spacesRow.spaceTiles.length > 0 ? (
           <SpaceTiles tiles={spacesRow.spaceTiles} docsCounts={docsRow?.docCountsBySpace ?? null} />
         ) : null}
@@ -576,7 +576,7 @@ export function KnowledgeSpaceBlocks(): ReactNode {
         titleAttr={docsRow?.statusDetail ?? undefined}
         onRetry={docsState.kind === "error" ? () => retry("docs") : undefined}
       >
-        {bodyOf(docsState, "这个视图还没有读取文档列表；打开某个空间或文档面时读取，不在这里另发一次。")}
+        {bodyOf(docsState, "这个视图还没有读取文档列表；打开某个知识库或文档面时读取，不在这里另发一次。")}
         {docsState.kind === "ok" || docsState.kind === "empty" ? (
           <LibraryDetail rows={docsRow?.libraryRows ?? null} tiles={spacesRow?.spaceTiles ?? null} />
         ) : null}
@@ -603,7 +603,7 @@ export function KnowledgeSpaceBlocks(): ReactNode {
       </Block>
       {pending ? (
         <span className="knw5-block-muted" data-testid="knw5-block-pending">
-          正在重试 {pending === "spaces" ? "空间台账" : "库明细"}…
+          正在重试 {pending === "spaces" ? "知识库台账" : "库明细"}…
         </span>
       ) : null}
     </div>

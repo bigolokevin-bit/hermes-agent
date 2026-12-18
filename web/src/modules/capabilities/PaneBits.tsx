@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import type { Read } from "./paneApi";
 
 export interface PaneHeadProps {
-  /** 骨架副行，数字一律是真读数或缺读口「—」。 */
+  /** 骨架副行，数字一律是真读数或平台未提供「—」。 */
   sub: ReactNode;
   /** 右端等宽读数：读取时刻。 */
   readout: string;
@@ -60,7 +60,7 @@ export function CardHead({ title, action }: { title: ReactNode; action?: ReactNo
   );
 }
 
-/** 卡内一句结论（无表格的卡用它承载缺读口说明）。 */
+/** 卡内一句结论（无表格的卡用它承载平台未提供说明）。 */
 export function GapNote({ children }: { children: ReactNode }) {
   return <p className="cap-gap-note">{children}</p>;
 }
@@ -79,9 +79,9 @@ export interface GapBodyProps {
 
 /**
  * 表体/卡内「为什么没有行」：把三种失败分开呈现。
- *   缺读口（missing）→ 一句话，无重试；
+ *   平台未提供（missing）→ 一句话，无重试；
  *   读取失败（error + read_failed）→ 话术 + 请求编号 + 重试钮；
- *   回包缺段（error + bad_shape）→ 一句话，无重试（同一份回包重试无效）；
+ *   平台返回缺段（error + bad_shape）→ 一句话，无重试（同一份平台返回重试无效）；
  *   进程旧代码（error + stale）→ 一句话，无重试（重启进程才有，重试不会变）。
  */
 export function GapBody({ read, loading, zero, onRetry, retrying = false }: GapBodyProps) {

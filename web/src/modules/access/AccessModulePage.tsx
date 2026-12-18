@@ -9,10 +9,8 @@ import { failureCopy } from "@/components/console/failureCopy";
 import {
   GAP02_PEOPLE,
   GAP02_ROLES,
-  PEOPLE_GAP,
   PEOPLE_ENDPOINTS,
   ROLE_ENDPOINTS,
-  ROLE_GAP,
   adminsOf,
   loadList,
   permissionSource,
@@ -24,9 +22,7 @@ import {
   type Resource,
 } from "./access";
 import {
-  ADMIN_GAP,
   ADMIN_GAP_MESSAGE,
-  RISK_GAP,
   adminView,
   loadHighRisk,
   type AdminState,
@@ -92,10 +88,9 @@ function GroupState({
     );
   }
   if (resource.phase === "unavailable") {
-    const gapCode = gap === GAP02_ROLES ? ROLE_GAP : gap === GAP02_PEOPLE ? PEOPLE_GAP : undefined;
     return (
-      <div className="acc4-gap" data-testid={gap === GAP02_ROLES ? "role5-gap" : "acc4-gap"} title={gapCode}>
-        <b>未接入</b>
+      <div className="acc4-gap" data-testid={gap === GAP02_ROLES ? "role5-gap" : "acc4-gap"}>
+        <b>平台未提供</b>
         <span>{gap}</span>
         <Link className="acc4-link" to="/approvals">
           去审批中心提交开通申请
@@ -253,8 +248,8 @@ function RoleTable({
 
 function AccessGap() {
   return (
-    <div className="acc4-gap" data-testid="ac3-gap" title={ROLE_GAP}>
-      <b>未接入</b>
+    <div className="acc4-gap" data-testid="ac3-gap">
+      <b>平台未提供</b>
       <span>{GAP02_ROLES}</span>
       <Link className="acc4-link" to="/approvals">
         去审批中心提交开通申请
@@ -293,8 +288,8 @@ function RequestId({ id, testid = "ac3-request-id" }: { id: string | null; testi
 
 function AdminGap() {
   return (
-    <div className="acc4-gap" data-testid="adm5-gap" title={ADMIN_GAP}>
-      <b>未接入</b>
+    <div className="acc4-gap" data-testid="adm5-gap">
+      <b>平台未提供</b>
       <span>{ADMIN_GAP_MESSAGE}</span>
       <Link className="acc4-link" to="/approvals">
         去审批中心提交开通申请
@@ -429,8 +424,8 @@ function HighRiskPanel({ state, onRetry }: { state: AdminState; onRetry: () => v
       {state.phase === "loading" ? (
         <div className="acc4-skeleton" aria-busy="true" aria-label="正在加载高危操作"><span /><span /><span /></div>
       ) : state.phase === "denied" || state.phase === "unavailable" ? (
-        <div className="acc4-gap" data-testid="adm5-risk-gap" title={RISK_GAP}>
-          <b>未接入</b>
+        <div className="acc4-gap" data-testid="adm5-risk-gap">
+          <b>平台未提供</b>
           <span>{state.message}</span>
         </div>
       ) : state.phase === "error" ? (
@@ -647,8 +642,7 @@ export default function AccessModulePage() {
       </Card>
 
       <p className="acc4-note">
-        权限来源按人话显示；角色或来源缺失时写「—（来源未提供）」，不补 0。
-        本页只读，不提供授权、撤销或角色编辑入口。
+        本页只读，不提供授权、撤销或角色编辑入口；缺失项写「—」并注明未提供，不补 0。
       </p>
       <Link className="acc4-link" to="/identity">
         返回组织与人员

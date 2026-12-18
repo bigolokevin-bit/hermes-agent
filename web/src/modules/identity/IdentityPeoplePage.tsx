@@ -5,9 +5,9 @@
  * 数字员工矩阵 /api/matrix、本租户身份 /api/auth/me。按骨架 density 排：
  * 绑定条 + 归属筛选 + 台账表 + 口径/待处理 + 状态/额度/最近变动。
  *
- * 纪律：整列没有读口就不渲染这一列，缺失在卡底「数据可用性」声明一次（走基元），
+ * 纪律：整列平台未提供就不渲染这一列，缺失在卡底「数据可用性」声明一次（走基元），
  * 正文只留单值的 `—`。角色、可管理员工、最近登录三列因此不出现在表头；管理员名单
- * 没有读口。最近管理员操作**有**读口（/api/audit），但该读口拒绝无过滤全表扫描
+ * 平台未提供。最近管理员操作**有**读口（/api/audit），但该读口拒绝无过滤全表扫描
  * （只带 limit 回 400 console.missing_filter），所以这张卡只取「最近 7 天」窗口并在
  * 卡底写明窗口边界，不叫「最近 N 条」。窗口外为空时卡底写「窗口真为空」。
  * 所有数字来自本轮读到的行，不补 0、不搬骨架的示例数字。
@@ -200,7 +200,7 @@ useEffect(() => {
       items.push({
         key: "draft",
         text: `${draft.map((row) => row.name).join("、")} 尚未激活`,
-        action: "重发邀请",
+        action: "重新发送邀请",
         tone: "warn",
       });
     }
@@ -209,7 +209,7 @@ useEffect(() => {
       items.push({
         key: "unassigned",
         text: `${unassigned.map((row) => row.name).join("、")} 未填部门`,
-        action: "补部门",
+        action: "设置部门",
         tone: "info",
       });
     }
@@ -296,7 +296,7 @@ useEffect(() => {
         <>
           <BindBar testId="identity-people-bind">
             <b>身份绑定</b>
-            <span className="id-mono">{binds.total}</span> 行台账
+            <span className="id-mono">{binds.total}</span> 名成员
             <span className="id-sep" aria-hidden="true">
               ·
             </span>
@@ -311,7 +311,7 @@ useEffect(() => {
               </>
             ) : null}
             <span className="id-grow" />
-            <PlannedButton testId="identity-people-bind-open">查看绑定</PlannedButton>
+            <PlannedButton testId="identity-people-bind-open">查看账号绑定</PlannedButton>
           </BindBar>
 
           <div className="id-chips" role="group" aria-label="按绑定状态筛选">

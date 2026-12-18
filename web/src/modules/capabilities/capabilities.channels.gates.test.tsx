@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 //
 // console-capabilities-gates 3.3：发送门 / 熔断 / 最近拦截三块都没有独立读口，
-// 所以每块只出「未接入 + 缺的读口 + 需要的字段形状」的声明；三块各自独立可被推翻
+// 所以每块只出「平台未提供 + 缺的读口 + 需要的字段形状」的声明；三块各自独立可被推翻
 // ——只给其中一块的数据，另两块的声明必须还在。任何恒为 0 的计数都不得上屏。
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -77,19 +77,23 @@ const BASE = {
 };
 
 describe("平台接入 3.3：三块缺口声明", () => {
-  it("三块都没有读口时各出一块声明，点名读口与字段形状，且屏上没有恒为 0 的计数", async () => {
+  it("三块都平台未提供时各出一块声明，不点名路径与字段形状，且屏上没有恒为 0 的计数", async () => {
     stub(BASE);
     await render();
     expect(q("cap-send-gate")?.getAttribute("data-state")).toBe("missing");
     expect(q("cap-breaker")?.getAttribute("data-state")).toBe("missing");
     expect(q("cap-recent-blocks")?.getAttribute("data-state")).toBe("missing");
-    expect(text("cap-send-gate-tag")).toBe("未接入");
-    expect(text("cap-send-gate-port")).toContain("/api/messaging/gate");
-    expect(text("cap-send-gate-needs")).toContain("timeout_fallback");
-    expect(text("cap-breaker-port")).toContain("/api/gateway/status");
-    expect(text("cap-breaker-needs")).toContain("opened_at");
-    expect(text("cap-recent-blocks-port")).toContain("/api/messaging/events");
-    expect(text("cap-recent-blocks-needs")).toContain("recent_blocks");
+    expect(text("cap-send-gate-tag")).toBe("平台未提供");
+    // 声明只写人话：路径与字段形状不再上屏。
+    expect(q("cap-send-gate-port")).toBeNull();
+    expect(q("cap-send-gate-needs")).toBeNull();
+    expect(q("cap-breaker-port")).toBeNull();
+    expect(q("cap-breaker-needs")).toBeNull();
+    expect(q("cap-recent-blocks-port")).toBeNull();
+    expect(q("cap-recent-blocks-needs")).toBeNull();
+    expect(text("cap-send-gate-detail")).toContain("拿不到放行与拦截计数");
+    expect(text("cap-breaker-detail")).toContain("拿不到熔断状态与触发史");
+    expect(text("cap-recent-blocks-detail")).toContain("拿不到拦截台账");
     // 承诺词一律不出现。
     const body = container.textContent ?? "";
     expect(body).not.toContain("即将支持");
@@ -130,12 +134,12 @@ describe("平台接入 3.3：三块缺口声明", () => {
     expect(q("cap-recent-blocks")?.getAttribute("data-state")).toBe("missing");
   });
 
-  it("只给 recent_blocks 空数组是真 0；给非空数组出真值行，另两块声明不动", async () => {
+  it("只给 recent_blocks 空数组是已确认没有；给非空数组出真值行，另两块声明不动", async () => {
     stub({ ...BASE, recent_blocks: [] });
     await render();
     expect(q("cap-recent-blocks")?.getAttribute("data-state")).toBe("zero");
-    expect(text("cap-recent-blocks-tag")).toBe("无（真 0）");
-    expect(text("cap-recent-blocks-detail")).toContain("真 0");
+    expect(text("cap-recent-blocks-tag")).toBe("已确认没有");
+    expect(text("cap-recent-blocks-detail")).toContain("已确认没有");
     expect(q("cap-send-gate")?.getAttribute("data-state")).toBe("missing");
     expect(q("cap-breaker")?.getAttribute("data-state")).toBe("missing");
 

@@ -60,7 +60,7 @@ const B = { documentId: "d_b", fileName: "B 表.xlsx", mimeType: "xlsx", sizeByt
 const EMPTY = { mimeType: "pdf", sizeBytes: 9 }; // 无名无标识
 const SP = {
   asOf: "2026-11-19T08:00:00Z",
-  items: [{ spaceId: "sp_x", name: "测试空间", docCount: 2, status: "synced" }],
+  items: [{ spaceId: "sp_x", name: "测试知识库", docCount: 2, status: "synced" }],
 };
 const wire = () =>
   fetchMock.mockImplementation((url: string) => {

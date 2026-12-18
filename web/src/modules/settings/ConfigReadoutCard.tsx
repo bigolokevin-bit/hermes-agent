@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------ *
- * 卡内「上游配置读数」：把 /api/config 里与这张卡相关的键逐个上屏。
+ * 卡内「相关配置读数」：把 /api/config 里与这张卡相关的键逐个上屏。
  *
  * 为什么不是直接把值填进骨架字段：骨架字段与配置键不是一一对应
  * （「最大并发运行」↔ max_live_sessions / max_concurrent_sessions 两个候选），
@@ -15,7 +15,7 @@ const STATE_TAG: Record<CardConfigState, string> = {
   failed: failureCopy("label").headline,
   provided: "已读到",
   nullish: "键在，值为空",
-  absent: "回包无此段",
+  absent: "无此项",
 };
 
 export function ConfigCardReadout({ cardId, probe }: { cardId: string; probe: ConfigProbe }) {
@@ -28,7 +28,7 @@ export function ConfigCardReadout({ cardId, probe }: { cardId: string; probe: Co
     <section className="set5-gap" data-state={readout.state} data-testid={`set5-cfg-${cardId}`}>
       <div className="set5-gap-head">
         <h4 className="set5-gap-title" data-testid={`set5-cfg-title-${cardId}`}>
-          上游配置读数
+          相关配置读数
         </h4>
         <span className="set5-gap-tag set5-micro" data-testid={`set5-cfg-tag-${cardId}`}>
           {readout.state === "loading" ? STATE_TAG.loading : `${STATE_TAG[readout.state]}${specs.length > 0 ? ` · ${valued}/${specs.length}` : ""}`}

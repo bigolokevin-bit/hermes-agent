@@ -5,17 +5,17 @@
  * 角色定义取平台角色读口（`/api/identity/roles`），行与成员数来自平台；读口
  * 本轮没到时才退回成员台账里**显式给出**的 role 值，并渲染一行「未读到角色
  * 定义」的占位行，列头与六类动作照样立着，不删表、不补示例勾叉。读口只给
- * 角色名与成员数，六类动作的允许与条件没有上游读数：格内留 `—`，缺读口只在
+ * 角色名与成员数，六类动作的允许与条件没有上游读数：格内留 `—`，平台未提供只在
  * 卡底「数据可用性」声明一次。
  *
  * 有读口的部分按骨架密度做实：部门归组、成员明细（部门范围 / 状态）、异常与
  * 建议都由成员台账现算；副行按骨架形制写「角色 × 6 类动作 · 条件权限」。
  */
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 
 import { Pill } from "@/components/console/Pill";
 
-import { DASH, IdCard, IdentityHead, KvList, PlannedButton } from "./bits";
+import { DASH, IdCard, IdentityHead, PlannedButton } from "./bits";
 import {
   departmentBuckets,
   lifecyclePill,
@@ -26,10 +26,7 @@ import {
 import { useIdentity } from "./useIdentity";
 import "./identity.css";
 
-const ACTION_COLS = ["查看", "运行任务", "写入配置", "审批", "安装", "删除"] as const;
-const MATRIX_COLS = ["角色", ...ACTION_COLS, "成员"] as const;
 const ROSTER_COLS = ["角色", "成员", "人数", "范围"] as const;
-const LEGEND = "✓ 允许 · ◐ 条件 · — 未知（无读口）";
 const CHIP_MAX = 3;
 
 interface DeptGroup {
@@ -133,23 +130,6 @@ function ledgerAdvice(members: MemberRow[], groups: DeptGroup[]): Advice[] {
 }
 
 /** 矩阵/清单里没有值的格：等宽破折号，不补 0、不补示例。 */
-function DashCell({ right }: { right?: boolean }) {
-  return <td className={`${right ? "id-right " : ""}id-center id-mono`}>{DASH}</td>;
-}
-
-/** 占位行首格：灰字承载列宽，后六格与成员格留破折号。 */
-/**
- * 占位行只写一次缺读事实，**不逐格铺 `—`**：格内 `—` 是「这一格的值没读到」，
- * 整行都没有数据时逐格铺破折号只会把页面画成报错图（2026-11-24 评审口径）。
- */
-function EmptyRoleRow({ cols, children }: { cols: number; children: ReactNode }) {
-  return (
-    <tr className="id-row-empty">
-      <td colSpan={cols}>{children}</td>
-    </tr>
-  );
-}
-
 export function IdentityRolesPage() {
   const { phase, data, message, denied, requestId, reload } = useIdentity();
   const members = useMemo(() => data?.members ?? [], [data]);
@@ -189,7 +169,6 @@ export function IdentityRolesPage() {
   const namedCount = namedGroups.length;
   const assignedCount = namedGroups.reduce((sum, group) => sum + group.members.length, 0);
   const unassignedCount = members.length - assignedCount;
-  const actionCount = ACTION_COLS.length;
 
   const sub =
     phase === "ready" ? (
@@ -199,13 +178,12 @@ export function IdentityRolesPage() {
             <b className="id-num">{matrixRows.length}</b> 个角色
           </>
         ) : (
-          "角色定义未读到"
-        )}{" "}
-        × <b className="id-num">{actionCount}</b> 类动作
+          "平台未提供角色定义"
+        )}
         <span className="id-sep" aria-hidden="true">
           ·
         </span>
-        条件权限未读到
+        权限明细平台未提供
       </>
     ) : (
       "角色与权限读取中…"
@@ -244,92 +222,19 @@ export function IdentityRolesPage() {
       ) : (
         <>
           <IdCard
-            title="角色 × 动作"
-            count={<span className="id-legend">{LEGEND}</span>}
+            title="角色权限"
+            count="只读"
             testId="identity-matrix-card"
-            flush
-            note="行 = 角色 · 列 = 六类动作 · 右端 = 成员数"
-            availability={[
-              rolesReady
-                ? {
-                    label: "权限矩阵",
-                    reason: "平台没有给出六类动作的允许与条件，格内不显示推断值",
-                  }
-                : {
-                    label: "角色定义/权限矩阵",
-                    reason: "没有读到角色定义，行按成员台账里写明的角色起；六类动作没有数据",
-                  },
-            ]}
+            note="角色名与人数见下方名册；权限明细平台没有提供。"
           >
-            <div className="id-tw">
-              <table className="id-table id-table--matrix" data-testid="identity-matrix-table">
-                <thead>
-                  <tr>
-                    {MATRIX_COLS.map((col, index) => (
-                      <th
-                        key={col}
-                        scope="col"
-                        className={
-                          index === 0 ? undefined : index === MATRIX_COLS.length - 1 ? "id-right" : "id-center"
-                        }
-                      >
-                        {col}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {matrixRows.length === 0 ? (
-                    <EmptyRoleRow cols={MATRIX_COLS.length}>
-                      {rolesReady ? "平台没有返回角色定义" : "未读到角色定义"}
-                    </EmptyRoleRow>
-                  ) : (
-                    matrixRows.map((row) => (
-                      <tr key={row.name}>
-                        <td>{row.name}</td>
-                        {ACTION_COLS.map((col) => (
-                          <DashCell key={col} />
-                        ))}
-                        <td className="id-right id-mono">{row.count ?? DASH}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <p className="id-decl" data-testid="identity-matrix-declared">
+              平台未提供角色权限明细：六个动作（查看、运行任务、写入配置、审批、安装、删除）的允许与条件都没有数据，部门范围、双人复核与金额阈值也没有数据。
+              <a className="id-link" href="#/access" data-testid="identity-matrix-access-link">
+                到访问控制查看角色范围
+              </a>
+              。
+            </p>
           </IdCard>
-
-          <div className="id-grid2">
-            <IdCard
-              title="条件说明"
-              count="按角色"
-              testId="identity-role-cond-card"
-              availability={[
-                { label: "条件权限", reason: "部门范围、双人复核与金额阈值都没有数据" },
-              ]}
-            >
-              <KvList
-                rows={[
-                  { k: "部门范围", v: <span className="id-mono">{DASH}</span> },
-                  { k: "双人复核", v: <span className="id-mono">{DASH}</span> },
-                  { k: "金额阈值", v: <span className="id-mono">{DASH}</span> },
-                ]}
-              />
-            </IdCard>
-
-            <IdCard title="权限来源" count="3 层叠加" testId="identity-role-source-card">
-              <p className="id-formula">（角色权限 并 部门范围） 交 门禁状态</p>
-              <details className="id-scope" data-testid="identity-role-source-details">
-                <summary>先并后交是什么意思？</summary>
-                <p className="id-decl">
-                  先并后交：角色与部门给的范围合并，再由门禁收紧；双人模式下单人仍不可执行。
-                </p>
-                <p className="id-decl">
-                  权限变更应在访问控制里做，不在员工配置里做；员工配置只决定这个数字员工用哪套角色。
-                </p>
-              </details>
-            </IdCard>
-          </div>
 
           <div className="console-split">
             <div className="id-stack">
@@ -562,7 +467,7 @@ export function IdentityRolesPage() {
                   <a
                     className="id-link"
                     href="#/audit"
-                    title="提权记录走审计读口（/api/audit?action=grant.created），本页还没接这张卡。"
+                    title="提权记录在审计事件里，本页不列条目。"
                   >
                     去审计 →
                   </a>

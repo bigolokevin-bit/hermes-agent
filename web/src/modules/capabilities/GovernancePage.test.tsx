@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 /**
- * 能力治理管理页（S9）测试：列表读取、空态、未接入/拒绝/错误诚实态、
+ * 能力治理管理页（S9）测试：列表读取、空态、平台未提供/拒绝/错误诚实态、
  * 注册/批准/停用/授权/撤销/检查的写门控与 405/403/409 诚实态。
  *
  * 写口断言的是页面真的把服务原文带回来了（capg-write-message），
- * 以及 405 之后表单禁用并挂出「写口未开放」横幅 —— 不报告假成功。
+ * 以及 405 之后表单禁用并挂出「暂不能操作」横幅 —— 不报告假成功。
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -211,11 +211,11 @@ describe("CapabilityGovernancePage reads", () => {
     expect(q("capg-list-rows")).toBeNull();
   });
 
-  it("a missing route renders 未接入 with the copy, never a fake list", async () => {
+  it("a missing route renders 平台未提供 with the copy, never a fake list", async () => {
     mockReads({ listError: unknownRoute(CAPABILITIES_PATH) });
     render();
     await waitFor(() => q("capg-unwired") !== null, "unwired");
-    expect(text()).toContain("能力治理未接入：这个环境没有可读的能力清单路由。");
+    expect(text()).toContain("平台未提供能力清单，这一页暂不能读。");
     expect(q("capg-list-rows")).toBeNull();
   });
 
@@ -297,7 +297,7 @@ describe("CapabilityGovernancePage writes", () => {
     click("capg-row-select");
     await waitFor(() => q("capg-detail")?.getAttribute("data-capability-id") === "cap_demo", "detail");
     withCsrf();
-    fetchReply(false, 405, { code: "console.read_only", message: "写口未开放" });
+    fetchReply(false, 405, { code: "console.read_only", message: "暂不能操作" });
     click("capg-approve");
     await waitFor(() => q("capg-write-readonly") !== null, "readonly banner");
     expect(q("capg-write-status")?.getAttribute("data-kind")).toBe("readonly");

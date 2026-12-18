@@ -11,7 +11,7 @@
  *   denied   403/404 → ONE body for both, no row data in front of it
  *   error    a nameable failure: human sentence + copyable request id + retry
  *
- * Writes are honest by construction: 405 latches 「本环境写口未开放」 and
+ * Writes are honest by construction: 405 latches 「本环境暂不能操作」 and
  * disables the forms; the server's own message rides through verbatim; success
  * re-reads the routes it touched — the page never claims a save it did not
  * see acknowledged. Permission is enforced server-side (capability.read /
@@ -218,7 +218,7 @@ function DetailCard({
           {detail.status === "unwired" || detail.status === "denied" ? (
             <p className="m-0 max-w-prose break-words text-xs text-muted-foreground" data-testid={`capg-detail-${detail.status}`}>
               {detail.status === "unwired"
-                ? "这个环境没有能力详情的读口。"
+                ? "平台未提供能力详情。"
                 : "这条能力的详情暂时看不到：要么尚未对你开放，要么当前环境还没有提供它。"}
             </p>
           ) : null}
@@ -348,7 +348,7 @@ function GrantsCard({
           <div role="alert" className="flex min-w-0 flex-col gap-1" data-testid={`capg-grants-${grants.status}`}>
             <p className="m-0 max-w-prose break-words text-xs text-muted-foreground">
               {grants.status === "unwired"
-                ? "这个环境没有授权目录的读口，授权信息按未接入记。"
+                ? "平台未提供授权目录，授权信息按未提供显示。"
                 : grants.status === "denied"
                 ? "授权目录暂时看不到：要么尚未对你开放，要么当前环境还没有提供它。"
                 : "授权目录这次没有读出来。"}
@@ -569,7 +569,7 @@ function RegisterCard({
           <h2 className={`m-0 min-w-0 break-words text-sm font-semibold ${themedBody}`}>注册新能力</h2>
         </header>
         <p className="m-0 max-w-prose break-words text-xs text-muted-foreground">
-          保存要走控制台写入口（登录、CSRF、幂等键）；类型为 tool / mcp / skill，风险为 low / medium / high，
+          类型与风险等级必填；
           版本、负责人、来源必填；能力 ID 与签名可留空。
         </p>
         <form
@@ -641,7 +641,7 @@ function WriteStatus({ write }: { write: { label: string; outcome: WriteOutcome 
     : outcome.kind === "no_session"
     ? "需要登录后才能提交：这次没有保存任何修改。"
     : outcome.kind === "readonly"
-    ? "本环境的写口未开放（控制台处于只读模式），这次修改没有保存。"
+    ? "本环境暂不能修改（控制台处于只读模式），这次修改没有保存。"
     : outcome.kind === "forbidden"
     ? "你没有执行这次修改的权限，这次没有保存任何修改；需要时请联系工作区管理员。"
     : outcome.kind === "conflict"
@@ -956,7 +956,7 @@ export function CapabilityGovernancePage(): ReactNode {
     phase === "ready"
       ? `能力目录已接入；共 ${listState.rows.length} 条${selectedId ? `；已选 ${selectedId}` : ""}。`
       : phase === "unwired"
-      ? "能力治理未接入：这个环境没有可读的能力清单路由。"
+      ? "平台未提供能力清单，这一页暂不能读。"
       : null;
 
   return (
@@ -965,7 +965,7 @@ export function CapabilityGovernancePage(): ReactNode {
         <h2 className={`m-0 min-w-0 break-words text-xl font-semibold ${themedBody}`}>能力治理</h2>
         <p className="m-0 max-w-prose break-words text-xs text-muted-foreground">
           这一页读能力目录与授权记录，并提供注册、批准、停用、授权、撤销与检查；服务没给的项记 `—`，
-          写入口未开放时表单会诚实禁用，不会报告假的保存成功。
+          暂不能修改时表单会禁用，不会报告假的保存成功。
         </p>
       </header>
 
@@ -994,9 +994,9 @@ export function CapabilityGovernancePage(): ReactNode {
       {phase === "unwired" ? (
         <Card role="alert" className="border-border bg-card" data-testid="capg-unwired">
           <CardContent className="flex min-w-0 flex-col gap-1 px-4 py-6">
-            <p className={`m-0 min-w-0 break-words text-sm ${themedBody}`}>能力治理未接入</p>
+            <p className={`m-0 min-w-0 break-words text-sm ${themedBody}`}>平台未提供能力清单。</p>
             <p className="m-0 max-w-prose break-words text-xs text-muted-foreground">
-              这个环境没有可读的能力清单路由（{CAPABILITIES_PATH} 返回未接入）。这里不会显示任何猜测的能力清单或授权关系。
+              这里不会显示任何猜测的能力清单或授权关系。
             </p>
             <RequestIdLine requestId={listState.failure?.requestId ?? null} testId="capg-unwired-rid" />
           </CardContent>
@@ -1097,7 +1097,7 @@ export function CapabilityGovernancePage(): ReactNode {
               <CardContent className="flex min-w-0 items-start gap-2 px-4 py-3">
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <p className="m-0 max-w-prose break-words text-xs text-muted-foreground">
-                  本环境的写口未开放（控制台处于只读模式）：表单已禁用，不会提交，也不会报告成功。
+                  本环境暂不能修改（控制台处于只读模式）：表单已禁用，不会提交，也不会报告成功。
                 </p>
               </CardContent>
             </Card>

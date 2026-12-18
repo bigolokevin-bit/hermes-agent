@@ -59,11 +59,11 @@ describe("检查点策略表 + 最近轮换声明 2.2", () => {
     expect(container.querySelectorAll('[data-testid^="set5-checkpoint-row-"]')).toHaveLength(7);
   });
 
-  it("缺 checkpoints 段写未接入并点名，不写成没有策略", async () => {
+  it("缺 checkpoints 段写平台未提供并点名，不写成没有策略", async () => {
     fetchJSON.mockResolvedValue({ providers: {} });
     await render(<CheckpointTable />);
     expect(q("set5-checkpoint")?.getAttribute("data-phase")).toBe("absent");
-    expect(text("set5-checkpoint-absent")).toContain("未接入");
+    expect(text("set5-checkpoint-absent")).toContain("平台未提供");
     expect(text("set5-checkpoint-absent")).toContain("/api/config");
     expect(text("set5-checkpoint-absent")).toContain("不是「没有检查点策略」");
     expect(q("set5-checkpoint-table")).toBeNull();

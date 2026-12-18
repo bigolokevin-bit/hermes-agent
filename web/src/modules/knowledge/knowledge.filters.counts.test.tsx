@@ -1,9 +1,9 @@
 // R218 — 类型/来源筛选 × 计数同源护栏（纯测试单：零产品改动，未造控件）。
 // 名实换算（按派工四点实测口径，全部落进断言）：
-// · ?source= 不存在（source 只是空间行「来源」列标签）→「类型×来源」叠加映射为
+// · ?source= 不存在（source 只是知识库行「来源」列标签）→「类型×来源」叠加映射为
 //   ?ktype=（旧 type 只读兜底、清除双删）× ?q= × 本地名筛的真实叠加。
 // · 计数锚分面不可互换：**检索面** = kn9-count-docs（HitCount）+ kn-row-copy-<i>；
-//   **空间详情面** = kn3-page-cap（50 常量位/「已加载 M 篇」可变位）+ kn-row-copy-space-<i>。
+//   **知识库详情面** = kn3-page-cap（50 常量位/「已加载 M 篇」可变位）+ kn-row-copy-space-<i>。
 // · 「清空 type 恰 1 次取数」名实不符：筛选全本地（读口不吃 q/sort/ktype）——实测 0 次
 //   新请求，按 0 断言（urls 快照逐字 + 无 cursor=），不制造请求。
 // · 「切 source 时 type chip 不动」改测：切桶只动 ktype、其余 URL 参逐字（R118② 锁过，
@@ -98,7 +98,7 @@ const B = { documentId: "d_b", fileName: "B 表.xlsx", mimeType: "xlsx", sizeByt
 const C = { documentId: "d_c", fileName: "C 运维手册.pdf", mimeType: "application/pdf", sizeBytes: 512, updatedAt: "2026-11-19T05:00:00Z" };
 const SP = {
   asOf: "2026-11-19T08:00:00Z",
-  items: [{ spaceId: "sp_x", name: "测试空间", docCount: 3, status: "synced" }],
+  items: [{ spaceId: "sp_x", name: "测试知识库", docCount: 3, status: "synced" }],
 };
 const wire = (docs: unknown[]) =>
   fetchMock.mockImplementation((url: string) => {

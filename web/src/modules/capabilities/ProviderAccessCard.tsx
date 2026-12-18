@@ -376,7 +376,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
       ? [{ label: "正在生效的模型", reason: "服务端没有可用的生效读数" }]
       : []),
     ...(currentFallbacks !== null && currentFallbacks.length === 0
-      ? [{ label: "回退链", reason: "配置里回退链是空的（真零），留空就不写这一项" }]
+      ? [{ label: "回退链", reason: "配置里回退链是空的（已确认没有），留空就不写这一项" }]
       : []),
   ];
 
@@ -384,7 +384,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
     <ConsoleCard
       label={<CardTitle title="接入模型供应商" />}
       action={
-        // 目录读不到时不端「— 个供应商可选」：卡底的「数据可用性」已经声明过一次缺读口，
+        // 目录读不到时不端「— 个供应商可选」：卡底的「数据可用性」已经声明过一次平台未提供，
         // 正文不再重复铺一个没有数的计数。
         rows === null ? undefined : <span className="cap-action">{`${count(rows.length)} 个供应商可选`}</span>
       }
@@ -427,7 +427,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
                 <GapBody
                   read={env.read}
                   loading="正在读取供应商目录…"
-                  zero="供应商目录是空的（真零）"
+                  zero="供应商目录是空的（已确认没有）"
                   onRetry={env.reload}
                   retrying={env.retrying}
                 />

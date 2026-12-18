@@ -7,7 +7,7 @@
  * 各站点逐步改调用这里；没迁的站点仍在用原文，改完一批少一批。
  *
  * 为什么要收在这里：同一句话在 141 个站点手搓，改一次要改 59 个文件；
- * 而且 `not_wired` / `bad_shape` 的站点大多挂着「重试」按钮——同一份回包重试
+ * 而且 `not_wired` / `bad_shape` 的站点大多挂着「重试」按钮——同一份平台返回重试
  * 不会有第二个结果，唯一真正可重试的是 `timeout`。`retryable` 就是这条判据。
  */
 
@@ -20,11 +20,11 @@ export type FailureKey =
   | "detail_gone"
   | "label";
 
-/** 各键点名要用的上下文：读口名 / 回包里缺的段名与字段名。 */
+/** 各键点名要用的上下文：读口名 / 平台返回里缺的段名与字段名。 */
 export interface FailureCopyContext {
   /** not_wired：哪个读口没有接入。 */
   port?: string;
-  /** bad_shape：回包里缺的段名（或字段名）。 */
+  /** bad_shape：平台返回里缺的段名（或字段名）。 */
   segment?: string;
   /** bad_shape：因此读不到的字段。 */
   field?: string;
@@ -55,15 +55,15 @@ export function failureCopy(key: FailureKey, ctx: FailureCopyContext = {}): Fail
     case "not_wired":
       // 读口名 + 不报声明；重试无用，也不要请求编号。
       return {
-        headline: `缺读口：${ctx.port ?? ""}没有接入，这一项不报。`,
+        headline: `平台未提供：${ctx.port ?? ""}这一项暂时不显示。`,
         detail: null,
         needRequestId: false,
         retryable: false,
       };
     case "bad_shape":
-      // 段名/字段名 + 请求编号；同一份回包重试无效。
+      // 段名/字段名 + 请求编号；同一份平台返回重试无效。
       return {
-        headline: `回包里没有${ctx.segment ?? ""}这一段，${ctx.field ?? ""}读不到。`,
+        headline: `平台返回里没有${ctx.segment ?? ""}这一段，${ctx.field ?? ""}读不到。`,
         detail: null,
         needRequestId: true,
         retryable: false,
@@ -94,7 +94,7 @@ export function failureCopy(key: FailureKey, ctx: FailureCopyContext = {}): Fail
       };
     case "read_failed":
       // 读口失败里最长的那一类：整页/整卡读不到。盘点表原文，一字未改。
-      // 与 timeout 的区别是「有回包、但读不出这项数据」，重试可能有用（换一次请求）。
+      // 与 timeout 的区别是「有平台返回、但读不出这项数据」，重试可能有用（换一次请求）。
       return {
         headline: "这次没能读取这项数据，请稍后重试。",
         detail: null,

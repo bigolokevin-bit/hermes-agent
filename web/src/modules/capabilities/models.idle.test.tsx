@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 //
-// 「未接入 · 有密钥未启用」卡的行为闸：
+// 「平台未提供 · 有密钥未启用」卡的行为闸：
 //   差值 = 供应商目录里配了密钥（/api/env 的 is_set）× 模型目录里登记了模型（/api/model/options）。
 //   两个读口都读全才列清单；任一没读全就只写依赖，不列清单、也不写「没有」。
-// 背景：这张卡原先在屏上写「模型目录没有读口」「清单等模型目录接回来再列」——
+// 背景：这张卡原先在屏上写「模型目录平台未提供」「清单等模型目录接回来再列」——
 // 而同一页的「可用模型」卡已经从 /api/model/options 读到真目录，两句话互相打架。
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -128,7 +128,7 @@ async function mount() {
 const text = () => container.textContent ?? "";
 const all = (sel: string) => Array.from(container.querySelectorAll<HTMLElement>(sel));
 
-describe("未接入卡 · 有密钥未启用", () => {
+describe("平台未提供卡 · 有密钥未启用", () => {
   it("两个读口都读全：列出配了密钥但模型目录里没登记的供应商（deepseek），不列已登记的 alibaba", async () => {
     stub({ ...BASE, "/api/model/options": { status: 200, body: modelOptions(["alibaba"]) } });
     await mount();
@@ -137,7 +137,7 @@ describe("未接入卡 · 有密钥未启用", () => {
     expect(idle[0]).toContain("deepseek");
     expect(idle[0]).toContain("DEEPSEEK_API_KEY");
     expect(text()).not.toContain("接回来再列");
-    expect(text()).not.toContain("模型目录没有读口");
+    expect(text()).not.toContain("平台未提供：模型目录这一项");
   });
 
   it("差集为空时说「对上了」并给出基数，不写假的 0", async () => {

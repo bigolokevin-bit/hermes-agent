@@ -13,8 +13,8 @@ export interface ConsoleCardProps extends HTMLAttributes<HTMLDivElement> {
   /** 卡底一行 11px 弱色口径行（数据截至/来源/统计范围）。 */
   note?: ReactNode;
   /**
-   * 缺读口清单：有值即渲染可折叠的「数据可用性」卡底块。
-   * 缺读口只在这里声明一次，正文一律只留 `—`，不再往版面里铺散文。
+   * 平台未提供清单：有值即渲染可折叠的「数据可用性」卡底块。
+   * 平台未提供只在这里声明一次，正文一律只留 `—`，不再往版面里铺散文。
    */
   availability?: { label: string; reason?: string }[];
 }

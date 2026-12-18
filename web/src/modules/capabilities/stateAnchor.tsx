@@ -84,7 +84,7 @@ export function stateAnchor(input: StateAnchorInput): StateAnchor {
     case "denied":
       return {
         lead: "无权读取这条数据。",
-        detail: `${heading || `${input.subject}读口未接入`}${reason ? `。原因：${reasonText}` : ""}`,
+        detail: `${heading || `${input.subject}读口平台未提供`}${reason ? `。原因：${reasonText}` : ""}`,
         detailTestid: null,
         title: `原因：${reasonText || "当前账号拿不到这份数据"}。${gapText}${idText}去处：到审批中心提交开通申请，链接在下方；这里不显示猜测的行，也不补样例。`,
       };

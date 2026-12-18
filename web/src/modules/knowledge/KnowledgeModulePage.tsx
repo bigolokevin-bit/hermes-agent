@@ -1,5 +1,5 @@
 /**
- * `/knowledge` — 内层四面：空间台账、数据接入、检索、运行事件引用（外层入口名见 shell/routes.ts）。
+ * `/knowledge` — 内层四面：知识库台账、数据接入、检索、运行事件引用（外层入口名见 shell/routes.ts）。
  *
  * The page is seven real reads: knowledge spaces, the designated data-source read
  * answered as 接入任务, document登记, the knowledge search read, the retrieval audit
@@ -48,7 +48,6 @@ import { updatedText } from "./updated";
 import {
   CITATIONS_URL,
   DOCUMENTS_URL,
-  KNOWLEDGE_GAP,
   RECORDS_URL,
   SESSIONS_URL,
   DOCUMENTS_UNWIRED_HEAD,
@@ -137,7 +136,7 @@ interface DeepCrumb {
 const CrumbReport = createContext<(crumb: DeepCrumb | null) => void>(() => {});
 
 /**
- * 全库文档登记这一条读，全页只发一次：顶部的「按文档名搜索」和空间面的「文档清单」
+ * 全库文档登记这一条读，全页只发一次：顶部的「按文档名搜索」和知识库面的「文档清单」
  * 问的是同一个问题，各发一次读就是同一条数据问两遍。由页面根挂一次，两处消费同一份。
  */
 const DocsReadContext = createContext<Read<DocRow> | null>(null);
@@ -326,11 +325,11 @@ function RequestId({ id, testid }: { id: string | null; testid: string }): React
 /**
  * wave-128 第四改·面题 — 堆在同一屏的多个读口，过去只有「来源：…」一行小字打头，
  * 读图时看不出是几套（UX r4 维度 7 未销项①「两套读口块纵堆：未变一套、未改分段」）。
- * 这里给每个面一个可见分节题。用词一律**不**与内层 tab 标签同名（空间台账 / 接入对象 /
- * 检索命中…），否则同屏出现两个「知识空间」，正是上一轮被扣的复读。
+ * 这里给每个面一个可见分节题。用词一律**不**与内层 tab 标签同名（知识库台账 / 接入对象 /
+ * 检索命中…），否则同屏出现两个「知识库」，正是上一轮被扣的复读。
  */
 const SURFACE_FACE_TITLE: Record<SurfaceKey, string> = {
-  spaces: "空间台账",
+  spaces: "知识库台账",
   documents: "接入对象",
   "ingest-status": "接入健康",
   tasks: "接入任务",
@@ -371,16 +370,16 @@ interface SurfaceProps<T> {
   onRetry: () => void;
   empty: (value: SurfaceValue<T>) => ReactNode;
   render: (value: SurfaceValue<T>) => ReactNode;
-  /** 未接入正文的说法；每个面点名自己的读口，403 与 404 仍共用同一份。 */
+  /** 平台未提供正文的说法；每个面点名自己的读口，403 与 404 仍共用同一份。 */
   unwiredHead?: string;
   unwiredHuman?: string;
   /**
-   * 只对 `/knowledge` 的空间列表与 `/knowledge/:spaceId` 的文档列表打开：给「读不到」
-   * 与「真 0」各挂一个机器可判的 knD-state-* 标记（可见正文一字不改，403 与 404 同体）。
+   * 只对 `/knowledge` 的知识库列表与 `/knowledge/:spaceId` 的文档列表打开：给「读不到」
+   * 与「已确认没有」各挂一个机器可判的 knD-state-* 标记（可见正文一字不改，403 与 404 同体）。
    */
   honestState?: boolean;
   /**
-   * R62 — 三面统一四态的机器可判探针：`knN-state-*`（含 empty 的「真 0」与「筛空」之分）、
+   * R62 — 三面统一四态的机器可判探针：`knN-state-*`（含 empty 的「已确认没有」与「筛空」之分）、
    * `knN-error-*`/`knN-rid-*`/`knN-retry-*`。全部 display:none、零可见变化（knD-marker 同手法）。
    */
   probe?: { id: string; noMatch: boolean };
@@ -402,7 +401,7 @@ function Surface<T>({
   onRetry,
   empty,
   render,
-  unwiredHead = "未接入",
+  unwiredHead = "平台未提供",
   unwiredHuman = UNWIRED_HUMAN,
   honestState = false,
   probe,
@@ -411,7 +410,7 @@ function Surface<T>({
 }: SurfaceProps<T>): ReactNode {
   const value = state.kind === "ready" ? state.value : null;
   const stamp = value?.stamp ?? null;
-  // 机器可判的诚实态标记：不可用 / 无权 / 真 0，各一个 testid；不渲染任何可见文字。
+  // 机器可判的诚实态标记：不可用 / 无权 / 已确认没有，各一个 testid；不渲染任何可见文字。
   const honestMarker = !honestState
     ? null
     : state.kind === "unwired"
@@ -421,7 +420,7 @@ function Surface<T>({
       : value && value.rows.length === 0
         ? "knD-state-empty"
         : null;
-  // R62 — knN 探针读数：empty 分「真 0」与「筛空」；错误族（未接入/无权/登录失效/失败）
+  // R62 — knN 探针读数：empty 分「已确认没有」与「筛空」；错误族（平台未提供/无权/登录失效/失败）
   // 各挂 error/retry 探针，rid 只在真有请求编号时挂。全部零可见变化。
   const knnState =
     state.kind === "ready"
@@ -514,7 +513,7 @@ function Surface<T>({
       ) : null}
 
       {state.kind === "unwired" ? (
-        <div className="knw5-unwired" data-testid={`${testid}-unwired`} role="status" title={KNOWLEDGE_GAP}>
+        <div className="knw5-unwired" data-testid={`${testid}-unwired`} role="status" title="平台未提供：这一项读不到">
           <b>{unwiredHead}</b>
           <span className="knw5-wrap">{unwiredHuman}</span>
           <RequestId id={state.requestId} testid={`${testid}-request-id`} />
@@ -981,15 +980,15 @@ function SpaceTable({
           {rows.map((row, index) => {
             const rowKey = row.id !== "" ? row.id : `space-${index}`;
             const code = shortId(row.id);
-            // 名称缺失但标识在场：屏上写 11px「未命名空间」，不再用「—」占位；
+            // 名称缺失但标识在场：屏上写 11px「未命名知识库」，不再用「—」占位；
             // 短码只作行内预览的临时身份。
             const nameTitle =
               row.nameReason === null
                 ? undefined
                 : code !== null
                   ? row.id
-                  : `空间名：${row.nameReason}`;
-            const nameLabel = row.nameReason === null ? row.name : "未命名空间";
+                  : `知识库名：${row.nameReason}`;
+            const nameLabel = row.nameReason === null ? row.name : "未命名知识库";
             // 授权不可用的行：字段是「未核实」而不是「空」——一个词说清整行，不再逐格堆「—」。
             const docsCell = row.docsReason !== null && row.blocked ? "未核实" : row.docs;
             const atCell = row.atReason !== null && row.blocked ? "未核实" : updatedText(row.atRaw).value;
@@ -1004,7 +1003,7 @@ function SpaceTable({
                         to={spaceLink(row.id)}
                         tabIndex={tabIndexFor(index)}
                         aria-current={active === index ? "true" : undefined}
-                        title="看这个空间里的文档：文档预览抽屉只对文档行打开，请进入空间后预览文档"
+                        title="看这个知识库里的文档：文档预览抽屉只对文档行打开，请进入知识库后预览文档"
                       >
                         <Highlight text={nameLabel} needle={needle} testid="kn9-mark-space" />
                       </Link>
@@ -1018,12 +1017,12 @@ function SpaceTable({
                           <Highlight text={nameLabel} needle={needle} testid="kn9-mark-space" />
                         </span>
                         {/* R102：无标识行不给链接，只给这块文本；不写剪贴板、不造 id。 */}
-                        <span className="knw5-sub" data-testid="kn-space-nolink" title="该空间没有可用标识">
-                          点不进文档列表：该空间没有可用标识
+                        <span className="knw5-sub" data-testid="kn-space-nolink" title="该知识库没有可用标识">
+                          点不进文档列表：该知识库没有可用标识
                         </span>
                       </>
                     )}
-                    {/* 状态跟着名字走：骨架的「索引」列今天没有读口，整列不渲染；
+                    {/* 状态跟着名字走：骨架的「索引」列今天平台未提供，整列不渲染；
                         上游真给的状态词仍是真值（认不出的值写「待核实」，不猜）。
                         上游根本没给状态的行不占位：整卡只在卡底「数据可用性」声明一次。 */}
                     {row.statusRaw !== null ? (
@@ -1084,8 +1083,8 @@ function SpaceTable({
 
 /* ------------------------------------------------------------------ *
  * 骨架块语法（console-v4-skeleton L3977-4286）
- * 三个 pane 的块清单、卡头微标签、页脚「缺读口：<列名>」都收在这一组里，
- * 页面其余部分只负责给块喂真读数。没有读口的列一律写「—」，绝不填样例。
+ * 三个 pane 的块清单、卡头微标签、页脚「平台未提供：<列名>」都收在这一组里，
+ * 页面其余部分只负责给块喂真读数。平台未提供的列一律写「—」，绝不填样例。
  * ------------------------------------------------------------------ */
 
 /** 页内副行：左侧 11px 描述 + 右端等宽真读数（骨架 data-sub 的位置）。 */
@@ -1114,7 +1113,7 @@ function CardBlock({
   testid: string;
   /** 整宽表格：卡体不加左右内距，表头与行自己带 14px。 */
   flush?: boolean;
-  /** 缺读口清单：只在卡底声明一次，正文一律只留「—」或骨架行。 */
+  /** 平台未提供清单：只在卡底声明一次，正文一律只留「—」或骨架行。 */
   availability?: { label: string; reason?: string }[];
   children?: ReactNode;
 }): ReactNode {
@@ -1136,8 +1135,8 @@ function CardBlock({
 }
 
 /**
- * 没有读口的卡：表头照骨架列出列名，正文写清这块缺什么，页脚逐列点名
- * 「缺读口：…」。空表不造行、不写 0、不画假百分比。
+ * 平台未提供的卡：表头照骨架列出列名，正文写清这块缺什么，页脚逐列点名
+ * 「平台未提供：…」。空表不造行、不写 0、不画假百分比。
  */
 function MissingCard({
   label,
@@ -1153,13 +1152,13 @@ function MissingCard({
   reason?: string;
 }): ReactNode {
   return (
-    <CardBlock label={label} meta={meta} testid={testid} foot={`缺读口：${columns.join("、")}`}>
+    <CardBlock label={label} meta={meta} testid={testid} foot={`平台未提供：${columns.join("、")}`}>
       <p className="knv-missing">{reason ?? "这块没有可用的读取口，列先留空。"}</p>
     </CardBlock>
   );
 }
 
-/** 可引用文档表：只列回包实际给的三列（文档 | 状态 | 更新时间），不借历史引用的列。 */
+/** 可引用文档表：只列平台返回实际给的三列（文档 | 状态 | 更新时间），不借历史引用的列。 */
 function CitableDocTable({ rows }: { rows: CitableDocRow[] }): ReactNode {
   return (
     <div className="knw5-scroll">
@@ -1197,15 +1196,25 @@ function CitableDocTable({ rows }: { rows: CitableDocRow[] }): ReactNode {
 /** 一条读的形制：useSurface 的返回值，卡片只消费它，不自己发读。 */
 type Read<T> = { state: Surf<T>; retry: () => void };
 
-/* 缺读口卡不摆骨架灰条（Oracle P2-03）：这些卡没有读口、也就没有加载态，
+/* 平台未提供卡不摆骨架灰条（Oracle P2-03）：这些卡平台未提供、也就没有加载态，
  灰条只会把「空位」冒充成「正在加载」。骨架形制只留给真在读的 Surface；
- 缺读口卡一律只给一句诚实声明，列位口径写进句子本身。 */
+ 平台未提供卡一律只给一句诚实声明，列位口径写进句子本身。 */
 
-/** 未命中问题：问答侧没有读口，只声明缺什么，不摆骨架行。 */
-function MissesCard(): ReactNode {
+/** 未命中问题：问答侧平台未提供，只声明缺什么，不摆骨架行。 */
+/**
+ * 诊断带上平台没给的四项合成一张清单：一处声明，不摆四张空卡。
+ * 恢复后逐项自动出现真实数据。
+ */
+function ProvidedListCard(): ReactNode {
   return (
-    <CardBlock label="未命中问题" meta="近 7 天" testid="knv-spaces-misses">
-      <p className="knv-missing">问答侧没有未命中问题的读口：卡里保留问题与次数的列位，不列样例问题，也不写次数。</p>
+    <CardBlock label="平台未提供" meta="诊断项" testid="knv-spaces-provided">
+      <ul className="knv-provided">
+        <li>未命中问题与次数（近 7 天）</li>
+        <li>员工记忆条数与最近写入</li>
+        <li>保留期、容量上限与过期处理</li>
+        <li>待确认的记忆冲突与审核人</li>
+      </ul>
+      <p className="knv-missing">这四项都没有可读数据：不列样例，也不写次数；恢复后会自动显示真实数据。</p>
     </CardBlock>
   );
 }
@@ -1213,7 +1222,7 @@ function ScopeCard({ rows }: { rows: SpaceRow[] }): ReactNode {
   return (
     <CardBlock
       label="权限边界"
-      meta="空间先于检索"
+      meta="知识库先于检索"
       testid="knv-spaces-scope"
       flush
       availability={[{ label: "写入权限" }, { label: "引用策略" }, { label: "可见范围明细" }]}
@@ -1222,7 +1231,7 @@ function ScopeCard({ rows }: { rows: SpaceRow[] }): ReactNode {
         <table className="knw5-table knw5-table--scroll" data-testid="knv-spaces-scope-table">
           <thead>
             <tr>
-              <th scope="col">知识空间</th>
+              <th scope="col">知识库</th>
               <th scope="col">可见范围</th>
               <th scope="col" className="num">文档</th>
               <th scope="col">写入</th>
@@ -1235,11 +1244,11 @@ function ScopeCard({ rows }: { rows: SpaceRow[] }): ReactNode {
                 row.nameReason === null
                   ? row.name
                   : row.id !== ""
-                    ? `空间 · ${shortId(row.id)}`
-                    : `第 ${index + 1} 个空间`;
+                    ? `知识库 · ${shortId(row.id)}`
+                    : `第 ${index + 1} 个知识库`;
               return (
                 <tr key={row.id || `scope-${index}`}>
-                  <td data-label="知识空间">{name}</td>
+                  <td data-label="知识库">{name}</td>
                   <td data-label="可见范围" className="xs muted" title={row.kindRaw ?? undefined}>
                     {row.kind ?? (row.blocked ? "未核实" : "")}
                   </td>
@@ -1257,54 +1266,13 @@ function ScopeCard({ rows }: { rows: SpaceRow[] }): ReactNode {
         </table>
       </div>
       <p className="knv-missing">
-        权限模型上游无读口：写入与引用两列保留列头、本页不列值；可见范围只取上游的空间类型字段（常规空间等），不推断到具体部门。缺口维度见卡底「数据可用性」。
+        权限模型上游无读口：写入与引用两列保留列头、本页不列值；可见范围只取上游的知识库类型字段（常规知识库等），不推断到具体部门。缺口维度见卡底「数据可用性」。
       </p>
     </CardBlock>
   );
 }
 
 /** 记忆条目：不在本页读面上，只声明缺什么，不摆骨架行。 */
-function MemoryCard(): ReactNode {
-  return (
-    <CardBlock label="记忆条目" meta="只对所属员工可见" testid="knv-spaces-memory">
-      <p className="knv-missing">员工记忆不在这个页面的读面上：不展示样例记忆，也不写条数。</p>
-    </CardBlock>
-  );
-}
-
-/** 保留策略：保留期 / 上限 / 过期处理都没有读口，只声明缺什么，不摆骨架行。 */
-function RetentionCard(): ReactNode {
-  return (
-    <CardBlock label="保留策略" meta="全局" testid="knv-spaces-retention">
-      <p className="knv-missing">保留期、条数上限与过期处理都没有读口，这里只占字段位。</p>
-    </CardBlock>
-  );
-}
-
-/** 待确认：记忆冲突没有读口，只声明缺什么，不摆骨架行。 */
-function PendingCard(): ReactNode {
-  return (
-    <CardBlock label="待确认" meta="记忆冲突" testid="knv-spaces-pending">
-      <p className="knv-missing">待确认的记忆冲突没有读口：这里保留列位，不列样例条目。</p>
-    </CardBlock>
-  );
-}
-
-/**
- * The spaces list plus the cross-space keyword box on top of it.
- *
- * Probed 2026-11-20 with the login cookie: the space read answers the same
- * `knowledge.not_wired` envelope whether or not `q` is attached (`/api/knowledge/spaces`
- * rid 2d1c31a157, `?q=人事` rid 5ee17e9c79, `?limit=20&q=人事` rid 1d642de41d, and
- * `/api/knowledge/sources?limit=20&q=人事` rid 062fdadca8), and `/api/console-sessions`
- * and `/api/audit` simply ignore an added `q`. No read accepts a keyword today, so the
- * box filters what this read already returned and says exactly that — it never claims a
- * server-side search, and typing a keyword issues no request at all.
- */
-/**
- * 空间表落定之后才挂的两条读：文档清单与「可引用」。分开挂的理由是加载态只发一条读——
- * 空间读还没回来时，这两张卡各自空转只会让首屏多两次无效等待。读不到就照实说读不到。
- */
 function SpacesSurface({
   nonce,
   spaceLink,
@@ -1336,8 +1304,8 @@ function SpacesSurface({
     },
     `spaces|${nonce}`,
   );
-  // P2-15 —— 唯一空间自动选中：台账落定后若恰好一个带标识的空间，交父级 replace
-  // 进地址栏（不新增历史记录）。每次挂载只判这一次：loading/error/空/多空间不选，
+  // P2-15 —— 唯一知识库自动选中：台账落定后若恰好一个带标识的知识库，交父级 replace
+  // 进地址栏（不新增历史记录）。每次挂载只判这一次：loading/error/空/多知识库不选，
   // 用户主动返回列表（backLink 撤掉 space=）或已有深链时也不再抢选。
   const autoPick = useRef(false);
   const readyRows = surface.state.kind === "ready" ? surface.state.value.rows : null;
@@ -1359,7 +1327,7 @@ function SpacesSurface({
   };
 
   // R68 — 开合行内预览：本身不写 URL；检索行内展开（?sdoc=）在场时开预览 = 静默关它（只删 sdoc=，不抢焦点）。
-  // ---- R57 — 复制空间清单：文本只取当前屏上可见行（含「已加载 N 个空间」的口径行），此路不发任何请求。
+  // ---- R57 — 复制知识库清单：文本只取当前屏上可见行（含「已加载 N 个知识库」的口径行），此路不发任何请求。
   // 与 knF/knG 同一手法：回执带内容签名，检索词或列表一变，旧的「已复制 N 行」立即作废。
   const copyText = spaceCopyText(shown, loaded.length, text);
   const [copyState, setCopyState] = useState<{ kind: "copied" | "failed"; sig: string } | null>(null);
@@ -1387,8 +1355,8 @@ function SpacesSurface({
     copyAct,
   );
 
-  // 副行走骨架形制：`N 个空间 · 文档 N 篇 · 可读 N 个 · 未读到 N 个`。四个数都只认读口真给的；
-  // 文档合计里只要有一个可读空间没给数，就写「未读全」而不是把缺的当 0。
+  // 副行走骨架形制：`N 个知识库 · 文档 N 篇 · 可读 N 个 · 未读到 N 个`。四个数都只认读口真给的；
+  // 文档合计里只要有一个可读知识库没给数，就写「未读全」而不是把缺的当 0。
   const unreadable = loaded.filter((row) => row.blocked);
   const readableRows = loaded.filter((row) => !row.blocked);
   const docsTotal = (() => {
@@ -1417,7 +1385,7 @@ function SpacesSurface({
       : "正在读取知识库…";
   // 真空：只有一个「新建知识库」主按钮（在列表上方）+ 一句空态，不摆空表头、筛选与统计。
   const emptyList = surface.state.kind === "ready" && loaded.length === 0;
-  // 详情诊断带（缺读口占位卡）：与旧 render 内嵌卡同一门控——读口落定且筛后仍有行才挂，
+  // 详情诊断带（平台未提供占位卡）：与旧 render 内嵌卡同一门控——读口落定且筛后仍有行才挂，
   // 行数据同源 shown；卡片只是挪出主体表所在的 Surface，出现条件与数据一字不变。
   const diagVisible = surface.state.kind === "ready" && shown.length > 0;
   const headRight =
@@ -1439,7 +1407,7 @@ function SpacesSurface({
         }}
       >
         <label className="knw5-field">
-          <span className="knw5-sr-only">跨空间搜索</span>
+          <span className="knw5-sr-only">跨知识库搜索</span>
           <input
             id="kn8-input"
             className="knw5-input"
@@ -1447,7 +1415,7 @@ function SpacesSurface({
             value={text}
             onChange={(event) => setDraft({ from: keyword, text: event.target.value })}
             onKeyDown={roving.onInputKeyDown}
-            placeholder="按空间名或来源搜索"
+            placeholder="按知识库名或来源搜索"
             data-testid="kn8-global-input"
             aria-describedby="kn9-count"
           />
@@ -1504,8 +1472,8 @@ function SpacesSurface({
             </EmptyNote>
           ) : (
             <EmptyNote testid="knN-empty-text-spaces" knn="no-match">
-              没有匹配的空间：已加载的 {loaded.length} 个空间里没有名字或来源含「{text.trim()}」的空间。
-              这是本地筛选的结果，不代表库里没有这样的空间。
+              没有匹配的知识库：已加载的 {loaded.length} 个知识库里没有名字或来源含「{text.trim()}」的知识库。
+              这是本地筛选的结果，不代表库里没有这样的知识库。
               <button type="button" className="knw5-drill" data-testid="kn8-global-empty-clear" onClick={clear}>
                 清空
               </button>
@@ -1521,7 +1489,7 @@ function SpacesSurface({
             availability={[
               { label: "向量数 · 命中率 · 索引状态",
                 reason: "上游不返回这三项：列表不设这三列，也不补 0 或样例" },
-              { label: "空间状态", reason: "上游没有给出状态的行不占位：状态只写上游真值" },
+              { label: "知识库状态", reason: "上游没有给出状态的行不占位：状态只写上游真值" },
             ]}
           >
             <SpaceTable
@@ -1568,28 +1536,21 @@ function SpacesSurface({
           <textarea
             className="knI-fallback"
             data-testid="knI-copy-fallback"
-            aria-label="手动复制空间清单文本"
+            aria-label="手动复制知识库清单文本"
             readOnly
             rows={Math.min(8, shown.length + 3)}
             value={copyText}
           />
         ) : null}
       </div>
-      {/* 详情诊断带：缺读口占位卡从主体 Surface 里挪出来，单独成带——主体归主体、诊断归诊断。
+      {/* 详情诊断带：平台未提供占位卡从主体 Surface 里挪出来，单独成带——主体归主体、诊断归诊断。
           出现条件=读口落定且筛后仍有行（与旧内嵌位置逐字同门控），行数据同源 shown；
           三态不合并、缺字段不补造的口径全部留在各卡自己文案里。 */}
       {diagVisible ? (
         <div className="knv-zone--diag" data-testid="knv-spaces-diag">
           <h3 className="knw5-surface-title">详情诊断</h3>
-          <div className="knv-grid knv-g2">
-            <MissesCard />
-          </div>
           <ScopeCard rows={shown} />
-          <MemoryCard />
-          <div className="knv-grid knv-g2">
-            <RetentionCard />
-            <PendingCard />
-          </div>
+          <ProvidedListCard />
         </div>
       ) : null}
     </div>
@@ -1674,7 +1635,7 @@ function SourceFreshness(): ReactNode {
                         [
                           row.requestId ? `请求编号 ${row.requestId}` : null,
                           row.statusDetail,
-                          row.status === "unwired" ? KNOWLEDGE_GAP : null,
+                          row.status === "unwired" ? "平台未提供" : null,
                         ]
                           .filter((part): part is string => part !== null && part !== "")
                           .join(" · ") || undefined
@@ -1832,7 +1793,7 @@ function SpaceDetailSurface({
   spaceId: string;
   backLink: string;
 }): ReactNode {
-  // 空间名不靠 URL 回显：它来自指定空间读口。读不到就用短码，原因放 title。
+  // 知识库名不靠 URL 回显：它来自指定知识库读口。读不到就用短码，原因放 title。
   const names = useSurface<SpaceRow>(
     () => {
       markKnwLoading("spaces", SPACES_URL);
@@ -1852,10 +1813,10 @@ function SpaceDetailSurface({
   const knownSpace =
     names.state.kind === "ready" ? names.state.value.rows.find((row) => row.id === spaceId) ?? null : null;
   const spaceCode = shortId(spaceId);
-  const spaceLabel = knownSpace?.name ?? (spaceCode ? `空间 · ${spaceCode}` : "空间");
+  const spaceLabel = knownSpace?.name ?? (spaceCode ? `知识库 · ${spaceCode}` : "知识库");
   const spaceTitle = knownSpace
-    ? "名字取自空间读口"
-    : `${spaceId}｜空间名没读到（还没有接通、没有权限，或这个标识不在已加载的库列表里），这里只显示标识尾段。`;
+    ? "名字取自知识库读口"
+    : `${spaceId}｜知识库名没读到（还没有接通、没有权限，或这个标识不在已加载的库列表里），这里只显示标识尾段。`;
   const report = useContext(CrumbReport);
   useEffect(() => {
     report({ space: { label: spaceLabel, title: spaceTitle } });
@@ -1901,8 +1862,8 @@ function SearchDocTable({
   tabIndexFor: (index: number) => number;
   indexBase?: number;
 }): ReactNode {
-  // R132 — 列表级行复制（主 tab 检索表）：持有派工原名 id；空间详情侧带 -space- 后缀。
-  // R169 实测修复（真缺陷）：本表按空间分组渲染、每组一个实例——改前 index={index}
+  // R132 — 列表级行复制（主 tab 检索表）：持有派工原名 id；知识库详情侧带 -space- 后缀。
+  // R169 实测修复（真缺陷）：本表按知识库分组渲染、每组一个实例——改前 index={index}
   // 组内各自起 0，跨组同屏 testid 重号（违反唯一性与「i 连续 0..M-1」交付语义）；
   // 改后 index={indexBase + index}，偏移与 roving 的 tabIndexFor(start + index) 同源。
   const rowCopy = useRowCopyBar("kn-row-copy-status", "kn-row-copy-fallback");
@@ -1912,7 +1873,7 @@ function SearchDocTable({
         <thead>
           <tr>
             <th scope="col">文档名</th>
-            <th scope="col">所属空间</th>
+            <th scope="col">所属知识库</th>
             <th scope="col">类型</th>
             <th scope="col">大小</th>
             <th scope="col">更新</th>
@@ -1941,7 +1902,7 @@ function SearchDocTable({
                     <Highlight text={row.name} needle={needle} testid="kn9-mark-doc" />
                   </Link>
                 </td>
-                <td data-label="所属空间">
+                <td data-label="所属知识库">
                   <span data-testid="kn6-search-space" title={row.spaceRaw ?? row.spaceLabel ?? undefined}>
                     {row.spaceLabel ?? "—"}
                   </span>
@@ -2041,10 +2002,10 @@ function DocumentNameSearch({
       {openKey !== "" && openSpaceRaw ? (
         <p className="knw5-sub">
           <span data-testid="kn6-search-detail-space-note" title={openSpaceRaw}>
-            这条来自另一个空间：
+            这条来自另一个知识库：
           </span>
           <Link className="knB-link" data-testid="knB-crumb-space" to={spaceLink(openSpaceRaw)}>
-            {openRow?.spaceLabel ?? `空间 · ${shortId(openSpaceRaw) ?? ""}`}
+            {openRow?.spaceLabel ?? `知识库 · ${shortId(openSpaceRaw) ?? ""}`}
           </Link>
         </p>
       ) : null}
@@ -2132,7 +2093,7 @@ function DocumentNameSearch({
           )
         }
         render={(value) => {
-          // R65 — 按所属空间分组：纯派生、组序=首现序、组内保持既有序；折叠的组不挂行，
+          // R65 — 按所属知识库分组：纯派生、组序=首现序、组内保持既有序；折叠的组不挂行，
           // roving 的 tab 序始终等于可见行的 DOM 序。
           const groups = groupRowsBySpace(value.rows);
           let visibleBefore = 0;
@@ -2153,7 +2114,7 @@ function DocumentNameSearch({
                       onClick={() =>
                         setCollapsedGroups((cur) => ({ ...cur, [group.key]: !(cur[group.key] === true) }))
                       }
-                      title={group.raw !== null ? `空间标识：${group.raw}` : "上游没有给出这个空间的标识"}
+                      title={group.raw !== null ? `知识库标识：${group.raw}` : "上游没有给出这个知识库的标识"}
                       data-testid="kn-group-toggle"
                     >
                       <span className="kn-group-header" data-testid="kn-group-header">
@@ -2193,7 +2154,7 @@ function DocumentNameSearch({
                   </dd>
                 </div>
                 <div>
-                  <dt>所属空间</dt>
+                  <dt>所属知识库</dt>
                   <dd title={openRow.spaceRaw ?? undefined}>{openRow.spaceLabel ?? "—"}</dd>
                 </div>
                 <div>
@@ -2461,7 +2422,7 @@ function TaskTable({
  * 入库状态：the dispatcher-named status read. Same row shape as 数据源接入任务
  * because the questions are the same (which source, when, how far, how many), but
  * it is a separate request with its own provenance line and its own honest
- * 「未接入」 wording — the two reads never borrow each other's numbers.
+ * 「平台未提供」 wording — the two reads never borrow each other's numbers.
  */
 function IngestStatusSurface({ nonce }: { nonce: string }): ReactNode {
   const surface = useSurface<IngestTaskRow>(
@@ -2520,8 +2481,8 @@ async function readAllTasks(): Promise<SurfaceValue<IngestTaskRow>> {
 /**
  * 数据源 pane（骨架 sources 7 块）：连接器 / 清洗规则 / 问题 / 队列 / 切分 /
  * 失败处理 / 最近摄入。连接器走 `/api/knowledge/sources` 读口，实测该读口仍是
- * `knowledge.not_wired`（未接上游，2026-12-04）；其余没有读口的块照骨架列出列名
- * 并写「缺读口」，不用样例连接器充数。
+ * `knowledge.not_wired`（未接上游，2026-12-04）；其余平台未提供的块照骨架列出列名
+ * 并写「平台未提供」，不用样例连接器充数。
  */
 function SourcesPane({ nonce }: { nonce: string }): ReactNode {
   const surface = useSurface<IngestTaskRow>(() => readAllTasks(), `tasks|${nonce}`);
@@ -2543,7 +2504,7 @@ function SourcesPane({ nonce }: { nonce: string }): ReactNode {
     ? `${scopeWord} ${rows.length} 个连接器 · ${okCount} 正常 · ${warnRows.length} 需重新授权 · ${writeOnly} 只写${
         capped ? " · 还有更多未取" : ""
       }`
-    : "本控制台不提供连接器：外部资料请走知识空间导入（上传文档或贴网页链接）。本环境尚未接入知识库。";
+    : "本控制台不提供连接器：外部资料请走知识库导入（上传文档或贴网页链接）。本环境尚平台未提供知识库。";
   return (
     <div className="knv-pane">
       <PaneSubline
@@ -2558,8 +2519,8 @@ function SourcesPane({ nonce }: { nonce: string }): ReactNode {
         testid="knv-sources-connectors"
         foot={
           ready
-            ? "缺读口：目标库、同步、操作"
-            : "缺读口：连接器、类型、目标库、同步、最近同步、本次条数、状态、操作"
+            ? "平台未提供：目标库、同步、操作"
+            : "平台未提供：连接器、类型、目标库、同步、最近同步、本次条数、状态、操作"
         }
       >
         {/* 2.4 写操作未接通：按钮常在但禁用，并写明原因；不做成点了没反应的假按钮。 */}
@@ -2608,7 +2569,7 @@ function SourcesPane({ nonce }: { nonce: string }): ReactNode {
           meta="入库前"
           columns={["规则", "状态"]}
           testid="knv-sources-clean"
-          reason="清洗规则没有读口，也没有写接口；这里不摆可点的开关。"
+          reason="清洗规则平台未提供，也没有写接口；这里不摆可点的开关。"
         />
         {warnRows.length > 0 ? (
           <CardBlock label="问题" meta={`${warnRows.length} 条`} testid="knv-sources-problems">
@@ -2657,7 +2618,7 @@ function SourcesPane({ nonce }: { nonce: string }): ReactNode {
       </CardBlock>
 
       {/* 这一块的读口（/api/documents）今天接通：有真行就上屏，缺字段照实说缺。 */}
-      <CardBlock label="文档登记" meta="跨空间 · 读口原文" testid="knv-sources-documents">
+      <CardBlock label="文档登记" meta="跨知识库 · 读口原文" testid="knv-sources-documents">
         <IngestSurface nonce={nonce} title="" />
       </CardBlock>
     </div>
@@ -2731,7 +2692,7 @@ function SearchSurface({ nonce, query, onSearch }: SearchSurfaceProps): ReactNod
           }
           empty={() => (
             <EmptyNote>
-              {`没有匹配结果：关键词「${query.trim()}」在已接入的知识空间里没有条目。接口已响应，不展示样例。`}
+              {`没有匹配结果：关键词「${query.trim()}」在已接入的知识库里没有条目。接口已响应，不展示样例。`}
               <Link
                 className="knw5-link"
                 to="/knowledge?tab=spaces&panel=evidence"
@@ -2780,7 +2741,7 @@ function RecordsSurface({ nonce }: { nonce: string }): ReactNode {
 
 /**
  * 证据与引用 pane（骨架 evidence 3 块）：检索诊断（4 个 KPI + 零命中问题 +
- * 检索参数）与可引用文档。检索诊断读口未接入，KPI 一律「—」；可引用文档真接——
+ * 检索参数）与可引用文档。检索诊断读口平台未提供，KPI 一律「—」；可引用文档真接——
  * 这个读口给的是已发布文档的可引用清单（文档 | 状态 | 更新时间），不是引用事件史；
  * 历史会话里的引用在下面的「最近会话里的引用」。
  */
@@ -2792,7 +2753,7 @@ function EvidencePane({ nonce }: { nonce: string }): ReactNode {
   const value = surface.state.kind === "ready" ? (surface.state.value as CitableDocs) : null;
   const stamp = value?.stamp ?? null;
   const ready = surface.state.kind === "ready";
-  // 卡头的数是回包信封自带的可引用数；没给就写「未返回」，不拿行数顶。
+  // 卡头的数是平台返回信封自带的可引用数；没给就写「未返回」，不拿行数顶。
   const count = value?.count ?? null;
 
   return (
@@ -2803,13 +2764,13 @@ function EvidencePane({ nonce }: { nonce: string }): ReactNode {
         right={stamp ? `读取于 ${updatedText(stamp).value}` : undefined}
       />
 
-      {/* 检索诊断今天没有读口：四个空 KPI 只会在首屏摆四个「—」，
-          收成一张卡、一句缺读口声明；接上读口再按骨架铺回四个 KPI。 */}
+      {/* 检索诊断今天平台未提供：四个空 KPI 只会在首屏摆四个「—」，
+          收成一张卡、一句平台未提供声明；接上读口再按骨架铺回四个 KPI。 */}
       <CardBlock
         label="检索诊断"
         meta="近 7 天"
         testid="knv-evidence-diagnosis"
-        foot="缺读口：命中率、未命中、零命中率、平均检索"
+        foot="平台未提供：命中率、未命中、零命中率、平均检索"
       >
         <p className="knv-missing">检索诊断读口没有接入；这里不摆空 KPI，也不写 0 次查询。</p>
       </CardBlock>
@@ -2831,7 +2792,7 @@ function EvidencePane({ nonce }: { nonce: string }): ReactNode {
           meta="员工可覆盖"
           columns={["Top-K", "最低相关度", "重排", "无命中"]}
           testid="knv-evidence-params"
-          reason="检索参数没有读口；不把默认值写成当前生效值。"
+          reason="检索参数平台未提供；不把默认值写成当前生效值。"
         />
       </div>
 
@@ -2840,7 +2801,7 @@ function EvidencePane({ nonce }: { nonce: string }): ReactNode {
         label="可引用文档"
         meta={ready ? (count !== null ? `共 ${count.toLocaleString("zh-CN")} 篇` : "可引用数未返回") : "正在读取"}
         testid="knv-evidence-citations"
-        foot="缺读口：引用策略是否强制执行"
+        foot="平台未提供：引用策略是否强制执行"
       >
         <Surface
           testid="knw5-citations"
@@ -2912,7 +2873,7 @@ function SessionCitationsSurface({ nonce }: { nonce: string }): ReactNode {
         fetchJsonStrict(`/agent-api/api/console-sessions/${encodeURIComponent(row.sessionId)}`),
       ),
     );
-    // 每条回包按**原始下标**挂回它自己的会话：先 filter 再 zip 会错位，
+    // 每条平台返回按**原始下标**挂回它自己的会话：先 filter 再 zip 会错位，
     // 引用就会记到别的会话头上。读取失败的会话不进「已扫描」。
     const read: { session: SessionSummary; body: unknown }[] = [];
     settled.forEach((item, index) => {
@@ -3098,7 +3059,7 @@ export default function KnowledgeModulePage() {
     setSp(next);
   };
 
-  // P2-15 —— 唯一空间自动选中的落点：URL 已指定 space（深链）时不覆盖；
+  // P2-15 —— 唯一知识库自动选中的落点：URL 已指定 space（深链）时不覆盖；
   // replace 只改写当前地址，不新增 history 记录，其余 query 参数原样保留。
   const autoSelectSingleSpace = (id: string) => {
     if (spaceId !== "") return;
@@ -3124,7 +3085,7 @@ export default function KnowledgeModulePage() {
 
       {/* 骨架三个 pane 都没有「全库搜索」块；这一份文档检索收进可展开的次要位，
       默认收起，展开才占首屏。文档登记这条读全页只发一次（DocsReadProvider），
-      空间面的「文档清单」卡吃的是同一份。 */}
+      知识库面的「文档清单」卡吃的是同一份。 */}
       <DocsReadProvider nonce={nonce} active={forced === null}>
       {forced === null ? (
         <details className="knv-details" data-testid="knv-doc-search">

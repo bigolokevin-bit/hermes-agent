@@ -2,7 +2,7 @@
 // 名实换算（按实测，禁造控件/禁改产品凑 brief）：
 // · 「导出」族不存在：仅 data-export="absent" ×4（R190 源码级不变量）——清单复制实名
 //   knF-copy（详情面）/knG-copy（检索面）；`kn-list-copy` 不存在。
-// · ②「空态不显裸 0」+「计数位显 —」：kn3-page-cap 在真 0/error/denied/非法枚举实测
+// · ②「空态不显裸 0」+「计数位显 —」：kn3-page-cap 在已确认没有/error/denied/非法枚举实测
 //   **不渲染**（R108⑥/R157/R187 已锁）——不为此造第二句；可执行的新落点是计数位
 //   knF-lines/knG-lines（此前 grep 零命中=未锁），按产品真值断言。
 // · ③清筛选：读口不吃 q/sort/ktype——本地清零请求是产品事实（R207/R169/R118/R157
@@ -80,7 +80,7 @@ const A = { documentId: "d_a", fileName: "A 手册.pdf", mimeType: "application/
 const B = { documentId: "d_b", fileName: "B 表.xlsx", mimeType: "xlsx", sizeBytes: 1024, updatedAt: "2026-11-19T06:00:00Z" };
 const SP = {
   asOf: "2026-11-19T08:00:00Z",
-  items: [{ spaceId: "sp_x", name: "测试空间", docCount: 2, status: "synced" }],
+  items: [{ spaceId: "sp_x", name: "测试知识库", docCount: 2, status: "synced" }],
 };
 
 describe("knowledge empty-state export counters & search-face rid guards (R215, gap-only)", () => {

@@ -51,7 +51,7 @@ function wireJson() {
     if (url === SPACES) {
       return Promise.resolve({
         asOf: "2026-11-19T08:00:00Z",
-        items: [{ spaceId: "sp_1", name: "制度空间", docCount: 1, status: "synced" }],
+        items: [{ spaceId: "sp_1", name: "制度知识库", docCount: 1, status: "synced" }],
       });
     }
     if (url === DOCUMENTS_PLAIN) return Promise.resolve({ asOf: "2026-11-19T08:00:00Z", documents: [] });
@@ -227,15 +227,15 @@ describe("knowledge space detail — single file table contract", () => {
         return Promise.resolve({
           asOf: "2026-11-19T08:00:00Z",
           items: [
-            { spaceId: "sp_1", name: "制度空间", docCount: 2, status: "synced" },
-            { spaceId: "sp_2", name: "财务空间", docCount: 1, status: "synced" },
+            { spaceId: "sp_1", name: "制度知识库", docCount: 2, status: "synced" },
+            { spaceId: "sp_2", name: "财务知识库", docCount: 1, status: "synced" },
           ],
         });
       }
       if (url === DOCUMENTS_PLAIN) {
         return Promise.resolve({
           asOf: "2026-11-19T08:00:00Z",
-          documents: [{ documentId: "d1", fileName: "员工手册.pdf", spaceId: "sp_1", spaceName: "制度空间" }],
+          documents: [{ documentId: "d1", fileName: "员工手册.pdf", spaceId: "sp_1", spaceName: "制度知识库" }],
         });
       }
       return Promise.reject(new ApiError("这个数据接口还没有接入。", { status: 404, body: "", url, requestId: "rid-x" }));

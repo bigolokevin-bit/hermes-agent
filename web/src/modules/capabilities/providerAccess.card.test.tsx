@@ -247,7 +247,7 @@ describe("接入模型供应商 · 第 1 段 选供应商", () => {
     expect(text()).not.toMatch(/sk-[A-Za-z0-9_-]{12,}/);
   });
 
-  it("/api/env 没有读口时第一步点名缺读口，不摆空下拉", async () => {
+  it("/api/env 平台未提供时第一步点名平台未提供，不摆空下拉", async () => {
     stub({ ...BASE, "/api/env": { status: 502, body: { code: "console.upstream_unavailable" } } });
     await mount(<CapModelsPane />);
     expect(all(".cap-prov-pick select")).toHaveLength(0);

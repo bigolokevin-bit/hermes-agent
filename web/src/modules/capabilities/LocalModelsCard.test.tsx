@@ -99,20 +99,20 @@ describe("本机模型只读卡", () => {
     expect(text()).not.toContain("没有接入");
   });
 
-  it("status 少一段：两行说清是回包缺段，不崩也不编「未安装」", async () => {
+  it("status 少一段：两行说清是平台返回缺段，不崩也不编「未安装」", async () => {
     stub({ ...LIVE, "/api/local-models/status": { status: 200, body: { runtime_installed: false } } });
     await mount();
-    expect(text()).toContain("回包里没有");
+    expect(text()).toContain("平台返回里没有");
     expect(text()).not.toContain("未启动");
     // 另两条腿不受牵连：显存与目录照常读到。
     expect(rowText("可用显存")).toContain("9.5 / 36.0 GB");
     expect(rowText("候选目录")).toContain("5 个候选");
   });
 
-  it("目录空数组是真零：写「目录为空（真零）」，不算错误", async () => {
+  it("目录空数组是已确认没有：写「目录为空（已确认没有）」，不算错误", async () => {
     stub({ ...LIVE, "/api/local-models/catalog": { status: 200, body: { models: [] } } });
     await mount();
-    expect(rowText("候选目录")).toContain("目录为空（真零）");
+    expect(rowText("候选目录")).toContain("目录为空（已确认没有）");
     expect(rowText("候选目录")).not.toContain("没有接入");
   });
 
@@ -123,7 +123,7 @@ describe("本机模型只读卡", () => {
     expect(text()).toContain("运行时状态");
     expect(text()).toContain("显存预算");
     expect(text()).toContain("本机模型目录");
-    expect(text()).toContain("写口未开放，本卡只读");
+    expect(text()).toContain("暂不能操作，本卡只读");
     const details = container.querySelector("[data-availability-count]");
     expect(details?.getAttribute("data-availability-count")).toBe("4");
   });

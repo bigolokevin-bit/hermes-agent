@@ -487,7 +487,7 @@ describe("R199 ⑤ — 首屏读口就不可达：失败态与重试，不冒充
     const retry = q<HTMLButtonElement>("tol5-retry");
     expect(retry, "失败态提供重试钮").not.toBeNull();
     expect(retry!.textContent).toContain("重试");
-    expect(document.body.textContent, "故障不冒充真零").not.toContain("真零");
+    expect(document.body.textContent, "故障不冒充已确认没有").not.toContain("已确认没有");
     // 重试就是那五条路径再来一遍，不是切到另一条能返回空的腿。
     const before = reads().length;
     setToolsHandler();

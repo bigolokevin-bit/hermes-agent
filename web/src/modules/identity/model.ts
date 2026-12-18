@@ -6,7 +6,7 @@
  *   - 成员计数：总数 + 六种生命周期态的本轮计数。
  *   - 数字员工矩阵：每位成员的技能数、日 token 上限、月费上限、单次上限。
  *   - 本租户身份：账号名与 org_id（org_id 只进 title，不上屏）。
- *   - 部门名册：实测 404「该读口尚未接入」→ 记为未接线，不当错误态。
+ *   - 部门名册：实测 404「该读口尚平台未提供」→ 记为未接线，不当错误态。
  *   - 角色定义：平台角色读口（`/api/identity/roles`）→ 角色名、类型、成员数。
  *
  * 读口之外的字段一律交回 null，由页面「整列不渲染 + 卡底可用性清单」承接；
@@ -92,7 +92,7 @@ export interface IdentityData {
   /** 成员台账是否真的读到了（false = 读失败，页面走错误态）。 */
   membersReady: boolean;
   members: MemberRow[];
-  /** 部门名册读口是否接线（false = 404 未接入，不是错误）。 */
+  /** 部门名册读口是否接线（false = 404 平台未提供，不是错误）。 */
   departmentsWired: boolean;
   departments: DeptRow[];
   /** 成员计数读口本轮是否读到。 */
@@ -352,7 +352,7 @@ export function filterMembers(rows: MemberRow[], keyword: string): MemberRow[] {
   );
 }
 
-/** 读失败是否 = 「这一项没有读口」（404/501/503 统一按未接线处理）。 */
+/** 读失败是否 = 「这一项平台未提供」（404/501/503 统一按未接线处理）。 */
 export function isUnwired(error: unknown): boolean {
   return error instanceof ApiError && [404, 501, 503].includes(error.status);
 }

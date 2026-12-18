@@ -131,7 +131,7 @@ describe("待处理 pane 九卡骨架", () => {
     const release = document.querySelector('[data-testid="apr5-release-card"]') as HTMLElement;
     expect(release.querySelector(".apr5-th"), "no fake table head on a never-wired card").toBeNull();
     expect(release.querySelector(".apr5-gh"), "no fake ghost rows on a never-wired card").toBeNull();
-    expect(release.textContent).toContain("缺读口：配置发布审批列表没有接入，这一项不报。");
+    expect(release.textContent).toContain("平台未提供：配置发布审批列表这一项暂时不显示。");
   });
 
   it("指标带只用真值：待批 0 上屏，算不出的「最早提交」整项不出现", async () => {
@@ -146,7 +146,7 @@ describe("待处理 pane 九卡骨架", () => {
   it("缺读口只在卡底留一行 11px 声明，正文不写端点名", async () => {
     await mount();
     const releaseFoot = document.querySelector('[data-testid="apr5-release-missing"]') as HTMLElement;
-    expect(releaseFoot.textContent).toContain("缺读口");
+    expect(releaseFoot.textContent).toContain("平台未提供");
     const pageText = must(document.querySelector('[data-testid="apr5-page-pending"]'), "文本节点").textContent;
     expect(pageText).not.toContain("/api/");
     expect(pageText).not.toContain("console.");

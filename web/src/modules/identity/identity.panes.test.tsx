@@ -122,7 +122,7 @@ function route(url: unknown): Promise<unknown> {
   if (path.includes("/api/matrix")) return Promise.resolve(MATRIX);
   if (path.includes("/api/auth/me")) return Promise.resolve(ME);
   if (path.includes("/departments")) {
-    return Promise.reject(new ApiError("未接入", { status: 404, body: "{}", url: path }));
+    return Promise.reject(new ApiError("平台未提供", { status: 404, body: "{}", url: path }));
   }
   return Promise.reject(new ApiError("unknown", { status: 500, body: "{}", url: path }));
 }
@@ -243,9 +243,9 @@ describe("人员与访问 · 人员目录", () => {
       "管理员名单",
       "真人成员名录",
     ]);
-    // 管理员名单确实没有读口；最近管理员操作已经有卡（下一条钉行），不再出现在缺口清单，
-    // 也不许再写「审计日志没有读口」——那是过期声明。
-    expect(host.textContent ?? "").not.toContain("审计日志没有读口");
+    // 管理员名单确实平台未提供；最近管理员操作已经有卡（下一条钉行），不再出现在缺口清单，
+    // 也不许再写「审计日志平台未提供」——那是过期声明。
+    expect(host.textContent ?? "").not.toContain("审计日志平台未提供");
     expect(host.querySelector('[data-testid="identity-admins-card"]')).toBeNull();
     // 这一屏的卡有自己的 testid；骨架里的旧 id 仍不许凭空出现。
     expect(host.querySelector('[data-testid="identity-audit-card"]')).toBeNull();
@@ -389,7 +389,7 @@ describe("人员与访问 · 组织与部门", () => {
     expect(host.querySelectorAll('[role="tablist"]')).toHaveLength(0);
   });
 
-  it("名册接线后树按父子链建层级：零成员部门出现、成员挂靠、缺口改口不再说「没有读口」", async () => {
+  it("名册接线后树按父子链建层级：零成员部门出现、成员挂靠、缺口改口不再说「平台未提供」", async () => {
 mocked.mockImplementation(((url: unknown) => {
 const path = String(url);
 if (path.includes("/departments")) {
@@ -431,16 +431,16 @@ expect((rootLi.textContent ?? "").replace(/\s+/g, "")).toContain("临时访客0"
 // 部门数以名册为准（3 个），不再从成员反推。
 expect(flat('[data-testid="identity-departments-sub"]')).toBe("3个部门·3名成员·员工月费合计$120.00");
 
-// 缺口改口：层级已用上父子链，不再说「parent_id / path 还没用上」，也不再说没有读口。
+// 缺口改口：层级已用上父子链，不再说「parent_id / path 还没用上」，也不再说平台未提供。
 const tree = text('[data-testid="identity-dept-tree-card"]');
 expect(tree).not.toContain("parent_id / path 还没用上");
 expect(tree).not.toContain("零成员的部门不显示");
-expect(tree).not.toContain("部门名册没有读口");
+expect(tree).not.toContain("部门名册平台未提供");
 expect(gaps("identity-dept-tree-card")).toEqual(["部门人数", "成员未匹配名册"]);
 // 表侧缺口不变：名册行确实没有负责人/预算字段（SB2 实测确认）。
 expect(text('[data-testid="identity-dept-table-card"]')).toContain("没有负责人字段");
 expect(text('[data-testid="identity-dept-table-card"]')).toContain("没有预算字段");
-expect(host.textContent).not.toContain("部门名册没有读口");
+expect(host.textContent).not.toContain("部门名册平台未提供");
 });
 
 it("有成员没给金额时逐组点名，总合计也不许读成整份", async () => {
@@ -493,29 +493,18 @@ it("有成员没给金额时逐组点名，总合计也不许读成整份", asyn
 });
 
 describe("人员与访问 · 角色与权限", () => {
-  it("副行照骨架形制写角色 × 动作；矩阵六列照骨架，无角色读口时留一行占位行", async () => {
+  it("副行只报角色数与权限明细缺什么；整块权限矩阵改一行声明加去向", async () => {
     await mount(<IdentityRolesPage />);
-
-    expect(flat('[data-testid="identity-roles-sub"]')).toBe("角色定义未读到×6类动作·条件权限未读到");
-    expect(headers('[data-testid="identity-matrix-table"]')).toEqual([
-      "角色",
-      "查看",
-      "运行任务",
-      "写入配置",
-      "审批",
-      "安装",
-      "删除",
-      "成员",
-    ]);
-    const rows = [...host.querySelectorAll('[data-testid="identity-matrix-table"] tbody tr')];
-    expect(rows).toHaveLength(1);
-    // 2026-11-24 评审口径：整行都没有数据时只写一次缺读事实，不逐格铺 `—`
-    // （逐格破折号会把页面画成报错图）。
-    expect(cells(rows[0])).toEqual(["未读到角色定义"]);
-    expect(rows[0].querySelector("td[colspan]")).toBeTruthy();
-    expect(gaps("identity-matrix-card")).toEqual(["角色定义/权限矩阵"]);
-    // 表头与副行里不出现破折号（缺值只进格内）。
-    expect(headers('[data-testid="identity-matrix-table"]').some((h) => h.includes("—"))).toBe(false);
+    expect(flat('[data-testid="identity-roles-sub"]')).toBe("平台未提供角色定义·权限明细平台未提供");
+    // 六类动作全是未知：不画八列表格、不逐格铺 `—`，只写一次事实并给出能看的地方。
+    expect(host.querySelector('[data-testid="identity-matrix-table"]')).toBeNull();
+    const decl = text('[data-testid="identity-matrix-declared"]');
+    expect(decl).toContain("平台未提供角色权限明细");
+    expect(decl).toContain("六个动作");
+    expect(decl).toContain("部门范围、双人复核与金额阈值");
+    expect(decl).not.toContain("禁止");
+    const link = host.querySelector('[data-testid="identity-matrix-access-link"]');
+    expect(link?.getAttribute("href")).toBe("#/access");
     expect(text('[data-testid="identity-roles-sub"]')).not.toContain("—");
   });
 
@@ -536,12 +525,10 @@ describe("人员与访问 · 角色与权限", () => {
 
     await mount(<IdentityRolesPage />);
 
-    expect(flat('[data-testid="identity-roles-sub"]')).toBe("2个角色×6类动作·条件权限未读到");
-    const rows = [...host.querySelectorAll('[data-testid="identity-matrix-table"] tbody tr')];
-    expect(rows).toHaveLength(2);
-    expect(cells(rows[0])).toEqual(["平台管理员", "—", "—", "—", "—", "—", "—", "2"]);
-    expect(cells(rows[1])).toEqual(["审批人", "—", "—", "—", "—", "—", "—", "1"]);
-    expect(gaps("identity-matrix-card")).toEqual(["角色定义/权限矩阵"]);
+    expect(flat('[data-testid="identity-roles-sub"]')).toBe("2个角色·权限明细平台未提供");
+    expect(host.querySelector('[data-testid="identity-matrix-table"]')).toBeNull();
+    const rosterRows = [...host.querySelectorAll('[data-testid="identity-role-roster-table"] tbody tr')];
+    expect(rosterRows.map((row) => cells(row)[0])).toEqual(["平台管理员", "审批人"]);
   });
 
   it("角色读口接线后矩阵取平台角色与成员数，不再声称角色读口 404", async () => {
@@ -580,22 +567,11 @@ describe("人员与访问 · 角色与权限", () => {
 
     await mount(<IdentityRolesPage />);
 
-    expect(flat('[data-testid="identity-roles-sub"]')).toBe("2个角色×6类动作·条件权限未读到");
-    const rows = [...host.querySelectorAll('[data-testid="identity-matrix-table"] tbody tr')];
-    expect(rows).toHaveLength(2);
-    expect(cells(rows[0])).toEqual([
-      "Agent Console Viewer",
-      "—",
-      "—",
-      "—",
-      "—",
-      "—",
-      "—",
-      "1",
-    ]);
-    expect(cells(rows[1])).toEqual(["平台审批人", "—", "—", "—", "—", "—", "—", "2"]);
-    expect(gaps("identity-matrix-card")).toEqual(["权限矩阵"]);
-    expect(text('[data-testid="identity-matrix-card"]')).not.toContain("404");
+    expect(flat('[data-testid="identity-roles-sub"]')).toBe("2个角色·权限明细平台未提供");
+    expect(host.querySelector('[data-testid="identity-matrix-table"]')).toBeNull();
+    const decl = text('[data-testid="identity-matrix-declared"]');
+    expect(decl).toContain("平台未提供角色权限明细");
+    expect(decl).not.toContain("404");
     // P1-4：「按角色」卡与矩阵同源 —— 平台角色到了，名册不得再声称「未读到角色定义」；
     // 读口不回传成员名单 ⇒ 成员格留破折号，人数/范围取读口原值。
     const rosterRows = [...host.querySelectorAll('[data-testid="identity-role-roster-table"] tbody tr')];
@@ -605,12 +581,12 @@ describe("人员与访问 · 角色与权限", () => {
     expect(text('[data-testid="identity-role-roster-card"]')).not.toContain("未读到角色定义");
   });
 
-  it("矩阵图例如实说「未知」：平台没有权限读数时，破折号不得标成「禁止」（Oracle P1-⑧）", async () => {
+  it("权限明细缺什么如实写出来，破折号不标成「禁止」（Oracle P1-⑧）", async () => {
     await mount(<IdentityRolesPage />);
 
-    const legend = host.querySelector('[data-testid="identity-matrix-card"] .id-legend');
-    expect(legend?.textContent).toContain("未知");
-    expect(legend?.textContent).not.toContain("禁止");
+    const decl = text('[data-testid="identity-matrix-declared"]');
+    expect(decl).toContain("平台未提供");
+    expect(decl).not.toContain("禁止");
   });
 
   it("按部门聚合真台账：部门 / 成员数 / 成员 chip / 在职待激活", async () => {
@@ -680,7 +656,8 @@ describe("人员与访问 · 角色与权限", () => {
   it("9 张卡都有 h2 卡头；模块内不出 tablist / h1 / 示例数据", async () => {
     await mount(<IdentityRolesPage />);
 
-    expect(host.querySelectorAll("h2")).toHaveLength(9);
+    // 9 张卡里「条件说明」「权限来源」两张只有占位值与公式，已并进权限声明，剩 7 张。
+    expect(host.querySelectorAll("h2")).toHaveLength(7);
     expect(host.querySelectorAll('[role="tablist"]')).toHaveLength(0);
     expect(host.querySelectorAll("h1")).toHaveLength(0);
     expect(host.querySelectorAll("[data-fixture]")).toHaveLength(0);

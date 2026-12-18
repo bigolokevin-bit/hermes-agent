@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------ *
- * 默认设置九张卡：把「配置值当前不可读」换成跟着 /api/config 回包走的
+ * 默认设置九张卡：把「配置值当前不可读」换成跟着 /api/config 平台返回走的
  * 四态声明（provided / nullish / absent / failed）。
  *
  * 背景（2026-12-04 夜班）：这九张卡原来一律写「配置值当前不可读」，
@@ -38,7 +38,7 @@ export interface CandidateSpec {
 
 export interface CandidateRead extends CandidateSpec {
   state: PathState;
-  /** 上屏值；alias 为回包里的原始键名。 */
+  /** 上屏值；alias 为平台返回里的原始键名。 */
   display: string;
 }
 
@@ -154,7 +154,7 @@ export function formatValue(value: unknown): string {
 
 export function readCandidate(config: Record<string, unknown>, spec: CandidateSpec): CandidateRead {
   const { found, value } = readPath(config, spec.path);
-  if (!found) return { ...spec, state: "absent", display: "回包无此键" };
+  if (!found) return { ...spec, state: "absent", display: "平台返回无此键" };
   const empty = value === null || (typeof value === "string" && value.trim() === "");
   return { ...spec, state: empty ? "nullish" : "value", display: formatValue(value) };
 }
@@ -189,7 +189,7 @@ export function readCardConfig(cardId: string, probe: ConfigProbe): CardReadout 
     return {
       state: "failed",
       rows: [],
-      detail: `这次没读到配置：${probe.error ?? failureCopy("read_failed").headline}。不写「无」，也不补 0。`,
+      detail: `读取失败：${probe.error ?? failureCopy("read_failed").headline}。不当作「没有」，也不补 0。`,
     };
   }
   const rows = specs.map((spec) => readCandidate(probe.data!, spec));
@@ -198,7 +198,7 @@ export function readCardConfig(cardId: string, probe: ConfigProbe): CardReadout 
     return {
       state: "absent",
       rows,
-      detail: "Hermes /api/config 没有这一段（检索默认值不在网关配置里），不是读取失败。",
+      detail: "平台没有提供检索默认值，这不是读取失败。",
     };
   }
   if (values.length > 0) {
@@ -208,17 +208,17 @@ export function readCardConfig(cardId: string, probe: ConfigProbe): CardReadout 
       state: "provided",
       rows,
       detail:
-        `上游回包可读 ${values.length} 个相关键` +
+        `平台返回了 ${values.length} 项相关配置` +
         (nullish > 0 ? `，${nullish} 个键在但值为空` : "") +
-        (absent > 0 ? `，${absent} 个键不在回包里` : "") +
-        "；键名与骨架字段并非逐一对应，未对齐的字段不按名字填值。",
+        (absent > 0 ? `，${absent} 个键不在平台返回里` : "") +
+        "；字段名与配置键不完全对应，对不上的不按名字填值。",
     };
   }
   if (rows.some((row) => row.state === "nullish")) {
     return {
       state: "nullish",
       rows,
-      detail: "键在、值为空（不是读不到），骨架字段暂无可填真值。",
+      detail: "配置里这一项是空的（不是读取失败），暂无可填的值。",
     };
   }
   return {

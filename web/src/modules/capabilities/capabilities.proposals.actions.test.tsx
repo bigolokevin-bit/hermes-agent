@@ -4,7 +4,7 @@
 //   · 批准 / 驳回走提案服务（8104）真实动作端点；
 //   · 「要求补充」服务端没有端点 ⇒ 按钮不可点（disabled + aria-disabled + data-available=0 + title）；
 //   · 每条提案上屏「凭什么批」：来源 / 生成时刻 / 当前状态，缺字段写「服务端无此字段」；
-//   · 写成功按服务端回包显示状态并重读列表；失败显示原因与请求编号，状态不变、不出现「已批准」。
+//   · 写成功按服务端平台返回显示状态并重读列表；失败显示原因与请求编号，状态不变、不出现「已批准」。
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -139,7 +139,7 @@ describe("提案审核 4.1", () => {
     expect(calls.length).toBe(before);
   });
 
-  it("批准成功：走真实动作端点（写门四件齐），按服务端回包显示状态并重读列表", async () => {
+  it("批准成功：走真实动作端点（写门四件齐），按服务端平台返回显示状态并重读列表", async () => {
     stub({
       "/api/skills": { status: 200, body: { items: [] } },
       "/api/skill-proposals": { status: 200, body: { items: [PROPOSAL], nextCursor: null } },

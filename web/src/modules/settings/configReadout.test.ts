@@ -57,8 +57,8 @@ describe("readCardConfig", () => {
   it("reports provided when at least one candidate key carries a value", () => {
     const readout = readCardConfig("schedule", ready(CONFIG));
     expect(readout.state).toBe("provided");
-    expect(readout.detail).toContain("上游回包可读");
-    expect(readout.detail).toContain("并非逐一对应");
+    expect(readout.detail).toContain("平台返回了");
+    expect(readout.detail).toContain("字段名与配置键不完全对应");
     const concurrency = readout.rows.find((row) => row.path === "max_live_sessions");
     expect(concurrency?.display).toBe("16");
     const emptySlot = readout.rows.find((row) => row.path === "max_concurrent_sessions");
@@ -69,14 +69,14 @@ describe("readCardConfig", () => {
     const readout = readCardConfig("retrieval", ready(CONFIG));
     expect(readout.state).toBe("absent");
     expect(readout.rows).toEqual([]);
-    expect(readout.detail).toContain("没有这一段");
+    expect(readout.detail).toContain("平台没有提供检索默认值");
   });
 
   it("reports a failed read with the reason and never writes「无」", () => {
     const readout = readCardConfig("models", { phase: "failed", data: null, error: "连接被拒绝" });
     expect(readout.state).toBe("failed");
     expect(readout.detail).toContain("连接被拒绝");
-    expect(readout.detail).toContain("不写「无」");
+    expect(readout.detail).toContain("不当作「没有」");
   });
 
   it("stays loading while the probe is pending", () => {

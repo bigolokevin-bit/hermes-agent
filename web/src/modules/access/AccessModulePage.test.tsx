@@ -112,14 +112,15 @@ describe("AccessModulePage roles", () => {
     expect(row?.textContent).toContain("上游未提供更新时间");
   });
 
-  it("shows 未接入 with the GAP only in the title and a real application route", async () => {
+  it("shows 平台未提供 with the GAP only in the title and a real application route", async () => {
     fetchJSON.mockImplementation((url: string) =>
       Promise.reject(new ApiError("missing", { status: 404, body: "{}", url })),
     );
     await render();
     const gap = container.querySelector('[data-testid="ac3-gap"]');
-    expect(gap?.textContent).toContain("未接入");
-    expect(gap?.getAttribute("title")).toContain("GAP-ROL5-01");
+    expect(gap?.textContent).toContain("平台未提供");
+    // 内部缺口编号不上屏（title 也不带）。
+    expect(gap?.getAttribute("title")).toBeNull();
     expect(container.textContent).not.toContain("GAP-");
     expect(container.querySelector('a[href="/approvals"]')?.textContent).toContain("提交开通申请");
     expect(container.querySelector('[data-testid="ac3-fixture-note"]')).toBeNull();
@@ -132,9 +133,9 @@ describe("AccessModulePage roles", () => {
     );
     await render();
     const gap = container.querySelector('[data-testid="ac3-gap"]');
-    expect(gap?.textContent).toContain("未接入");
-    expect(gap?.textContent).toContain("角色与权限待核实");
-    expect(gap?.getAttribute("title")).toBe("GAP-ROL5-01");
+    expect(gap?.textContent).toContain("平台未提供");
+    expect(gap?.textContent).toContain("平台未提供角色与权限");
+    expect(gap?.getAttribute("title")).toBeNull();
     expect(container.querySelector('[data-testid="ac3-fixture-note"]')).toBeNull();
     expect(container.querySelectorAll('[data-testid="ac3-row"]')).toHaveLength(0);
   });
@@ -235,7 +236,7 @@ describe("AccessModulePage admins and high-risk operations", () => {
     expect(container.textContent).not.toContain("gr_1234567890ABCDEF");
   });
 
-  it("shows the same neutral 未接入 body for 403 and 404", async () => {
+  it("shows the same neutral 平台未提供 body for 403 and 404", async () => {
     for (const status of [403, 404]) {
       fetchJSON.mockImplementation((url: string) =>
         Promise.reject(new ApiError("missing", { status, body: "{}", url })),
@@ -244,10 +245,10 @@ describe("AccessModulePage admins and high-risk operations", () => {
       root = createRoot(container);
       await render("/access?view=admins");
       const adminGap = container.querySelector('[data-testid="adm5-gap"]');
-      expect(adminGap?.textContent).toContain("未接入");
-      expect(adminGap?.getAttribute("title")).toBe("GAP-ADM5-01");
-      expect(adminGap?.textContent).toContain("管理员名单未接入");
-      expect(container.querySelector('[data-testid="adm5-risk-gap"]')?.getAttribute("title")).toBe("GAP-ADM5-02");
+      expect(adminGap?.textContent).toContain("平台未提供");
+      expect(adminGap?.getAttribute("title")).toBeNull();
+      expect(adminGap?.textContent).toContain("管理员名单");
+      expect(container.querySelector('[data-testid="adm5-risk-gap"]')?.getAttribute("title")).toBeNull();
       expect(container.textContent).not.toContain("GAP-");
       expect(container.querySelectorAll('[data-testid="adm5-admin-row"]')).toHaveLength(0);
       fetchJSON.mockReset();

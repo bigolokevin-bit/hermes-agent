@@ -2,7 +2,7 @@
 // 名实映射（先 git grep 实测）：
 // · 导出族不存在（仅 data-export="absent"：KnowledgeModulePage.tsx:1297/:1630/:2630/:3032
 //   附近 + copyGates NO_EXPORT）——「导出数据行数」映射为列表复制器数据行数：
-//   检索面 = knG-copy（配 knG-lines），空间详情面 = knF-copy。未造任何导出控件。
+//   检索面 = knG-copy（配 knG-lines），知识库详情面 = knF-copy。未造任何导出控件。
 // · 行级钮：检索面 kn-row-copy-<i>（无 -space- 前缀混淆）、详情面 kn-row-copy-space-<i>，
 //   i 连续 0..N-1；kn-doc-copy 是预览/展开块内单控件，不当行数（R114/R132/R167 口径）。
 // · 计数锚：检索面 kn9-count-docs（HitCount :2964「当前已加载 N 项，全部列出」/
@@ -16,7 +16,7 @@
 //   非法 ktype 下 cap 不渲染——R157（引用）。
 // 本文件新锁：①检索面四值（count 文本 == 行 == 钮 == knG 数据行）；②两面同夹具子集
 // 可比（详情行是检索行子集、首列文本跨面逐字等、行数如实更小）；③q 收敛时检索面四处
-// 计数同步降而详情面数值纹丝不动（合计自洽）；④检索面「筛后真 0」与「读取失败」两态
+// 计数同步降而详情面数值纹丝不动（合计自洽）；④检索面「筛后已确认没有」与「读取失败」两态
 // 的计数如实、行列钮零渲染、knG-copy disabled+title+零写零请求。
 // @vitest-environment jsdom
 import { act, createElement, type ReactNode } from "react";
@@ -101,12 +101,12 @@ const dataLinesOf = (copyTestid: string, writes: ReturnType<typeof vi.fn>) => {
   })();
 };
 
-const A = { documentId: "d_a", fileName: "人事手册.pdf", mimeType: "pdf", sizeBytes: 2048, updatedAt: "2026-11-19T07:00:00Z", spaceId: "sp_x", spaceName: "人事空间" };
-const B = { documentId: "d_b", fileName: "人事表.xlsx", mimeType: "xlsx", sizeBytes: 1024, updatedAt: "2026-11-19T06:00:00Z", spaceId: "sp_x", spaceName: "人事空间" };
-const C = { documentId: "d_c", fileName: "运维手册.pdf", mimeType: "pdf", sizeBytes: 512, updatedAt: "2026-11-19T05:00:00Z", spaceId: "sp_y", spaceName: "运维空间" };
+const A = { documentId: "d_a", fileName: "人事手册.pdf", mimeType: "pdf", sizeBytes: 2048, updatedAt: "2026-11-19T07:00:00Z", spaceId: "sp_x", spaceName: "人事知识库" };
+const B = { documentId: "d_b", fileName: "人事表.xlsx", mimeType: "xlsx", sizeBytes: 1024, updatedAt: "2026-11-19T06:00:00Z", spaceId: "sp_x", spaceName: "人事知识库" };
+const C = { documentId: "d_c", fileName: "运维手册.pdf", mimeType: "pdf", sizeBytes: 512, updatedAt: "2026-11-19T05:00:00Z", spaceId: "sp_y", spaceName: "运维知识库" };
 const SP = {
   asOf: "2026-11-19T08:00:00Z",
-  items: [{ spaceId: "sp_x", name: "人事空间", docCount: 2, status: "synced" }],
+  items: [{ spaceId: "sp_x", name: "人事知识库", docCount: 2, status: "synced" }],
 };
 const wire = () =>
   fetchMock.mockImplementation((url: string) => {
@@ -151,7 +151,7 @@ describe("knowledge counts parity across the two lists (R169, gap-only)", () => 
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     wire();
     await render("/knowledge?tab=spaces");
-    // 态 A：本地筛后真 0（读口成功、命中为零——与「读口失败」分开说）
+    // 态 A：本地筛后已确认没有（读口成功、命中为零——与「读口失败」分开说）
     await type("kn6-search-input", "查无此名");
     expect(txt(q("kn9-count-docs"))).toContain("筛出 0 项");
     expect(searchRows()).toBe(0);
@@ -176,6 +176,6 @@ describe("knowledge counts parity across the two lists (R169, gap-only)", () => 
     expect((q("knG-copy") as HTMLButtonElement | null)?.disabled).toBe(true);
     await click("knG-copy");
     expect(writeText).not.toHaveBeenCalled();
-    // 空间列表面的同族空态（knI 面）不在本轮范围；详情面空/error 已锁 R138② 引用不重跑
+    // 知识库列表面的同族空态（knI 面）不在本轮范围；详情面空/error 已锁 R138② 引用不重跑
   });
 });

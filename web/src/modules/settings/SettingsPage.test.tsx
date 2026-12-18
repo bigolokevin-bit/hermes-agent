@@ -3,7 +3,8 @@
  * 默认设置页行为契约（2026-12-16 起）：
  *   - 4 个 real:true 字段（model-text / model-fallback / notify-density / st-limit）可编辑；
  *   - 保存走 PUT /api/config（写门三件套 headers + 部分配置体），成功后回读 GET 刷新；
- *   - 骨架字段（real:false）保持 disabled，title 如实说「未读到该配置项」；
+ *   - 13 卡合 4 组（运行时 / 调度 / 模型 / 存储与安全）；读不到的行只上屏读数，不画控件；
+ *   - 「平台未提供」是一行清单，不再是一排 disabled 输入框；
  *   - 无改动 / 校验不过时保存不可点；重置只还原表单不发请求。
  */
 import { act } from "react";
@@ -186,8 +187,12 @@ function liveReadsWithSaved(savedPayload: unknown, options: { putError?: unknown
 }
 
 const q = (id: string) => container.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
-const val = (key: string) =>
-  (container.querySelector(`[data-testid="set5-ctl-${key}"]`) as HTMLInputElement | null)?.value;
+/** 可编辑行读控件值；只读行（readout）读右列文本。 */
+const val = (key: string) => {
+  const control = container.querySelector(`[data-testid="set5-ctl-${key}"]`) as HTMLInputElement | null;
+  if (control) return control.value;
+  return container.querySelector(`[data-testid="set5-value-${key}"]`)?.textContent ?? undefined;
+};
 /** select 用设计系统控件（role=combobox），读数在 data-value 上。 */
 const sval = (key: string) =>
   container.querySelector(`[data-testid="set5-ctl-${key}"] [role="combobox"]`)?.getAttribute("data-value");
@@ -232,26 +237,20 @@ const putCalls = () =>
   );
 
 describe("SettingsPage", () => {
-  it("renders the form: 4 real fields editable, skeleton controls disabled, save/reset inert without changes", async () => {
+  it("renders the form: 4 real fields editable, reads without controls, save/reset inert without changes", async () => {
     liveReads();
     await render();
-    const cards = container.querySelectorAll('[data-testid^="set5-card-"]');
-    expect(cards.length).toBeGreaterThanOrEqual(10);
+    const cards = [...container.querySelectorAll('[data-testid^="set5-card-"]')];
+    expect(cards.map((card) => card.getAttribute("data-testid"))).toEqual([
+      "set5-card-runtime",
+      "set5-card-schedule",
+      "set5-card-models",
+      "set5-card-storage",
+    ]);
     // 无改动：保存没东西可存、重置没东西可还原——两个按钮都不可点。
     expect(btn("set5-save")).toHaveProperty("disabled", true);
     expect(btn("set5-reset")).toHaveProperty("disabled", true);
-    // 每个块 2–5 行；密钥库与检查点自 2.3 起不再有 kv 占位行，改用表 + 缺口声明。
-    for (const card of cards) {
-      const id = card.getAttribute("data-testid") ?? "";
-      const rows = card.querySelectorAll(".set5-field");
-      if (id === "set5-card-keys" || id === "set5-card-checkpoints") {
-        expect(rows.length).toBe(0);
-        continue;
-      }
-      expect(rows.length).toBeGreaterThanOrEqual(2);
-      expect(rows.length).toBeLessThanOrEqual(5);
-    }
-    // 4 个真字段可编辑：3 个 input + 1 个 select（舒适/紧凑两项）。
+    // 4 个可修改字段可编辑：3 个 input + 1 个 select（舒适/紧凑两项）。
     for (const key of ["model-text", "model-fallback", "st-limit"]) {
       const input = must(
         container.querySelector(`[data-testid="set5-ctl-${key}"]`),
@@ -264,26 +263,22 @@ describe("SettingsPage", () => {
       ...container.querySelectorAll('[data-testid="set5-ctl-notify-density"] [role="option"]'),
     ] as HTMLButtonElement[];
     expect(densityOptions.map((option) => option.textContent)).toEqual(["舒适", "紧凑"]);
-    expect(densityOptions.every((option) => !option.disabled)).toBe(true);
-    // 骨架字段：disabled + 诚实 title（不再是全页「只读」口径）。
+    // 读不到的行只上屏读数：页面上没有任何 disabled 骨架控件，也没有它的 title。
     const controls = [
       ...container.querySelectorAll<HTMLInputElement | HTMLButtonElement>(
         'input, button[role="switch"], button[role="option"]',
       ),
     ];
-    expect(controls.length).toBeGreaterThan(30);
-    const enabled = controls.filter((control) => !control.disabled);
-    // 恰好 5 个可点控件：3 个可编辑 input + 密度的 2 个选项；其余全 disabled。
-    expect(enabled).toHaveLength(5);
-    const schedInput = must(
-      container.querySelector('[data-testid="set5-ctl-sched-concurrency"]'),
-      "set5-ctl-sched-concurrency",
-    ) as HTMLInputElement;
-    expect(schedInput.disabled).toBe(true);
-    expect(schedInput.title).toContain("未读到该配置项");
-    // 页面不再自称只读环境。
+    expect(controls).toHaveLength(5);
+    expect(controls.filter((control) => control.disabled)).toHaveLength(0);
+    expect(container.querySelectorAll('[title*="未读到该配置项"]')).toHaveLength(0);
+    // 平台未提供的项合成一行清单，与控制区分离。
+    const provided = container.querySelector('[data-testid="set5-provided-schedule"]')?.textContent ?? "";
+    expect(provided).toContain("平台未提供");
+    expect(provided).toContain("最大并发运行");
+    // 页面只承诺字段级写状态，不再自称只读环境。
     expect(container.textContent).not.toContain("只读环境");
-    expect(container.textContent).toContain("配置写已开放");
+    expect(container.textContent).toContain("4 项可修改");
   });
 
   it("fills real values from runtime summary and service probe", async () => {
@@ -292,10 +287,11 @@ describe("SettingsPage", () => {
     // 平台工程标识转人话，原值不上屏。
     expect(val("runtime-platform")).toBe("Hermes 运行时");
     expect(val("runtime-gateway")).toBe("运行中");
-    expect(val("runtime-status")).toBe("正常");
+    // 运行时只保留 4 项读数，运行状态并进网关状态，不另画一行。
+    expect(q("set5-value-runtime-status")).toBeNull();
     expect(val("runtime-active")).toBe("0");
-    // 版本上游报 unknown → 未读到，不编版本号。
-    expect(val("runtime-version")).toBe("未读到");
+    // 版本没有返回 → 平台未提供，不编版本号。
+    expect(val("runtime-version")).toBe("平台未提供");
     // 真端口与连通态。
     expect(val("source-console")).toBe("8092 · 正常");
     expect(val("source-runtime")).toBe("8103 · 探测失败");
@@ -324,38 +320,36 @@ describe("SettingsPage", () => {
     expect(val("st-limit")).toBe("500");
     expect(fieldText("model-fallback")).toContain("逗号分隔");
     expect(fieldText("st-limit")).toContain("MB");
-    expect(fieldText("model-text")).toContain("/api/config");
-    // 「最大并发运行」有两个候选键，语义未对齐 ⇒ 不按名字填。
-    expect(val("sched-concurrency")).toBe("未读到");
-    expect(fieldText("sched-concurrency")).toContain("语义未对齐");
-    // 配置层钩子表为空是真 0，不是读取失败。
+    expect(fieldText("model-text")).toContain("保存后回读确认");
+    // 读不到的项进「平台未提供」清单，不按字段名填值、也不画控件。
+    expect(container.querySelector('[data-testid="set5-ctl-sched-concurrency"]')).toBeNull();
+    const providedSchedule = container.querySelector('[data-testid="set5-provided-schedule"]')?.textContent ?? "";
+    expect(providedSchedule).toContain("单次运行超时");
+    expect(providedSchedule).toContain("运行时钩子");
+    // 配置层钩子表为空是已确认没有，不是读取失败。
     const hooksRow = must(
       container.querySelector('[data-testid="set5-cfg-row-hooks-0"]'),
       "set5-cfg-row-hooks-0",
     ).textContent;
     expect(hooksRow).toContain("0 个键（空）");
-    // 检索默认值确实不在网关配置里：声明「没有这一段」，不写「不可读」。
+    // 检索默认值确实不在网关配置里：声明「平台没有提供」，不写「不可读」。
     const retrieval = must(
       container.querySelector('[data-testid="set5-cfg-detail-retrieval"]'),
       "set5-cfg-detail-retrieval",
     ).textContent;
-    expect(retrieval).toContain("没有这一段");
+    expect(retrieval).toContain("平台没有提供检索默认值");
     expect(container.textContent).not.toContain("配置值当前不可读");
   });
 
-  it("says 未读到 (not zero) when both read ports fail", async () => {
+  it("says 平台未提供 (not zero) when both read ports fail", async () => {
     fetchJSON.mockRejectedValue(new Error("down"));
     await render();
-    expect(val("runtime-platform")).toBe("未读到");
-    expect(val("source-console")).toBe("未读到");
-    expect(container.textContent).toContain("数据可用性");
-    expect(container.textContent).toContain("不代表 0 或停止");
-    // 配置读不到：没有可写基线，4 个真字段也保持骨架化，保存/重置不可点。
-    const input = must(
-      container.querySelector('[data-testid="set5-ctl-model-text"]'),
-      "set5-ctl-model-text",
-    ) as HTMLInputElement;
-    expect(input.disabled).toBe(true);
+    expect(val("runtime-platform")).toBe("平台未提供");
+    expect(val("source-console")).toBe("平台未提供");
+    expect(container.textContent).toContain("不代表已停止或为 0");
+    // 配置读不到：没有可写基线，可修改字段退化成读数并写明读取失败，保存/重置不可点。
+    expect(container.querySelector('[data-testid="set5-ctl-model-text"]')).toBeNull();
+    expect(val("model-text")).toBe("读取失败");
     expect(btn("set5-save")).toHaveProperty("disabled", true);
     expect(btn("set5-reset")).toHaveProperty("disabled", true);
   });

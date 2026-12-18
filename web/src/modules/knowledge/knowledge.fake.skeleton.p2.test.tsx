@@ -1,9 +1,9 @@
-// P2-03（Oracle pass2）——缺读口卡不拿骨架灰条把「空位」冒充成「正在加载」。
+// P2-03（Oracle pass2）——平台未提供卡不拿骨架灰条把「空位」冒充成「正在加载」。
 // 行为面三态分离：
 // · 加载中：Surface 的真骨架（knw5-spaces-loading / .knw5-skeleton）在场；
 // · 落定（带行 / 真空）：全页零 SkeletonRows 占位（.knv-skelgrid / .knv-skelcell
-//   与四个 *-rows testid），缺读口卡只留逐字声明句，真空另给一句诚实空态；
-// · 未选空间：静态提示在场（不是骨架也不是空态冒充）。
+//   与四个 *-rows testid），平台未提供卡只留逐字声明句，真空另给一句诚实空态；
+// · 未选知识库：静态提示在场（不是骨架也不是空态冒充）。
 // 只断言行为与 DOM，不读源码。
 // @vitest-environment jsdom
 import { act } from "react";
@@ -21,7 +21,7 @@ vi.mock("@/lib/fetchJson", () => ({
 
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 
-/** 假骨架占位的全部形制：灰条网格、灰条格、以及旧版四张缺读口卡的行 testid。 */
+/** 假骨架占位的全部形制：灰条网格、灰条格、以及旧版四张平台未提供卡的行 testid。 */
 const FAKE_PLACEHOLDERS = [
   ".knv-skelgrid",
   ".knv-skelcell",
@@ -45,7 +45,7 @@ async function render(path = "/knowledge?tab=spaces") {
       </MemoryRouter>,
     );
   });
-  // 空间 → 文档清单是链式读，多放几拍让读数落定；挂起桩用例不受影响。
+  // 知识库 → 文档清单是链式读，多放几拍让读数落定；挂起桩用例不受影响。
   for (let flush = 0; flush < 4; flush += 1) {
     await act(async () => {});
   }
@@ -82,25 +82,26 @@ describe("P2-03: no fake skeletons outside genuine loading", () => {
     await act(async () => {});
   });
 
-  it("ready with rows: the four unwired cards keep verbatim copy and zero skeleton placeholders", async () => {
+  it("ready with rows: the unwired diagnostics collapse into one 平台未提供 list, zero skeleton placeholders", async () => {
     fetchMock.mockImplementation((url: string) =>
       url === SPACES
-        ? Promise.resolve({ items: [{ spaceId: "sp_a", name: "测试空间", docCount: 1 }] })
+        ? Promise.resolve({ items: [{ spaceId: "sp_a", name: "测试知识库", docCount: 1 }] })
         : Promise.resolve({ items: [] }),
     );
     await render();
     const diag = must(q("knv-spaces-diag"), "详情诊断带");
-    for (const [id, copy] of [
-      ["knv-spaces-misses", "问答侧没有未命中问题的读口：卡里保留问题与次数的列位，不列样例问题，也不写次数。"],
-      ["knv-spaces-memory", "员工记忆不在这个页面的读面上：不展示样例记忆，也不写条数。"],
-      ["knv-spaces-retention", "保留期、条数上限与过期处理都没有读口，这里只占字段位。"],
-      ["knv-spaces-pending", "待确认的记忆冲突没有读口：这里保留列位，不列样例条目。"],
-    ] as const) {
-      expect(txt(q(id)), id).toContain(copy);
+    // 四个空卡合成一张清单：一次声明，不摆四张卡、不排骨架行。
+    for (const id of ["knv-spaces-misses", "knv-spaces-memory", "knv-spaces-retention", "knv-spaces-pending"]) {
+      expect(q(id), id).toBeNull();
     }
+    const provided = txt(q("knv-spaces-provided"));
+    for (const item of ["未命中问题与次数", "员工记忆条数", "保留期", "待确认的记忆冲突"]) {
+      expect(provided).toContain(item);
+    }
+    expect(provided).toContain("平台未提供");
     expect(diag.textContent).not.toContain("骨架");
     expect(fakePlaceholders()).toBe(0);
-    // 真表照常渲染：缺读口卡清空骨架不等于主体丢行。
+    // 真表照常渲染：清空空卡不等于主体丢行。
     expect(container.querySelectorAll('[data-testid="knw5-spaces-row"]')).toHaveLength(1);
   });
 

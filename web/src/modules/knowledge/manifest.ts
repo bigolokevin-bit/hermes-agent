@@ -36,7 +36,7 @@ type KnowledgeTabId = 'spaces' | 'sources' | 'retrieval' | 'evidence';
 /**
  * 外层高亮只读 `?tab=`（shell/console.tsx 取 `sp.get('tab')`），所以归一结果不能把四个
  * 面板一律压成 `tab=spaces` —— 那会让高亮落在「知识库」而内容开在另一面。每个面板钉住
- * 它自己的外层 Tab，与 routes.ts 的可见/兼容条目同配：知识库承载空间与数据接入，
+ * 它自己的外层 Tab，与 routes.ts 的可见/兼容条目同配：知识库承载知识库与数据接入，
  * 检索自己一面，引用记录自己一面。
  */
 const KNOWLEDGE_PANEL_TO_TAB: Record<KnowledgePanel, KnowledgeTabId> = {
@@ -126,7 +126,7 @@ const manifest: ModuleManifest = {
       kind: 'planned',
       group: 'knowledge',
       icon: 'Library',
-      dataSource: '知识空间与文档登记、知识库检索与引用读取（真实读取，未接入时显示原因）',
+      dataSource: '知识库与文档登记、知识库检索与引用读取（真实读取，平台未提供时显示原因）',
     },
     {
       id: 'sources',
@@ -135,7 +135,7 @@ const manifest: ModuleManifest = {
       kind: 'planned',
       group: 'knowledge',
       icon: 'Database',
-      dataSource: '文档与数据接入登记（读取接口未开放，显示诚实未接入）',
+      dataSource: '文档与数据接入登记（读取接口未开放，显示诚实平台未提供）',
     },
     {
       id: 'retrieval',

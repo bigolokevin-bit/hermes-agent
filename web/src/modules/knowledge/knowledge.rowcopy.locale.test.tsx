@@ -64,12 +64,12 @@ const clipStub = () => {
   return writeText;
 };
 
-const A = { documentId: "d_a", fileName: "A 手册.pdf", mimeType: "application/pdf", sizeBytes: 2516582, updatedAt: "2026-11-19T07:10:00Z", spaceId: "sp_x", spaceName: "人事空间" };
-const X = { documentId: "d_x", fileName: "X 未知格式.bin", mimeType: "application/x-unknown-9x", sizeBytes: 987654321, updatedAt: "2026-11-19T06:10:00Z", spaceId: "sp_x", spaceName: "人事空间" };
-const M = { documentId: "d_m", fileName: "M 缺项档", updatedAt: "2026-11-19T05:10:00Z", spaceId: "sp_x", spaceName: "人事空间" };
+const A = { documentId: "d_a", fileName: "A 手册.pdf", mimeType: "application/pdf", sizeBytes: 2516582, updatedAt: "2026-11-19T07:10:00Z", spaceId: "sp_x", spaceName: "人事知识库" };
+const X = { documentId: "d_x", fileName: "X 未知格式.bin", mimeType: "application/x-unknown-9x", sizeBytes: 987654321, updatedAt: "2026-11-19T06:10:00Z", spaceId: "sp_x", spaceName: "人事知识库" };
+const M = { documentId: "d_m", fileName: "M 缺项档", updatedAt: "2026-11-19T05:10:00Z", spaceId: "sp_x", spaceName: "人事知识库" };
 const SP = {
   asOf: "2026-11-19T08:00:00Z",
-  items: [{ spaceId: "sp_x", name: "人事空间", docCount: 3, status: "synced" }],
+  items: [{ spaceId: "sp_x", name: "人事知识库", docCount: 3, status: "synced" }],
 };
 const wire = (documents: unknown[] = [A, X, M]) =>
   fetchMock.mockImplementation((url: string) => {
@@ -140,9 +140,9 @@ describe("knowledge type/size label parity across carriers (R226)", () => {
 
   it("③ image/* renders 图片 with no bare MIME; formatBytes boundary stays human", async () => {
     clipStub();
-    const png = { documentId: "d_img", fileName: "P 截图.png", mimeType: "image/png", sizeBytes: 51200, updatedAt: "2026-11-19T04:10:00Z", spaceId: "sp_x", spaceName: "人事空间" };
-    const small = { documentId: "d_s", fileName: "S 小档.txt", mimeType: "text/plain", sizeBytes: 999, updatedAt: "2026-11-19T03:10:00Z", spaceId: "sp_x", spaceName: "人事空间" };
-    const edge = { documentId: "d_e", fileName: "E 边界档.txt", mimeType: "text/plain", sizeBytes: 1024, updatedAt: "2026-11-19T02:10:00Z", spaceId: "sp_x", spaceName: "人事空间" };
+    const png = { documentId: "d_img", fileName: "P 截图.png", mimeType: "image/png", sizeBytes: 51200, updatedAt: "2026-11-19T04:10:00Z", spaceId: "sp_x", spaceName: "人事知识库" };
+    const small = { documentId: "d_s", fileName: "S 小档.txt", mimeType: "text/plain", sizeBytes: 999, updatedAt: "2026-11-19T03:10:00Z", spaceId: "sp_x", spaceName: "人事知识库" };
+    const edge = { documentId: "d_e", fileName: "E 边界档.txt", mimeType: "text/plain", sizeBytes: 1024, updatedAt: "2026-11-19T02:10:00Z", spaceId: "sp_x", spaceName: "人事知识库" };
     wire([png, small, edge]);
     await render("/knowledge?tab=spaces");
     const row = hitRow("P 截图.png")!;

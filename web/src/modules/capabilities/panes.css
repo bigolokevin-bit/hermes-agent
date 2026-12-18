@@ -145,6 +145,20 @@
 .cap-mut {
   color: var(--color-text-muted-ls);
 }
+/* 工具按用途分组：分组行只作分隔，不参与列对齐 */
+.cap-group-row > td {
+  padding-top: var(--space-ls-2);
+  font-size: var(--font-size-ls-1);
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted-ls);
+}
+.cap-tool-name {
+  font-weight: 500;
+}
+.cap-tool-alias {
+  font-size: var(--font-size-ls-0);
+  color: var(--color-text-subtle-ls);
+}
 
 /* 缺读口整行：没有一行真读数时用一行说清 */
 .cap-gap-row > td {

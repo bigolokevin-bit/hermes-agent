@@ -2,7 +2,7 @@
 /**
  * console-capabilities-gates 6.2（行为用例）：
  * 1) 飞书已连接时不出现在可接入清单里（同一平台只出现在一边）；
- * 2) 发送门/熔断/拦截三块没有读口时，页面上不出现「拦截 0 次」这类静态值，
+ * 2) 发送门/熔断/拦截三块平台未提供时，页面上不出现「拦截 0 次」这类静态值，
  *    也不出现「全部放行 / 熔断未触发」这类假绿结论。
  */
 import { act } from "react";
@@ -72,7 +72,7 @@ async function render() {
   }
 }
 
-// 真实回包形状：已连接侧是对象，目录侧是数组。
+// 真实平台返回形状：已连接侧是对象，目录侧是数组。
 const SUMMARY = {
   gateway: {
     updated_at: "2026-12-01T02:30:00Z",
@@ -112,10 +112,13 @@ describe("6.2 平台清单互斥 + 发送门不渲染 0 拦截", () => {
     expect(q("cap-send-gate")?.getAttribute("data-state")).toBe("missing");
     expect(q("cap-breaker")?.getAttribute("data-state")).toBe("missing");
     expect(q("cap-recent-blocks")?.getAttribute("data-state")).toBe("missing");
-    // 三块都必须点名缺的读口，不能只说一句「暂无数据」。
-    expect(text("cap-send-gate-port")).not.toBe("");
-    expect(text("cap-breaker-port")).not.toBe("");
-    expect(text("cap-recent-blocks-port")).not.toBe("");
+    // 三块各出一句人话声明（路径与字段形状不上屏），不能只说一句「暂无数据」。
+    expect(text("cap-send-gate-detail")).toContain("拿不到放行与拦截计数");
+    expect(text("cap-breaker-detail")).toContain("拿不到熔断状态与触发史");
+    expect(text("cap-recent-blocks-detail")).toContain("拿不到拦截台账");
+    expect(q("cap-send-gate-port")).toBeNull();
+    expect(q("cap-breaker-port")).toBeNull();
+    expect(q("cap-recent-blocks-port")).toBeNull();
 
     const body = container.textContent ?? "";
     expect(body).not.toMatch(/拦截\s*0\s*次/);

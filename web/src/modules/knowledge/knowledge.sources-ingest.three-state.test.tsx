@@ -2,8 +2,8 @@
 //   404 not_wired 信封 ⇒ 未接通（unwired），不落空态也不落故障态；
 //   5xx / 形状不对 ⇒ 故障（error），不冒充未接通；
 //   200 空集 ⇒ 真的没有数据（ready + empty），不冒充未接通。
-// 同时钉住 sources 文案口径（本控制台不提供连接器，外部资料走知识空间导入）
-// 与 ingest-status 文案点名「尚未接入」，工程句不上屏。
+// 同时钉住 sources 文案口径（本控制台不提供连接器，外部资料走知识库导入）
+// 与 ingest-status 文案点名「平台未提供」，工程句不上屏。
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -69,13 +69,13 @@ describe("P3 两口三态收敛", () => {
   it("两口遇 404 not_wired 信封都落未接通态，不落空态或故障态", async () => {
     await renderIngest((url) => {
       if (url === TASKS) {
-        return envelopeError(404, "knowledge.not_wired", "本环境未接入知识库读口", url, "rid-src-404");
+        return envelopeError(404, "knowledge.not_wired", "本环境平台未提供知识库读口", url, "rid-src-404");
       }
       if (url === INGEST_STATUS) {
         return envelopeError(
           404,
           "knowledge.read_not_wired",
-          "该读口尚未接入：知识库摄取状态无可用上游端点，归 L0/BFF 读口",
+          "该读口平台未提供：知识库摄取状态无可用上游端点，归 L0/BFF 读口",
           url,
           "rid-ing-404",
         );
@@ -89,7 +89,7 @@ describe("P3 两口三态收敛", () => {
     expect(node("knw5-ingest-tasks-request-id")).not.toBeNull();
     const sourcesUnwired = must(node("knw5-ingest-tasks-unwired"), "文本节点").textContent ?? "";
     expect(sourcesUnwired).toContain("本控制台不提供连接器");
-    expect(sourcesUnwired).toContain("知识空间导入");
+    expect(sourcesUnwired).toContain("知识库导入");
 
     expect(node("knw5-ingest-status")?.getAttribute("data-state")).toBe("unwired");
     expect(node("knw5-ingest-status-empty")).toBeNull();
@@ -97,16 +97,16 @@ describe("P3 两口三态收敛", () => {
     expect(node("knw5-ingest-status-retry")).not.toBeNull();
     expect(node("knw5-ingest-status-request-id")).not.toBeNull();
     const statusUnwired = must(node("knw5-ingest-status-unwired"), "文本节点").textContent ?? "";
-    expect(statusUnwired).toContain("尚未接入");
+    expect(statusUnwired).toContain("平台未提供");
 
     const subline = must(node("knv-sources-sub"), "文本节点").textContent ?? "";
     expect(subline).toContain("本控制台不提供连接器");
-    expect(subline).toContain("知识空间导入");
+    expect(subline).toContain("知识库导入");
     const visibleCopy = `${subline} ${sourcesUnwired} ${statusUnwired}`;
     for (const banned of [
       "knowledge.not_wired",
       "knowledge.read_not_wired",
-      "本环境未接入知识库读口",
+      "本环境平台未提供知识库读口",
       "无可用上游端点",
       "L0/BFF",
       "读口",

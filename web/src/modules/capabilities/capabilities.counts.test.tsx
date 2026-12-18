@@ -16,7 +16,7 @@
  *   空集零按钮）、R130 empty ①②③④⑤⑥⑦（no-match 锚逐字、两钮 disabled 同因句、
  *   清空后行数与按钮数复原、深链不改 URL）、R88 filterparity（scopeN 三面向锁步）、
  *   R87 rowparity（scope N == 表体 == 导出行数）。本文件补的是「cap4 计数值」进入同一等式，
- *   以及分区级计数与空态下的真 0。
+ *   以及分区级计数与空态下的已确认没有。
  */
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";

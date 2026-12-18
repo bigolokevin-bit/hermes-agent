@@ -41,7 +41,7 @@ const q = (id: string) => container.querySelector(`[data-testid="${id}"]`) as HT
 const text = (id: string) => must(q(id), id).textContent?.trim() ?? "";
 
 describe("Provider 密钥表 2.1", () => {
-  it("providers 是空对象时写真零，不写未接入（读成功但一个都没配）", async () => {
+  it("providers 是空对象时写已确认没有，不写平台未提供（读成功但一个都没配）", async () => {
     fetchJSON.mockResolvedValue({ providers: {}, checkpoints: { enabled: false } });
     await render();
     expect(q("set5-provkeys")?.getAttribute("data-phase")).toBe("ready");
@@ -52,7 +52,7 @@ describe("Provider 密钥表 2.1", () => {
     expect(container.querySelectorAll('[data-testid^="set5-provkeys-row-"]')).toHaveLength(1);
   });
 
-  it("读口失败写读取失败并点名 /api/config（不写成没有配置、也不写成未接入）", async () => {
+  it("读口失败写读取失败并点名 /api/config（不写成没有配置、也不写成平台未提供）", async () => {
     fetchJSON.mockRejectedValue(new Error("配置读口超时"));
     await render();
     expect(q("set5-provkeys")?.getAttribute("data-phase")).toBe("failed");
@@ -113,7 +113,7 @@ describe("Provider 密钥表 2.1", () => {
     expect(container.querySelectorAll("input")).toHaveLength(0);
   });
 
-  it("解析层：providers 不是对象时返回 null（交给视图写未接入），空对象返回空数组", () => {
+  it("解析层：providers 不是对象时返回 null（交给视图写平台未提供），空对象返回空数组", () => {
     expect(readProviderRows({ providers: {} })).toEqual([]);
     expect(readProviderRows({ providers: [] })).toBeNull();
     expect(readProviderRows({ model: "x" })).toBeNull();

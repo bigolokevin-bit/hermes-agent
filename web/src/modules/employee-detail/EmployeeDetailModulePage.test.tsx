@@ -1817,7 +1817,7 @@ describe("EmployeeDetailModulePage — 身份绑定只读列表（employee-ident
     await openIdentity((url) => (url.includes("/api/employee-identity-links") ? unknownRoute(url) : Promise.resolve({})));
     const notWired = qid("edcfg-id-links-not-wired");
     expect(notWired).toBeTruthy();
-    expect(notWired?.textContent).toContain("缺读口");
+    expect(notWired?.textContent).toContain("平台未提供");
     expect(qid("edcfg-id-links-empty")).toBeNull();
     expect(qid("edcfg-id-links-error")).toBeNull();
   });

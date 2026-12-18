@@ -3,9 +3,9 @@
  * 读口失败三分法 + 真重试（技能 pane 的容器内断言）。
  *
  * 三类不许互相顶替：
- *   真缺读口（404 / 明确 no-route）→ not_wired 话术，无重试；
+ *   真平台未提供（404 / 明确 no-route）→ not_wired 话术，无重试；
  *   读取失败（5xx / 超时 / 断网）→ read_failed 话术 + 请求编号 + 重试；
- *   回包缺段（parse 返回 null）→ bad_shape 话术，无重试。
+ *   平台返回缺段（parse 返回 null）→ bad_shape 话术，无重试。
  *
  * 断言只落在 `[data-testid="cap-skills"]` 容器内，不扫整页；
  * 取不到节点一律走 must()，不用 `?? ""` 把缺失读成空串。
@@ -99,14 +99,14 @@ function skillsCalls(): number {
 }
 
 describe("能力读口失败 · 三分法与真重试", () => {
-  it("404 明确 no-route：渲染缺读口话术，不给重试", async () => {
+  it("404 明确 no-route：渲染平台未提供话术，不给重试", async () => {
     stub({
       "/api/skills": { status: 404, body: { code: "console.unknown_route" } },
       "/api/skill-proposals": EMPTY_PROPOSALS,
     });
     await mount();
 
-    expect(paneText()).toContain("缺读口：技能台账没有接入，这一项不报。");
+    expect(paneText()).toContain("平台未提供：技能台账这一项暂时不显示。");
     expect(paneText()).not.toContain("这次没能读取这项数据");
     expect(retryButtons()).toHaveLength(0);
     const gap = must(pane().querySelector<HTMLElement>('[data-testid="cap-read-gap"]'), "失败行");
@@ -127,24 +127,24 @@ describe("能力读口失败 · 三分法与真重试", () => {
     expect(buttons[0]!.textContent).toBe("重试");
     const gap = must(pane().querySelector<HTMLElement>('[data-testid="cap-read-gap"]'), "失败行");
     expect(gap.dataset.failure).toBe("read_failed");
-    expect(must(gap.textContent, "失败行文本")).not.toContain("缺读口");
+    expect(must(gap.textContent, "失败行文本")).not.toContain("平台未提供");
   });
 
-  it("回包缺段：bad_shape 话术，不给重试（同一份回包重试无效）", async () => {
+  it("平台返回缺段：bad_shape 话术，不给重试（同一份平台返回重试无效）", async () => {
     stub({
       "/api/skills": { status: 200, body: { unexpected: true }, rid: "req-skills-shape" },
       "/api/skill-proposals": EMPTY_PROPOSALS,
     });
     await mount();
 
-    expect(paneText()).toContain("回包里没有清单这一段，这一项读不到。");
+    expect(paneText()).toContain("平台返回里没有清单这一段，这一项读不到。");
     expect(paneText()).not.toContain("这次没能读取这项数据");
     expect(retryButtons()).toHaveLength(0);
     const gap = must(pane().querySelector<HTMLElement>('[data-testid="cap-read-gap"]'), "失败行");
     expect(gap.dataset.failure).toBe("bad_shape");
   });
 
-  it("重试成功：点重试真的重读该 pane，第二次回包上屏、失败态消失", async () => {
+  it("重试成功：点重试真的重读该 pane，第二次平台返回上屏、失败态消失", async () => {
     let call = 0;
     vi.stubGlobal(
       "fetch",
@@ -241,6 +241,6 @@ describe("能力读口失败 · 三分法与真重试", () => {
     });
     await act(async () => {});
     expect(retryButtons()).toHaveLength(0);
-    expect(paneText()).toContain("技能台账里还没有技能（真零，不是加载失败）");
+    expect(paneText()).toContain("技能台账里还没有技能（已确认没有，不是读取失败）");
   });
 });

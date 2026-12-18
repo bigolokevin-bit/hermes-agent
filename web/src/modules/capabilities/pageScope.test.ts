@@ -27,9 +27,9 @@ describe("capability page scope", () => {
   });
 
   it("never turns an unreadable port into a zero count", () => {
-    const scope = derivePageScope({ shown: 0, unavailableReason: "技能读口未接入" });
+    const scope = derivePageScope({ shown: 0, unavailableReason: "技能读口平台未提供" });
     expect(scope.mode).toBe("unavailable");
-    expect(scope.text).toBe("读口未接入，无法判断总数");
+    expect(scope.text).toBe("读口平台未提供，无法判断总数");
     expect(scope.text).not.toContain("0");
     expect(scope.title).toContain("不把空列表当 0 项");
   });
@@ -54,8 +54,8 @@ describe("export scope note", () => {
   });
 
   it("refuses to claim a total for an unreadable port or a loading list", () => {
-    expect(exportScopeNote(derivePageScope({ shown: 3, unavailableReason: "工具读口未接入" }))).toBe(
-      "读口未接入，无法判断总数；本次导出屏上 3 行，不代表全量",
+    expect(exportScopeNote(derivePageScope({ shown: 3, unavailableReason: "工具读口平台未提供" }))).toBe(
+      "读口平台未提供，无法判断总数；本次导出屏上 3 行，不代表全量",
     );
     expect(exportScopeNote(derivePageScope({ shown: 0, loading: true }))).toBe(
       "列表仍在读取，本次导出不代表任何总数",

@@ -1,6 +1,6 @@
 // R138 — /knowledge 空态与清筛选出口护栏（纯测试单：禁改产品行为）。
 // 复用不重写（实测 grep）：主测 knN 段（KnowledgeModulePage.test.tsx:3395-3449）已锁
-// 空间 404 详情态的 unavailable/rid/knF-copy disabled/返回出口；kn-gates 段（R57）已锁
+// 知识库 404 详情态的 unavailable/rid/knF-copy disabled/返回出口；kn-gates 段（R57）已锁
 // 六面四态 marker 与 data-reason；R108 已锁 cap 三态不渲染与在场四值相等；R131 已锁
 // 两页合并三值。本文件只补：①检索无匹配的可读句+无裸 0 计数+cap 检索面不渲染；
 // ②knF-copy 四态 disabled 下「点击不进剪贴板、零请求」的行为面（marker 已锁、点击未锁）；
@@ -84,7 +84,7 @@ const D1 = { documentId: "d_a", fileName: "A 手册.pdf", mimeType: "application
 const D2 = { documentId: "d_b", fileName: "B 表.xlsx", mimeType: "xlsx", sizeBytes: 1024, updatedAt: "2026-11-19T06:00:00Z" };
 const SP = {
   asOf: "2026-11-19T08:00:00Z",
-  items: [{ spaceId: "sp_x", name: "测试空间", docCount: 2, status: "synced" }],
+  items: [{ spaceId: "sp_x", name: "测试知识库", docCount: 2, status: "synced" }],
 };
 
 describe("knowledge empty states & filter-exit guards (R138, tests only)", () => {
@@ -116,7 +116,7 @@ describe("knowledge empty states & filter-exit guards (R138, tests only)", () =>
     expect(sentence).toContain("2 条"); // 说清是「这份列表里有 2 条筛完没剩」
     // 无裸「0 条/0 个/0 篇」冒充空集（全文正则，逐字防「共 0 条」句式回潮）
     expect(container.textContent ?? "").not.toMatch(/0\s*(条|个|篇)/);
-    // 检索面本就不渲染空间详情的 cap 句（R108 属详情面；不搬过来、也不误报缺失）
+    // 检索面本就不渲染知识库详情的 cap 句（R108 属详情面；不搬过来、也不误报缺失）
     expect(q("kn3-page-cap")).toBeNull();
     // 清空出口在场且可用
     expect(q("kn6-search-empty-clear")).toBeTruthy();

@@ -204,6 +204,45 @@
  * 滚动条，自身滚动、不横向溢出页面，也不挤压下方内容。
  * ------------------------------------------------------------------ */
 
+/* 窄屏：分类栏换成一行下拉，分类不藏到横滚外面。 */
+.edcfg-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  color: var(--fg-3);
+  font-size: var(--font-size-1);
+  line-height: 1.5;
+}
+
+.edcfg-summary b {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.edw-nav-switch {
+  display: none;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.edw-nav-switch-label {
+  color: var(--fg-3);
+  font-size: var(--font-size-1);
+}
+
+.edw-nav-select {
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-2) var(--space-2);
+  border: 1px solid var(--border, var(--line));
+  border-radius: var(--radius-1);
+  background: var(--panel);
+  color: var(--fg);
+  font-size: var(--font-size-1);
+}
+
 .edw-nav {
   min-width: 0;
   max-width: 100%;
@@ -211,6 +250,16 @@
   gap: var(--space-1);
   overflow-x: auto;
   overflow-y: hidden;
+}
+
+@media (max-width: 767px) {
+  .edw-nav-switch {
+    display: grid;
+  }
+
+  .edw-nav {
+    display: none;
+  }
 }
 
 @media (min-width: 768px) {

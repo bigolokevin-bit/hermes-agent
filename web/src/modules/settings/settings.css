@@ -116,6 +116,27 @@
   word-break: break-word;
 }
 
+/* 只读读数行：右侧是文字读数，不画输入控件（不可写的项不伪装成可填写）。 */
+.set5-field-value {
+  min-width: 0;
+  max-width: 100%;
+  text-align: right;
+  word-break: break-word;
+  font-size: var(--font-size-ls-2);
+  color: var(--color-text-ls);
+  font-variant-numeric: tabular-nums;
+}
+
+.set5-field[data-readout="true"] .set5-field-value {
+  color: var(--color-text-ls-soft, var(--color-text-ls));
+}
+
+/* 「平台未提供」清单：一项一句、一行文字，不占卡位。 */
+.set5-provided {
+  margin-top: var(--space-ls-2);
+  word-break: break-word;
+}
+
 /* 可编辑字段的行内校验错误：顶替说明行，警示色。 */
 .set5-field-error {
   grid-column: 1 / -1;

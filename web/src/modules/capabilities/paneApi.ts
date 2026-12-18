@@ -2,31 +2,31 @@
 //
 // 一条读口只有四种结局，页面照实呈现，不互相顶替：
 //   ready    —— 200 且解析出了本次要用的形状
-//   empty    —— 200，但这一份清单本来就是空的（真零）
-//   missing  —— 404 / 501 / 503 / 502 / 未接线信封：这一项没有读口
+//   empty    —— 200，但这一份清单本来就是空的（已确认没有）
+//   missing  —— 404 / 501 / 503 / 502 / 未接线信封：这一项平台未提供
 //   error    —— 401、解析失败、请求被拒等，需要重试或重新登录
 //
 // error 里的 `stale` 是 503 + `Restart required`：读口是通的，只是后台进程还在跑
 // 旧代码。重试不可能变好，唯一出路是重启进程——所以它不给重试钮，句子也不说
 // 「稍后重试」（2026-12-04：模型目录就这么被顶成过一次「读不到」）。
 //
-// missing 与 error 都渲染成「—」+ 卡底一行缺读口说明；工程语言（路由、状态码、
+// missing 与 error 都渲染成「—」+ 卡底一行平台未提供说明；工程语言（路由、状态码、
 // 服务端代号）只进 title，不进句子层。任何情况下都不补 0、不补百分比、不摆示例行。
 import { useCallback, useEffect, useState } from "react";
 import { failureCopy } from "@/components/console/failureCopy";
 
 export const DASH = "—";
 
-/** 读取失败的三类：读口失败（可重试）、回包缺段（重试无效）、进程旧代码（重启才行）。 */
+/** 读取失败的三类：读口失败（可重试）、平台返回缺段（重试无效）、进程旧代码（重启才行）。 */
 export type ReadFailure = "read_failed" | "bad_shape" | "stale";
 
 export type Read<T> =
   | { k: "loading" }
   | { k: "empty"; asOf: string | null }
   | { k: "ready"; data: T; asOf: string | null }
-  /** 真缺读口：服务端/路由不存在。不报请求编号，也不给重试。 */
+  /** 真平台未提供：服务端/路由不存在。不报请求编号，也不给重试。 */
   | { k: "missing"; note: string; title: string | null; asOf: string | null }
-  /** 读取失败（5xx / 超时 / 断网）或回包缺段；`failure` 决定是否给重试。 */
+  /** 读取失败（5xx / 超时 / 断网）或平台返回缺段；`failure` 决定是否给重试。 */
   | { k: "error"; note: string; requestId: string | null; failure: ReadFailure };
 
 type Envelope = {
@@ -54,7 +54,21 @@ function pickAsOf(body: unknown): string | null {
   return str((body as Record<string, unknown>).asOf);
 }
 
-async function request(url: string): Promise<Envelope> {
+/**
+ * 同一个地址的并行请求合成一次：两个读数只是在解析同一个平台返回，
+ * 不必各发一条。请求结束后立刻摘掉，重试仍会发新的请求。
+ */
+const inflight = new Map<string, Promise<Envelope>>();
+function request(url: string): Promise<Envelope> {
+  const running = inflight.get(url);
+  if (running) return running;
+  const pending = requestOnce(url).finally(() => {
+    if (inflight.get(url) === pending) inflight.delete(url);
+  });
+  inflight.set(url, pending);
+  return pending;
+}
+async function requestOnce(url: string): Promise<Envelope> {
   let response: Response;
   try {
     response = await fetch(url, {
@@ -85,7 +99,7 @@ async function request(url: string): Promise<Envelope> {
   };
 }
 
-/** 真缺读口只认「路由不存在」：404 或回包明确说没有这条读口。5xx 属于读取失败。 */
+/** 真平台未提供只认「路由不存在」：404 或平台返回明确说没有这条读口。5xx 属于读取失败。 */
 function isNotWired(env: Envelope): boolean {
   if (env.status === 404) return true;
   return /not_wired|no_route|unknown_route|route_missing|not_found/i.test(env.code ?? "");
@@ -107,10 +121,10 @@ function missingTitle(env: Envelope): string | null {
 
 /**
  * 读一次并解析。四类失败互不顶替：
- *   404/明确 no-route → missing（缺读口，不重试）
+ *   404/明确 no-route → missing（平台未提供，不重试）
  *   503 + Restart required → error(stale)（进程旧代码，只写「重启后才有」，不给重试）
  *   5xx / 0 / 其它非 2xx → error(read_failed)（带请求编号，可重试）
- *   parse 返回 null → error(bad_shape)（回包缺段，重试无效）
+ *   parse 返回 null → error(bad_shape)（平台返回缺段，重试无效）
  */
 export async function readPort<T>(
   url: string,
@@ -254,4 +268,4 @@ export function textOf(value: unknown): string | null {
   return str(value);
 }
 
-/** 表体唯一一行「为什么没有行」：读到了空写「真零」，读不到写失败说明。 */
+/** 表体唯一一行「为什么没有行」：读到了空写「已确认没有」，读不到写失败说明。 */

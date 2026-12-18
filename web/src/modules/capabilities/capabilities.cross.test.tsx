@@ -17,7 +17,7 @@
  * 已覆盖只回证据，不写重复用例：
  *  - R216 ① :263 —— tools 侧 kind+q 叠加的全局四值与五条裸路径（本文件不重写 tools 全局半）。
  *  - R216 ② :288 —— 真壳条 + live slot 带同一个 q 往返、切回零新读（但只带 q，不带 kind）。
- *  - R216 ③ :340 —— 非法 kind 单独到达不改地址；kind 叠无匹配 q 时空态锚逐字、计数真 0
+ *  - R216 ③ :340 —— 非法 kind 单独到达不改地址；kind 叠无匹配 q 时空态锚逐字、计数已确认没有
  *    （但没有钉叠加地址下的导出/复制闸与「点击什么都不发」）。
  *  - R130 `capabilities.empty.test.tsx:214` —— q 单独无匹配（不带 kind）时两闸 disabled 共享句。
  *  - R215 `capabilities.counts.drilldown.test.tsx:226` —— q 单独收窄到一集时的分区三值。
@@ -349,7 +349,7 @@ describe("R223 (b) — 非法 kind 叠无匹配 q：空态可读、地址不改�
 
     expect(toolRows(), "无匹配 q 把表体收成空集").toHaveLength(0);
     expect(copyButtons(), "空集不渲染任何行复制按钮").toHaveLength(0);
-    expect(countValue("tools"), "空集是真 0，不是「—」").toBe("0");
+    expect(countValue("tools"), "空集是已确认没有，不是「—」").toBe("0");
     const anchor = q("capF-state-filter-empty");
     expect(anchor, "可读空态锚在").toBeTruthy();
     const expected = stateAnchor({

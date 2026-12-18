@@ -21,7 +21,7 @@
  *    并断言切回零新读；`:234`/`:260` 无匹配共享闸句与「—」支。
  *  - R199 `capabilities.requests.test.tsx` ② 真壳条 + 两个真页 live slot：行不共存、切回零新读
  *    （但它故意不带 q，以免 skills-only 关键词把 tools 列表清空）；① 请求 URL 无查询串。
- *  - R140 `capabilities.counts.test.tsx:186`/`:247` `cap4` 值进三值等式（首载 / 收窄 / 空结果真 0）。
+ *  - R140 `capabilities.counts.test.tsx:186`/`:247` `cap4` 值进三值等式（首载 / 收窄 / 空结果已确认没有）。
  *  - R130 `capabilities.empty.test.tsx:197`/`:231` 清空后行数与 `cap-row-copy-*` 序号复原、零请求。
  *  - R91 `capabilities.deeplink.test.tsx:163` 落空行 `cap-row-missing` + 地址不改写 + `capF` 锚同屏。
  *  - R197 `capabilities.tab.persist.test.tsx` A1/A2 非法 `?tab=` 折叠与真壳条保参。
@@ -360,7 +360,7 @@ describe("R216 ③ — 非法 kind 不改写地址，可读空态只由 q 产生
     expect(anchor?.textContent?.trim()).toBe(expected.lead + expected.detail);
     expect(anchor?.className).toContain("capF-state-text");
     expect(q("tl3-no-match"), "tools 的空态卡还在").toBeTruthy();
-    expect(countValue("tools"), "空集是真 0，不是「—」").toBe("0");
+    expect(countValue("tools"), "空集是已确认没有，不是「—」").toBe("0");
     expect(paramsOf(), "kind 依然原样存活，页面没有把它吞掉").toEqual(both);
   });
 });

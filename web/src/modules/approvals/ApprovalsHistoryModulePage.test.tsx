@@ -2774,7 +2774,7 @@ describe("R127 row copy (apr-row-copy-*)", () => {
     );
     const drawer = must(document.querySelector("[data-testid='apr5-detail-unaddressable']"), "无标识详情");
     expect(must(drawer.querySelector("p"), "句子节点").textContent).toBe(
-      "详情没有打开：回包里没有单据标识这一段，详情读不到。",
+      "详情没有打开：平台返回里没有单据标识这一段，详情读不到。",
     );
     expect(
       Array.from(drawer.querySelectorAll("button")).some((b) => b.textContent?.includes("刷新列表") === true),

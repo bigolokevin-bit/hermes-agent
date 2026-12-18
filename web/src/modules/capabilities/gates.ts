@@ -48,10 +48,10 @@ function blocked(input: GateInput): { enabled: false; title: string; count: stri
   }
   if (input.phase === "denied") {
     const gap = input.gap ? `（${input.gap}）` : "";
-    const detail = clean(input.reason).replace(/^(?:技能|工具)?读口未接入[：:]\s*/, "");
+    const detail = clean(input.reason).replace(/^(?:技能|工具)?读口平台未提供[：:]\s*/, "");
     return {
       enabled: false,
-      title: `读口未接入：${detail}${gap}；请到审批中心提交开通申请。`,
+      title: `读口平台未提供：${detail}${gap}；请到审批中心提交开通申请。`,
       count: "—",
     };
   }

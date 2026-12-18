@@ -1,5 +1,5 @@
 /**
- * 知识空间详情页的「上传 → 解析 → 状态如实展示 → 失败可删」面板。
+ * 知识库详情页的「上传 → 解析 → 状态如实展示 → 失败可删」面板。
  *
  * 写口三条由 BFF 提供（`/agent-api/api/knowledge/upload|process|file`）；**文件行只来自
  * 文件级读口** `GET /agent-api/api/knowledge/files?knowledgeId=…`——库级列表行（名字是

@@ -231,7 +231,7 @@ export function KnowledgeSpaceManage({
   const [confirmName, setConfirmName] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const label = spaceName || `空间 ${spaceId}`;
+  const label = spaceName || `知识库 ${spaceId}`;
 
   const submitRename = async (event: FormEvent) => {
     event.preventDefault();

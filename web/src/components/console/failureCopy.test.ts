@@ -5,14 +5,14 @@ import { failureCopy } from "@/components/console/failureCopy";
 describe("failureCopy（批一：not_wired / bad_shape / timeout；批二：forbidden / detail_gone）", () => {
   it("not_wired：点名读口 + 不报声明，不给请求编号、不给重试", () => {
     const copy = failureCopy("not_wired", { port: "连接器读口" });
-    expect(copy.headline).toBe("缺读口：连接器读口没有接入，这一项不报。");
+    expect(copy.headline).toBe("平台未提供：连接器读口这一项暂时不显示。");
     expect(copy.needRequestId).toBe(false);
     expect(copy.retryable).toBe(false);
   });
 
-  it("bad_shape：点名回包里缺的段与字段，要请求编号但重试无效", () => {
+  it("bad_shape：点名平台返回里缺的段与字段，要请求编号但重试无效", () => {
     const copy = failureCopy("bad_shape", { segment: "providers", field: "provider 密钥元数据" });
-    expect(copy.headline).toBe("回包里没有providers这一段，provider 密钥元数据读不到。");
+    expect(copy.headline).toBe("平台返回里没有providers这一段，provider 密钥元数据读不到。");
     expect(copy.needRequestId).toBe(true);
     expect(copy.retryable).toBe(false);
   });

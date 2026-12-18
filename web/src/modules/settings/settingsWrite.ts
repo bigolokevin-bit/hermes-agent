@@ -164,7 +164,7 @@ export async function saveConfigPartial(partial: Record<string, unknown>): Promi
       mapped?.sentence ?? (messageRaw !== "" ? messageRaw : "保存失败，请稍后重试。");
     return { ok: false, sentence, requestId: mapped?.requestId ?? rid, code: readBodyCode(body) };
   }
-  // 回读为准：PUT 回包只说明写动作被接受，生效与否由 GET /api/config 说了算。
+  // 回读为准：PUT 平台返回只说明写动作被接受，生效与否由 GET /api/config 说了算。
   try {
     const fresh = await fetchJSON<unknown>("/api/config");
     if (fresh !== null && typeof fresh === "object" && !Array.isArray(fresh)) {

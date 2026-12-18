@@ -42,7 +42,7 @@ export function derivePageScope({
       shown,
       total,
       nextCursor,
-      text: "读口未接入，无法判断总数",
+      text: "读口平台未提供，无法判断总数",
       detail: "不把空列表当 0 项，也不按已加载条数推算总数。",
       title: `${unavailableReason}；总数不可用，不把空列表当 0 项。`,
     };
@@ -83,7 +83,7 @@ export function exportScopeNote(scope: PageScopeView): string {
     return "列表仍在读取，本次导出不代表任何总数";
   }
   if (scope.mode === "unavailable") {
-    return `读口未接入，无法判断总数；本次导出屏上 ${scope.shown} 行，不代表全量`;
+    return `读口平台未提供，无法判断总数；本次导出屏上 ${scope.shown} 行，不代表全量`;
   }
   if (scope.mode === "capped") {
     return scope.total === null

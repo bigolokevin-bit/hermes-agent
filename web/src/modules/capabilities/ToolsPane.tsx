@@ -2,13 +2,15 @@
 //
 // 骨架 4 块：内置工具 / 服务器 / 接入待授权 / 工具命名冲突。四块都在。
 // 两个真读口：工具登记（工具或工具集行）与 MCP 服务器清单。服务端此刻不可达时照实写
-// 缺读口：没有读口的列（沙箱、7 天调用、出站、授权状态）整列不画，不摆示例工具名。
+// 平台未提供的列（沙箱、近 7 天调用、出站、授权状态）整列不画，不摆示例工具名。
+// 工具按用途分组、英文名作副行、作用讲一句中文；表里没有的工具照实显示服务端的英文名。
 import { useState } from "react";
 import { Pill, type PillTone } from "@/components/console/Pill";
 import { CardFoot } from "@/components/console/CardFoot";
 import { failureCopy } from "@/components/console/failureCopy";
 import { CardHead, GapBody, GapNote, PaneHead } from "./PaneBits";
 import { DASH, asOfLabel, count, listOf, recordOf, textOf, usePort } from "./paneApi";
+import { catalogEntry, groupTools } from "./toolsCatalog";
 
 type ToolRow = {
   key: string;
@@ -73,7 +75,7 @@ async function serverWrite(
 type ToolEntry = { name: string; description: string | null };
 
 /** 工具清单的四种形状，文案互不冒充（5.3 口径 3）：
- *  listed = 回包里给了非空 tools[]；empty = 给了空数组（真 0）；
+ *  listed = 平台返回里给了非空 tools[]；empty = 给了空数组（已确认没有）；
  *  all = 字段在但值为 null（服务端语义「不限制工具」）；absent = 根本没有这个字段。 */
 type ToolListMode = "listed" | "empty" | "all" | "absent";
 
@@ -143,7 +145,7 @@ function parseServers(body: unknown): ServerRow[] | null {
       : hasToolsField && row.tools === null
         ? "all"
         : "absent";
-    // 名称逐字来自回包；描述缺失留 null，上屏写「回包未带描述」，不拿名称回填。
+    // 名称逐字来自平台返回；描述缺失留 null，上屏写「平台返回未带描述」，不拿名称回填。
     const toolList: ToolEntry[] = Array.isArray(row.tools)
       ? row.tools.map((item, toolIndex) => {
           const entry = recordOf(item);
@@ -252,15 +254,17 @@ export function CapToolsPane() {
   };
 
   const toolRows = tools.read.k === "ready" ? tools.read.data : [];
+  const toolGroups = groupTools(toolRows);
   const serverRows = servers.read.k === "ready" ? servers.read.data : [];
   const toolCount = tools.read.k === "ready" ? toolRows.length : tools.read.k === "empty" ? 0 : null;
   const serverCount =
     servers.read.k === "ready" ? serverRows.length : servers.read.k === "empty" ? 0 : null;
 
-  // 列只在有源时才画：沙箱与 7 天调用、出站与授权状态没有读口，整列不出现。
+  // 列只在有源时才画：沙箱与近 7 天调用、出站与授权状态平台未提供，整列不出现。
   const showRisk = toolRows.some((row) => row.risk !== null);
   const showSandbox = toolRows.some((row) => row.sandbox !== null);
   const showDefault = toolRows.some((row) => row.isDefault !== null);
+  const toolCols = 2 + (showRisk ? 1 : 0) + (showSandbox ? 1 : 0) + (showDefault ? 1 : 0);
 
   const showTransport = serverRows.some((row) => row.transport !== null);
   const showToolCount = serverRows.some((row) => row.tools !== null);
@@ -273,14 +277,14 @@ export function CapToolsPane() {
     <div className="cap-pane" data-testid="cap-tools">
       <PaneHead
         showNative={false}
-        sub={`${count(toolCount)} 个内置工具 · ${count(serverCount)} 个 MCP 服务器 · ${DASH} 个已授权工具`}
+        sub={`${count(toolCount)} 个内置工具 · ${count(serverCount)} 个 MCP 服务器 · 授权数未提供`}
         readout={asOfLabel(tools.read)}
         readoutTitle="工具登记的读取时刻（北京时间）"
       />
 
       {/* 1 内置工具 */}
       <div className="console-card">
-        <CardHead title="内置工具" action="按风险分级" />
+        <CardHead title="内置工具" action="按用途分组" />
         {toolRows.length > 0 ? (
           <div className="cap-tw">
             <div className="cap-scrollhint" aria-hidden="true">左右滑动查看全部列</div>
@@ -295,10 +299,25 @@ export function CapToolsPane() {
                 </tr>
               </thead>
               <tbody>
-                {toolRows.map((row) => (
-                  <tr key={row.key} data-testid="cap-tool-row">
-                    <td className="cap-mono">{row.name ?? DASH}</td>
-                    <td className="cap-mut">{row.purpose ?? DASH}</td>
+                {toolGroups.map(({ group: groupName, rows: groupRows }) => [
+                <tr
+                  key={`grp-${groupName}`}
+                  className="cap-group-row"
+                  data-testid={`cap-tool-group-${groupName}`}
+                >
+                  <td colSpan={toolCols}>{groupName}</td>
+                </tr>,
+                ...groupRows.map((row) => {
+                  const entry = catalogEntry(row.name ?? row.key);
+                  return (
+                    <tr key={row.key} data-testid="cap-tool-row">
+                      <td>
+                        <div className="cap-tool-name">{entry.name ?? row.name ?? DASH}</div>
+                        {entry.name ? (
+                          <div className="cap-tool-alias cap-mono cap-mut">{row.name}</div>
+                        ) : null}
+                      </td>
+                      <td className="cap-mut">{entry.purpose ?? row.purpose ?? DASH}</td>
                     {showRisk ? (
                       <td>
                         {row.risk ? (
@@ -322,8 +341,11 @@ export function CapToolsPane() {
                         )}
                       </td>
                     ) : null}
-                  </tr>
-                ))}
+                    </tr>
+                  );
+                }),
+              ])
+              }
               </tbody>
             </table>
           </div>
@@ -333,7 +355,7 @@ export function CapToolsPane() {
               <GapBody
                 read={tools.read}
                 loading="正在读取工具登记…"
-                zero="工具登记是空的（真零，不是加载失败）"
+                zero="登记里没有工具（已确认没有，不是读取失败）"
                 onRetry={tools.reload}
                 retrying={tools.retrying}
               />
@@ -342,7 +364,7 @@ export function CapToolsPane() {
         )}
         <CardFoot
 
-          note="沙箱与 7 天调用没有读口，整列不画；「默认」是新建员工时的初值，高风险工具永远需要门禁"
+          note="沙箱与近 7 天调用平台未提供，整列不画；「默认」是新建员工时的初值，高风险工具永远需要门禁"
           right={toolCount === null ? undefined : `${toolCount} 个工具`}
         />
       </div>
@@ -469,7 +491,7 @@ export function CapToolsPane() {
                         {row.toolMode === "listed" ? (
                           <>
                           <p className="cap-mut cap-micro" data-testid={`cap-server-tools-listed-note-${row.key}`}>
-                            下面是这个服务器启用的工具名（配置层，来自回包的 tools 数组）；服务器实际注册的工具目录要连上它跑 tools/list，本页不拿配置当目录。
+                            下面是这个服务器启用的工具名（配置层，来自平台返回的工具清单）；服务器实际注册的工具目录要连上它才拿得到，本页不拿配置当目录。
                           </p>
                           <ul className="cap-tool-list" data-testid={`cap-server-tool-list-${row.key}`}>
                             {row.toolList.map((tool, index) => (
@@ -478,7 +500,7 @@ export function CapToolsPane() {
                                   {tool.name}
                                 </span>
                                 <span className="cap-mut cap-micro" data-testid={`cap-server-tool-desc-${row.key}-${index}`}>
-                                  {tool.description ?? "回包未带描述"}
+                                  {tool.description ?? "平台没有给出描述"}
                                 </span>
                               </li>
                             ))}
@@ -486,22 +508,16 @@ export function CapToolsPane() {
                           </>
                         ) : row.toolMode === "empty" ? (
                           <p className="cap-mut cap-micro" data-testid={`cap-server-tools-empty-${row.key}`}>
-                            这个服务器没有注册任何工具（真 0）。
+                            这个服务器没有注册工具（已确认没有）。
                           </p>
                         ) : row.toolMode === "all" ? (
                           <p className="cap-mut cap-micro" data-testid={`cap-server-tools-all-${row.key}`}>
-                            该服务器未限制工具：回包里 tools 为 null，表示全部工具对它可用。
+                            该服务器未限制工具：平台返回里 tools 为 null，表示全部工具对它可用。
                           </p>
                         ) : (
                           <div className="cap-mut cap-micro" data-testid={`cap-server-tools-absent-${row.key}`}>
-                            <span>未接入：工具目录未验证（回包没有 tools 字段）。</span>
-                            <details>
-                              <summary>详情</summary>
-                              <span>
-                                本页认 /api/mcp/servers 回包里的 tools：数组=启用的工具名（配置层），null=不限制。
-                                服务器实际注册的工具目录要连上它跑 tools/list（服务端探针 POST /api/mcp/servers/&lt;name&gt;/test），控制台还没接这个探针。
-                              </span>
-                            </details>
+                            <span>平台未提供：服务器工具目录。</span>
+                            <span>平台返回里没有工具清单，看不出这个服务器注册了哪些工具。</span>
                           </div>
                         )}
                       </td>
@@ -561,7 +577,7 @@ export function CapToolsPane() {
               <GapBody
                 read={servers.read}
                 loading="正在读取 MCP 服务器…"
-                zero="MCP 服务器清单是空的（真零，不是加载失败）"
+                zero="服务器清单是空的（已确认没有，不是读取失败）"
                 onRetry={servers.reload}
                 retrying={servers.retrying}
               />
@@ -573,7 +589,7 @@ export function CapToolsPane() {
         )}
         <CardFoot
 
-          note="出站范围与 7 天调用没有读口，整列不画；关掉的工具在员工侧不可见"
+          note="出站范围与近 7 天调用平台未提供，整列不画；关掉的工具在员工侧不可见"
           right={serverCount === null ? undefined : `${serverCount} 个服务器`}
         />
       </div>
@@ -583,7 +599,7 @@ export function CapToolsPane() {
         <div className="console-card">
           <CardHead title="接入待授权" action="请求队列" />
           <div className="console-card__body">
-            <GapNote>缺读口：接入请求队列未接线，这里没有待批的服务器、出站范围或请求人。</GapNote>
+            <GapNote>平台未提供：还没有可审批的服务器、出站范围与请求人。</GapNote>
             <p className="cap-para">
               出站范围未声明时等同于开放全部出站；这类请求在批准前必须逐条登记域名。
             </p>

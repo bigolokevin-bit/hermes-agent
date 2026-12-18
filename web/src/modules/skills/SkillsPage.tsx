@@ -62,7 +62,7 @@ function messageFor(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 401) return SESSION_REQUIRED_GUIDANCE;
     if (error.status === 403 || error.status === 404) {
-      return "技能读口未接入：上游技能接口还没有接入本控制台，或当前账号无权查看。接入后这里会自动显示真实技能。";
+      return "技能读口平台未提供：服务端没有返回技能数据，或当前账号无权查看。能读之后这里会自动显示真实技能。";
     }
     if (error.status === 0) return "控制台暂时没有回应，请稍后重试。";
     if (error.message) return error.message;
@@ -94,7 +94,7 @@ function forcedState(state: FixtureState | null, rid: string | null): State | nu
   if (state === "error") {
     return {
       k: "error",
-      message: "技能读口未接入：上游技能接口还没有接入本控制台，或当前账号无权查看。接入后这里会自动显示真实技能。",
+      message: "技能读口平台未提供：服务端没有返回技能数据，或当前账号无权查看。能读之后这里会自动显示真实技能。",
       requestId: rid,
       gap: SKILLS_GAP,
       status: 404,
@@ -450,7 +450,7 @@ export function SkillsPage() {
             anchor={stateAnchor({
               kind: unavailable ? "denied" : "error",
               subject: "技能",
-              heading: unavailable ? "技能读口未接入" : "技能列表暂时无法读取",
+              heading: unavailable ? "技能读口平台未提供" : "技能列表暂时无法读取",
               reason: page.message,
               gap: page.gap,
               requestId: page.requestId,

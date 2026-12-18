@@ -3,7 +3,7 @@
  *
  * Data: BFF aliases over 毕升 identity endpoints. GAP-02 is not closed yet:
  * every candidate is probed for real; when none answers, the group says
- * 「未接入」 and never renders a fabricated 0. Write controls are absent.
+ * 「平台未提供」 and never renders a fabricated 0. Write controls are absent.
  */
 
 import { fetchJSON } from "@/lib/api";
@@ -20,12 +20,12 @@ export type Resource<T> =
   | { phase: "error"; message: string; requestId: string | null };
 
 export const GAP02_PEOPLE =
-  "人员目录待核实：上游用户中心接口尚未接入本控制台。接入后这里会自动显示真实名单。";
+  "平台未提供人员目录：人员名单与在职态读不到；恢复后这里会自动显示真实名单。";
 export const GAP02_ROLES =
-  "角色与权限待核实：上游角色接口尚未接入本控制台。接入后这里会自动显示真实角色。";
+  "平台未提供角色与权限：角色清单与权限明细读不到；恢复后这里会自动显示真实角色。";
 
-export const PEOPLE_GAP = "GAP-02";
-export const ROLE_GAP = "GAP-ROL5-01";
+export const PEOPLE_GAP = "平台未提供：人员目录";
+export const ROLE_GAP = "平台未提供：角色与权限";
 
 export const PEOPLE_ENDPOINTS = [
   "/agent-api/api/v1/user/list",

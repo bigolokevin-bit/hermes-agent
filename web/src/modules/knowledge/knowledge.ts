@@ -39,14 +39,12 @@
 import { PARSE_STATUS_COPY } from "./knowledgeUpload";
 import { updatedText } from "./updated";
 import { failureCopy } from "@/components/console/failureCopy";
-export const KNOWLEDGE_GAP = "GAP-03";
-
 /**
  * The single sentence behind a 403 and a 404. It carries no status, no route and no
  * service code, and says what changes when the read is wired.
  */
 export const UNWIRED_HUMAN =
-  "这里显示不出数据：要么这项还没有接通，要么当前账号没有权限。两种情况给同一段说明；接上或开通后会自动显示真实数据，在此之前不显示样例，也不把缺失写成 0。";
+  "没有数据。可能是平台暂未提供，或当前账号无权限；恢复后会自动显示。";
 
 /**
  * The spaces surface names its own read, so a reviewer can tell which read is
@@ -59,9 +57,9 @@ export const UNWIRED_HUMAN =
  * zero this page refuses everywhere else.
  */
 export function spaceScopeNote(loaded: number | null): string {
-  if (loaded === null) return "只在已经读到的空间里搜索：输入即筛选，不会再请求一次服务器。";
-  if (loaded > 0) return `在已经读到的 ${loaded} 个空间里搜索：输入即筛选，不会再请求一次服务器。`;
-  return "这份空间清单是空的，没有可筛的空间。";
+  if (loaded === null) return "只在已经读到的知识库里搜索：输入即筛选，不会再请求一次服务器。";
+  if (loaded > 0) return `在已经读到的 ${loaded} 个知识库里搜索：输入即筛选，不会再请求一次服务器。`;
+  return "这份知识库清单是空的，没有可筛的知识库。";
 }
 
 export function docScopeNote(loaded: number | null): string {
@@ -99,11 +97,11 @@ export function respondedEmptyNote({
  */
 export const SPACE_DOC_UNWIRED_HEAD = "这个库打不开";
 export const SPACE_DOC_UNWIRED_HUMAN =
-  "这个库可能不存在，也可能当前账号没有权限，或者文档清单这一项还没有接通——三种情况给同一段说明。接上或开通后，这里会列出库里的真实文档。";
+  "这个知识库可能不存在，也可能当前账号没有权限，或者文档清单平台未提供；恢复后这里会列出知识库里的真实文档。";
 
-export const SPACES_UNWIRED_HEAD = "知识库还没有接通";
+export const SPACES_UNWIRED_HEAD = "知识库平台未提供";
 export const SPACES_UNWIRED_HUMAN =
-  "知识库列表这一项还没有接通，或者当前账号没有权限，两种情况给同一段说明。接上或开通后，这页会自动列出真实的知识库。想先看已经在用的内容，可以打开「引用记录」。";
+  "知识库列表平台未提供，或当前账号没有权限；恢复后这页会自动列出真实的知识库。想先看已经在用的内容，可以打开「引用记录」。";
 
 /**
  * The ingest tab reads two things, and the BFF answers them with two different
@@ -112,35 +110,35 @@ export const SPACES_UNWIRED_HUMAN =
  */
 export const TASKS_UNWIRED_HEAD = "本控制台不提供连接器";
 export const TASKS_UNWIRED_HUMAN =
-  "本环境尚未接入知识库，或者当前账号没有权限，两种情况给同一段说明；外部资料请走知识空间导入（上传文档或贴网页链接）。";
+  "本环境没有可用的知识库，或当前账号没有权限；外部资料请走知识库导入（上传文档或贴网页链接）。";
 
-export const INGEST_STATUS_UNWIRED_HEAD = "入库状态尚未接入";
+export const INGEST_STATUS_UNWIRED_HEAD = "入库状态平台未提供";
 export const INGEST_STATUS_UNWIRED_HUMAN =
-  "知识入库状态尚未接入，或者当前账号没有权限，两种情况给同一段说明。接上后这里会按来源列出同步进度、失败原因与条目数。";
+  "知识入库状态平台未提供，或当前账号没有权限；恢复后这里会按来源列出同步进度、失败原因与条目数。";
 
 /**
  * The search read: this page is where an operator asks the knowledge base a
  * question, so its body says what to do instead of looking at a blank box.
  */
-export const SEARCH_UNWIRED_HEAD = "检索还没有接通";
+export const SEARCH_UNWIRED_HEAD = "检索平台未提供";
 export const SEARCH_UNWIRED_HUMAN =
-  "检索还没有接通，或者当前账号没有权限。现在这里搜不出结果；已经被引用的内容可以在「引用记录」里看到。";
+  "检索平台未提供，或当前账号没有权限。现在这里搜不出结果；已经被引用的内容可以在「引用记录」里看到。";
 
 /**
  * The document drawer's own honest body: the list read may have given this row, but
  * its source and read state come from a detail port that is not wired.
  */
-export const DOC_DETAIL_UNWIRED_HEAD = "文档详情还没有接通";
+export const DOC_DETAIL_UNWIRED_HEAD = "文档详情平台未提供";
 export const DOC_DETAIL_UNWIRED_HUMAN =
-  "文档详情还没有接通，或者当前账号没有权限。这里只列已经读到的字段：文档名、类型、大小与更新时间。";
+  "文档详情平台未提供，或当前账号没有权限。这里只列已经读到的字段：文档名、类型、大小与更新时间。";
 
-export const DOCUMENTS_UNWIRED_HEAD = "文档清单还没有接通";
+export const DOCUMENTS_UNWIRED_HEAD = "文档清单平台未提供";
 export const DOCUMENTS_UNWIRED_HUMAN =
-  "文档清单还没有接通，或者当前账号没有权限。接上后这里会列出真实文档与更新时间。";
+  "文档清单平台未提供，或当前账号没有权限；恢复后这里会列出真实文档与更新时间。";
 
 export type KnowledgeTab = "spaces" | "ingest" | "retrieval" | "evidence";
 
-// P0 n1：内层 seg 的面名不得与外层三个入口（知识空间 / 数据源 / 证据与引用）撞名——
+// P0 n1：内层 seg 的面名不得与外层三个入口（知识库 / 数据源 / 证据与引用）撞名——
 // 撞名会「同名不同内容」：外层「证据与引用」走 `?tab=evidence` 打开的是证据模块，
 // 内层这一面读的是本页的运行事件引用与会话引用。四面各有可寻址的 ?panel= 值：
 // spaces→panel=spaces、ingest→panel=ingest(或 sources)、retrieval→panel=retrieval(或 search)、
@@ -185,7 +183,7 @@ export const DOCUMENTS_URL = `/agent-api/api/documents?limit=${DOCUMENTS_LIMIT}`
 /**
  * The document list of one space. `/api/documents` is the designated document read:
  * the BFF names it as its own fail-closed route (R34 NC③ — `documents.read_not_wired`,
- * 「前端请显『未接入』」), and today the route is intercepted before any query is read,
+ * 「前端请显『平台未提供』」), and today the route is intercepted before any query is read,
  * so `spaceId` is the natural filter once it is wired but is NOT proven server-side.
  * That is also why the 名称 filter on this surface is local and says so.
  */
@@ -197,7 +195,7 @@ export const DOCUMENTS_URL = `/agent-api/api/documents?limit=${DOCUMENTS_LIMIT}`
  * `404 console.unknown_route` (rids a926411cc2, 54d70ddf12, a6df8e6e82, 4a0c167129,
  * edc16abbff, 8bd14272a5); the only route the BFF names for documents is the list read
  * `/api/documents` (`documents.read_not_wired`). So the drawer's 来源与读取状态 has no
- * port to read today, and says 「文档详情未接入」 instead of inventing body text, an
+ * port to read today, and says 「文档详情平台未提供」 instead of inventing body text, an
  * excerpt or a read state.
  */
 export function documentDetailUrl(documentId: string): string {
@@ -264,9 +262,9 @@ export function tasksUrl(cursor: string): string {
 /**
  * 入库状态. Re-probed 2026-12-04 with the login cookie: this path answers its own
  * `{"code":"knowledge.read_not_wired"}` — not the generic `console.unknown_route` —
- * with the message 「该读口尚未接入：知识库摄取状态无可用上游端点，归 L0/BFF 读口」.
+ * with the message 「该读口尚平台未提供：知识库摄取状态无可用上游端点，归 L0/BFF 读口」.
  * So the surface is wired to the status path the dispatcher asked for, and today it
- * honestly reports 「入库状态未接入」 instead of borrowing the sources read's numbers.
+ * honestly reports 「入库状态平台未提供」 instead of borrowing the sources read's numbers.
  */
 export const INGEST_STATUS_URL = "/agent-api/api/knowledge/ingest-status?limit=20";
 
@@ -298,8 +296,8 @@ export type SurfaceKey =
 
 /** Human label for each surface's source line — no route, no field name. */
 export const SURFACE_SOURCE: Record<SurfaceKey, string> = {
-  spaces: "知识空间登记",
-  "space-docs": "空间内文档登记",
+  spaces: "知识库登记",
+  "space-docs": "知识库内文档登记",
   "doc-search": "文档名（当前已加载的列表）",
   "ingest-status": "知识入库状态",
   tasks: "数据源接入任务",
@@ -359,7 +357,7 @@ export interface IngestTaskRow {
   countReason: string | null;
   /** 真实存在时的补充：已处理 N，或只有大小时写约 X KB。 */
   extra: string | null;
-  /** 目标库：只有上游给了空间 id 才派生；没有就直说「未标注」，不拿「—」冒充 0 个库。 */
+  /** 目标库：只有上游给了知识库 id 才派生；没有就直说「未标注」，不拿「—」冒充 0 个库。 */
   target: string;
   targetReason: string | null;
   /** 负责人：上游给了人名/id 就照写，没给同理。 */
@@ -388,14 +386,14 @@ export interface ConnectorConnection {
 }
 
 /**
- * 一个知识空间：名称 / 文档数 / 最近同步 / 状态。文档数只认真正表示“多少篇”的字段，
- * 真 0 就是 0，没给就写「—」并说明缺什么；状态认不出来就「待核实」。
+ * 一个知识库：名称 / 文档数 / 最近同步 / 状态。文档数只认真正表示“多少篇”的字段，
+ * 已确认没有 就是 0，没给就写「—」并说明缺什么；状态认不出来就「待核实」。
  */
 export interface SpaceRow {
   id: string;
   name: string;
   nameReason: string | null;
-  /** 来源人话：这个空间的内容从哪里来。 */
+  /** 来源人话：这个知识库的内容从哪里来。 */
   source: string;
   sourceRaw: string | null;
   sourceReason: string | null;
@@ -416,7 +414,7 @@ export interface SpaceRow {
   failureRaw: string | null;
   /**
    * 一句话说明：上游给了描述就用描述；只有授权/读取失败时，用失败原因的人话。
-   * 骨架的瓦片把这一段放在名称下面，缺读口时不占位、不编样例句。
+   * 骨架的瓦片把这一段放在名称下面，平台未提供时不占位、不编样例句。
    */
   note: string | null;
   noteRaw: string | null;
@@ -497,7 +495,7 @@ export interface SurfaceValue<T> {
   /** Sessions actually read, for a surface that had to read sessions to find rows. */
   scanned: number | null;
   /**
-   * 空列表的**上游原因**（只有真 0 且读口给了原因时才填，如「配置的空间 id 在上游都不存在」）。
+   * 空列表的**上游原因**（只有已确认没有 且读口给了原因时才填，如「配置的知识库 id 在上游都不存在」）。
    * 空态正文据此把「为什么是空」说清楚；没有这个字段就保持原口径，不猜。
    */
   emptyReason?: string | null;
@@ -738,13 +736,13 @@ function newestOf(times: (string | null)[], envelope: Stamp, reason: string): St
 function kindLabel(raw: string | null, tab: KnowledgeTab): string {
   if (!raw) return tab === "evidence" ? "引用" : "其他类型";
   const lower = raw.toLowerCase();
-  if (["personal", "private", "own", "self"].includes(lower)) return "个人空间";
-  if (["team", "group", "department", "dept"].includes(lower)) return "团队空间";
-  if (["tenant", "global", "all", "shared"].includes(lower)) return "租户空间";
-  if (["knowledge", "kb", "space"].includes(lower)) return "知识空间";
-  // 活体契约（BFF per-id 扇出）实测：上游把普通库写成 kind="normal"。「常规空间」是它
+  if (["personal", "private", "own", "self"].includes(lower)) return "个人知识库";
+  if (["team", "group", "department", "dept"].includes(lower)) return "团队知识库";
+  if (["tenant", "global", "all", "shared"].includes(lower)) return "租户知识库";
+  if (["knowledge", "kb", "space"].includes(lower)) return "知识库";
+  // 活体契约（BFF per-id 扇出）实测：上游把普通库写成 kind="normal"。「常规知识库」是它
   // 自己的分类，不夸大成「团队可见」；认不出的词仍落「其他类型」。
-  if (["normal", "standard", "general"].includes(lower)) return "常规空间";
+  if (["normal", "standard", "general"].includes(lower)) return "常规知识库";
   if (["pdf", "application/pdf"].includes(lower)) return "PDF";
   if (["doc", "docx", "word", "application/msword"].includes(lower)) return "Word 文档";
   if (["md", "markdown", "text/markdown"].includes(lower)) return "Markdown";
@@ -912,7 +910,7 @@ function sourceOf(row: Rec): { source: string; sourceRaw: string | null; sourceR
   const code = shortCode(idRaw);
   if (name) return { source: name, sourceRaw: idRaw, sourceReason: null };
   if (code) return { source: `${kindLabel(kindRaw, "evidence")} · ${code}`, sourceRaw: idRaw, sourceReason: null };
-  return { source: "—", sourceRaw: null, sourceReason: "上游没有给出来源文档或空间" };
+  return { source: "—", sourceRaw: null, sourceReason: "上游没有给出来源文档或知识库" };
 }
 
 /** Only an in-site location can be opened; anything else says why it cannot. */
@@ -1040,7 +1038,7 @@ function targetOf(row: Rec): {
   let kindWord = "文档";
   if (["chunk", "segment", "passage"].includes(lower)) kindWord = "知识片段";
   else if (["record", "row", "entity"].includes(lower)) kindWord = "业务记录";
-  else if (["space", "kb", "knowledge"].includes(lower)) kindWord = "知识空间";
+  else if (["space", "kb", "knowledge"].includes(lower)) kindWord = "知识库";
   else if (["url", "web", "page"].includes(lower)) kindWord = "网页";
   else if (!kindRaw && !idRaw && !name) {
     return { target: "—", targetRaw: null, targetReason: "上游没有说明这段引用指向哪个对象" };
@@ -1236,7 +1234,7 @@ export interface CitableDocRow {
   id: string;
   name: string;
   nameReason: string | null;
-  /** 状态人话：认得的词给人话，认不出的落「待核实」，原词只进 title（同空间状态列口径）。 */
+  /** 状态人话：认得的词给人话，认不出的落「待核实」，原词只进 title（同知识库状态列口径）。 */
   state: string;
   stateRaw: string | null;
   stateReason: string | null;
@@ -1246,7 +1244,7 @@ export interface CitableDocRow {
 }
 
 export interface CitableDocs extends SurfaceValue<CitableDocRow> {
-  /** 回包信封自带的可引用数；null = 上游没给，屏面不拿行数顶。 */
+  /** 平台返回信封自带的可引用数；null = 上游没给，屏面不拿行数顶。 */
   count: number | null;
 }
 
@@ -1298,8 +1296,8 @@ export function readCitableDocs(body: unknown): CitableDocs {
 
 /** Space / document rows from their own reads. */
 /**
- * knowledge-space 1.2 — 回包行数：只数行、不解析行内容。
- * 读不出行数组（形状不认识）返回 null ⇒ 调用方只能写「已接通」，不得当 0 条真零。
+ * knowledge-space 1.2 — 平台返回行数：只数行、不解析行内容。
+ * 读不出行数组（形状不认识）返回 null ⇒ 调用方只能写「已接通」，不得当 0 条已确认没有。
  */
 export function countRowsOf(body: unknown): number | null {
   const rows = rowsOf(body);
@@ -1398,7 +1396,7 @@ function failureOf(row: Rec, status: string): { failure: string | null; failureR
 const NOT_GIVEN_TARGET = "未标注（上游无此字段）";
 const NOT_GIVEN_OWNER = "未标注（上游无此字段）";
 
-/** 上游若给空间 id（单个或数组或逗号串），才派生出目标库；没有就空数组。 */
+/** 上游若给知识库 id（单个或数组或逗号串），才派生出目标库；没有就空数组。 */
 function spaceIdsOf(row: Rec): string[] {
   const raw =
     row.spaceIds ?? row.space_ids ?? row.knowledgeSpaceIds ?? row.knowledge_space_ids ??
@@ -1599,13 +1597,13 @@ function taskOf(row: Rec): IngestTaskRow {
     count,
     countReason,
     extra: extras.length > 0 ? extras.join(" · ") : null,
-    target: spaceIds.length > 0 ? `空间 ${spaceIds.join("、")}` : NOT_GIVEN_TARGET,
+    target: spaceIds.length > 0 ? `知识库 ${spaceIds.join("、")}` : NOT_GIVEN_TARGET,
     targetReason:
       spaceIds.length > 0
-        ? "按上游给的 space_ids 派生；上游没有给空间名称，这里只写 id。"
-        : "上游回包没有给目标库/空间 id，不拿「—」冒充 0 个库。",
+        ? "按上游给的 space_ids 派生；上游没有给知识库名称，这里只写 id。"
+        : "上游平台返回没有给目标库/知识库 id，不拿「—」冒充 0 个库。",
     owner: owner ?? NOT_GIVEN_OWNER,
-    ownerReason: owner ? null : "上游回包没有给负责人字段。",
+    ownerReason: owner ? null : "上游平台返回没有给负责人字段。",
     connection: connectionOf(row),
   };
 }
@@ -1642,7 +1640,7 @@ export function readTasks(body: unknown): SurfaceValue<IngestTaskRow> {
   return { rows: mapped, ...newest, scanned: null, page: pageOf(body) };
 }
 
-/** 空间状态的人话；认不出来或没给都落到「待核实」，不猜一个好听的。 */
+/** 知识库状态的人话；认不出来或没给都落到「待核实」，不猜一个好听的。 */
 function spaceStatusLabel(raw: string | null): string {
   if (!raw) return "待核实";
   const lower = raw.toLowerCase().replace(/[-\s]/g, "_");
@@ -1720,17 +1718,17 @@ function spaceSourceOf(row: Rec): {
     return { source: word !== origin ? word : origin, sourceRaw: origin, sourceReason: null };
   }
   if (kindRaw) return { source: sourceKindLabel(kindRaw), sourceRaw: kindRaw, sourceReason: null };
-  return { source: "—", sourceRaw: null, sourceReason: "上游没有说明这个空间的内容从哪里来" };
+  return { source: "—", sourceRaw: null, sourceReason: "上游没有说明这个知识库的内容从哪里来" };
 }
 
 /**
- * 一个空间「为什么读不到字段」的人话。只认上游给的原话，不做推测；
+ * 一个知识库「为什么读不到字段」的人话。只认上游给的原话，不做推测；
  * 认不出的技术串返回 null（原文仍进 title），免得把英文栈信息当正文。
  */
 function spaceNoteOf(raw: string | null): string | null {
   if (!raw) return null;
   if (/authorization service unavailable/i.test(raw)) return "授权服务不可用";
-  if (/unauthorized|forbidden|permission denied|access denied/i.test(raw)) return "没有读取这个空间的权限";
+  if (/unauthorized|forbidden|permission denied|access denied/i.test(raw)) return "没有读取这个知识库的权限";
   if (/timeout|timed out|deadline exceeded/i.test(raw)) return "上游读取超时";
   const technical =
     /[A-Z]{4,}_|[A-Z]{4,}\d|https?:\/\/|:[0-9]{2,5}\b|\b(50[0-9]|40[0-9])\b|\/[a-z0-9_.-]+\/[a-z0-9_.-]+/i.test(raw) ||
@@ -1775,12 +1773,12 @@ function spaceOf(row: Rec): SpaceRow {
   return {
     id,
     name: name ?? "—",
-    nameReason: name ? null : "上游没有给出这个空间叫什么",
+    nameReason: name ? null : "上游没有给出这个知识库叫什么",
     ...source,
     kind: kindRaw ? kindLabel(kindRaw, "spaces") : null,
     kindRaw,
     docs: docs === null ? "—" : `${docs.toLocaleString("zh-CN")} 篇`,
-    docsReason: docs === null ? "上游没有给出这个空间有多少文档" : null,
+    docsReason: docs === null ? "上游没有给出这个知识库有多少文档" : null,
     docsExtra: extras.length > 0 ? extras.join(" · ") : null,
     timeLabel: moment.timeLabel,
     at,
@@ -1788,7 +1786,7 @@ function spaceOf(row: Rec): SpaceRow {
     atReason: at !== "—" ? null : moment.atRaw ? "上游给的时间读不出是哪一刻" : "上游没有给出时间",
     status,
     statusRaw,
-    statusReason: statusRaw ? null : "上游没有给出空间状态",
+    statusReason: statusRaw ? null : "上游没有给出知识库状态",
     ...failure,
     note: description ?? detailNote,
     noteRaw: description ?? detailRaw,
@@ -1815,7 +1813,7 @@ export interface DocRow {
   at: string;
   atRaw: string | null;
   atHint: string | null;
-  /** 所属空间：跨空间列表要说清这条来自哪个空间；上游没给就是 null（不占位）。 */
+  /** 所属知识库：跨知识库列表要说清这条来自哪个知识库；上游没给就是 null（不占位）。 */
   spaceLabel: string | null;
   spaceRaw: string | null;
   /** 站内可打开的原文位置；站外或缺失为 null。 */
@@ -1924,7 +1922,7 @@ function docOf(row: Rec): DocRow {
     unreachable: link.unreachable,
     spaceLabel: pickString(row.spaceName, row.space_name, row.knowledgeSpaceName, row.knowledge_space_name)
       ?? (shortCode(pickString(row.spaceId, row.space_id))
-        ? `空间 · ${shortCode(pickString(row.spaceId, row.space_id))}`
+        ? `知识库 · ${shortCode(pickString(row.spaceId, row.space_id))}`
         : null),
     spaceRaw: pickString(row.spaceId, row.space_id) ?? null,
     release: released === null ? null : released ? "已发布" : "未发布",
@@ -1958,11 +1956,11 @@ export function readSpaceDocuments(body: unknown): SurfaceValue<DocRow> {
 
 /** 表头与表内列名逐字一致。 */
 /* ------------------------------------------------------------------ *
- * R71 — 文档行复制行的单点派生：knF（空间文档清单）与 knG（检索命中）共用
+ * R71 — 文档行复制行的单点派生：knF（知识库文档清单）与 knG（检索命中）共用
  * 同一函数集，字段序与缺值规则只有一份：
  *   文档名 | 类型 | 大小 | 更新（BJT 到分）| 短码（标识人话尾段大写）
  * 缺值一律「—」不补 0；全 id 只在屏上 title，不进文本。
- * knG 与 knF 的唯一列差异（recorded）：多一列「所属空间」，固定在第 2 列，
+ * knG 与 knF 的唯一列差异（recorded）：多一列「所属知识库」，固定在第 2 列，
  * 与屏上命中表列序一致；其余列逐格同值同行、粘贴可按列对齐。
  * ------------------------------------------------------------------ */
 
@@ -1993,12 +1991,12 @@ export function docCopyText(rows: DocRow[]): string {
 
 /* ------------------------------------------------------------------ *
  * R56→R71 — 「复制结果」（全局文档名搜索命中行）：行体走 docLineFields，
- * 只在第 2 列插入「所属空间」（屏上命中表同款人话标签，缺「—」、不落裸标识符）。
+ * 只在第 2 列插入「所属知识库」（屏上命中表同款人话标签，缺「—」、不落裸标识符）。
  * 顺序=当前检索词下的命中顺序；不补值、不再问服务。
  * ------------------------------------------------------------------ */
 
-/** 命中表头：公共五列 + 固定的第 2 列「所属空间」。 */
-export const DOC_HIT_COPY_HEADER = ["文档名", "所属空间", ...DOC_LINE_HEADER.slice(1)];
+/** 命中表头：公共五列 + 固定的第 2 列「所属知识库」。 */
+export const DOC_HIT_COPY_HEADER = ["文档名", "所属知识库", ...DOC_LINE_HEADER.slice(1)];
 
 export function docHitCopyText(rows: DocRow[]): string {
   const lines = [
@@ -2014,7 +2012,7 @@ export function docHitCopyText(rows: DocRow[]): string {
 /* ------------------------------------------------------------------ *
  * R60 — 抽屉「复制元信息」的文本：一条字段一行，值就是抽屉拿在手里的屏上
  * 数据（列表行 + 地址里的文档标识），此路不发任何请求。缺值「—」不补 0；
- * 所属空间缺名字时用行上的人话短码行（「空间 · XXX」），全空间 id 只留在
+ * 所属知识库缺名字时用行上的人话短码行（「知识库 · XXX」），全知识库 id 只留在
  * 屏上 title；文档短码取标识的人话尾段（大写），裸 id 不进文本，全 id 在
  * 字段块的 title 里（屏上口径不变）。
  * ------------------------------------------------------------------ */
@@ -2022,7 +2020,7 @@ export function docHitCopyText(rows: DocRow[]): string {
 export function docMetaCopyText(row: DocRow | null, docId: string): string {
   const lines = [
     `文档名：${row?.name ?? "—"}`,
-    `所属空间：${row?.spaceLabel ?? "—"}`,
+    `所属知识库：${row?.spaceLabel ?? "—"}`,
     `类型：${row?.type ?? "—"}`,
     `大小：${row?.size ?? "—"}`,
     `更新：${row?.at ?? "—"}`,
@@ -2032,9 +2030,9 @@ export function docMetaCopyText(row: DocRow | null, docId: string): string {
 }
 
 /* ------------------------------------------------------------------ *
- * R65 — 全库文档名搜索的按空间分组：对「已筛后的 shown」做纯派生。
+ * R65 — 全库文档名搜索的按知识库分组：对「已筛后的 shown」做纯派生。
  * 组序 = 首次出现序；组内行保持既有序；组名取组内第一个有人话名的行
- * （缺名用行上短码标签「空间 · XXX」），全 id 只进 title。计数与总数
+ * （缺名用行上短码标签「知识库 · XXX」），全 id 只进 title。计数与总数
  * 同源：各组 rows.length 之和恒等于传入的 rows 数——不另发任何请求。
  * ------------------------------------------------------------------ */
 
@@ -2097,20 +2095,20 @@ export function docTypeBuckets(rows: DocRow[]): TypeBucket[] {
 }
 
 /* ------------------------------------------------------------------ *
- * R57 — 空间清单「复制清单」的文本：同样是纯屏上数据。首行明写这份清单只
- * 覆盖已加载的空间（读口 limit=20、没有分页游标），绝不冒充全库；有检索词时
+ * R57 — 知识库清单「复制清单」的文本：同样是纯屏上数据。首行明写这份清单只
+ * 覆盖已加载的知识库（读口 limit=20、没有分页游标），绝不冒充全库；有检索词时
  * 第二行写明是筛后行。列值取屏上原样：文档数缺「—」（原因仍在屏上，不另编），
  * 时间带屏上同款前缀（「最近同步：…」），短码用屏上人话（全 id 只在行的
  * title 里，不进文本，裸 sp_ 不上屏）。
  * ------------------------------------------------------------------ */
 
 /** 清单列头。 */
-export const SPACE_COPY_HEADER = ["空间名", "文档数", "最近更新", "短码"];
+export const SPACE_COPY_HEADER = ["知识库名", "文档数", "最近更新", "短码"];
 
 export function spaceCopyText(rows: SpaceRow[], loadedTotal: number, keyword: string): string {
   const trimmed = keyword.trim();
   const lines = [
-    `当前已加载 ${loadedTotal} 个空间；本清单只覆盖这份回答，不冒充全库。`,
+    `当前已加载 ${loadedTotal} 个知识库；本清单只覆盖这份回答，不冒充全库。`,
     ...(trimmed === "" ? [] : [`以下为检索词「${trimmed}」筛后的可见行。`]),
     SPACE_COPY_HEADER.join(" | "),
     ...rows.map((row) =>
@@ -2209,7 +2207,7 @@ export function readSpaces(body: unknown): SurfaceValue<SpaceRow> {
   const newest = newestOf(
     mapped.map((row) => row.atRaw),
     envelope,
-    "上游响应没有带采集时间，空间也没有给出可用时间，数据截至时间未知。",
+    "上游响应没有带采集时间，知识库也没有给出可用时间，数据截至时间未知。",
   );
   // 只有**真空**才带上游给的原因：有行时这个字段没有意义，不往行上贴。
   const emptyReason = mapped.length === 0 ? pickString((body as Record<string, unknown> | null)?.empty_reason) : null;
@@ -2217,11 +2215,11 @@ export function readSpaces(body: unknown): SurfaceValue<SpaceRow> {
 }
 
 /**
- * knowledge-space 2.1 — 空间瓦片：空间名 / 库数 / 条目数 / 索引状态。
+ * knowledge-space 2.1 — 知识库瓦片：知识库名 / 库数 / 条目数 / 索引状态。
  *
- * 「库数」只认上游真正表示“这个空间下有几个库”的字段；没有就是 null + 原因，
- * 不拿文档数顶、也不当成 0（0 是真空空间的合法读数）。「条目数」用空间自己的
- * 文档/条目计数（与空间列表同一解析），真 0 就写 0。索引状态沿用空间状态的人话。
+ * 「库数」只认上游真正表示“这个知识库下有几个库”的字段；没有就是 null + 原因，
+ * 不拿文档数顶、也不当成 0（0 是真空知识库的合法读数）。「条目数」用知识库自己的
+ * 文档/条目计数（与知识库列表同一解析），已确认没有 就写 0。索引状态沿用知识库状态的人话。
  */
 export interface SpaceTile {
   id: string;
@@ -2236,7 +2234,7 @@ export interface SpaceTile {
   statusReason: string | null;
 }
 
-/** 空间瓦片的库数字段别名（逐个探，不猜数值含义）。 */
+/** 知识库瓦片的库数字段别名（逐个探，不猜数值含义）。 */
 export function readSpaceTiles(body: unknown): SpaceTile[] | null {
   const rows = rowsOf(body);
   if (rows === null) return null;
@@ -2259,7 +2257,7 @@ export function readSpaceTiles(body: unknown): SpaceTile[] | null {
       name: space.name,
       nameReason: space.nameReason,
       libs,
-      libsReason: libs === null ? "上游没有给出这个空间下的库数" : null,
+      libsReason: libs === null ? "上游没有给出这个知识库下的库数" : null,
       entries: space.docs,
       entriesReason: space.docsReason,
       status: space.status,
@@ -2269,12 +2267,12 @@ export function readSpaceTiles(body: unknown): SpaceTile[] | null {
 }
 
 /**
- * knowledge-space 2.1 — 库明细按空间归行的行数（同源核对用）。
- * 只数文档行、只认行内的空间 id；读不出行数组返回 null，不写成「该空间 0 条」。
+ * knowledge-space 2.1 — 库明细按知识库归行的行数（同源核对用）。
+ * 只数文档行、只认行内的知识库 id；读不出行数组返回 null，不写成「该知识库 0 条」。
  */
 /**
- * 一行文档属于哪个空间：只认行内自带的 id（六个别名），没有就是空串。
- * 2.1 的归行计数与 2.2 的按空间归组共用这一处，免得两处各读一套别名、数字对不上。
+ * 一行文档属于哪个知识库：只认行内自带的 id（六个别名），没有就是空串。
+ * 2.1 的归行计数与 2.2 的按知识库归组共用这一处，免得两处各读一套别名、数字对不上。
  */
 function docSpaceIdOf(row: Rec): string {
   return (
@@ -2295,15 +2293,15 @@ export function countDocsBySpace(body: unknown): Record<string, number> | null {
 }
 
 /**
- * knowledge-space 2.2 — 库明细行：名称 / 来源类型 / 条目数 / 索引状态 / 最近更新 + 所属空间。
+ * knowledge-space 2.2 — 库明细行：名称 / 来源类型 / 条目数 / 索引状态 / 最近更新 + 所属知识库。
  *
- * 五列都来自同一份文档回包：名称与类型沿用 `docOf` 的解析；条目数只认上游给的分块/词数
+ * 五列都来自同一份文档平台返回：名称与类型沿用 `docOf` 的解析；条目数只认上游给的分块/词数
  * （没给就「—」+ 原因，不拿文件大小顶「条目数」）；索引状态用人话，缺字段「待核实」；
- * 最近更新沿用文档时间解析。所属空间缺失时写「未标注空间」，不猜它属于谁。
+ * 最近更新沿用文档时间解析。所属知识库缺失时写「未标注知识库」，不猜它属于谁。
  */
 export interface LibraryRow {
   id: string;
-  /** 行内自带的所属空间 id；没有是空串（归到「未标注空间」组）。 */
+  /** 行内自带的所属知识库 id；没有是空串（归到「未标注知识库」组）。 */
   spaceId: string;
   spaceLabel: string;
   name: string;
@@ -2336,7 +2334,7 @@ export function readLibraryRows(body: unknown): LibraryRow[] | null {
     return {
       id: doc.id,
       spaceId: docSpaceIdOf(row),
-      spaceLabel: doc.spaceLabel ?? "未标注空间",
+      spaceLabel: doc.spaceLabel ?? "未标注知识库",
       name: doc.name,
       nameReason: doc.nameHint,
       kind: doc.type,
@@ -2474,7 +2472,7 @@ function retrievalOf(row: Rec): RetrievalRow {
   const resourceId = resource ? pickString(resource.id) : null;
   const targetId = shortCode(resourceId);
   const typeLabel =
-    resourceType === "kb_query" ? "知识查询" : resourceType === "knowledge" ? "知识空间" : "检索对象";
+    resourceType === "kb_query" ? "知识查询" : resourceType === "knowledge" ? "知识库" : "检索对象";
   const atRaw = pickString(row.occurredAt, row.occurred_at, row.recordedAt, row.recorded_at);
   const at = beijing(atRaw);
   const runId = pickString(row.runId, row.run_id);

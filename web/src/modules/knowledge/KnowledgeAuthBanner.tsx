@@ -5,7 +5,7 @@
  * 502 `knowledge.upstream_unreachable`。`valid` 且无 502 时整条不渲染（不占位、不留空壳）。
  * 挂载先读一次 auth-state；这条读失败不阻塞主数据，仅记录（兜底交给 upstream 观测）。
  *
- * 「重新连接」按回包如实播报，不为好看隐藏 unreachable，也不把失败写成已保存；
+ * 「重新连接」按平台返回如实播报，不为好看隐藏 unreachable，也不把失败写成已保存；
  * 文案不出现「立即生效」。
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";

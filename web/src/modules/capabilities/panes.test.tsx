@@ -1,19 +1,19 @@
 // @vitest-environment jsdom
 // 覆盖规格 Scenario: 服务端有工具组数据
 // 覆盖规格 Scenario: 目录含多供应商
-// 覆盖规格 Scenario: 回包不是预期的目录形制
+// 覆盖规格 Scenario: 平台返回不是预期的目录形制
 // 覆盖规格 Scenario: 目录随包价目
 // 覆盖规格 Scenario: 目录无随包价目
 // 覆盖规格 Scenario: 目录口返回拒绝服务
 // 覆盖规格 Scenario: MCP 当前没有任何服务器
-// 覆盖规格 Scenario: 缺读口的块
+// 覆盖规格 Scenario: 平台未提供的块
 // 覆盖规格 Scenario: 台账未接通（当前状态）
 // 覆盖规格 Scenario: 台账接通后
 //
 // /capabilities 四页的形制闸（骨架对齐 + 诚实读数）：
 //   1. 块数与骨架一致（技能 7 / 工具 4 / 模型 6 / 平台 7）；
 //   2. 每个 pane 的页头副行、表格列名与骨架逐字对齐；
-//   3. 没有读口的列写「—」，并有一条「缺读口」说明；真读数照实上屏；
+//   3. 平台未提供的列写「—」，并有一条「平台未提供」说明；真读数照实上屏；
 //   4. 页内不出现第二套 h1、不出现 [role=tablist]、不出现 [data-fixture]。
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -98,7 +98,7 @@ function shapeGuards() {
 }
 
 describe("能力与接入 · 技能", () => {
-  it("七块、副行对齐骨架；台账回传的列照实画，没有读口的列整列不画", async () => {
+  it("七块、副行对齐骨架；台账回传的列照实画，平台未提供的列整列不画", async () => {
     stub({
       "/api/skills": {
         status: 200,
@@ -140,9 +140,9 @@ describe("能力与接入 · 技能", () => {
     const cells = Array.from(row[0]!.querySelectorAll("td")).map((td) => td.textContent?.trim());
     expect(cells).toEqual(["检索增强", "2.1.0", "团队共享", "6", "可用"]);
 
-    // 提案端点未接线：队列里只有一行缺读口，没有编造的提案
-    expect(text()).toContain("缺读口：提案台账没有接入，这一项不报。");
-    expect(text()).toContain("缺读口：能力标签、7 天调用");
+    // 提案端点未接线：队列里只有一行平台未提供，没有编造的提案
+    expect(text()).toContain("平台未提供：提案台账这一项暂时不显示。");
+    expect(text()).toContain("平台未提供：能力标签、近 7 天调用");
     shapeGuards();
   });
 
@@ -187,7 +187,7 @@ describe("能力与接入 · 技能", () => {
     shapeGuards();
   });
 
-  it("台账未接通（当前状态）：提案块声明缺读口，副行计数是「—」且不出现编造的提案行", async () => {
+  it("台账未接通（当前状态）：提案块声明平台未提供，副行计数是「—」且不出现编造的提案行", async () => {
     stub({
       "/api/skills": {
         status: 200,
@@ -196,15 +196,15 @@ describe("能力与接入 · 技能", () => {
           asOf: "2026-11-24T06:30:00Z",
         },
       },
-      // 提案台账尚未指向真实服务：404 是「缺读口」，不是「零条提案」。
+      // 提案台账尚未指向真实服务：404 是「平台未提供」，不是「零条提案」。
       "/api/skill-proposals": { status: 404, body: { detail: "Not Found" } },
     });
     await mount(<CapSkillsPane />);
-    expect(text()).toContain("缺读口：提案台账没有接入，这一项不报。");
-    expect(all('[data-testid="cap-proposal-row"]'), "缺读口不画提案行").toHaveLength(0);
-    expect(all('[data-testid="cap-proposal-reason-row"]'), "缺读口不给批准理由行").toHaveLength(0);
-    expect(q(".cap-sub")!.textContent, "缺读口计数是「—」，不是 0").toContain("— 个提案");
-    expect(text(), "缺读口不冒充真零").not.toContain("真零");
+    expect(text()).toContain("平台未提供：提案台账这一项暂时不显示。");
+    expect(all('[data-testid="cap-proposal-row"]'), "平台未提供不画提案行").toHaveLength(0);
+    expect(all('[data-testid="cap-proposal-reason-row"]'), "平台未提供不给批准理由行").toHaveLength(0);
+    expect(q(".cap-sub")!.textContent, "平台未提供计数是「—」，不是 0").toContain("— 个提案");
+    expect(text(), "平台未提供不冒充已确认没有").not.toContain("已确认没有");
   });
   it("台账只回名称与版本时，其余列连表头都不出现", async () => {
     stub({
@@ -226,7 +226,7 @@ describe("能力与接入 · 技能", () => {
     expect(cells).toEqual(["检索增强", "2.1.0"]);
   });
 
-  it("技能台账真零时写「真零」而不是编一行", async () => {
+  it("技能台账已确认没有时写「已确认没有」而不是编一行", async () => {
     stub({
       "/api/skills": { status: 200, body: { items: [], asOf: "2026-11-24T06:30:00Z" } },
       "/api/skill-proposals": { status: 404, body: { detail: "Not Found" } },
@@ -246,7 +246,7 @@ describe("能力与接入 · 技能", () => {
           asOf: "2026-11-24T06:30:00Z",
         },
       },
-      // 8104 /v1/skill-proposals 的真实回包形状（list：items + nextCursor）
+      // 8104 /v1/skill-proposals 的真实平台返回形状（list：items + nextCursor）
       "/api/skill-proposals": {
         status: 200,
         body: {
@@ -296,21 +296,21 @@ describe("能力与接入 · 技能", () => {
     shapeGuards();
   });
 
-  it("提案台账真零时写「真零」并把计数记 0", async () => {
+  it("提案台账已确认没有时写「已确认没有」并把计数记 0", async () => {
     stub({
       "/api/skills": { status: 200, body: { items: [], asOf: "2026-11-24T06:30:00Z" } },
       "/api/skill-proposals": { status: 200, body: { items: [], nextCursor: null } },
     });
     await mount(<CapSkillsPane />);
     expect(q(".cap-sub")!.textContent).toBe("0 个本机已装 · 0 个提案 · — 个可发现");
-    expect(text()).toContain("提案队列是空的（真零，不是加载失败）");
+    expect(text()).toContain("提案队列是空的（已确认没有，不是读取失败）");
     expect(all('[data-testid="cap-proposal-row"]')).toHaveLength(0);
     expect(cards()).toBe(7);
   });
 });
 
 describe("能力与接入 · 工具与 MCP", () => {
-  it("四块、副行对齐骨架；服务端不可达时不摆空表，只写缺读口", async () => {
+  it("四块、副行对齐骨架；服务端不可达时不摆空表，只写平台未提供", async () => {
     stub({
       "/api/tools/toolsets": { status: 502, body: { code: "console.upstream_unavailable" } },
       "/api/mcp/servers": { status: 404, body: { code: "mcp.read_not_wired" } },
@@ -318,10 +318,10 @@ describe("能力与接入 · 工具与 MCP", () => {
     await mount(<CapToolsPane />);
 
     expect(cards()).toBe(4);
-    expect(q(".cap-sub")!.textContent).toBe("— 个内置工具 · — 个 MCP 服务器 · — 个已授权工具");
+    expect(q(".cap-sub")!.textContent).toBe("— 个内置工具 · — 个 MCP 服务器 · 授权数未提供");
     expect(all("table")).toHaveLength(0);
     expect(text()).toContain("这次没能读取这项数据，请稍后重试。");
-    expect(text()).toContain("缺读口：接入请求队列未接线");
+    expect(text()).toContain("平台未提供：还没有可审批的服务器、出站范围与请求人");
     shapeGuards();
   });
 
@@ -340,7 +340,7 @@ describe("能力与接入 · 工具与 MCP", () => {
     expect(sub).toContain("—");
     expect(sub).not.toContain("0 个可用模型");
     // 故障要如实上屏，且不能伪装成「未接线 / 空集」。
-    expect(text()).toContain("缺读口");
+    expect(text()).toContain("平台未提供");
     // 503 的真因是进程跑旧代码：点名真因，并且不给一个永远不会变的重试钮。
     expect(text()).toContain("后台服务还在跑旧代码");
     expect(text()).not.toContain("这次没能读取这项数据");
@@ -369,7 +369,7 @@ describe("能力与接入 · 工具与 MCP", () => {
     });
     await mount(<CapToolsPane />);
 
-    expect(q(".cap-sub")!.textContent).toBe("2 个内置工具 · 1 个 MCP 服务器 · — 个已授权工具");
+    expect(q(".cap-sub")!.textContent).toBe("2 个内置工具 · 1 个 MCP 服务器 · 授权数未提供");
     expect(headers(0)).toEqual(["工具", "作用", "风险", "默认"]);
     // 5.2：服务器卡加了「操作」列（移除），表头随之多一列。
     expect(headers(1)).toEqual(["名称", "传输", "工具", "状态", "操作"]);
@@ -416,10 +416,16 @@ describe("能力与接入 · 模型与单价", () => {
     },
   };
 
-  /** 与 parity-probe 同一口径的破折号计数（— / 未接入 / 待核实）。 */
+  /** 与 parity-probe 同一口径的破折号计数（— / 平台未提供 / 待核实）。 */
+  // 破折号计数只数「—」与「待核实」：这是「没读到却画了占位」的信号。
+  // 「平台未提供：<项>这一项暂时不显示。」是统一后的缺值声明，每条对应一个没接上的读口，
+  // 由 missingCount() 单独计数并按现测值作上限：数量随缺口走，不许再涨。
   function dashCount(): number {
     const t = text();
-    return (t.match(/—/g) ?? []).length + (t.match(/未接入/g) ?? []).length + (t.match(/待核实/g) ?? []).length;
+    return (t.match(/—/g) ?? []).length + (t.match(/待核实/g) ?? []).length;
+  }
+  function missingCount(): number {
+    return (text().match(/平台未提供/g) ?? []).length;
   }
 
   it("九块（首块是接入模型供应商写口，次块是正在服务的凭据池，第六块是本机模型只读卡）；价目未接线时单价整列不画、缺列在卡底可用性点名，真读数照实上屏", async () => {
@@ -476,10 +482,12 @@ describe("能力与接入 · 模型与单价", () => {
     expect(text()).toContain("近 24 小时");
     expect(text()).toContain("无行");
     expect(dashCount()).toBeLessThanOrEqual(8);
+    // 缺值声明一条对一个没接上的读口（现测 9 条：7 条读口声明 + 卡名 + 对账原因），只许减不许增。
+    expect(missingCount()).toBeLessThanOrEqual(9);
     shapeGuards();
   });
 
-  it("模型目录没有读口时保留骨架表头 + 一行声明，不抹掉整表", async () => {
+  it("模型目录平台未提供时保留骨架表头 + 一行声明，不抹掉整表", async () => {
     stub({
       ...liveStubs,
       "/api/model/options": { status: 404, body: { code: "console.unknown_route" } },
@@ -496,8 +504,10 @@ describe("能力与接入 · 模型与单价", () => {
       "状态",
     ]);
     expect(all('[data-testid="cap-model-row"]')).toHaveLength(0);
-    expect(text()).toContain("缺读口：模型目录没有接入，这一项不报。");
+    expect(text()).toContain("平台未提供：模型目录这一项暂时不显示。");
     expect(dashCount()).toBeLessThanOrEqual(8);
+    // 模型目录与会话价目都 404 时，每块各自声明一次（现测 16 条），只许减不许增。
+    expect(missingCount()).toBeLessThanOrEqual(16);
   });
 });
 
@@ -717,11 +727,13 @@ describe("能力与接入 · 模型凭据写口", () => {
 
 describe("能力与接入 · 平台接入", () => {
   /** 与 parity-probe 同一口径的破折号计数。 */
+  // 破折号计数只数「—」与「待核实」：这是「没读到却画了占位」的信号。
+  // 「平台未提供：<项>这一项暂时不显示。」是统一后的缺值声明，每条对应一个没接上的读口，
+  // 由 missingCount() 单独计数并按现测值作上限：数量随缺口走，不许再涨。
   function dashCount(): number {
     const t = text();
-    return (t.match(/—/g) ?? []).length + (t.match(/未接入/g) ?? []).length + (t.match(/待核实/g) ?? []).length;
+    return (t.match(/—/g) ?? []).length + (t.match(/待核实/g) ?? []).length;
   }
-
   it("七块；瓷片只画网关真报的平台，无读口的列整列不填、在卡底点名", async () => {
     stub({
       "/api/hermes-summary": {
@@ -815,26 +827,26 @@ describe("能力与接入 · 目录形制（providers[] 摊平与价目同源）
     expect(text()).toContain("价目读数未接线");
   });
 
-  it("回包既无 providers 也无清单数组：判形制不可解析，不猜键、不落 0 个模型", async () => {
+  it("平台返回既无 providers 也无清单数组：判形制不可解析，不猜键、不落 0 个模型", async () => {
     stub({ "/api/model/options": { status: 200, body: { unexpected: true } } });
     await mount(<CapModelsPane />);
 
     expect(q(".cap-sub")!.textContent).not.toContain("0 个可用模型");
     expect(q(".cap-sub")!.textContent).toContain("—");
-    expect(text()).toContain("回包里没有清单这一段，这一项读不到。");
+    expect(text()).toContain("平台返回里没有清单这一段，这一项读不到。");
     expect(headers(0)).toContain("模型");
     expect(all('[data-testid="cap-model-row"]')).toHaveLength(0);
   });
 
-  it("MCP 读口成功返回空集：写「真零，不是加载失败」，不冒充缺读口", async () => {
+  it("MCP 读口成功返回空集：写「已确认没有，不是读取失败」，不冒充平台未提供", async () => {
     stub({
       "/api/tools/toolsets": { status: 200, body: { toolsets: [] } },
       "/api/mcp/servers": { status: 200, body: { servers: [] } },
     });
     await mount(<CapToolsPane />);
 
-    expect(q(".cap-sub")!.textContent).toBe("0 个内置工具 · 0 个 MCP 服务器 · — 个已授权工具");
-    expect(text()).toContain("MCP 服务器清单是空的（真零，不是加载失败）");
+    expect(q(".cap-sub")!.textContent).toBe("0 个内置工具 · 0 个 MCP 服务器 · 授权数未提供");
+    expect(text()).toContain("服务器清单是空的（已确认没有，不是读取失败）");
     expect(text()).not.toContain("正在读取 MCP 服务器…");
     shapeGuards();
   });

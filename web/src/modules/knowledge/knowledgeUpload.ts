@@ -2,7 +2,7 @@
  * 知识库写口（上传 → 解析 → 删除）的薄封装。
  *
  * 为什么不在 `lib/api.ts` 里加：上传是 `multipart/form-data`（Content-Type 由浏览器
- * 带 boundary 写，手设会坏），删除的 200/404 回包不一定是 JSON；现有 `fetchJSON`
+ * 带 boundary 写，手设会坏），删除的 200/404 平台返回不一定是 JSON；现有 `fetchJSON`
  * 成功一律 `res.json()`，`fetchJsonStrict` 只做 GET。这里按同一套会话约定（会话
  * token 头 + cookie + 同源）补三个函数，全局封装不动。
  *
@@ -19,7 +19,7 @@ import { csrfWriteHeaders } from "@/lib/csrf";
 const SESSION_HEADER = "X-Hermes-Session-Token";
 
 /** 200MB 上限由 BFF 说了算；这句是 413 的逐字文案，不再加前缀。 */
-export const UPLOAD_TOO_LARGE_COPY = "文件超过 200MB，未上传（BFF 未转发）";
+export const UPLOAD_TOO_LARGE_COPY = "文件超过 200MB，没有上传。";
 
 export type KnowledgeWriteKind = "login" | "too_large" | "network" | "upstream";
 
@@ -66,7 +66,7 @@ function codeOf(body: unknown): string | null {
   return null;
 }
 
-/** 上传回包里的文件路径：只认 `data.file_path`（兼容 camel 形），取不到就是没成。 */
+/** 上传平台返回里的文件路径：只认 `data.file_path`（兼容 camel 形），取不到就是没成。 */
 export function uploadedFilePath(body: unknown): string | null {
   const rec = recordOf(body);
   const data = rec ? recordOf(rec.data) : null;
@@ -150,7 +150,7 @@ export async function uploadKnowledgeFile(
   const filePath = uploadedFilePath(body);
   const statusCode = bishengStatus(body);
   if (filePath === null || (statusCode !== null && statusCode !== 200)) {
-    throw new KnowledgeWriteError("upstream", "上传回包没有可用的文件路径", {
+    throw new KnowledgeWriteError("upstream", "上传平台返回没有可用的文件路径", {
       status: answer.status,
       requestId: answer.requestId,
       code: codeOf(body),
@@ -183,7 +183,7 @@ export interface FileRow {
   updatedAt: string | null;
 }
 
-const FILES_BAD_SHAPE = "文件列表回包形状不符";
+const FILES_BAD_SHAPE = "文件列表平台返回形状不符";
 
 function intOrNull(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) ? value : null;
@@ -207,7 +207,7 @@ function fileRowOf(value: unknown, index: number): FileRow {
 }
 
 /**
- * 读某个知识空间的文件级列表（BFF `GET /agent-api/api/knowledge/files`）。
+ * 读某个知识库的文件级列表（BFF `GET /agent-api/api/knowledge/files`）。
  *
  * 只读：不发 CSRF 头、不带 Idempotency-Key；但仍沿用同一套会话约定
  * （会话 token 头 + cookie + 同源）。形状严格：`items` 不是数组、某项不是对象
@@ -261,8 +261,8 @@ export async function deleteKnowledgeFile(
   spaceId = "",
 ): Promise<{ alreadyGone: boolean }> {
   const csrf = csrfOrThrow();
-  // 空间原生的删除口长在库里（/space/{id}/files/{fid}）：不带 spaceId 只会打到旧的
-  // 库级删除口，对空间文件恒 25008（权限投影未就绪），所以调用方必须把库标识带上。
+  // 知识库原生的删除口长在库里（/space/{id}/files/{fid}）：不带 spaceId 只会打到旧的
+  // 库级删除口，对知识库文件恒 25008（权限投影未就绪），所以调用方必须把库标识带上。
   const q = spaceId ? `?spaceId=${encodeURIComponent(spaceId)}` : "";
   try {
     await writeFetch(`/agent-api/api/knowledge/file/${encodeURIComponent(fileId)}${q}`, {

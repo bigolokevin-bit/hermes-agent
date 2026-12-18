@@ -14,7 +14,7 @@ import { useSyncExternalStore } from "react";
 
 import { ApiError } from "@/lib/api-error";
 
-/** auth-state / 重连回包里的登录态枚举（不含重连专属的 unavailable）。 */
+/** auth-state / 重连平台返回里的登录态枚举（不含重连专属的 unavailable）。 */
 export type KnowledgeAuthState = "valid" | "expired" | "unreachable";
 /** reconnect 额外能回 `unavailable`（这台机器跑不了自动重连脚本）。 */
 export type ReconnectState = KnowledgeAuthState | "unavailable";
@@ -78,7 +78,7 @@ export type ReconnectOutcome =
   | { kind: "in-progress" };
 
 /**
- * 打一次重连。409 并发回包不是失败，返回 `in-progress`；2xx 带可识别的 state
+ * 打一次重连。409 并发平台返回不是失败，返回 `in-progress`；2xx 带可识别的 state
  * 返回该态（含 `unavailable`）；其余（网络失败、非 2xx、形状不认识）抛 `ApiError`，
  * 由 UI 走带请求编号的失败话术。
  */

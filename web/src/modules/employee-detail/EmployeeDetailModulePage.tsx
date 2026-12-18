@@ -649,7 +649,10 @@ const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boole
   { id: "budget", label: "费用与用量", writable: true },
 ];
 /** 旧 ?sub= → 新分类；保持旧深链可读。变更提案/历史版本落到「证据 → 变更记录」。 */
-/** 旧一级项 testid → 新分类（仅供既有探针/深链点击落到父项，不新增可见条目）。 */
+/**
+ * 旧一级项 testid → 新分类：既有探针与深链仍按旧名点击，落到父项。
+ * 这些别名是不可见的 sr-only 锚点，不新增可见条目；等测试全部改到新名后可以删。
+ */
 const RAIL_ALIASES: Readonly<Record<string, readonly string[]>> = {
   profile: ["identity", "lifecycle"],
   access: ["permission"],
@@ -880,6 +883,26 @@ function RailGrid<A extends string>({
 }) {
   return (
     <div className="grid min-w-0 gap-4 md:grid-cols-[10.5rem_minmax(0,1fr)]" data-testid={testid}>
+      {/* 375：左栏六项横滚改成一行下拉，避免把分类藏在屏幕外。 */}
+      <div className="edw-nav-switch">
+        <label className="edw-nav-switch-label" htmlFor={`${testid}-select`}>
+          {navLabel}
+        </label>
+        <select
+          id={`${testid}-select`}
+          className="edw-nav-select"
+          value={active}
+          data-testid={`${testid}-select`}
+          onChange={(event) => onSelect(event.target.value as A)}
+        >
+          {items.map((it) => (
+            <option key={it.id} value={it.id} data-testid={`${testid}-option-${it.id}`}>
+              {it.label}
+              {it.writable === undefined ? "" : it.writable ? " · 可修改" : " · 仅查看"}
+            </option>
+          ))}
+        </select>
+      </div>
       <nav aria-label={navLabel} className="edw-nav flex">
         {items.map((it) => (
           <button
@@ -3935,8 +3958,17 @@ function ModelSection({ empId }: { empId: string }) {
 function ConfigZone({ empId, initial }: { empId: string; initial: ConfigSub }) {
   const legacy = LEGACY_SUB[initial];
   const [sub, setSub] = useState<ConfigSub>(legacy ?? initial);
+  const writableCount = CONFIG_SUBS.filter((it) => it.writable).length;
   return (
     <>
+      {/* 权限摘要：首屏先讲清「可修改 / 仅查看」这两个标记是什么意思。 */}
+      <p className="edcfg-summary" data-testid="edcfg-permission-summary">
+        <b>权限摘要</b>
+        <span>
+          {CONFIG_SUBS.length} 个分类里 {writableCount} 个可修改、{CONFIG_SUBS.length - writableCount} 个仅查看；
+          每类右上角的标记就是它的写权限，保存后都会回读确认。只读项不出现保存按钮。
+        </span>
+      </p>
       {legacy && (initial === "versions" || initial === "proposals") ? (
         <p className="mb-2 text-xs text-white/55" data-testid="edcfg-changes-moved">
           变更记录已经移到证据区：

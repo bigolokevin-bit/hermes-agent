@@ -9,10 +9,10 @@ import { fetchJSON } from "@/lib/api";
 import { API_UNREACHABLE_MESSAGE, ApiError } from "@/lib/api-error";
 import { isRecord, pickString, rawId, shortCode, type Rec } from "./access";
 
-export const ADMIN_GAP = "GAP-ADM5-01";
+export const ADMIN_GAP = "平台未提供：管理员名单";
 export const ADMIN_GAP_MESSAGE =
-  "管理员名单未接入：上游人员与角色接口尚未对控制台开放。接入后这里显示真实账号与角色；现在不展示样例。";
-export const RISK_GAP = "GAP-ADM5-02";
+  "平台未提供管理员名单：人员与角色数据读不到；恢复后这里会显示真实账号与角色，现在不展示样例。";
+export const RISK_GAP = "平台未提供：高风险操作记录";
 
 export const ADMIN_ACTIONS: { action: string; category: string; label: string }[] = [
   { action: "employee.deleted", category: "删除", label: "删除员工" },
@@ -204,7 +204,7 @@ export async function loadHighRisk(): Promise<AdminState> {
   }
 
   if (success === 0) {
-    if (denied) return { phase: "denied", message: "高危操作记录未接入：接口没有对当前账号开放。" };
+    if (denied) return { phase: "denied", message: "高危操作记录平台未提供：接口没有对当前账号开放。" };
     return {
       phase: "error",
       message:

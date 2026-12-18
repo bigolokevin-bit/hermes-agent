@@ -37,7 +37,7 @@ export function IdentityHead({ sub, acts, testId, title }: IdentityHeadProps) {
 
 /**
  * 卡壳基元：卡头 = 11px h2 微标签 + 右端计数，卡底 = 口径行 + 可用性清单。
- * 缺读口一律走 `availability`，页面正文不再写「缺读口 / 未接入」。
+ * 平台未提供一律走 `availability`，页面正文不再写「平台未提供 / 平台未提供」。
  */
 export function IdCard({
   title,

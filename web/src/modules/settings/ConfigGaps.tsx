@@ -3,13 +3,13 @@
  *
  * 原来是四行只读 kv（已配置供应商 / 密钥库 / 最近轮换 / 轮换周期、保留数量 /
  * 自动检查点 / 最近检查点 / 占用容量），值一律「未读到」，看不出缺的是哪个读口。
- * 这里把它们换成块级声明：说清「未接入 + 为什么 + 需要什么字段」（2.3 口径 1），
- * 并且声明**跟着回包走**——一旦回包里出现那些字段，声明消失、改出真数据
+ * 这里把它们换成块级声明：说清「平台未提供 + 为什么 + 需要什么字段」（2.3 口径 1），
+ * 并且声明**跟着平台返回走**——一旦平台返回里出现那些字段，声明消失、改出真数据
  * （口径 3，可证伪回归）。
  *
  * 三态（口径 2）在同一块里分开说：
- *   missing  回包没有这一段 / 字段不存在（上游没这个读口）
- *   zero     段在、对象为空（真 0，按「无」写，不是缺读口）
+ *   missing  平台返回没有这一段 / 字段不存在（上游没这个读口）
+ *   zero     段在、对象为空（已确认没有，按「无」写，不是平台未提供）
  *   provided 字段出现（声明让位，出真值）
  *   failed   请求失败（写原因，不写「无」）
  * 失败与真空集永不共用一句话。
@@ -27,7 +27,7 @@ type Gap = {
   id: string;
   title: string;
   state: GapState;
-  /** 为什么现在给不出（缺读口时点名路径与缺失字段）。 */
+  /** 为什么现在给不出（平台未提供时点名路径与缺失字段）。 */
   detail: string;
   /** 需要什么才能接（路径原文 + 字段形状）。 */
   port: string;
@@ -111,7 +111,7 @@ export function keystoreGap(config: Record<string, unknown>): Gap {
     return {
       ...base,
       state: "provided",
-      detail: `上游已提供密钥元数据字段，本块按回包出真值（共 ${rows.length} 个 provider）。`,
+      detail: `平台已提供密钥信息，按真实值上屏（共 ${rows.length} 个服务商）。`,
       rows,
     };
   }
@@ -128,8 +128,7 @@ export function keystoreGap(config: Record<string, unknown>): Gap {
       ...base,
       state: "zero",
       detail:
-        "本环境没有配置任何 provider（真 0），因此没有密钥元数据可读；" +
-        "上游回包的 provider 对象里也没有 key_alg / key_created_at 这类字段，接入时要这两个字段。",
+        "本环境没有配置任何服务商，所以没有密钥信息可读；这不是读取失败。",
       rows: [],
     };
   }
@@ -139,7 +138,7 @@ export function keystoreGap(config: Record<string, unknown>): Gap {
     state: "missing",
     detail: missingField
       ? failureCopy("bad_shape", { segment: "key_alg / key_created_at", field: "加密方式与建立时刻" }).headline
-      : "provider 行里有字段名但本次取值为空，属真空集，按真 0 处理。",
+      : "这一行有字段名但值为空，按「没有」显示。",
     rows: [],
   };
 }
@@ -169,7 +168,7 @@ export function rotationGap(config: Record<string, unknown>): Gap {
     return {
       ...base,
       state: "provided",
-      detail: `上游已提供轮换字段，本块按回包出真值（共 ${rows.length} 个 provider）。`,
+      detail: `平台已提供轮换信息，按真实值上屏（共 ${rows.length} 个服务商）。`,
       rows,
     };
   }
@@ -180,14 +179,14 @@ export function rotationGap(config: Record<string, unknown>): Gap {
     return {
       ...base,
       state: "zero",
-      detail: "本环境没有配置任何 provider（真 0），因此也没有轮换记录可读；这不等于「轮换过但没有记录」。",
+      detail: "本环境没有配置任何服务商，所以也没有轮换记录；这不等于「轮换过但没有记录」。",
       rows: [],
     };
   }
   return {
     ...base,
     state: "missing",
-    detail: "provider 有行，但行里没有 last_rotated_at / rotation_period_days 字段，轮换记录读不到。",
+    detail: "有服务商记录，但没有轮换信息，这里显示不出来。",
     rows: [],
   };
 }
@@ -212,16 +211,16 @@ export function snapshotGap(config: Record<string, unknown>): Gap {
     return {
       ...base,
       state: "missing",
-      detail: "checkpoints 段在（策略级字段可读），但里面没有 snapshots 数组，逐快照的时刻与占用读不到。",
+      detail: "检查点策略可读，但没有快照清单，逐快照的时刻与占用看不到。",
       rows: [],
     };
   }
   const list = Array.isArray(checkpoints.snapshots) ? checkpoints.snapshots : null;
   if (list === null) {
-    return { ...base, state: "missing", detail: "checkpoints.snapshots 不是数组，形状不认识，不猜。", rows: [] };
+    return { ...base, state: "missing", detail: "快照清单的形状不认识，这里不猜。", rows: [] };
   }
   if (list.length === 0) {
-    return { ...base, state: "zero", detail: "上游回了空数组：当前没有快照（真 0），不是读不到。", rows: [] };
+    return { ...base, state: "zero", detail: "平台确认当前没有快照，不是读取失败。", rows: [] };
   }
   const rows: GapRow[] = list.slice(0, 20).map((item, index) => {
     const row = record(item);
@@ -233,12 +232,12 @@ export function snapshotGap(config: Record<string, unknown>): Gap {
       value: [at ? `创建于 ${at}` : "创建时刻未给出", size ? `${size} MB` : "占用未给出"].join(" · "),
     };
   });
-  return { ...base, state: "provided", detail: `上游已提供快照清单，本块按回包出真值（共 ${list.length} 条）。`, rows };
+  return { ...base, state: "provided", detail: `平台已提供快照清单，按真实值上屏（共 ${list.length} 条）。`, rows };
 }
 
 const STATE_TAG: Record<Exclude<GapState, "loading">, string> = {
-  missing: "未接入",
-  zero: "无（真 0）",
+  missing: "平台未提供",
+  zero: "已确认没有",
   provided: "已接入",
   failed: failureCopy("label").headline,
 };
@@ -255,22 +254,12 @@ function GapBlock({ gap }: { gap: Gap }) {
         </span>
       </div>
       {/* 首层只留标题 + 状态徽标；「缺什么 / 需要什么 / 缺的读口」收进详情，
-          三项仍逐条保留，不与失败态或真 0 合并。 */}
+          三项仍逐条保留，不与失败态或已确认没有 合并。 */}
       <details className="set5-gap-more" data-testid={`set5-gap-more-${gap.id}`}>
         <summary className="set5-micro">详情</summary>
         <p className="set5-gap-detail set5-micro" data-testid={`set5-gap-detail-${gap.id}`}>
           {gap.detail}
         </p>
-        {gap.state !== "provided" ? (
-          <>
-            <p className="set5-gap-port set5-micro" data-testid={`set5-gap-port-${gap.id}`}>
-              需要的读口：{gap.port}
-            </p>
-            <p className="set5-gap-needs set5-micro" data-testid={`set5-gap-needs-${gap.id}`}>
-              需要什么才能接：{gap.needs}
-            </p>
-          </>
-        ) : null}
       </details>
       {gap.state === "provided" ? (
         <ul className="set5-gap-rows" data-testid={`set5-gap-rows-${gap.id}`}>
@@ -314,7 +303,7 @@ export function ConfigGapNotes({ scope }: { scope: "keys" | "checkpoints" }) {
     id,
     title,
     state: "failed",
-    detail: `这次没读到配置：${failure ?? "未知原因"}。不写「无」，也不补 0。`,
+    detail: `读取失败：${failure ?? "未知原因"}。不当作「没有」，也不补 0。`,
     port: CONFIG_URL,
     needs: "",
     rows: [],

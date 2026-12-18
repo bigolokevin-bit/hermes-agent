@@ -1,6 +1,6 @@
 // 知识页登录态状态条（kn-auth-banner）。契约：BFF 新增 auth-state / reconnect 两端点。
 // 显示门控：state!=="valid" 或页面已出现 502 upstream_unreachable 才渲染；valid 且无 502 整条不占位。
-// 重连回包如实播报：valid→已重新连接+重拉；expired/unreachable→原文(+detail≤200)可重试；
+// 重连平台返回如实播报：valid→已重新连接+重拉；expired/unreachable→原文(+detail≤200)可重试；
 // unavailable→禁用+title；409→「已经在重连了」不当失败；网络失败→带请求编号。
 // 文案红线：不出现「立即生效」；失败不写成「已保存」；unreachable 不隐藏。
 // auth-state GET 与 reconnect POST 都走原生 fetch（不进读台账 / fetchJsonStrict 读序）。
@@ -25,7 +25,7 @@ const RECONNECT = "/agent-api/api/knowledge/reconnect";
 const SPACES = "/agent-api/api/knowledge/spaces?limit=20";
 const DOCS = "/agent-api/api/documents?limit=50";
 
-const SP = { asOf: "2026-11-19T08:00:00Z", items: [{ spaceId: "sp_x", name: "测试空间", docCount: 2, status: "synced" }] };
+const SP = { asOf: "2026-11-19T08:00:00Z", items: [{ spaceId: "sp_x", name: "测试知识库", docCount: 2, status: "synced" }] };
 
 function jsonResponse(status: number, body: unknown, headers: Record<string, string> = {}) {
   return {

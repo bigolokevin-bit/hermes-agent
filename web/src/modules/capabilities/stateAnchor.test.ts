@@ -7,7 +7,7 @@ const INPUTS: Record<StateAnchorKind, StateAnchorInput> = {
   empty: { kind: "empty", subject: "技能" },
   "filter-empty": { kind: "filter-empty", subject: "技能", reason: "周报", loaded: 4 },
   error: { kind: "error", subject: "技能", heading: "技能列表暂时无法读取", reason: "服务端 502", requestId: "req-1" },
-  denied: { kind: "denied", subject: "技能", heading: "技能读口未接入", reason: "无权查看", requestId: "req-2" },
+  denied: { kind: "denied", subject: "技能", heading: "技能读口平台未提供", reason: "无权查看", requestId: "req-2" },
   login: { kind: "login", subject: "工具与 MCP 清单", heading: "登录状态已经失效", reason: "会话不再被接受" },
 };
 
@@ -66,7 +66,7 @@ describe("stateAnchor", () => {
   it("strips one trailing punctuation from an upstream reason so 「。。」 never reaches the screen", () => {
     const upstream = "这条腿是用 ?state=denied 复现的，服务此刻没有回答过。";
     for (const kind of ["error", "denied", "login"] as const) {
-      const anchor = stateAnchor({ kind, subject: "工具与 MCP 清单", heading: "工具读口未接入", reason: upstream });
+      const anchor = stateAnchor({ kind, subject: "工具与 MCP 清单", heading: "工具读口平台未提供", reason: upstream });
       const all = anchor.lead + anchor.detail + anchor.title;
       expect(all).not.toContain("。。");
       expect(anchor.detail).toContain("原因：这条腿是用 ?state=denied 复现的，服务此刻没有回答过");

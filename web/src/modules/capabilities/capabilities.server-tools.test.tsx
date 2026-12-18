@@ -2,8 +2,8 @@
 //
 // console-capabilities-gates 5.3 —— 服务器行可展开工具清单：
 //   · 展开只读本行 payload，不发任何额外请求；
-//   · 工具名逐字来自回包，描述缺失写「回包未带描述」，不拿名称回填；
-//   · `tools: []`（真 0）、`tools: null`（未限制）、无 tools 字段（未接入）三种文案互不冒充。
+//   · 工具名逐字来自平台返回，描述缺失写「平台没有给出描述」，不拿名称回填；
+//   · `tools: []`（已确认没有）、`tools: null`（未限制）、无 tools 字段（平台未提供）三种文案互不冒充。
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router";
@@ -85,7 +85,7 @@ const click = async (id: string) => {
 const TOOLSETS = { items: [{ name: "web_fetch", description: "抓取公开网页", risk: "low" }] };
 
 describe("服务器工具清单 5.3", () => {
-  it("展开只读本行 payload：3 个工具逐字上屏，描述缺失写「回包未带描述」，零额外请求", async () => {
+  it("展开只读本行 payload：3 个工具逐字上屏，描述缺失写「平台没有给出描述」，零额外请求", async () => {
     stub({
       "/api/tools/toolsets": { status: 200, body: TOOLSETS },
       "/api/mcp/servers": {
@@ -119,16 +119,16 @@ describe("服务器工具清单 5.3", () => {
     expect(q("cap-server-toggle-notion-mcp")?.getAttribute("aria-expanded")).toBe("true");
     expect(q("cap-server-tool-list-notion-mcp")).not.toBeNull();
     expect(text("cap-server-tools-listed-note-notion-mcp")).toContain("配置层");
-    expect(text("cap-server-tools-listed-note-notion-mcp")).toContain("tools/list");
+    expect(text("cap-server-tools-listed-note-notion-mcp")).toContain("本页不拿配置当目录");
     expect(text("cap-server-tool-name-notion-mcp-0")).toBe("search");
     expect(text("cap-server-tool-name-notion-mcp-1")).toBe("fetch");
     expect(text("cap-server-tool-name-notion-mcp-2")).toBe("append");
     expect(text("cap-server-tool-desc-notion-mcp-0")).toBe("在 Notion 里搜索");
-    expect(text("cap-server-tool-desc-notion-mcp-2")).toBe("回包未带描述");
+    expect(text("cap-server-tool-desc-notion-mcp-2")).toBe("平台没有给出描述");
     expect(calls.length).toBe(before);
   });
 
-  it("tools: [] 写「没有注册任何工具（真 0）」，不写未接入", async () => {
+  it("tools: [] 写「这个服务器没有注册工具（已确认没有）」，不写平台未提供", async () => {
     stub({
       "/api/tools/toolsets": { status: 200, body: TOOLSETS },
       "/api/mcp/servers": {
@@ -138,12 +138,12 @@ describe("服务器工具清单 5.3", () => {
     });
     await mount();
     await click("cap-server-toggle-empty-mcp");
-    expect(text("cap-server-tools-empty-empty-mcp")).toContain("没有注册任何工具");
-    expect(text("cap-server-tools-empty-empty-mcp")).toContain("真 0");
+    expect(text("cap-server-tools-empty-empty-mcp")).toContain("这个服务器没有注册工具");
+    expect(text("cap-server-tools-empty-empty-mcp")).toContain("已确认没有");
     expect(q("cap-server-tools-absent-empty-mcp")).toBeNull();
   });
 
-  it("tools: null 写「未限制工具（全部可用）」，不写成真 0 也不写成未接入", async () => {
+  it("tools: null 写「未限制工具（全部可用）」，不写成已确认没有 也不写成平台未提供", async () => {
     stub({
       "/api/tools/toolsets": { status: 200, body: TOOLSETS },
       "/api/mcp/servers": {
@@ -158,7 +158,7 @@ describe("服务器工具清单 5.3", () => {
     expect(q("cap-server-tools-absent-all-mcp")).toBeNull();
   });
 
-  it("没有 tools 字段写未接入并点名读口，不摆空清单", async () => {
+  it("没有 tools 字段写平台未提供并点名读口，不摆空清单", async () => {
     stub({
       "/api/tools/toolsets": { status: 200, body: TOOLSETS },
       "/api/mcp/servers": {
@@ -168,14 +168,14 @@ describe("服务器工具清单 5.3", () => {
     });
     await mount();
     await click("cap-server-toggle-legacy-mcp");
-    expect(text("cap-server-tools-absent-legacy-mcp")).toContain("未接入");
-    expect(text("cap-server-tools-absent-legacy-mcp")).toContain("/api/mcp/servers");
-    expect(text("cap-server-tools-absent-legacy-mcp")).toContain("POST /api/mcp/servers/<name>/test");
+    expect(text("cap-server-tools-absent-legacy-mcp")).toContain("平台未提供");
+    expect(text("cap-server-tools-absent-legacy-mcp")).toContain("服务器工具目录");
+    expect(text("cap-server-tools-absent-legacy-mcp")).toContain("看不出这个服务器注册了哪些工具");
     expect(q("cap-server-tool-list-legacy-mcp")).toBeNull();
     expect(q("cap-server-tools-empty-legacy-mcp")).toBeNull();
   });
 
-  it("真零（没有服务器）时给出「没有服务器，就没有可展开的工具清单」", async () => {
+  it("已确认没有（没有服务器）时给出「没有服务器，就没有可展开的工具清单」", async () => {
     stub({
       "/api/tools/toolsets": { status: 200, body: TOOLSETS },
       "/api/mcp/servers": { status: 200, body: { servers: [] } },

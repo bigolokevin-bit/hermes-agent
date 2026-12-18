@@ -146,11 +146,11 @@ describe("平台接入状态 3.1：两份清单集合互斥", () => {
     expect(text("cap-channel-connectable-count")).toContain("1 个可接入");
   });
 
-  it("目录读口 404 时只出有证据的已连接侧，另一半写明缺读口", async () => {
+  it("目录读口 404 时只出有证据的已连接侧，另一半写明平台未提供", async () => {
     stub({ "/api/hermes-summary": { status: 200, body: SUMMARY } });
     await render();
     expect(text("cap-channel-state-feishu")).toContain("connected");
-    expect(text("cap-channel-connectable-gap")).toContain("缺读口");
+    expect(text("cap-channel-connectable-gap")).toContain("平台未提供");
     expect(q("cap-channel-connectable")).toBeNull();
     expect(q("cap-channel-connectable-count")).toBeNull();
   });
@@ -230,7 +230,7 @@ describe("平台接入状态 3.2：不一致分支与两个读取时刻", () => 
 });
 
 // 2026-12-04：渠道目录已回 `enabled`/`configured`/`env_vars[].is_set`，
-// 「平台凭据」与「凭证明细」不再整卡/整列写「没有读口」。只显示是否已设置，
+// 「平台凭据」与「凭证明细」不再整卡/整列写「平台未提供」。只显示是否已设置，
 // 明文永不上屏；未启用平台不点名。
 const CATALOG_CREDENTIALS = {
   platforms: [

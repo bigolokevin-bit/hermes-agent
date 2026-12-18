@@ -6,7 +6,7 @@
 // 网关运行摘要 `/api/hermes-summary` 只给 platforms 与 metrics_today。所以这三块
 // 原本只能写「—」或一个恒为 0 的拦截数字，两者都无法被事实推翻，属于假绿。
 //
-// 本模块把三块都做成**声明式**且彼此独立可推翻：只要回包里出现对应段与字段，
+// 本模块把三块都做成**声明式**且彼此独立可推翻：只要平台返回里出现对应段与字段，
 // 该块声明消失、改出真值；另两块不受影响。声明只写事实与缺什么，不写「即将支持」。
 //
 // 候选字段名放在下面几张名单里。名单是「可能承载这块数据的字段」，不是服务端契约：
@@ -117,13 +117,13 @@ export function sendGateGap(gateway: Record<string, unknown> | null, failure: st
   if (rows.length === 0) {
     return {
       ...base,
-      detail: `回包里有 ${found.key} 段，但没有 ${Object.values(SEND_GATE_FIELDS).flat().join(" / ")} 这些字段，形状对不上，不猜。`,
+      detail: `平台返回里有 ${found.key} 段，但没有 ${Object.values(SEND_GATE_FIELDS).flat().join(" / ")} 这些字段，形状对不上，这里不猜值。`,
     };
   }
   return {
     ...base,
     state: "provided",
-    detail: `已按回包的 ${found.key} 段出真值（共 ${rows.length} 项）${missing.length > 0 ? `；未提供的字段：${missing.join("、")}` : ""}。`,
+    detail: `平台返回里有 ${found.key} 段，按真实值显示（共 ${rows.length} 项）${missing.length > 0 ? `；未提供的字段：${missing.join("、")}` : ""}。`,
     rows,
   };
 }
@@ -162,10 +162,10 @@ export function breakerGap(gateway: Record<string, unknown> | null, failure: str
   if (rows.length === 0) {
     return {
       ...base,
-      detail: `回包里有 ${found.key} 段，但没有 ${Object.values(BREAKER_FIELDS).flat().join(" / ")} 这些字段，形状对不上，不猜。`,
+      detail: `平台返回里有 ${found.key} 段，但没有 ${Object.values(BREAKER_FIELDS).flat().join(" / ")} 这些字段，形状对不上，这里不猜值。`,
     };
   }
-  return { ...base, state: "provided", detail: `已按回包的 ${found.key} 段出真值。`, rows };
+  return { ...base, state: "provided", detail: `平台返回里有 ${found.key} 段，按真实值显示。`, rows };
 }
 
 export type BlockRow = {
@@ -208,14 +208,14 @@ export function recentBlocksGap(
   if (!Array.isArray(found.value)) {
     return done({
       ...base,
-      detail: `回包里有 ${found.key}，但不是数组，形状对不上，不猜。`,
+      detail: `平台返回里有 ${found.key}，但不是数组，形状对不上，这里不猜值。`,
     });
   }
   if (found.value.length === 0) {
     return done({
       ...base,
       state: "zero",
-      detail: `回包里的 ${found.key} 是空数组：这个窗口内没有拦截记录（真 0），不是读不到。`,
+      detail: `平台返回的 ${found.key} 是空数组：这个窗口内没有拦截记录（已确认没有），不是读取失败。`,
     });
   }
   const rows: BlockRow[] = found.value.slice(0, 50).map((item) => {
@@ -230,7 +230,7 @@ export function recentBlocksGap(
     };
   });
   return {
-    gap: { ...base, state: "provided", detail: `已按回包的 ${found.key} 出真值（共 ${found.value.length} 条${found.value.length > 50 ? "，本页只列前 50 条" : ""}）。` },
+    gap: { ...base, state: "provided", detail: `平台返回里按 ${found.key} 显示真实值（共 ${found.value.length} 条${found.value.length > 50 ? "，本页只列前 50 条" : ""}）。` },
     rows,
   };
 }
@@ -255,9 +255,9 @@ export function gateGaps(
 }
 
 const STATE_TAG: Record<GateGapState, string> = {
-  missing: "未接入",
-  zero: "无（真 0）",
-  provided: "已接入",
+  missing: "平台未提供",
+  zero: "已确认没有",
+  provided: "可读",
   failed: failureCopy("label").headline,
 };
 
@@ -272,16 +272,7 @@ export function GateGapNote({ gap, testid }: { gap: GateGap; testid: string }) {
         {gap.state === "provided" ? "" : "：本环境无法读取这一块。"}
         {gap.detail}
       </p>
-      {gap.state === "provided" ? null : (
-        <>
-          <p className="cap-para cap-mut" data-testid={`${testid}-port`}>
-            缺的读口：{gap.port}
-          </p>
-          <p className="cap-para cap-mut" data-testid={`${testid}-needs`}>
-            需要的字段形状：{gap.needs}
-          </p>
-        </>
-      )}
+      {/* 路径与字段形状不上屏：详情已经用人话说清了缺什么。 */}
     </div>
   );
 }

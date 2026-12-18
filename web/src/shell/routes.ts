@@ -226,7 +226,7 @@ export const CONSOLE_TABS: readonly ConsoleRoute[] = [
   { hash: '#/system', path: '/system', module: 'system', tabId: 'health', kind: 'tab', visible: true, label: '系统健康', dataSource: '系统摘要与真实连通性探针' },
   // #20 defaults 默认设置 — zero write entries (SET-01); roView 403;
   // CR-M2-02 baseline not landed → contract unfrozen.
-  { hash: '#/system?tab=defaults', path: '/system', module: 'system', tabId: 'defaults', kind: 'tab', visible: true, label: '默认设置', dataSource: '默认设置骨架（配置只读可读，写口未开放）', tab: 'defaults' },
+  { hash: '#/system?tab=defaults', path: '/system', module: 'system', tabId: 'defaults', kind: 'tab', visible: true, label: '默认设置', dataSource: '运行时摘要/服务探测/平台配置（4 项可修改）', tab: 'defaults' },
   // #21 version 版本 — NEW minimal; build-injected info only.
   { hash: '#/system?tab=version', path: '/system', module: 'system', tabId: 'version', kind: 'tab', visible: true, label: '版本', dataSource: '构建产物注入', tab: 'version' },
   // #22 events 审计事件 — 毕升 LogPage contract + V2 AuditListPage;

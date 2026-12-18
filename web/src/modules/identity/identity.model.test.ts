@@ -230,7 +230,7 @@ describe("identity 读数层", () => {
     expect(forest.unmatched).toBe(0);
   });
 
-  it("缺读口与无权限是两条互斥的腿", () => {
+  it("平台未提供与无权限是两条互斥的腿", () => {
     const err = (status: number) => new ApiError("x", { status, body: "{}", url: "/api/departments" });
     expect(isUnwired(err(404))).toBe(true);
     expect(isUnwired(err(501))).toBe(true);

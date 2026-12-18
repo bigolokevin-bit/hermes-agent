@@ -23,7 +23,7 @@
  *  - ④ 空结果：已由 `filterparity` :239-249、`capabilities.empty.test.tsx`（R130）:184-223、
  *    `capabilities.counts.test.tsx`（R140）:253-261、`capabilities.stateanchor.test.tsx`（R101/R89）
  *    :198-200 四面覆盖（disabled + 同一 `EMPTY_EXPORT` 原因句 + `cap6-export-count`「0 条」+
- *    `cap4` 真 0 + 不渲染行与复制列 + 点击零剪贴板写入零新请求）。本文件不写重复用例，只回证据。
+ *    `cap4` 已确认没有 + 不渲染行与复制列 + 点击零剪贴板写入零新请求）。本文件不写重复用例，只回证据。
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";

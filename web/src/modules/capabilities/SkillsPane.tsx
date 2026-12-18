@@ -1,7 +1,7 @@
 // 能力与接入 · 技能（骨架 console-v4-skeleton.html `data-mod="capabilities"` 第一页）
 //
 // 骨架给了 7 块：筛选条 / 技能账本 / 提案队列 / 提案差异 / 准入线 / 发现筛选条 / 发现。
-// 七块都立起来，块里只放真读数：没有读口的列整列不画（不留空列），缺了哪几项在卡底
+// 七块都立起来，块里只放真读数：平台未提供的列整列不画（不留空列），缺了哪几项在卡底
 // 用一行 11px 写清，正文里不出现路由名与状态码。
 //
 // 真读口只有一个：技能台账。它回传 skillId / name / displayName / version /
@@ -31,7 +31,7 @@ type ProposalRow = {
   cells: Record<string, string | null>;
   /** 提交时刻，用于排序（台账按 submittedAt 倒序，影响面字段服务端没有）。 */
   sortKey: string | null;
-  /** 审批面要看的三项：来源、生成时刻、当前状态（逐字来自回包，缺则 null）。 */
+  /** 审批面要看的三项：来源、生成时刻、当前状态（逐字来自平台返回，缺则 null）。 */
   source: string | null;
   submittedAt: string | null;
   statusCode: string | null;
@@ -158,7 +158,7 @@ function statusOfWrite(body: unknown): string | null {
  * 提案审核写入：approve 空体放行（服务端按具名人类判定，agent 自批会被服务端拒），
  * reject 必须带非空 reason（BFF 先门从严）。两者都要过 BFF 写门四件：
  * 同源 CSRF 双提交头、Idempotency-Key、X-Console-Write、JSON 体。
- * 成功不乐观改行状态：回包状态先上屏，再按服务端重读一次列表。
+ * 成功不乐观改行状态：平台返回状态先上屏，再按服务端重读一次列表。
  */
 async function writeProposal(
   id: string,
@@ -393,7 +393,7 @@ export function CapSkillsPane() {
                     loading="正在读取技能台账…"
                     zero={
                       rows.length === 0
-                        ? "技能台账里还没有技能（真零，不是加载失败）"
+                        ? "台账里还没有技能（已确认没有，不是读取失败）"
                         : "没有符合当前筛选的技能"
                     }
                     onRetry={skills.reload}
@@ -406,7 +406,7 @@ export function CapSkillsPane() {
         </div>
         <CardFoot
 
-          note="缺读口：能力标签、7 天调用（技能台账只回传名称、描述、分类、启停与累计调用；版本、共享范围、挂载数不在其中，缺的列整列不画）"
+          note="平台未提供：能力标签、近 7 天调用（台账只返回名称、描述、分类、启停与累计调用，缺的列整列不画）"
           right={`${visible.length} / ${published === null ? DASH : published} 行`}
         />
       </div>
@@ -423,12 +423,12 @@ export function CapSkillsPane() {
                     className="cap-input"
                     type="text"
                     aria-label="驳回理由"
-                    placeholder="驳回理由（驳回必填：理由随写口提交）"
+                    placeholder="驳回理由（驳回必填）"
                     data-testid="cap-proposal-reason"
                     value={reason}
                     onChange={(event) => setReason(event.target.value)}
                   />
-                  <span className="cap-note">批准与驳回都落服务端动作端点；结果按服务端回包显示</span>
+                  <span className="cap-note">批准与驳回都提交给服务端；结果按服务端返回显示</span>
                 </div>
                 <table className="cap-t">
                   <thead>
@@ -514,7 +514,7 @@ export function CapSkillsPane() {
                               data-available={canReject ? "1" : "0"}
                               title={
                                 canReject
-                                  ? "驳回：理由随写口提交给提案服务"
+                                  ? "驳回：理由会一并提交给提案服务"
                                   : "驳回需要理由：提案服务要求 reason 非空，先在左侧填写"
                               }
                               onClick={() => void act(row, "reject")}
@@ -548,7 +548,7 @@ export function CapSkillsPane() {
                   <GapBody
                     read={proposals.read}
                     loading="正在读取提案队列…"
-                    zero="提案队列是空的（真零，不是加载失败）"
+                    zero="提案队列是空的（已确认没有，不是读取失败）"
                     onRetry={proposals.reload}
                     retrying={proposals.retrying}
                   />
@@ -557,7 +557,7 @@ export function CapSkillsPane() {
             )}
             <CardFoot
 
-              note="提案只能来自提案台账（类型与影响面服务端未回传，两列不出现）；批准与驳回走提案服务真实写口，「要求补充」服务端没有对应端点所以按钮不可用"
+              note="平台未提供：类型与影响面（服务端没有返回，两列不出现）；批准与驳回可以提交，「要求补充」服务端没有对应接口，按钮不可用"
               right={
                 proposals.read.k === "ready" || proposals.read.k === "empty"
                   ? `${count(proposed)} 条`
@@ -613,7 +613,7 @@ export function CapSkillsPane() {
       <div className="console-card">
         <CardHead title="发现" action="外部来源 · 许可证已标" />
         <div className="console-card__body">
-          <GapNote>缺读口：外部技能索引未接线，这里既没有可复制的候选，也没有来源与许可证。</GapNote>
+          <GapNote>平台未提供：外部技能索引未接线，这里既没有可复制的候选，也没有来源与许可证。</GapNote>
           <p className="cap-para">
             这里不做官方技能商店：复制只创建本租户草稿，二开与审批都在本租户内完成。
           </p>
