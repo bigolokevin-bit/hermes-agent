@@ -748,7 +748,7 @@ export function ConsoleRunsAdapter({ fallback }: { fallback: ReactNode }) {
  * gateway」页脚）不在本写域，由 App lane 处理。
  * ------------------------------------------------------------------ */
 
-const CONSOLE_GROUPS = ["运营", "治理", "平台", "系统"] as const;
+const CONSOLE_GROUPS = ["运营", "管理设置"] as const;
 
 /** module → its default visible-tab browser path (no ?tab). */
 function moduleDefaultPath(module: ConsoleModule): string {

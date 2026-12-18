@@ -78,7 +78,7 @@ async function renderAtAsync(element: ReactElement, entry: string) {
 }
 
 describe("ConsoleNav (two tiers, 8 modules)", () => {
-  it("renders exactly 8 module anchors carrying data-mod, under 4 group sections", () => {
+  it("renders exactly 8 module anchors carrying data-mod, under 2 group sections", () => {
     renderAt(<ConsoleNav />, "/overview");
     const anchors = container.querySelectorAll("a[data-mod]");
     const mods = new Set(
@@ -86,9 +86,10 @@ describe("ConsoleNav (two tiers, 8 modules)", () => {
     );
     expect(anchors.length).toBe(8);
     expect(mods.size).toBe(8);
+    // wave-4A：平台/治理/系统页统一收进「管理设置」组，侧栏只剩两段。
     expect(
       container.querySelectorAll('[role="group"][aria-label]').length,
-    ).toBe(4);
+    ).toBe(2);
     // Default module links land on the canonical bare paths.
     expect(anchors[0]?.getAttribute("href")).toBe("/overview");
   });
@@ -96,13 +97,18 @@ describe("ConsoleNav (two tiers, 8 modules)", () => {
   it("末轮 IA：侧栏不再有顶层「审计」——它归系统·审计事件 tab", () => {
     renderAt(<ConsoleNav />, "/overview");
     // routes.ts: #/audit 是 compat-module / visible:false，落点 #/system?tab=events，
-    // 本就是 22 个可见 tab 之一；侧栏四组之外不得再多一枚独立入口。
+    // 本就是 22 个可见 tab 之一；侧栏分组里不得再多一枚独立入口。
     expect(
       Array.from(container.querySelectorAll("a")).some(
         (a) => a.getAttribute("href") === "/audit",
       ),
     ).toBe(false);
-    expect(container.textContent).not.toContain("审计");
+    // 不再是顶层条目；它只作为「系统与审计」组内模块名出现。
+    expect(
+      Array.from(container.querySelectorAll("a[data-mod]")).some(
+        (a) => (a.textContent ?? "").trim() === "审计",
+      ),
+    ).toBe(false);
     // 系统组仍在，其 tab 条（ConsoleModulePage）承载「审计事件」，路由 /audit 未删。
     expect(
       Array.from(container.querySelectorAll("a[data-mod]")).some(

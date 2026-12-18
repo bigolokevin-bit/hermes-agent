@@ -226,8 +226,10 @@ describe("层级 · 模块页/别名页面包屑（/metrics 实测缺陷的回�
   it("别名页 /audit：只有分组一段，标题取页面本名「审计事件」而不是模块名「系统设置」", () => {
     renderTopBar("/audit");
     const segs = crumbs();
-    expect(segs.map((s) => s.text)).toEqual(["系统"]);
-    expect(segs[0].href).toBe("/system");
+    // wave-4A：系统页收进「管理设置」组，分组段随组名走；标题仍是页面本名。
+    expect(segs.map((s) => s.text)).toEqual(["管理设置"]);
+    // 分组段落到该组第一个模块的首页（/identity）；/system 仍是模块自身入口。
+    expect(segs[0].href).toBe("/identity");
     expect(topbarTitle()).toBe("审计事件");
   });
 

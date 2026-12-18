@@ -19,7 +19,7 @@
  *   Deviation (Oracle P1, 2026-12-15): +3 not-wired registration rows
  *   (/calendar /integrations /forms — App.tsx NotWiredPage paths that were
  *   absent from the table; see NOT_WIRED_ROWS). Appendix A's 51/22 law is
- *   untouched; ROUTE_TABLE count law is now 55.
+ *   untouched; ROUTE_TABLE count law is now 57 (wave-4A: +2 direct-mount rows).
  *   - Section 3 (L27-55): the 22 visible tab labels (中文), routes, data
  *     sources; +1 hidden detail pane = 23 data-tabname entries.
  *   - Section 7 (L122-129) alignment contract notes:
@@ -97,24 +97,26 @@ export interface ConsoleRoute {
 
 /* ------------------------------------------------------------------ *
  * Sidebar modules (skeleton MODULES block, L5249-5258): two tiers,
- * groups 运营 x4 / 治理 x2 / 平台 x1 / 系统 x1 — count law: 8 modules.
+ * 2026-12-18 wave-4A: groups 运营 x4 / 管理设置 x4 — count law: 8 modules.
  * ------------------------------------------------------------------ */
 
 export interface ConsoleModuleMeta {
   module: ConsoleModule;
-  group: '运营' | '治理' | '平台' | '系统';
+  group: '运营' | '管理设置';
   label: string;
 }
 
 export const CONSOLE_MODULES: readonly ConsoleModuleMeta[] = [
-  { module: 'overview', group: '运营', label: '运营总览' },
+  // 2026-12-18（wave-4A）：按产品六入口收口——日常四项留在「运营」组，
+  // 平台/治理/系统页统一收进「管理设置」组。旧路径、书签与角色守卫不动。
+  { module: 'overview', group: '运营', label: '工作台' },
+  { module: 'work', group: '运营', label: '工作项' },
+  { module: 'approvals', group: '运营', label: '待办审批' },
   { module: 'employees', group: '运营', label: '数字员工' },
-  { module: 'work', group: '运营', label: '任务与运行' },
-  { module: 'approvals', group: '运营', label: '审批与发布门' },
-  { module: 'identity', group: '治理', label: '人员与访问' },
-  { module: 'knowledge', group: '治理', label: '知识与数据' },
-  { module: 'capabilities', group: '平台', label: '能力与接入' },
-  { module: 'system', group: '系统', label: '系统设置' },
+  { module: 'identity', group: '管理设置', label: '人员与权限' },
+  { module: 'knowledge', group: '管理设置', label: '知识库' },
+  { module: 'capabilities', group: '管理设置', label: '平台接入' },
+  { module: 'system', group: '管理设置', label: '系统与审计' },
 ];
 
 /** Employee-detail zones (skeleton L5294) + zone aliases (L5295). */
@@ -316,6 +318,12 @@ const COMPAT_MODULES: readonly ConsoleRoute[] = [
   { hash: '#/org', path: '/org', module: 'identity', tabId: 'departments', kind: 'compat-module', visible: false, label: '组织与部门', dataSource: '随目标', to: '#/identity?tab=departments' },
   { hash: '#/access', path: '/access', module: 'identity', tabId: 'roles', kind: 'compat-module', visible: false, label: '角色与权限', dataSource: '随目标', to: '#/identity?tab=roles' },
   { hash: '#/audit', path: '/audit', module: 'system', tabId: 'events', kind: 'compat-module', visible: false, label: '审计事件', dataSource: '随目标', to: '#/system?tab=events' },
+  // 2026-12-18（wave-4A）：两条「表外直挂页」补层级——/runs 与 /workflows 由
+  // App.tsx 直挂、不在壳导航里，此前顶栏回落英文 Runs、面包屑写「此页无所属层级」。
+  // 只登记层级与中文名（visible:false 不进侧栏、不改页面本体与深链）；tabId 与
+  // to 指向页内同一目的地，供 routeContract 与顶栏解析。
+  { hash: '#/runs', path: '/runs', module: 'work', tabId: 'runs', kind: 'compat-module', visible: false, label: '运行记录', dataSource: '随目标', to: '#/work?tab=runs' },
+  { hash: '#/workflows', path: '/workflows', module: 'work', tabId: 'board', kind: 'compat-module', visible: false, label: '工作项', dataSource: '随目标', to: '#/work?tab=board' },
 ];
 
 /* ------------------------------------------------------------------ *
@@ -664,7 +672,7 @@ export function findRoute(location: string): RouteMatch | null {
 
 const kindCount = (kind: RouteKind): number => ROUTE_TABLE.filter((r) => r.kind === kind).length;
 const countsOk =
-  ROUTE_TABLE.length === 55 &&
+  ROUTE_TABLE.length === 57 &&
   CONSOLE_TABS.length === 23 &&
   // `CONSOLE_TABS` 含不可见行：knowledge 的 sources 行留给 ?tab=sources 冷链接。
   TABNAME_ENTRIES.length === 24 &&
@@ -672,7 +680,7 @@ const countsOk =
   kindCount('detail-zone') === 5 &&
   kindCount('view') === 5 &&
   kindCount('compat-tab') === 14 &&
-  kindCount('compat-module') === 5 &&
+  kindCount('compat-module') === 7 &&
   // Oracle P1：三条 NotWiredPage 注册行（非附录 A，偏差已记录在 NOT_WIRED_ROWS）。
   kindCount('not-wired') === 3 &&
   // 2026-12-16: +3 App-parity rows above (/tasks, /settings, /events).
@@ -680,10 +688,10 @@ const countsOk =
   CONSOLE_MODULES.length === 8;
 if (!countsOk) {
   throw new Error(
-    `[shell/routes] appendix A count law violated: routes=${ROUTE_TABLE.length} (want 55) ` +
+    `[shell/routes] appendix A count law violated: routes=${ROUTE_TABLE.length} (want 57) ` +
       `visible=${CONSOLE_TABS.length} (want 23) tabnames=${TABNAME_ENTRIES.length} (want 24) ` +
       `detail=${kindCount('detail-zone')}/5 view=${kindCount('view')}/5 ` +
-      `compatTab=${kindCount('compat-tab')}/14 compatModule=${kindCount('compat-module')}/5 ` +
+      `compatTab=${kindCount('compat-tab')}/14 compatModule=${kindCount('compat-module')}/7 ` +
       `notWired=${kindCount('not-wired')}/3 ` +
       `redirects=${REDIRECTS.length}/27 modules=${CONSOLE_MODULES.length}/8`,
   );
