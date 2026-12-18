@@ -49,3 +49,14 @@
     border-radius: inherit;
   }
 }
+
+/* Wave-1 P0（2026-12-18）：调试行收进 <details> 移出首屏；summary 沿用
+   小字层级令牌，不新增闸口径、零 hex 零尺寸字面量。 */
+:is([data-page="audit"], [data-page="audit-detail"], [data-page="audit-verify"], [data-page="retention"]) .aud-debug-fold summary {
+  cursor: pointer;
+  font-size: var(--font-size-1);
+  color: var(--color-muted-foreground);
+}
+:is([data-page="audit"], [data-page="audit-detail"], [data-page="audit-verify"], [data-page="retention"]) .aud-debug-fold[open] summary {
+  margin-block-end: var(--space-1);
+}

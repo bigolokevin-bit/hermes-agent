@@ -1140,7 +1140,7 @@
 }
 .console-primitives-scope .usg4-cards-wide {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  align-items: start;
+  align-items: stretch;
 }
 .console-primitives-scope .usg4-cards-dense {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));

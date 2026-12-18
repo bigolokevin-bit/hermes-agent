@@ -1644,11 +1644,12 @@ function AuditEventsSurface(): ReactNode {
         <p className="min-w-0 break-words text-xs text-muted-foreground" aria-live="polite" data-testid="aud01-status">
           {statusLine}
         </p>
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="min-w-0 break-words text-xs text-muted-foreground">时间为北京时间</span>
           <Button
             size="sm"
             outlined
+            className="shrink-0 whitespace-nowrap"
             onClick={() => downloadCsv(listedRows, exportName(windowLabel))}
             disabled={exportOff}
             aria-disabled={exportOff}
@@ -1661,6 +1662,7 @@ function AuditEventsSurface(): ReactNode {
           <Button
             size="sm"
             outlined
+            className="shrink-0 whitespace-nowrap"
             onClick={() => verify.run(filters.from, filters.to)}
             disabled={verify.phase === "loading" || customInvalid}
             data-testid="aud01-verify"
@@ -1674,6 +1676,7 @@ function AuditEventsSurface(): ReactNode {
             <Button
               size="sm"
               outlined
+              className="shrink-0 whitespace-nowrap"
               onClick={list.reload}
               disabled={!gates.retry.enabled}
               aria-disabled={!gates.retry.enabled}
@@ -1811,9 +1814,12 @@ function AuditEventsSurface(): ReactNode {
 
       {/* aud8: every piece of reading state above is in the address, so this
           line is what a pasted link restores — stated in words, not implied. */}
-      <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="aud8-state-line">
-        {restoredLine}
-      </p>
+      <details className="aud-debug-fold">
+        <summary>筛选与读取状态</summary>
+        <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="aud8-state-line">
+          {restoredLine}
+        </p>
+      </details>
 
       {/* audR: the address is the single source, and this line is that claim
           said out loud: the same seats the copied summary is built from, plus
@@ -1822,17 +1828,20 @@ function AuditEventsSurface(): ReactNode {
           guards the copied request path, and the text is produced by the very
           function the clipboard uses — so the sentence on the card and the
           sentence in the paste cannot be two different sentences. */}
-      <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="aud-source">
-        <span data-testid="aud-source-seats">{filterSeatsForScreen(summaryInput)}</span>
-        <a
-          className="ml-1 rounded-sm underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-          href={shareHref}
-          data-testid="aud-source-href"
-          title="同源相对路径的可分享形态；不带 origin，也不带任何凭据参数"
-        >
-          分享这一问
-        </a>
-      </p>
+      <details className="aud-debug-fold">
+        <summary>读取口径与分享</summary>
+        <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="aud-source">
+          <span data-testid="aud-source-seats">{filterSeatsForScreen(summaryInput)}</span>
+          <a
+            className="ml-1 rounded-sm underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            href={shareHref}
+            data-testid="aud-source-href"
+            title="同源相对路径的可分享形态；不带 origin，也不带任何凭据参数"
+          >
+            分享这一问
+          </a>
+        </p>
+      </details>
 
       {/* audM: a probe line, not prose. It carries what was saved when a
           record was opened, what the way back restored, which row got the

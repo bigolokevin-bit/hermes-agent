@@ -106,7 +106,11 @@
 .cap-t {
   width: 100%;
   border-collapse: collapse;
-  min-width: 0;
+  min-width: 560px;
+}
+.cap-t th:first-child,
+.cap-t td:first-child {
+  min-width: 160px;
 }
 .cap-t th {
   height: 30px;
@@ -125,7 +129,6 @@
   color: var(--color-text-ls);
   border-top: 1px solid var(--color-border-subtle-ls);
   vertical-align: middle;
-  overflow-wrap: anywhere;
 }
 .cap-t tbody tr:hover td {
   background: var(--color-surface-raised-ls);

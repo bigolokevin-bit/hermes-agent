@@ -765,13 +765,16 @@ export function UsagePage() {
                   ) : null}
                 </div>
               ) : (
-                <p className="min-w-0 break-words text-sm text-white/55">
-                  {cost && cost.unreadableRows > 0
-                    ? `账本回了 ${cost.unreadableRows} 条读不出归属的条目，这里一条也不画。`
-                    : cost
-                      ? "账本块这次没有回员工明细行；总额仍按上方合计呈现，缺失不写成 0.00。"
-                      : "用量服务这次没有回成本账本块，账本明细无法呈现；这里不补任何示例数字。"}
-                </p>
+                <details className="usg4-note-fold">
+                  <summary>成本账本这次的读法</summary>
+                  <p className="min-w-0 break-words text-sm text-white/55">
+                    {cost && cost.unreadableRows > 0
+                      ? `账本回了 ${cost.unreadableRows} 条读不出归属的条目，这里一条也不画。`
+                      : cost
+                        ? "账本块这次没有回员工明细行；总额仍按上方合计呈现，缺失不写成 0.00。"
+                        : "用量服务这次没有回成本账本块，账本明细无法呈现；这里不补任何示例数字。"}
+                  </p>
+                </details>
               )}
             </div>
           </ConsoleCard>

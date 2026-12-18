@@ -549,12 +549,6 @@ function Surface<T>({
           <Button size="sm" outlined onClick={onRetry} title={retryTitle("error")} data-testid={`${testid}-retry`}>
             重试
           </Button>
-          {/* 设计车道 ④：错态铺本面自己的占位条（knw5-skeleton，无可见文字）。 */}
-          <div className="knw5-skeleton" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
         </div>
       ) : null}
 
@@ -987,7 +981,6 @@ function SpaceTable({
             const code = shortId(row.id);
             // 名称缺失但标识在场：屏上写 11px「未命名空间」，不再用「—」占位；
             // 短码只作行内预览的临时身份。
-              row.nameReason === null ? row.name : code !== null ? `空间 · ${code}` : "该字段未返回";
             const nameTitle =
               row.nameReason === null
                 ? undefined
