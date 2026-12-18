@@ -5,8 +5,8 @@
  * modules/<name>/manifest.ts and merges them with CONSOLE_TABS from
  * ./routes so the shell invariants are
  * assertable without any page import:
- *   - visibleTabCount() === 22  (PRD Section 3; skeleton probe parity)
- *   - CONSOLE_MODULES.length === 8 (skeleton MODULES block, L5249-5258)
+ *   - visibleTabCount() === 25  (wave-4B: 22 + operations 3 tabs)
+ *   - CONSOLE_MODULES.length === 9 (wave-4B: 运行与发布 独立模块)
  *
  * Manifests are DATA ONLY (no JSX in .ts): kind:'planned' entries carry
  * metadata for an honest placeholder shell that stage 2 renders from this
@@ -100,13 +100,13 @@ export function registeredModules(): string[] {
   return [...manifests.keys()].sort();
 }
 
-/** 22 — visible navigation tabs only (hidden 详情 excluded; skeleton probe:
- * data-tabname unique=23, data-hidetab marks the one non-nav pane). */
+/** 25 — visible navigation tabs only (wave-4B added 运行与发布 3 tabs;
+ * hidden 详情 excluded; tabname entries = 27). */
 export function visibleTabCount(): number {
   return CONSOLE_TABS.filter((t) => t.visible).length;
 }
 
-/** 23 — all data-tabname pane entries (22 visible + hidden detail). */
+/** 27 — all data-tabname pane entries (26 visible + hidden detail). */
 export function tabnameCount(): number {
   return TABNAME_ENTRIES.length;
 }
@@ -138,9 +138,9 @@ export function validateRegistry(): string[] {
   for (const t of allTabs()) {
     if (!visible.has(t.route)) issues.push(`manifest entry '${t.pane}/${t.id}' route '${t.route}' is not a visible CONSOLE_TAB (hidden/extra — assert-ia counts it and breaks tabs=22)`);
   }
-  if (visibleTabCount() !== 22) issues.push(`visibleTabCount=${visibleTabCount()} want 22`);
-  if (consoleModuleCount() !== 8) issues.push(`consoleModuleCount=${consoleModuleCount()} want 8`);
-  if (tabnameCount() !== 24) issues.push(`tabnameCount=${tabnameCount()} want 24`);
+  if (visibleTabCount() !== 25) issues.push(`visibleTabCount=${visibleTabCount()} want 25`);
+  if (consoleModuleCount() !== 9) issues.push(`consoleModuleCount=${consoleModuleCount()} want 9`);
+  if (tabnameCount() !== 27) issues.push(`tabnameCount=${tabnameCount()} want 27`);
   return issues;
 }
 

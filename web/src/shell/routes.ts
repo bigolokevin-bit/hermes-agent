@@ -19,7 +19,7 @@
  *   Deviation (Oracle P1, 2026-12-15): +3 not-wired registration rows
  *   (/calendar /integrations /forms — App.tsx NotWiredPage paths that were
  *   absent from the table; see NOT_WIRED_ROWS). Appendix A's 51/22 law is
- *   untouched; ROUTE_TABLE count law is now 57 (wave-4A: +2 direct-mount rows).
+ *   untouched; ROUTE_TABLE count law is now 60 (wave-4B: +3 operations rows).
  *   - Section 3 (L27-55): the 22 visible tab labels (中文), routes, data
  *     sources; +1 hidden detail pane = 23 data-tabname entries.
  *   - Section 7 (L122-129) alignment contract notes:
@@ -57,6 +57,7 @@ export type ConsoleModule =
   | 'employees'
   | 'work'
   | 'approvals'
+  | 'operations'
   | 'identity'
   | 'knowledge'
   | 'capabilities'
@@ -112,6 +113,7 @@ export const CONSOLE_MODULES: readonly ConsoleModuleMeta[] = [
   { module: 'overview', group: '运营', label: '工作台' },
   { module: 'work', group: '运营', label: '工作项' },
   { module: 'approvals', group: '运营', label: '待办审批' },
+  { module: 'operations', group: '运营', label: '运行与发布' },
   { module: 'employees', group: '运营', label: '数字员工' },
   { module: 'identity', group: '管理设置', label: '人员与权限' },
   { module: 'knowledge', group: '管理设置', label: '知识库' },
@@ -179,6 +181,12 @@ export const CONSOLE_TABS: readonly ConsoleRoute[] = [
   { hash: '#/approvals', path: '/approvals', module: 'approvals', tabId: 'pending', kind: 'tab', visible: true, label: '待处理', dataSource: '待处理审批列表与审批详情接口' },
   // #8 history 历史决策 — NEW; same endpoint pure projection (8 states).
   { hash: '#/approvals?tab=history', path: '/approvals', module: 'approvals', tabId: 'history', kind: 'tab', visible: true, label: '历史决策', dataSource: '审批历史接口（八种状态）', tab: 'history' },
+  // #8b 运行记录 / 运行分析 / 发布记录 — wave-4B 补齐六入口中的「运行与发布」。
+  // 页面本体复用 runs / metrics / approvals-release 三块既有面板，不复制业务逻辑；
+  // 旧地址 /work?tab=runs、/runs、/metrics 与发布深链继续可用。
+  { hash: '#/operations', path: '/operations', module: 'operations', tabId: 'runs', kind: 'tab', visible: true, label: '运行记录', dataSource: '运行记录、运行详情与运行事件接口' },
+  { hash: '#/operations?tab=analytics', path: '/operations', module: 'operations', tabId: 'analytics', kind: 'tab', visible: true, label: '运行分析', dataSource: '运行统计与用量/成本账本（沿用 metrics 读口）', tab: 'analytics' },
+  { hash: '#/operations?tab=releases', path: '/operations', module: 'operations', tabId: 'releases', kind: 'tab', visible: true, label: '发布记录', dataSource: '发布候选/生效/上一有效版本与回滚证据（沿用发布面读口，未接项照实标）', tab: 'releases' },
   // #9 people 人员目录 — Oracle P1（2026-12-15）去掉 planned：App.tsx L1273-1276 →
   // AdminsAwareIdentity L1740 挂 IdentityPeoplePage；读口 useIdentity → model.ts
   // loadIdentity（/api/employees、/api/employee-stats、/api/matrix、/api/auth/me
@@ -324,6 +332,9 @@ const COMPAT_MODULES: readonly ConsoleRoute[] = [
   // to 指向页内同一目的地，供 routeContract 与顶栏解析。
   { hash: '#/runs', path: '/runs', module: 'work', tabId: 'runs', kind: 'compat-module', visible: false, label: '运行记录', dataSource: '随目标', to: '#/work?tab=runs' },
   { hash: '#/workflows', path: '/workflows', module: 'work', tabId: 'board', kind: 'compat-module', visible: false, label: '工作项', dataSource: '随目标', to: '#/work?tab=board' },
+  // wave-4B：已知 workflowId 的工作项详情短链（只读代理消费页）。不进侧栏，
+  // 只给顶栏层级与中文名；无列表端点，入口靠已知编号/证据链接。
+  { hash: '#/work/items/:workflowId', path: '/work/items/:workflowId', module: 'work', tabId: 'board', kind: 'compat-module', visible: false, label: '工作项详情', dataSource: 'W12 只读代理（workflow/evidence/artifacts）', to: '#/work?tab=board' },
 ];
 
 /* ------------------------------------------------------------------ *
@@ -672,28 +683,28 @@ export function findRoute(location: string): RouteMatch | null {
 
 const kindCount = (kind: RouteKind): number => ROUTE_TABLE.filter((r) => r.kind === kind).length;
 const countsOk =
-  ROUTE_TABLE.length === 57 &&
-  CONSOLE_TABS.length === 23 &&
+  ROUTE_TABLE.length === 61 &&
+  CONSOLE_TABS.length === 26 &&
   // `CONSOLE_TABS` 含不可见行：knowledge 的 sources 行留给 ?tab=sources 冷链接。
-  TABNAME_ENTRIES.length === 24 &&
+  TABNAME_ENTRIES.length === 27 &&
   !DETAIL_TAB.visible &&
   kindCount('detail-zone') === 5 &&
   kindCount('view') === 5 &&
   kindCount('compat-tab') === 14 &&
-  kindCount('compat-module') === 7 &&
+  kindCount('compat-module') === 8 &&
   // Oracle P1：三条 NotWiredPage 注册行（非附录 A，偏差已记录在 NOT_WIRED_ROWS）。
   kindCount('not-wired') === 3 &&
   // 2026-12-16: +3 App-parity rows above (/tasks, /settings, /events).
   REDIRECTS.length === 27 &&
-  CONSOLE_MODULES.length === 8;
+  CONSOLE_MODULES.length === 9;
 if (!countsOk) {
   throw new Error(
-    `[shell/routes] appendix A count law violated: routes=${ROUTE_TABLE.length} (want 57) ` +
-      `visible=${CONSOLE_TABS.length} (want 23) tabnames=${TABNAME_ENTRIES.length} (want 24) ` +
+    `[shell/routes] appendix A count law violated: routes=${ROUTE_TABLE.length} (want 61) ` +
+      `visible=${CONSOLE_TABS.length} (want 26) tabnames=${TABNAME_ENTRIES.length} (want 27) ` +
       `detail=${kindCount('detail-zone')}/5 view=${kindCount('view')}/5 ` +
-      `compatTab=${kindCount('compat-tab')}/14 compatModule=${kindCount('compat-module')}/7 ` +
+      `compatTab=${kindCount('compat-tab')}/14 compatModule=${kindCount('compat-module')}/8 ` +
       `notWired=${kindCount('not-wired')}/3 ` +
-      `redirects=${REDIRECTS.length}/27 modules=${CONSOLE_MODULES.length}/8`,
+      `redirects=${REDIRECTS.length}/27 modules=${CONSOLE_MODULES.length}/9`,
   );
 }
 

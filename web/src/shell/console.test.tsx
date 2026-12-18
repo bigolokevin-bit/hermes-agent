@@ -78,14 +78,14 @@ async function renderAtAsync(element: ReactElement, entry: string) {
 }
 
 describe("ConsoleNav (two tiers, 8 modules)", () => {
-  it("renders exactly 8 module anchors carrying data-mod, under 2 group sections", () => {
+  it("renders exactly 9 module anchors carrying data-mod, under 2 group sections", () => {
     renderAt(<ConsoleNav />, "/overview");
     const anchors = container.querySelectorAll("a[data-mod]");
     const mods = new Set(
       Array.from(anchors).map((a) => a.getAttribute("data-mod")),
     );
-    expect(anchors.length).toBe(8);
-    expect(mods.size).toBe(8);
+    expect(anchors.length).toBe(9);
+    expect(mods.size).toBe(9);
     // wave-4A：平台/治理/系统页统一收进「管理设置」组，侧栏只剩两段。
     expect(
       container.querySelectorAll('[role="group"][aria-label]').length,
@@ -116,7 +116,7 @@ describe("ConsoleNav (two tiers, 8 modules)", () => {
       ),
     ).toBe(true);
     // data-mod contract stays exactly the 8 IA modules
-    expect(container.querySelectorAll("a[data-mod]").length).toBe(8);
+    expect(container.querySelectorAll("a[data-mod]").length).toBe(9);
   });
 });
 
@@ -134,7 +134,7 @@ describe("ConsoleModulePage pane contract", () => {
     expect(planned?.getAttribute("aria-disabled")).toBe("true");
     expect(pane?.textContent).toContain("规划中");
     // Every console page paints all 8 module sections (data-mod ×2 with nav).
-    expect(container.querySelectorAll("section[data-mod]").length).toBe(8);
+    expect(container.querySelectorAll("section[data-mod]").length).toBe(9);
     expect(
       container.querySelectorAll("section[data-mod='overview']:not([hidden])")
         .length,

@@ -8,7 +8,8 @@
  *   overview   运营总览      LayoutDashboard
  *   employees  数字员工      Users
  *   work       任务与运行    ListChecks
- *   approvals  审批与发布门  ShieldCheck
+ *   approvals  待办审批      ShieldCheck
+ *   operations 运行与发布    Rocket (wave-4B)
  *   identity   人员与访问    UserCog
  *   knowledge  知识与数据    BookOpen
  *   capabilities 能力与接入  Plug
@@ -21,6 +22,7 @@ import {
   LayoutDashboard,
   ListChecks,
   Plug,
+  Rocket,
   Settings,
   ShieldCheck,
   UserCog,
@@ -35,6 +37,7 @@ export const CONSOLE_MODULE_ICONS: Readonly<Record<ConsoleModule, LucideIcon>> =
   employees: Users,
   work: ListChecks,
   approvals: ShieldCheck,
+  operations: Rocket,
   identity: UserCog,
   knowledge: BookOpen,
   capabilities: Plug,

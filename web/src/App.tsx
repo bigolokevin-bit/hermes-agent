@@ -132,6 +132,9 @@ const AuditVerifyConsolePage = lazy(() =>
   })),
 );
 const RunsConsolePage = lazy(() => import("@/modules/runs/RunsModulePage"));
+const ReleaseConsolePage = lazy(() =>
+  import("@/modules/approvals/ReleaseSurface").then((m) => ({ default: m.ReleaseSurface })),
+);
 // L0 IA freeze: settings/version are system sub-tabs, not top-level modules.
 // Their pages render through the /system live slots below (?tab=defaults|version).
 const SettingsConsolePage = lazy(() =>
@@ -245,6 +248,9 @@ const LogsPage = lazy(() => import("@/pages/LogsPage"));
 const AnalyticsPage = lazy(() => import("@/pages/AnalyticsPage"));
 const CronPage = lazy(() => import("@/pages/CronPage"));
 const WorkflowsModulePage = lazy(() => import("@/modules/workflows/WorkflowsModulePage"));
+const WorkItemDetailConsolePage = lazy(() =>
+  import("@/modules/work/WorkItemDetailPage").then((m) => ({ default: m.WorkItemDetailPage })),
+);
 /* 学习图 (edlearn-*): read-only page for the dashboard /api/learning/graph.
  * Registered exactly like /workflows: direct App mount, the top bar owns the
  * title (resolve-page-title.ts carries the same two entries). */
@@ -1287,6 +1293,14 @@ export default function App() {
                           element={<CronAwareWork />}
                         />
                         <Route
+                          path="/operations"
+                          element={<OperationsAwareTabs />}
+                        />
+                        <Route
+                          path="/work/items/:workflowId"
+                          element={<WorkItemDetailConsolePage />}
+                        />
+                        <Route
                           path="/identity"
                           element={<AdminsAwareIdentity />}
                         />
@@ -1744,6 +1758,20 @@ function CapabilitiesAwareTabs(): ReactNode {
   );
 }
 
+/* wave-4B 六入口：运行与发布。三块面板全是既有实现，不复制业务逻辑；
+ * 发布面沿用 approvals 的 ReleaseSurface（写动作仍走原有写门与确认）。 */
+function OperationsAwareTabs(): ReactNode {
+  return (
+    <ConsoleModulePage
+      module="operations"
+      live={{
+        runs: <RunsConsolePage />,
+        analytics: <MetricsConsolePage />,
+        releases: <ReleaseConsolePage />,
+      }}
+    />
+  );
+}
 function CronAwareWork(): ReactNode {
   const [sp] = useSearchParams();
   if (sp.get("tab") === "cron") {
