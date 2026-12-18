@@ -12,7 +12,7 @@ const manifest: ModuleManifest = {
   tabs: [
     {
       id: 'duty',
-      label: '值班台',
+      label: '总览',
       route: '#/overview',
       kind: 'reuse',
       group: 'overview',
@@ -22,7 +22,8 @@ const manifest: ModuleManifest = {
       // 同步挂载此页；原复用对象 duty/DutyPage 不再挂载，且已于 2026-12-01
       // 零可达批次删除（保留 entry 仅为 22-tab 法的 metadata）。id/label 不动
       // ——routes.ts 冻结行与 22-tab 法以此为准（改 IA 词表属独立裁定，
-      // 见 backlog OM-03+）。
+      // 见 backlog OM-03+）。2026-12-18 裁定：duty tab 词改「总览」
+      // （routes.ts:164 同步），本 metadata 跟随，唯一键与 22 tab 不变。
       reuse: () => import('./OverviewPage'),
       dataSource:
         '运营总览聚合：员工、运行统计、用量预算、审批统计四类数据（逐项标注来源，缺失时标待核实）',

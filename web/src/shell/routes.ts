@@ -161,7 +161,7 @@ export const CONSOLE_TABS: readonly ConsoleRoute[] = [
   // overview/api.ts（hermes-summary / overview-summary / health-sources / runs /
   // run-stats）+ duty/api.ts（load、fetchMatrix）。门级「未接」诚实由页内逐项
   // 标注来源承接（ov6-*），不再需要路由行整行占位。
-  { hash: '#/overview', path: '/overview', module: 'overview', tabId: 'duty', kind: 'tab', visible: true, label: '值班台', dataSource: '员工、用量、预算与审批分项读取（今日成本兜底取聚合摘要）' },
+  { hash: '#/overview', path: '/overview', module: 'overview', tabId: 'duty', kind: 'tab', visible: true, label: '总览', dataSource: '员工、用量、预算与审批分项读取（今日成本兜底取聚合摘要）' },
   // #2 usage 用量与成本 — reuse Hermes AnalyticsPage; ledger is the only
   // money source; estimates must be labelled 预估.
   { hash: '#/overview?tab=usage', path: '/overview', module: 'overview', tabId: 'usage', kind: 'tab', visible: true, label: '用量与成本', dataSource: 'hermes-usage/budget-usage（ledger 唯一金额源）', tab: 'usage' },

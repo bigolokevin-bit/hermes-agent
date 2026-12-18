@@ -118,7 +118,7 @@ describe("ConsoleModulePage pane contract", () => {
   it("default tab: planned pane is honest (data-planned, 规划中, disabled, never blank)", () => {
     renderAt(<ConsoleModulePage module="overview" />, "/overview");
     const pane = container.querySelector(".pane");
-    expect(pane?.getAttribute("data-tabname")).toBe("值班台");
+    expect(pane?.getAttribute("data-tabname")).toBe("总览");
     expect(pane?.getAttribute("data-tab")).toBe("duty");
     // R4 item 4: dataSource surfaces human copy; internal GAP ids stay in code comments.
     expect(pane?.getAttribute("data-src")).toContain("今日成本兜底取聚合摘要");
