@@ -768,7 +768,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(source).toContain("上游响应没有带采集时间");
   });
 
-  it("searches through the knowledge search read and draws its real hits", async () => {
+  it("without a keyword issues no search request, then draws its real hits", async () => {
     fetchMock.mockImplementation((url: string) => {
       if (url === SEARCH_NO_QUERY) return Promise.resolve({ results: [] });
       if (url === SEARCH_STAFF) {
@@ -793,10 +793,12 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     });
 
     await render("/knowledge?tab=spaces&panel=retrieval");
-    expect(urlsCalled()).toContain(SEARCH_NO_QUERY);
+    // 空关键词不自动发请求：首屏只给提示，不拿一次注定 400 的读撑场面。
+    expect(urlsCalled()).not.toContain(SEARCH_NO_QUERY);
     expect(fetchMock).toHaveBeenCalledWith(RECORDS);
-    expect(byTestid("knw5-search-empty")).toBeTruthy();
-    expect(container.textContent).toContain("这不等于知识库是空的");
+    expect(byTestid("knw5-search-prompt")).toBeTruthy();
+    expect(byTestid("knw5-search-empty")).toBeNull();
+    expect(container.textContent).toContain("不会用空关键词自动发请求");
 
     await type("knw5-search-input", "员工");
     await submitForm("knw5-search-form");
@@ -884,7 +886,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     fetchMock.mockImplementation((url: string) =>
       url === RECORDS ? Promise.resolve({ events: [] }) : fail(404, "这个数据接口还没有接入。", "rid-404-gone"),
     );
-    await render("/knowledge?tab=spaces&panel=retrieval");
+    await render(`/knowledge?tab=spaces&panel=retrieval&q=%E5%91%98%E5%B7%A5`);
     const gone = byTestid("knw5-search-unwired");
     expect(gone).toBeTruthy();
     expect(gone?.querySelector("b")?.textContent).toBe("检索还没有接通");
@@ -900,12 +902,12 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     fetchMock.mockImplementation((url: string) =>
       url === RECORDS ? Promise.resolve({ events: [] }) : fail(403, "没有查看这项数据的权限。", "rid-403-denied"),
     );
-    await render("/knowledge?tab=spaces&panel=retrieval");
+    await render(`/knowledge?tab=spaces&panel=retrieval&q=%E5%91%98%E5%B7%A5`);
     expect(bodyOf(byTestid("knw5-search-unwired"))).toBe(bodyOf(gone));
 
     // 200 空集：说「没有匹配结果」，并给另一条能看的腿。
     fetchMock.mockImplementation((url: string) =>
-      url === SEARCH_STAFF || url === SEARCH_NO_QUERY
+      url === SEARCH_STAFF
         ? Promise.resolve({ results: [] })
         : Promise.resolve({ events: [] }),
     );
@@ -924,7 +926,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
         ? Promise.resolve({ events: [] })
         : fail(500, "数据服务暂时没有响应，请稍后重试。", "rid-search-busy"),
     );
-    await render("/knowledge?tab=spaces&panel=retrieval");
+    await render(`/knowledge?tab=spaces&panel=retrieval&q=%E5%91%98%E5%B7%A5`);
     expect(byTestid("knw5-search-error")).toBeTruthy();
     expect(byTestid("knw5-search-unwired")).toBeNull();
     expect(container.textContent).toContain("请求编号：rid-search-busy");
@@ -1363,7 +1365,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
   it("does not turn an unparseable answer into an empty success: a body without rows fails the read", async () => {
     const NO_ROWS = { asOf: "2026-11-19T09:00:00Z", note: "没有行数组" };
     fetchMock.mockImplementation((url: string) => {
-      if (url === SPACES || url === SEARCH_NO_QUERY || url === CITATIONS) return Promise.resolve(NO_ROWS);
+      if (url === SPACES || url === SEARCH_STAFF || url === CITATIONS) return Promise.resolve(NO_ROWS);
       if (url === SESSIONS || url === RECORDS) return Promise.resolve({ items: [], events: [] });
       return fail(404, "这个数据接口还没有接入。");
     });
@@ -1374,8 +1376,8 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(byTestid("knw5-spaces-empty")).toBeNull();
     expect(container.textContent).toContain("这次没能读到知识数据");
 
-    // 检索读与引用读同判：读不出的回包不冒充「真空」。
-    await render("/knowledge?tab=spaces&panel=retrieval");
+    // 检索读与引用读同判：读不出的回包不冒充「真空」（有关键词才发检索读）。
+    await render(`/knowledge?tab=spaces&panel=retrieval&q=%E5%91%98%E5%B7%A5`);
     expect(attr("knw5-search", "data-state")).toBe("error");
     expect(byTestid("knw5-search-empty")).toBeNull();
 
@@ -1563,12 +1565,12 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     const cases: [string, string, string[]][] = [
       ["/knowledge", "spaces", [SPACES]],
       ["/knowledge?tab=spaces&panel=ingest", "ingest", [INGEST_STATUS, TASKS, DOCUMENTS]],
-      ["/knowledge?tab=spaces&panel=retrieval", "retrieval", [SEARCH_NO_QUERY, RECORDS]],
+      ["/knowledge?tab=spaces&panel=retrieval", "retrieval", [RECORDS]],
       ["/knowledge?tab=spaces&panel=evidence", "evidence", [CITATIONS, SESSIONS]],
       ["/knowledge?tab=ingest", "ingest", [INGEST_STATUS, TASKS, DOCUMENTS]],
       ["/knowledge?tab=sources", "ingest", [INGEST_STATUS, TASKS, DOCUMENTS]],
-      ["/knowledge?tab=retrieval", "retrieval", [SEARCH_NO_QUERY, RECORDS]],
-      ["/knowledge?tab=search", "retrieval", [SEARCH_NO_QUERY, RECORDS]],
+      ["/knowledge?tab=retrieval", "retrieval", [RECORDS]],
+      ["/knowledge?tab=search", "retrieval", [RECORDS]],
       ["/knowledge?tab=citations", "evidence", [CITATIONS, SESSIONS]],
       ["/knowledge?tab=evidence", "evidence", [CITATIONS, SESSIONS]],
     ];
@@ -1618,7 +1620,9 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(attr("knw5-panel", "data-tab")).toBe("ingest");
     await click("jump-search");
     expect(attr("knw5-panel", "data-tab")).toBe("retrieval");
-    expect(urlsCalled()).toContain(SEARCH_NO_QUERY);
+    // 切面板只传空关键词：不发检索读，只给「输入后再检索」提示。
+    expect(urlsCalled()).not.toContain(SEARCH_NO_QUERY);
+    expect(byTestid("knw5-search-prompt")).toBeTruthy();
     expect(urlsCalled()).toContain(RECORDS);
   });
 

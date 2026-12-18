@@ -523,11 +523,11 @@ const bridgePutSeq = useRef(0);
       return;
     }
     if (n.length > EMP_NAME_MAX) {
-      setFeedback({ message: `姓名超出上限：${n.length} 字，最多 ${EMP_NAME_MAX} 字（域 schema 实测值）。`, requestId: null });
+      setFeedback({ message: `姓名超出上限：${n.length} 字，最多 ${EMP_NAME_MAX} 字。`, requestId: null });
       return;
     }
     if (!t) {
-      setFeedback({ message: "岗位是必填的（域契约实测：title is required）。", requestId: null });
+      setFeedback({ message: "岗位是必填的。请填写岗位后再提交。", requestId: null });
       return;
     }
     if (!o) {
@@ -535,7 +535,7 @@ const bridgePutSeq = useRef(0);
       return;
     }
     if (!j) {
-      setFeedback({ message: "职责说明是必填的（initialVersion.jobDescription，域实测非空）。", requestId: null });
+      setFeedback({ message: "职责说明是必填的。请把它写清再提交。", requestId: null });
       return;
     }
     // CSRF 双提交：没有会话 cookie 就没有诚实的写入——先说明，不发注定被拦的请求。
@@ -895,7 +895,7 @@ const bridgePutSeq = useRef(0);
             />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-xs">
-            <span className="text-white/55">岗位（必填，域实测 title is required）</span>
+            <span className="text-white/55">岗位（必填）</span>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}

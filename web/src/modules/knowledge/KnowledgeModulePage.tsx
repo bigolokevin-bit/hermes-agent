@@ -224,7 +224,7 @@ function toSurf(cause: unknown): Surf<never> {
  * read (a keyword change, a retry, a refresh) shows the skeleton until its own
  * answer arrives.
  */
-function useSurface<T>(load: () => Promise<SurfaceValue<T>>, key: string) {
+function useSurface<T>(load: () => Promise<SurfaceValue<T>>, key: string, skip = false) {
   const [attempt, setAttempt] = useState(0);
   const [settled, setSettled] = useState<{ stamp: string; state: Surf<T> } | null>(null);
   const loadRef = useRef(load);
@@ -233,6 +233,8 @@ function useSurface<T>(load: () => Promise<SurfaceValue<T>>, key: string) {
   });
   const stamp = `${key}|${attempt}`;
   useEffect(() => {
+    // 空关键词不发请求：skip 时保留 loading 态不落定，调用方改渲染提示句。
+    if (skip) return;
     let live = true;
     loadRef.current().then(
       (value) => {
@@ -245,7 +247,7 @@ function useSurface<T>(load: () => Promise<SurfaceValue<T>>, key: string) {
     return () => {
       live = false;
     };
-  }, [stamp]);
+  }, [stamp, skip]);
   const state: Surf<T> = settled?.stamp === stamp ? settled.state : { kind: "loading" };
   return { state, retry: () => setAttempt((value) => value + 1) };
 }
@@ -2674,9 +2676,11 @@ function SearchSurface({ nonce, query, onSearch }: SearchSurfaceProps): ReactNod
   // forward, refresh, another panel switching in), with no effect to sync it.
   const [draft, setDraft] = useState<{ from: string; text: string }>({ from: query, text: query });
   const text = draft.from === query ? draft.text : query;
+  const active = query.trim() !== "";
   const surface = useSurface<CitationRow>(
     () => fetchJsonStrict(searchUrl(query)).then(readSearch),
     `search|${nonce}|${query}`,
+    !active,
   );
   return (
     <>
@@ -2708,43 +2712,42 @@ function SearchSurface({ nonce, query, onSearch }: SearchSurfaceProps): ReactNod
       </form>
       <p className="knw5-hint" data-testid="knw5-search-hint">
         {query.trim() === ""
-          ? "没有输入关键词：这里读的是检索口当前能给的结果。"
+          ? "没有输入关键词：输入后再检索，本页不会用空关键词自动发请求。"
           : `关键词「${query.trim()}」：只列检索口给出的结果，不补写摘要，也不自行排序。`}
       </p>
-      <Surface
-        testid="knw5-search"
-        source="search"
-        state={surface.state}
-        onRetry={surface.retry}
-        unwiredHead={SEARCH_UNWIRED_HEAD}
-        unwiredHuman={SEARCH_UNWIRED_HUMAN}
-        loadingHint={
-          query.trim() === ""
-            ? "正在取检索结果，结果未到；到之前这里不放占位条目。"
-            : `正在检索「${query.trim()}」，结果未到；到之前这里不放占位条目。`
-        }
-        empty={() => (
-          <EmptyNote>
-            {query.trim() === ""
-              ? respondedEmptyNote({
-                  lead: "没有匹配结果。",
-                  read: "这份回答里没有条目",
-                  aside: "这不等于知识库是空的",
-                  also: "",
-                })
-              : `没有匹配结果：关键词「${query.trim()}」在已接入的知识空间里没有条目。接口已响应，不展示样例。`}
-            <Link
-              className="knw5-link"
-              to="/knowledge?tab=spaces&panel=evidence"
-              data-testid="knw5-search-empty-citations"
-            >
-              先看会话里留下的引用
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </Link>
-          </EmptyNote>
-        )}
-        render={(value) => <RefList rows={value.rows} testid="knw5-search-results" />}
-      />
+      {active ? (
+        <Surface
+          testid="knw5-search"
+          source="search"
+          state={surface.state}
+          onRetry={surface.retry}
+          unwiredHead={SEARCH_UNWIRED_HEAD}
+          unwiredHuman={SEARCH_UNWIRED_HUMAN}
+          loadingHint={
+            query.trim() === ""
+              ? "正在取检索结果，结果未到；到之前这里不放占位条目。"
+              : `正在检索「${query.trim()}」，结果未到；到之前这里不放占位条目。`
+          }
+          empty={() => (
+            <EmptyNote>
+              {`没有匹配结果：关键词「${query.trim()}」在已接入的知识空间里没有条目。接口已响应，不展示样例。`}
+              <Link
+                className="knw5-link"
+                to="/knowledge?tab=spaces&panel=evidence"
+                data-testid="knw5-search-empty-citations"
+              >
+                先看会话里留下的引用
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            </EmptyNote>
+          )}
+          render={(value) => <RefList rows={value.rows} testid="knw5-search-results" />}
+        />
+      ) : (
+        <p className="knw5-hint" data-testid="knw5-search-prompt">
+          输入关键词后再检索；本页不会用空关键词自动发请求，也不摆占位结果。
+        </p>
+      )}
     </>
   );
 }

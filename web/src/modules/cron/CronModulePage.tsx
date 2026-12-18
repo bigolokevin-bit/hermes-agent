@@ -490,8 +490,8 @@ export function CronModulePage(): ReactNode {
     >
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <h1 className={`min-w-0 break-words text-xl ${themedBody}`}>定时任务</h1>
-          <p className="mt-1 min-w-0 break-words text-xs text-muted-foreground">
+          {/* 标题由外壳 TopBar 唯一给出；模块内不再放第二个 h1。 */}
+          <p className="min-w-0 break-words text-xs text-muted-foreground">
             查看任务调度、运行时刻、累计次数与最近结果（含投递是否送达）；新建与暂停/启用经写门执行、以服务端回读为准，本页不提供立即执行，也不显示任何凭据值。
           </p>
         </div>

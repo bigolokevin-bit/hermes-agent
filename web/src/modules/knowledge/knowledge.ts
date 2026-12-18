@@ -1049,6 +1049,20 @@ function targetOf(row: Rec): {
   return { target: label, targetRaw: idRaw ?? kindRaw ?? null, targetReason: null };
 }
 
+/**
+ * 上游（毕升）会把文档字段连标签一起塞进文本里（`<file_title>…</file_title>
+ * <paragraph_content>…</paragraph_content>`）。屏上要的是文字，不是标记；
+ * 这里只剥这些已知块标签与换行，不做通用 HTML 解析，也不改其他字段。
+ */
+export function stripMarkup(value: string | null): string | null {
+  if (value === null) return null;
+  const text = value
+    .replace(/<\/?(?:file_title|paragraph_content|br|p|div)\s*\/?>/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text === '' ? null : text;
+}
+
 function summaryOf(row: Rec): { summary: string | null; summaryReason: string | null } {
   const summary = pickString(
     row.summary,
@@ -1058,7 +1072,8 @@ function summaryOf(row: Rec): { summary: string | null; summaryReason: string | 
     row.text,
     row.content,
   );
-  return { summary, summaryReason: summary ? null : "上游没有给出这段内容的摘要" };
+  const cleaned = stripMarkup(summary);
+  return { summary: cleaned, summaryReason: cleaned ? null : "上游没有给出这段内容的摘要" };
 }
 
 /**
@@ -1121,7 +1136,9 @@ function originOf(row: Rec, fallbackSession?: SessionSummary | null): {
 
 /** The words that were actually quoted, kept apart from the summarised 摘要. */
 function quoteOf(row: Rec): { quote: string | null; quoteReason: string | null } {
-  const quote = pickString(row.quote, row.quotedText, row.quoted_text, row.verbatim, row.matchedText, row.matched_text);
+  const quote = stripMarkup(
+    pickString(row.quote, row.quotedText, row.quoted_text, row.verbatim, row.matchedText, row.matched_text),
+  );
   return { quote, quoteReason: quote ? null : "上游没有给出被引用的原话" };
 }
 
@@ -1161,10 +1178,11 @@ export function citationOf(raw: unknown, session?: SessionSummary | null): Citat
   );
   const at = beijing(atRaw);
   const link = linkOf(row);
+  const cleanTitle = stripMarkup(title);
   return {
     id,
-    title: title ?? "—",
-    titleReason: title ? null : "上游记录没有给出标题或文档名",
+    title: cleanTitle ?? "—",
+    titleReason: cleanTitle ? null : "上游记录没有给出标题或文档名",
     kind: kindLabel(kindRaw, "evidence"),
     kindRaw,
     kindReason: kindRaw ? null : "上游记录没有给出类型",
