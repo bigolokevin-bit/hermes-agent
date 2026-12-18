@@ -106,7 +106,7 @@ function VersionFoot({ rows }: { rows: SystemHealthRow[] }) {
           data-testid="sys3-version-count"
           title="健康清单没有给出服务版本标识；不编造版本号"
         >
-          另有 {missing} 个服务没有版本标识：健康清单不回版本号，本页不编造
+          另有 {missing} 个服务没有版本标识（健康清单未回传版本号）
         </span>
       ) : null}
     </div>

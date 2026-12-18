@@ -405,7 +405,7 @@ function TrendCardBody({ panel }: { panel: Panel<TrendPanel> }): ReactNode {
   return (
     <>
       <TrendChart days={days} />
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] usg4-text-muted">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[length:var(--font-size-ls-0)] usg4-text-muted">
         <span className="inline-flex items-center gap-1">
           <i aria-hidden="true" className="usg4-swatch usg4-swatch--run" />
           运行
@@ -495,9 +495,9 @@ function nearDayReads(data: NearDayPanel): {
     <span className="flex min-w-0 flex-col gap-0.5" title="读口：近 24 小时账本块">
       <span className="console-mono">
         <MoneyText cell={data.cost.cell} testId="usg4-today-total" besideReason={false} />
-        {data.cost.entries !== null ? <span className="ml-1 text-[11px] usg4-text-subtle">· {data.cost.entries.toLocaleString("en-US")} 条</span> : null}
+        {data.cost.entries !== null ? <span className="ml-1 text-[length:var(--font-size-ls-0)] usg4-text-subtle">· {data.cost.entries.toLocaleString("en-US")} 条</span> : null}
       </span>
-      <span className="text-[11px] usg4-text-subtle">{data.cost.cell.statusLabel}</span>
+      <span className="text-[length:var(--font-size-ls-0)] usg4-text-subtle">{data.cost.cell.statusLabel}</span>
     </span>
   ) : (
     <Dashed reason="近 24 小时的回答没有带成本账本块" />
@@ -527,7 +527,7 @@ function KpiTile({ label, value, sub, title }: { label: string; value: ReactNode
     <div className="flex min-w-0 flex-col gap-1" title={title}>
       <span className="console-card__label usg4-label-plain">{label}</span>
       <span className="min-w-0 break-words text-2xl font-medium tabular-nums usg4-value-mono">{value}</span>
-      {sub ? <span className="min-w-0 break-words text-[11px] usg4-text-subtle">{sub}</span> : null}
+      {sub ? <span className="min-w-0 break-words text-[length:var(--font-size-ls-0)] usg4-text-subtle">{sub}</span> : null}
     </div>
   );
 }
@@ -621,15 +621,15 @@ export function UsagePage() {
           >
             <div className="grid min-w-0 gap-3 usg4-cards-dense">
               <div data-testid="usg4-token-input" className="flex min-w-0 flex-col gap-1">
-                <span className="text-[11px] text-white/50">输入 Token</span>
+                <span className="text-[length:var(--font-size-ls-0)] text-white/50">输入 Token</span>
                 <StatValue value={<TokenValue read={read} field="input" />} />
               </div>
               <div data-testid="usg4-token-output" className="flex min-w-0 flex-col gap-1">
-                <span className="text-[11px] text-white/50">输出 Token</span>
+                <span className="text-[length:var(--font-size-ls-0)] text-white/50">输出 Token</span>
                 <StatValue value={<TokenValue read={read} field="output" />} />
               </div>
               <div data-testid="usg4-token-cache" className="flex min-w-0 flex-col gap-1">
-                <span className="text-[11px] text-white/50">缓存读取</span>
+                <span className="text-[length:var(--font-size-ls-0)] text-white/50">缓存读取</span>
                 <StatValue value={<TokenValue read={read} field="cacheRead" />} />
               </div>
             </div>
@@ -655,13 +655,13 @@ export function UsagePage() {
                         <span className="text-white/40"> tokens（本页相加：输入 + 输出 + 缓存读取）</span>
                       </>
                     ) : (
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-[length:var(--font-size-ls-0)] text-muted-foreground">
                         {`不可合计：${missing.map((cell) => cell.name).join("、")}未接入。三格没有全部拿到真值，本页就不给合计，也不把可用项加总后叫它合计。`}
                       </span>
                     )}
                   </p>
                   {read.upstreamTotal !== null ? (
-                    <p className="min-w-0 break-words text-[11px] text-muted-foreground" data-testid="usg4-token-upstream-total">
+                    <p className="min-w-0 break-words text-[length:var(--font-size-ls-0)] text-muted-foreground" data-testid="usg4-token-upstream-total">
                       {`上游给的合计 ${read.upstreamTotal.toLocaleString("en-US")} tokens（上游给的合计，不是本页相加${total !== null ? "：与上方相加结果对照，两者不一致时以各自来源为准" : "；它还包含本页未接入的项，故不能与上方三格对账"}）。`}
                     </p>
                   ) : null}
@@ -669,16 +669,16 @@ export function UsagePage() {
               );
             })()}
             {read.dashboard?.state === "degraded" ? (
-              <p className="min-w-0 break-words text-[11px] text-muted-foreground" data-testid="usg4-token-degraded">
+              <p className="min-w-0 break-words text-[length:var(--font-size-ls-0)] text-muted-foreground" data-testid="usg4-token-degraded">
                 {`上游报了 degraded（用量上报${(read.dashboard.reason ?? "").toLowerCase().includes("timeout") ? "超时" : "不全"}），不是没跑过：三格按未接入显示，不写 0。`}
               </p>
             ) : tokenMissing.length > 0 ? (
-              <p className="min-w-0 break-words text-[11px] text-muted-foreground" data-testid="usg4-token-missing">
+              <p className="min-w-0 break-words text-[length:var(--font-size-ls-0)] text-muted-foreground" data-testid="usg4-token-missing">
                 {`回包里没有这几项：${tokenMissing.join("、")}。按未接入显示，不写 0。`}
               </p>
             ) : null}
             <div className="console-divider" />
-            <p className="text-[11px] uppercase tracking-[0.08em] text-white/40">替代指标</p>
+            <p className="text-[length:var(--font-size-ls-0)] uppercase tracking-[0.08em] text-white/40">替代指标</p>
             {panels.summary.phase !== "ready" ? (
               <LegFallback panel={panels.summary} loadingText={`正在读窗口计数（${windowLabel(windowKey)}）。`} testId="usg4-summary-fallback" />
             ) : countKpis.length > 0 ? (
@@ -733,7 +733,7 @@ export function UsagePage() {
               <KpiTile label="浪费" value={<Dashed reason="失败运行没有计价读口" />} sub="预估 · 见卡底数据可用性" />
             </div>
 
-            <p className="min-w-0 break-words text-[11px] text-muted-foreground" data-testid="usg4-no-forecast">
+            <p className="min-w-0 break-words text-[length:var(--font-size-ls-0)] text-muted-foreground" data-testid="usg4-no-forecast">
               月底预估：上游没有推算读口，本卡不做预估，也不拿日花费 × 天数外推；本窗口实际实扣见本卡第一格。
             </p>
 
@@ -745,7 +745,7 @@ export function UsagePage() {
                     <div key={`${row.rawId}-${index}`} className="flex min-w-0 items-baseline justify-between gap-x-3 usg4-minh-34">
                       <span className="min-w-0 break-words text-xs text-white/60" title={row.rawId ?? undefined}>
                         {row.code}
-                        <span className="ml-2 text-[11px] text-white/40">{row.entries === null ? <Dashed reason="账目条数未随回答发送" /> : `${row.entries.toLocaleString("en-US")} 条`}</span>
+                        <span className="ml-2 text-[length:var(--font-size-ls-0)] text-white/40">{row.entries === null ? <Dashed reason="账目条数未随回答发送" /> : `${row.entries.toLocaleString("en-US")} 条`}</span>
                       </span>
                       <span className="flex shrink-0 items-baseline gap-2 text-sm font-medium">
                         <MoneyText cell={row.cell} testId={`usg4-ledger-money-${index}`} besideReason={false} />
