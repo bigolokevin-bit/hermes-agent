@@ -353,6 +353,7 @@ export function MatrixModulePage() {
           </div>
         ) : (
           <div className="mtx-tw mtx5-scroll" data-testid="mtx-people-scroll">
+            <div className="mtx-scrollhint" aria-hidden="true">左右滑动查看全部列</div>
             <table className="mtx-table mtx-table--people">
               <thead>
                 <tr>
@@ -471,6 +472,7 @@ export function MatrixModulePage() {
           </div>
         ) : (
           <div className="mtx-tw mtx5-scroll" data-testid="mtx-resource-scroll">
+            <div className="mtx-scrollhint" aria-hidden="true">左右滑动查看全部列</div>
             <table className={`mtx-table mtx-table--res mtx-table--${kind}`}>
               <thead>
                 <tr>

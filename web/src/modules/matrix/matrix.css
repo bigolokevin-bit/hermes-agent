@@ -243,6 +243,22 @@
   overflow-x: auto;
 }
 
+/* 横滚在 375 是隐形的：给一行可见提示（sticky 贴左缘，滚动时不丢）。 */
+.mtx-scrollhint {
+  display: none;
+  position: sticky;
+  left: 0;
+  padding: var(--space-1) var(--space-2) 0;
+  font-size: var(--font-size-ls-0);
+  color: var(--color-text-faint-ls);
+}
+
+@media (max-width: 720px) {
+  .mtx-scrollhint {
+    display: block;
+  }
+}
+
 .mtx-table {
   width: max-content;
   min-width: 100%;

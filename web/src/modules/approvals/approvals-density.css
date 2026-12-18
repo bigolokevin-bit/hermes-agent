@@ -808,7 +808,7 @@
 }
 
 /* 行末复制：16 行常驻描边钮会读成一面按钮墙。改为安静的文字钮：
-   默认低对比、无描边，悬停或键盘聚焦时才显形；375 该列本就不显示。 */
+   默认低对比、无描边，悬停或键盘聚焦时才显形。 */
 .apr5-row-copy-btn {
   border-color: transparent;
   background: transparent;
@@ -849,9 +849,17 @@
   .apr5-thead > span:nth-child(9),
   .apr5-lrow__who,
   .apr5-lrow__dur,
-  .apr5-lrow__note,
-  .apr5-lrow__tools {
+  .apr5-lrow__note {
     display: none;
+  }
+  /* 375：操作列（复制该行 / 详情展开）不能藏掉——关键操作必须可达。
+     改为行尾第二行贴右，安静钮在触屏档恒显（@media (hover:none) 已置 opacity 1）。 */
+  .apr5-lrow__tools {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding-top: var(--space-1);
   }
   /* 5.4 实测（375 闸）：审计编号是 27 字符不可断 token（ev_ + 24 hex），88px 轨里
      原先 nowrap+ellipsis 把它裁掉一半，链接盒还顶到 448px（逐元素越界 7 条）。
