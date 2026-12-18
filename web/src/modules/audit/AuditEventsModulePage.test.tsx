@@ -871,9 +871,9 @@ describe("retention tab dispatch", () => {
     api.fetchJSON.mockRejectedValue(new ApiError("missing route", { status: 404, body: JSON.stringify({ code: "console.unknown_route" }), url: "/agent-api/api/retention" }));
     await render("/system?tab=retention", <AuditEventsModulePage />);
     await waitFor(() => !!document.querySelector('[data-testid="ret4-page"]'), "retention page");
-    await waitFor(() => !!document.querySelector('[data-testid="ret4-unwired-note"]'), "retention unwired note");
+    await waitFor(() => !!document.querySelector('[data-testid="ret4-unwired-areas"]'), "retention unwired note");
     expect(document.querySelector('[data-testid="ret4-page"]')).toBeTruthy();
-    expect(document.querySelector('[data-testid="ret4-unwired-note"]')).toBeTruthy();
+    expect(document.querySelector('[data-testid="ret4-unwired-areas"]')).toBeTruthy();
     expect(document.body.textContent).not.toContain("agent-v2-page-audit");
   });
 });

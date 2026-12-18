@@ -120,9 +120,9 @@ const ALL = [FULL, PAIR, NOVA, MIKE, GOLF, HOTEL, ALI_ROWS[0], ALI_ROWS[1], ZHOU
 let root: Root | null = null;
 
 async function waitFor(cond: () => boolean, label = "condition"): Promise<void> {
-  const start = Date.now();
+  const start = performance.now();
   while (!cond()) {
-    if (Date.now() - start > 3000) throw new Error(`waitFor: ${label} never became true`);
+    if (performance.now() - start > 3000) throw new Error(`waitFor: ${label} never became true`);
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 5));
     });
@@ -308,6 +308,12 @@ const COL = {
 };
 
 beforeEach(() => {
+  // 批 18：本文件的夹具固定写 2026-11-02/11-05，而「最近 30 天」的 from 由真实
+  // 时钟算（window.ts:19 windowBounds(key, now = new Date())）。真实日期一旦走到
+  // 2026-11-19 之后，30d 窗口就不含这两行，换代用例必然假红。这里只假 Date 并把
+  // 现在钉在夹具假设的时点（2026-12-05T12:00Z ⇒ 30d 下界 11-05T12:00，夹具落在窗口内），
+  // 不假 setTimeout/interval，所以骨架、轮询与本地 waitFor 仍走真定时器。
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-05T12:00:00.000Z") });
   api.fetchJSON.mockReset();
   clip.calls = [];
   Object.defineProperty(window, "isSecureContext", { value: true, configurable: true });
@@ -344,6 +350,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   await act(async () => {
     root?.unmount();
@@ -407,7 +414,9 @@ describe("R272 - the sentence and the file row stay one honest pair", () => {
     // the ledger主体 owner is R243① it:312 with 「恰一问」 at :329. What is
     // net-new is the FILE side: the copy side of this sweep is R243①'s.
     expect(urls().length, "exactly one new question, no per-tier drip").toBe(ledger.length + 1);
-    expect(paintedRows()).toEqual([GOLF_ID, HOTEL_ID]);
+    // 批 18：`listReads()` 计的是「请求发出」，回包落到 DOM 是下一拍；先等到换代后的
+    // 行真的画上再断言，否则读到的是上一页的旧行（假红）。
+    await waitFor(() => expect(paintedRows()).toEqual([GOLF_ID, HOTEL_ID]), "the wider page painted");
     expect(shownCount()).toBe(paintedRows().length);
 
     const blobsBefore = blobs.size;
