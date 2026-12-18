@@ -1125,11 +1125,15 @@ export function ReleaseSurface(): ReactNode {
           ← 回到待处理队列
         </Link>
       </div>
-      <p className="max-w-prose min-w-0 break-words text-xs text-muted-foreground" data-testid="apr5-release-sub">
-        这里是「对外上线」面，不是待处理队列：队列里的审批决定仍在待处理里做。发布状态、五项必过检查、
-        生效目标与发布记录都以服务端发布读数与发布记录为准；发布动作由服务端在写入时复验。
-        一次「配置已保存」不会被说成「已上线」。
-      </p>
+      {/* P2-12：这句口径默认收起——375 首屏先给出检查项与主操作，需要时再展开。 */}
+      <details className="apr5-release-about" data-testid="apr5-release-about">
+        <summary>这一面是做什么的</summary>
+        <p className="max-w-prose min-w-0 break-words text-xs text-muted-foreground" data-testid="apr5-release-sub">
+          这里是「对外上线」面，不是待处理队列：队列里的审批决定仍在待处理里做。发布状态、五项必过检查、
+          生效目标与发布记录都以服务端发布读数与发布记录为准；发布动作由服务端在写入时复验。
+          一次「配置已保存」不会被说成「已上线」。
+        </p>
+      </details>
       <div className="pb-1" data-testid="apr5-release-source-states">
         <ReadStateChip
           label="发布状态"

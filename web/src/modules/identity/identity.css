@@ -1039,3 +1039,15 @@
     bottom: -11px;
   }
 }
+
+/* wave-4G P2-11：暗底辅助说明的对比度抬到 AA——只换颜色档，字号与间距不动
+   （字阶门/间距门照旧）。sub/faint 两档在这几类辅助元素上统一走 muted 档。 */
+.id-sub,
+.id-decl,
+.id-note,
+.id-card__note,
+.id-row-empty td,
+.id-sep,
+.id-link:not(:hover) {
+  color: var(--color-text-muted-ls);
+}

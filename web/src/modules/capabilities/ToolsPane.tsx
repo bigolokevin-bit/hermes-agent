@@ -4,7 +4,7 @@
 // 两个真读口：工具登记（工具或工具集行）与 MCP 服务器清单。服务端此刻不可达时照实写
 // 平台未提供的列（沙箱、近 7 天调用、出站、授权状态）整列不画，不摆示例工具名。
 // 工具按用途分组、英文名作副行、作用讲一句中文；表里没有的工具照实显示服务端的英文名。
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pill, type PillTone } from "@/components/console/Pill";
 import { CardFoot } from "@/components/console/CardFoot";
 import { failureCopy } from "@/components/console/failureCopy";
@@ -255,6 +255,17 @@ export function CapToolsPane() {
 
   const toolRows = tools.read.k === "ready" ? tools.read.data : [];
   const toolGroups = groupTools(toolRows);
+  // P2-9：≤720px 用卡片读工具（表格只保留在桌面）。jsdom 没有 matchMedia，
+  // 该值为 false ⇒ 测试仍按桌面表断言，卡片分支只在真实窄屏出现。
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = typeof window.matchMedia === "function" ? window.matchMedia("(max-width: 720px)") : null;
+    if (!mq) return;
+    const sync = () => setNarrow(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   const serverRows = servers.read.k === "ready" ? servers.read.data : [];
   const toolCount = tools.read.k === "ready" ? toolRows.length : tools.read.k === "empty" ? 0 : null;
   const serverCount =
@@ -285,7 +296,7 @@ export function CapToolsPane() {
       {/* 1 内置工具 */}
       <div className="console-card">
         <CardHead title="内置工具" action="按用途分组" />
-        {toolRows.length > 0 ? (
+        {toolRows.length > 0 && !narrow ? (
           <div className="cap-tw">
             <div className="cap-scrollhint" aria-hidden="true">左右滑动查看全部列</div>
             <table className="cap-t">
@@ -349,7 +360,38 @@ export function CapToolsPane() {
               </tbody>
             </table>
           </div>
-        ) : (
+        ) : null}
+        {toolRows.length > 0 && narrow ? (
+          <div className="cap-tools-cards" data-testid="cap-tools-cards">
+            {toolGroups.map(({ group: groupName, rows: groupRows }) => (
+              <section key={groupName} className="cap-tools-group" data-testid={`cap-tools-group-${groupName}`}>
+                <h3 className="cap-tools-group__title">{groupName}</h3>
+                {groupRows.map((row) => {
+                  const entry = catalogEntry(row.name ?? row.key);
+                  return (
+                    <div key={row.key} className="cap-tool-card" data-testid="cap-tool-card">
+                      <div className="cap-tool-card__name">
+                        {entry.name ?? row.name ?? DASH}
+                        {entry.name ? <span className="cap-tool-alias cap-mono"> {row.name}</span> : null}
+                      </div>
+                      <p className="cap-tool-card__purpose">{entry.purpose ?? row.purpose ?? DASH}</p>
+                      {row.risk || row.sandbox || row.isDefault ? (
+                        <div className="cap-tool-card__meta">
+                          {showRisk && row.risk ? (
+                            <Pill tone={row.risk === "高" ? "bad" : row.risk === "中" ? "warn" : "mut"}>{row.risk}</Pill>
+                          ) : null}
+                          {showSandbox && row.sandbox ? <span className="cap-mut">沙箱 {row.sandbox}</span> : null}
+                          {showDefault && row.isDefault ? <span className="cap-mut">默认 {row.isDefault}</span> : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </section>
+            ))}
+          </div>
+        ) : null}
+        {toolRows.length === 0 ? (
           <div className="console-card__body">
             <GapNote>
               <GapBody
@@ -361,7 +403,7 @@ export function CapToolsPane() {
               />
             </GapNote>
           </div>
-        )}
+        ) : null}
         <CardFoot
 
           note="沙箱与近 7 天调用平台未提供，整列不画；「默认」是新建员工时的初值，高风险工具永远需要门禁"

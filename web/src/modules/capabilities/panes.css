@@ -652,3 +652,55 @@
     display: block;
   }
 }
+
+/* P2-9：≤720px 的工具卡片态。表格在这个宽度下右列会被硬切，改成
+   名称（中文+英文副行）/ 作用一行 / 风险·沙箱·默认一行的纵向卡片。 */
+.cap-tools-cards {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-ls-2);
+  padding: var(--space-ls-2) var(--space-ls-3) var(--space-ls-3);
+}
+.cap-tools-group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-ls-1);
+}
+.cap-tools-group__title {
+  margin: 0;
+  font-size: var(--font-size-ls-1);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted-ls);
+}
+.cap-tool-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-ls-2);
+  border: 1px solid var(--color-border-subtle-ls);
+  border-radius: var(--radius-1);
+}
+.cap-tool-card__name {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.cap-tool-card__purpose {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--font-size-ls-1);
+  color: var(--color-text-muted-ls);
+  overflow-wrap: anywhere;
+}
+.cap-tool-card__meta {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-ls-2);
+  font-size: var(--font-size-ls-1);
+}
