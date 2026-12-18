@@ -319,6 +319,19 @@ describe("pending queue states", () => {
     expect(document.querySelector("[data-testid='apr5-source-chip']")?.getAttribute("data-state")).toBe("forbidden");
   });
 
+  it("puts the write-gate diagnostics and the preview-copy bar on their own rows", async () => {
+    await mount(queue());
+    // P1-3：写开关诊断独立成行（不再与筛选/刷新挤在一行），复制预览详情有自己的条。
+    const gateLine = document.querySelector("[data-testid='apv-gate-line']");
+    expect(gateLine).not.toBeNull();
+    expect(gateLine?.querySelector("[data-testid='apv-write-gate-chip']")).not.toBeNull();
+    const copyBar = document.querySelector("[data-testid='apr5-copybar']");
+    expect(copyBar?.querySelector("[data-testid='apd11-copy']")).not.toBeNull();
+    // 未选中时固定链接在空态文案之下单独一行，不与「还没有选中申请」同排。
+    const detail = document.querySelector("aside.apr5-detail");
+    expect(detail?.getAttribute("class") ?? "").not.toContain("is-open");
+  });
+
   it("keeps handles, state tokens and run ids off the surface until 详情 is opened", async () => {
     await mount(queue());
     expect(text()).not.toContain("ap_9F3A1111");

@@ -1761,6 +1761,14 @@ a.ov5-cs:hover { border-color: var(--color-border-ls); }
 .ov5-skeleton span:nth-child(2) { width: 42%; }
 .ov5-skeleton span:nth-child(3) { width: 76%; }
 
+/* 骨架必须带一句人话：只有请求在飞时才画，读完了就换成空/错/图。 */
+.ov5-skel-caption {
+  margin: 0;
+  color: var(--color-text-subtle-ls);
+  font-size: var(--font-size-ls-1);
+  line-height: 1.5;
+}
+
 .ov5-inline-error {
   display: flex;
   flex-wrap: wrap;

@@ -1579,7 +1579,10 @@
 }
 
 @media (max-width: 900px) {
-  .knv-split {
+  .knv-split,
+  /* 单库视图的选择轨在窄屏也必须塌成一列：属性选择器比 .knv-split 更具体，
+     只写 .knv-split 压不住 17rem，375 会被挤成 ~77px 竖排单字。 */
+  .knv-split[data-space="one"] {
     grid-template-columns: minmax(0, 1fr);
   }
 }

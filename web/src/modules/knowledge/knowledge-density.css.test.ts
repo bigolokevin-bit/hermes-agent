@@ -22,6 +22,16 @@ function declsOf(anchor: string): string {
   return css.slice(open + 1, close);
 }
 
+describe("knowledge narrow split contract（wave-4G P1-1）", () => {
+  it("单库视图的选择轨在窄屏必须塌成一列：属性选择器也要进媒体查询", () => {
+    // 375 实测左栏 ~250px、右栏 ~77px：`.knv-split[data-space="one"]`（0,2,0）
+    // 比媒体查询里的 `.knv-split`（0,1,0）更具体，窄屏仍是两栏、管理按钮竖排单字。
+    expect(css).toMatch(
+      /@media \(max-width: 900px\)[^]*?\.knv-split,\s*[^]*?\.knv-split\[data-space="one"\]\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\);/,
+    );
+  });
+});
+
 describe("knowledge density contract", () => {
   it("表格正文与表头落在字体阶梯档：正文 13px、表头 12px", () => {
     const table = declsOf(".knw5-table {");

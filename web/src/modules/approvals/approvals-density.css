@@ -300,6 +300,25 @@
 }
 
 /* 排序条：骨架表头的排序能力收成 11px 微标签行。 */
+/* 写开关诊断行：独立占一行，不吃筛选/刷新的水平空间。 */
+.apr5-pagehead__acts .apr5-gate-line {
+  flex: 1 0 100%;
+  display: flex;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+/* 预览详情复制条：与表头之间留一条自己的分隔行，不再贴着表头。 */
+.apr5-copybar {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle-ls);
+}
+
 .apr5-sortbar {
   padding: var(--space-1) var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle-ls);
@@ -699,12 +718,19 @@
   gap: var(--space-ls-2);
 }
 
-/* 未选中时骨架里没有详情栏：只留一行可复制的固定链接（禁用并说明原因）。 */
+/* 未选中时骨架里没有详情栏：固定链接禁用并说明原因。
+   2026-12-19（Oracle P1-3）：原先 row + 右端对齐会让固定链接压到「还没有选中申请」
+   的标题与正文上；改成竖列、左对齐，链接落在空态文案之下单独一行。 */
 .apr5-detail:not(.is-open) {
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--space-ls-1);
   font-size: var(--font-size-ls-0);
+}
+
+.apr5-detail:not(.is-open) [data-testid="apd10-permalink"] {
+  align-self: flex-start;
 }
 
 .apr5-detail:not(.is-open) [data-testid="apd10-permalink"] {

@@ -91,6 +91,8 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
   const currentModel = settings.read.k === "ready" ? settings.read.data.model : null;
   const currentFallbacks = settings.read.k === "ready" ? settings.read.data.fallbacks : null;
   const liveModel = info.read.k === "ready" ? info.read.data : null;
+  // 默认模型与运行时生效模型同值（含 provider 一致）时，只渲染一次。
+  const sameModel = currentModel !== null && liveModel?.model === currentModel;
 
   const canValidate =
     busy === "" &&
@@ -623,12 +625,26 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
         <section className="cap-prov-sec">
           <span className="cap-eyebrow">第 3 步 · 选模型并真验证</span>
           <div className="cap-prov-live">
+            {/* P1-4：默认模型与正在生效是同一个值时只画一次（provider 作副行），
+                避免 375 上同一串模型名重复出现并断裂。 */}
             <span className="cap-note">默认模型</span>
-            <span className="cap-mono">{currentModel ?? DASH}</span>
-            <span className="cap-note">正在生效</span>
-            <span className="cap-mono">
-              {liveModel === null ? DASH : `${liveModel.model ?? DASH}${liveModel.provider ? ` @ ${liveModel.provider}` : ""}`}
-            </span>
+            {sameModel ? (
+              <>
+                <span className="cap-mono" data-testid="cap-prov-model-live">
+                  {currentModel ?? DASH}
+                  {liveModel?.provider ? ` @ ${liveModel.provider}` : ""}
+                </span>
+                <span className="cap-note">正在生效</span>
+              </>
+            ) : (
+              <>
+                <span className="cap-mono">{currentModel ?? DASH}</span>
+                <span className="cap-note">正在生效</span>
+                <span className="cap-mono">
+                  {liveModel === null ? DASH : `${liveModel.model ?? DASH}${liveModel.provider ? ` @ ${liveModel.provider}` : ""}`}
+                </span>
+              </>
+            )}
           </div>
           <div className="cap-cred-form">
             <label className="cap-field">

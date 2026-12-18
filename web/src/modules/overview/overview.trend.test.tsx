@@ -165,6 +165,16 @@ describe('OM-06 趋势柱与读口逐桶对齐', () => {
     expect(trendText).not.toContain('还没有运行记录');
   });
 
+  it('loading：骨架带一句人话（不画无文案的假骨架）', async () => {
+    await render(
+      <Trend stats={{ k: 'loading' }} label="近 14 天" days={14} onRetry={() => {}} />,
+    );
+    const caption = container.querySelector('[data-testid="ov6-trend-loading-copy"]');
+    expect(caption?.textContent).toContain('正在读取近 14 天运行趋势');
+    const panel = container.querySelector('.ov5-skeleton');
+    expect(panel?.getAttribute('aria-busy')).toBe('true');
+  });
+
   it('全 0 桶（真零）：bars=0，走「还没有运行记录」空态，不以 4px  stub 冒充读数', async () => {
     await render(view(Array.from({ length: 7 }, () => ({ runs: 0, failed: 0 }))));
     expect(container.querySelectorAll('.ov5-bar').length).toBe(0);

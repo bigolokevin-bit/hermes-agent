@@ -283,17 +283,18 @@ const [bulkOpen, setBulkOpen] = useState(false);
   // （created_at >=）——在过滤变化时一次性换算，不在渲染里逐次重算。
   // actor 不进请求——ActorBuckets 需要按 q/risk/since 的全量底集分桶计数，
   // 把 actor 传给列表请求会让桶集塌缩成那一个人的行（见下方 actor 本地筛选）。
-  // 时间窗的起点在挂载时取一次（useNowOnce），不在渲染里读 Date.now（纯渲染）。
-  const filterNow = useNowOnce();
   const listFilters = useMemo<ApprovalsListFilters>(() => {
     const window = since ? SINCE_OPTIONS.find((option) => option.value === since) : undefined;
     return {
       q: q.trim() || null,
       risk,
-      since: window ? new Date(filterNow - window.ms).toISOString() : null,
+      // 时间窗起点按当前时刻现算：它只是只读过滤参数，不是屏上可见读数；
+      // 移到 effect 里会先发一次空窗请求再补发一次，重复读队列。
+      // eslint-disable-next-line react-hooks/purity
+      since: window ? new Date(Date.now() - window.ms).toISOString() : null,
       withTotal: true,
     };
-  }, [q, risk, since, filterNow]);
+  }, [q, risk, since]);
   const list = useApprovalsList("pending", forced, listFilters);
   // 右栏与页头指标的第二条只读腿：审批统计＋无状态列表（两卡同源，?state= 不发）。
   const overview = useApprovalOverview(forced, list.phase === "empty");
@@ -970,8 +971,6 @@ const [bulkOpen, setBulkOpen] = useState(false);
               )}
               筛选条件（{filterState.count > 0 ? filterState.count : "无"}）
             </button>
-            {/* AP-04③：写开关合取值＋两条来源＋采集时刻的只读 chip（缺数「—」＋原因，不猜）。 */}
-            <WriteGateChip />
           </div>
           {list.phase !== "denied" ? (
             <Button
@@ -994,6 +993,11 @@ const [bulkOpen, setBulkOpen] = useState(false);
               刷新
             </Button>
           ) : null}
+          {/* AP-04③：写开关诊断独立成行——不与筛选/刷新挤在一行（缺口径、来源、采集时刻）。
+              缺数「—」＋原因，不猜；点「检查写开关」才发一次只读 OPTIONS。 */}
+          <div className="apr5-gate-line" data-testid="apv-gate-line">
+            <WriteGateChip />
+          </div>
         </div>
       </div>
 
@@ -1132,7 +1136,9 @@ const [bulkOpen, setBulkOpen] = useState(false);
             <QueueSortBar phase={list.phase} sort={asort} dir={adir} loadedCount={list.rows.length} onCycle={cycleSort} hideNotes hasMore={hasMore} />
           </div>
 
-          <RowDetailCopy row={visibleRows.find((r) => r.key === previewKey) ?? null} />
+          <div className="apr5-copybar" data-testid="apr5-copybar">
+            <RowDetailCopy row={visibleRows.find((r) => r.key === previewKey) ?? null} />
+          </div>
 
           {/* 表头：骨架「待办队列」六列逐字（事项｜类型｜发起｜等待｜风险｜操作）。
               第一格是批量勾选槽，不是数据列，因此空着。 */}

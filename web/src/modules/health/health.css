@@ -353,7 +353,8 @@ button.sys5-count:hover {
    * buglist P0-5：撤壳右缘 fade 遮罩。复制列 sticky 钉右后，这层遮罩会盖在
    * 钉住列自身上（钮右缘发虚）；横滑提示改由上方 .sys3-scrollhint 文案承担。 */
   .sys3-table {
-    min-width: 416px;
+    /* 服务 160 + 状态 92 + 延迟 88 + 采集时间 112 + 操作 96（端口列本档隐藏）。 */
+    min-width: 548px;
   }
 }
 
@@ -1111,14 +1112,17 @@ button.sys5-count:hover {
 .sys3-table th:nth-child(2), .sys3-table td:nth-child(2) { width: 92px; }
 .sys3-table th:nth-child(3), .sys3-table td:nth-child(3) { width: 88px; }
 .sys3-table th:nth-child(4), .sys3-table td:nth-child(4) { width: 86px; }
-.sys3-table th:nth-child(5), .sys3-table td:nth-child(5) { width: 232px; }
+/* P1-5：采集时间与复制操作各自成列（原先把时刻+复制塞进「说明」列，
+   表头与数据错位 70–90px）。 */
+.sys3-table th:nth-child(5), .sys3-table td:nth-child(5) { width: 148px; }
+.sys3-table th:nth-child(6), .sys3-table td:nth-child(6) { width: 104px; }
 .sys-port { font-family: var(--font-family-mono-ls); color: var(--color-text-subtle-ls); }
 
 /* 说明列内容左锚（时刻紧跟端口列）+ 复制钮右锚：fixed 布局下说明列会吞掉
  * 全部余宽（1440 实测 429px），flex-end 时时刻与复制钮一起贴右，端口列与时刻
  * 之间留下一条 ~250px 行中死带；space-between 把死带移到时刻与动作之间，
  * 行扫描不再被中部空洞打断。≤720 说明列只剩复制钮（见下），回 flex-end。 */
-.sys-note-line { justify-content: space-between; white-space: nowrap; }
+.sys-note-line { justify-content: flex-end; white-space: nowrap; }
 .sys-note-line > span { white-space: nowrap; }
 
 @media (max-width: 720px) {
@@ -1136,7 +1140,8 @@ button.sys5-count:hover {
   .sys3-table th:nth-child(1), .sys3-table td:nth-child(1) { width: 160px; }
   .sys3-table th:nth-child(2), .sys3-table td:nth-child(2) { width: 92px; }
   .sys3-table th:nth-child(3), .sys3-table td:nth-child(3) { width: 88px; }
-  .sys3-table th:nth-child(5), .sys3-table td:nth-child(5) { width: 76px; }
+  .sys3-table th:nth-child(5), .sys3-table td:nth-child(5) { width: 112px; }
+  .sys3-table th:nth-child(6), .sys3-table td:nth-child(6) { width: 96px; }
   /* 复制钮触控目标 ≥32px（原 padding 2px 折合约 20px 高）。 */
   .sys-row-copy { min-height: 32px; }
 }

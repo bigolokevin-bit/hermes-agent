@@ -559,7 +559,12 @@ export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, 
               <table className="sys3-table" data-testid="sys3-table">
                 <thead>
                   <tr>
-                    <th scope="col">服务</th><th scope="col">状态</th><th scope="col">延迟</th><th scope="col" className="sys-hide-sm">端口</th><th scope="col" className="sys-row-copy-head">说明</th>
+                    <th scope="col">服务</th>
+                    <th scope="col">状态</th>
+                    <th scope="col">延迟</th>
+                    <th scope="col" className="sys-hide-sm">端口</th>
+                    <th scope="col">采集时间</th>
+                    <th scope="col" className="sys-row-copy-head">操作</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -592,9 +597,11 @@ export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, 
                         <td className="sys-hide-sm sys-port" data-testid="sys3-port" title={row.port === null ? "健康清单没有给出这个服务的端口" : `配置派生端口 :${row.port}；不是探测读数`}>
                           {row.port === null ? "—" : `:${row.port}`}
                         </td>
+                        <td className="sys-col-time" data-testid="sys3-checked" title={row.checkedReason ?? undefined}>
+                          {row.checkedAt ?? "—"}
+                        </td>
                         <td className="sys-row-copy-cell" data-testid="sys3-note">
                           <span className="sys-note-line">
-                            <span data-testid="sys3-checked" title={row.checkedReason ?? undefined}>{row.checkedAt ?? "—"}</span>
                             <button
                               type="button"
                               className="sys-row-copy"
@@ -618,7 +625,7 @@ export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, 
                       </tr>
                       {openKey === row.key ? (
                         <tr data-testid={`sys4-detail-row-${row.key}`} id={`sys4-detail-row-${row.key}`}>
-                          <td colSpan={5}><RowDetail row={row} /></td>
+                          <td colSpan={6}><RowDetail row={row} /></td>
                         </tr>
                       ) : null}
                     </Fragment>

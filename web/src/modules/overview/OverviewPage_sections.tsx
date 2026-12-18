@@ -1222,7 +1222,7 @@ export function Trend({
         {stateKey === 'ready' ? null : (
           <div className="ov5-trend-state" data-trend-state={stateKey}>
             {source.k === 'loading' ? (
-              <div className="ov5-skeleton" aria-busy="true" aria-label="趋势加载中"><span /><span /><span /></div>
+              <div className="ov5-skeleton" aria-busy="true" aria-label="趋势加载中"><span /><span /><span /><p className="ov5-skel-caption" data-testid="ov6-trend-loading-copy">正在读取近 14 天运行趋势…</p></div>
             ) : source.k === 'error' ? (
           <div className="ov5-inline-error" role="alert">
             <IconAlert className="ov5-i ov5-i-16" />
@@ -1332,7 +1332,7 @@ export function HourActivity({ today, onRetry }: { today: Loadable<unknown>; onR
           <Source>运行活跃</Source>
         </div>
         {today.k === 'loading' ? (
-          <div className="ov5-skeleton" aria-busy="true" aria-label="今日 24 小时加载中"><span /><span /><span /></div>
+          <div className="ov5-skeleton" aria-busy="true" aria-label="今日 24 小时加载中"><span /><span /><span /><p className="ov5-skel-caption" data-testid="ov6-hours-loading-copy">正在读取今日 24 小时运行…</p></div>
         ) : today.k === 'error' ? (
           <div className="ov5-inline-error" role="alert">
             <IconAlert className="ov5-i ov5-i-16" />
@@ -1646,7 +1646,7 @@ export function WeekTable({ trend }: { trend?: Loadable<RunStatsBody> }) {
           <Source>运行统计</Source>
         </div>
         {trend === undefined || trend.k === 'loading' ? (
-          <div className="ov5-skeleton" aria-busy="true" aria-label="近 7 天明细加载中"><span /><span /><span /></div>
+          <div className="ov5-skeleton" aria-busy="true" aria-label="近 7 天明细加载中"><span /><span /><span /><p className="ov5-skel-caption" data-testid="ov6-week-loading-copy">正在读取近 7 天明细…</p></div>
         ) : rows.length === 0 ? (
           <div className="ov5-empty-line">
             <IconInbox className="ov5-i ov5-i-16" />

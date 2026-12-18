@@ -530,6 +530,12 @@
   align-items: end;
   min-width: 0;
 }
+
+/* P1-4：第 2 步的说明句（还没选供应商时的引导）必须独占整行，
+   否则会落进 170px 的首列、被右侧按钮挤成窄柱。 */
+.cap-cred-form > .cap-gap-note {
+  grid-column: 1 / -1;
+}
 .cap-field {
   display: flex;
   flex-direction: column;
