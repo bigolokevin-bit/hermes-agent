@@ -42,25 +42,7 @@ const SCOPE = new Set([
   "src/shell/console-nav.css",
 ]);
 /** 其余文件的离阶台账（批十实测，只准降）。 */
-const BASELINE = new Map([
-  ["src/components/console/primitives.css", 28],
-  ["src/modules/access/access.css", 7],
-  ["src/modules/capabilities/counts.css", 32],
-  ["src/modules/capabilities/panes.css", 28],
-  ["src/modules/chat/chat-module.css", 1],
-  ["src/modules/demo-tenant/demo-tenant.css", 8],
-  ["src/modules/matrix/matrix.css", 17],
-  ["src/modules/org/org.css", 17],
-  ["src/modules/people/people.css", 10],
-  ["src/modules/security/security.css", 19],
-  ["src/modules/sessions/sessions.css", 12],
-  ["src/modules/settings/settings.css", 21],
-  ["src/modules/skills/skills.css", 10],
-  ["src/modules/tasks/tasks-density.css", 15],
-  ["src/modules/tenant/tenant.css", 27],
-  ["src/modules/version/version.css", 1],
-  ["src/shell/console-nav.css", 18],
-]);
+const BASELINE = new Map();
 const SPACE_PROPS = [
   "padding-block",
   "padding-inline",
@@ -81,6 +63,19 @@ const SPACE_PROPS = [
   "gap",
 ];
 const PROP = new RegExp(`(?<![-\\w])(${SPACE_PROPS.join("|")})(?![-\\w]):([^;{}]+)`, "g");
+/**
+ * 有据例外（逐条登记，不静默豁免）：
+ * 375 堆叠表格把每行改成「标签 + 值」两段，td 的 padding-left 要给绝对定位的
+ * `td::before` 标签栏让位。这个 gutter 由标签宽度决定（不是间距档），
+ * 换档会让标签与值重叠或留缝：
+ *   · access：`td::before{width:86px}` + 视觉留白 = 96px；
+ *   · security：`td::before{width:82px}` + 一档 8px = 90px。
+ * 除此之外不得再有例外；新增必须同时改这里与本文件注释，并在批次报告写明理由。
+ */
+const EXEMPT = [
+  { file: "src/modules/access/access.css", re: /^padding:\s*var\(--space-ls-1\) 0 var\(--space-ls-1\) 96px$/, why: "375 表格标签栏 gutter（::before 86px）" },
+  { file: "src/modules/security/security.css", re: /^padding:\s*var\(--space-1\) 0 var\(--space-1\) 90px$/, why: "375 表格标签栏 gutter（::before 82px + 8px）" },
+];
 const LITERAL_OK = new Set(["0", "auto", "inherit", "unset", "initial"]);
 
 function walk(dir, out = []) {
@@ -110,7 +105,7 @@ function peel(value) {
 
 /** 一个声明值有几处违规。返回 { bad, calc }。 */
 function judge(value) {
-  const { rest, names } = peel(value);
+  const { rest, names } = peel(value.replace(/!important/g, ' '));
   let bad = 0;
   for (const name of names) if (!/^--space/.test(name)) bad += 1;
   for (const tok of rest.split(/[\s/]+/).filter(Boolean)) {
@@ -125,6 +120,7 @@ function judge(value) {
 function scan(files, rootForNames = ROOT) {
   const rows = [];
   let calc = 0;
+  let exempted = 0;
   for (const file of files) {
     const shown = relative(rootForNames, file);
     stripComments(readFileSync(file, "utf8"))
@@ -133,11 +129,16 @@ function scan(files, rootForNames = ROOT) {
         for (const m of line.matchAll(PROP)) {
           const res = judge(m[2]);
           calc += res.calc;
-          if (res.bad > 0) rows.push(`${shown}:${i + 1} ${m[1]}: ${m[2].trim()} → ${res.bad} 处`);
+          if (res.bad > 0) {
+            const v = `${m[1]}: ${m[2].trim()}`;
+            const exempt = EXEMPT.some((e) => e.file === shown && e.re.test(v));
+            if (exempt) { exempted += 1; return; }
+            rows.push(`${shown}:${i + 1} ${v} → ${res.bad} 处`);
+          }
         }
       });
   }
-  return { total: rows.length, calc, rows };
+  return { total: rows.length, calc, exempted, rows };
 }
 
 function measure() {
@@ -152,20 +153,19 @@ function measure() {
 
 function main() {
   const problems = [];
-  let totalOff = 0;
+  let exempted = 0;
   for (const file of walk(SRC)) {
     const shown = relative(ROOT, file);
     const res = scan([file]);
-    totalOff += res.total;
+    exempted += res.exempted;
     const limit = SCOPE.has(shown) ? 0 : (BASELINE.get(shown) ?? 0);
     if (res.total > limit) {
       problems.push(`${shown}: ${res.total} 处（上限 ${limit}）`);
       for (const row of res.rows) problems.push(`  ${row}`);
     }
   }
-  const scopeViolations = problems.length;
-  if (scopeViolations === 0) {
-    console.log(`间距门：SCOPE ${SCOPE.size} 个模块 0 处离阶；全仓 ${totalOff} 处均在基线内`);
+  if (problems.length === 0) {
+    console.log(`间距门：全仓 0 处离阶（SCOPE ${SCOPE.size} 个模块恒 0；有据例外 ${exempted} 处已在 EXEMPT 登记）`);
     return 0;
   }
   console.error("间距门：以下文件超出上限");

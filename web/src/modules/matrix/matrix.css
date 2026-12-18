@@ -37,7 +37,7 @@
 }
 
 .mtx-sub {
-  margin: 2px 0 0;
+  margin: var(--space-1) 0 0;
   font-size: var(--font-size-ls-1);
   line-height: var(--line-height-ls-2);
   color: var(--color-text-subtle-ls);
@@ -75,7 +75,7 @@
 .mtx-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   height: var(--control-h-inline-ls);
   padding: 0 var(--space-ls-2);
   border: var(--border-strong-ls);
@@ -110,7 +110,7 @@
   align-items: center;
   gap: var(--space-ls-2);
   min-width: 0;
-  padding: 8px var(--space-ls-3);
+  padding: var(--space-2) var(--space-ls-3);
 }
 
 .mtx-search {
@@ -146,7 +146,7 @@
 .mtx-input {
   flex: 1 1 auto;
   width: 100%;
-  padding: 0 var(--space-ls-2) 0 23px;
+  padding: 0 var(--space-ls-2) 0 var(--space-6);
 }
 
 .mtx-input::placeholder {
@@ -166,7 +166,7 @@
 .mtx-switch {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: var(--font-size-ls-0);
   color: var(--color-text-subtle-ls);
   white-space: nowrap;
@@ -324,7 +324,7 @@
 }
 
 .mtx-th-meta {
-  padding-left: 4px;
+  padding-left: var(--space-1);
   font-size: var(--font-size-ls-0);
   color: var(--color-text-faint-ls);
 }
@@ -390,14 +390,14 @@
 .mtx-who__text {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
 .mtx-who__name {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -449,7 +449,7 @@
 .mtx-chips {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   max-width: 320px;
   overflow: hidden;
 }
@@ -478,7 +478,7 @@
 .mtx-state {
   display: inline-flex;
   align-items: center;
-  padding: 0 6px;
+  padding: 0 var(--space-2);
   border: 1px solid var(--color-border-subtle-ls);
   border-radius: var(--radius-hairline);
   font-family: var(--font-family-mono-ls);
@@ -515,7 +515,7 @@
 .mtx-gate {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
   font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-1);
   line-height: 16px;
@@ -578,7 +578,7 @@
 .mtx-blank {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
   padding: var(--space-ls-3);
   border-top: var(--border-ls-1);
   min-height: 56px;
@@ -620,7 +620,7 @@
 
 .mtx-gap-row span {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--space-1);
   font-size: var(--font-size-ls-1);
   line-height: var(--line-height-ls-2);
   color: var(--color-text-muted-ls);
@@ -662,9 +662,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px var(--space-ls-2);
+  gap: var(--space-1) var(--space-ls-2);
   margin: 0;
-  padding: 6px var(--space-ls-3) 8px;
+  padding: var(--space-2) var(--space-ls-3) var(--space-2);
   border-top: var(--border-ls-1);
   font-size: var(--font-size-ls-0);
   line-height: 1.4;
@@ -679,7 +679,7 @@
 
 .mtx-nummeta {
   margin: 0;
-  padding: 2px var(--space-ls-1);
+  padding: var(--space-1) var(--space-ls-1);
   font-size: var(--font-size-ls-0);
   line-height: 1.5;
   color: var(--color-text-subtle-ls);
@@ -693,7 +693,7 @@
 }
 
 .mtx-nummeta__k {
-  margin-right: 6px;
+  margin-right: var(--space-2);
   font-family: var(--font-family-mono-ls);
   letter-spacing: 0.06em;
   color: var(--color-text-faint-ls);

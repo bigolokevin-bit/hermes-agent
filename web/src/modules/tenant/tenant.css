@@ -1,7 +1,7 @@
 .ten4-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
   min-width: 0;
   width: 100%;
   overflow-x: clip;
@@ -12,7 +12,7 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .ten4-head h1 {
@@ -23,7 +23,7 @@
 }
 
 .ten4-head p {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--color-muted-foreground);
   font-size: var(--font-size-2);
 }
@@ -32,7 +32,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .ten4-readonly,
@@ -41,7 +41,7 @@
   align-items: center;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-2);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-0);
   line-height: 18px;
@@ -53,7 +53,7 @@
   border: 1px solid color-mix(in srgb, var(--midground-base) 45%, var(--color-border));
   border-radius: var(--radius-2);
   background: color-mix(in srgb, var(--midground-base) 12%, transparent);
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
   color: var(--color-foreground);
   font-size: var(--font-size-2);
   line-height: 1.6;
@@ -67,9 +67,9 @@
 .ten4-card-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3);
   min-width: 0;
-  padding: 18px;
+  padding: var(--space-4);
 }
 
 .ten4-card-head {
@@ -77,7 +77,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .ten4-card-head h2 {
@@ -89,7 +89,7 @@
 .ten4-kv {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
   margin: 0;
 }
 
@@ -97,7 +97,7 @@
   min-width: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
 }
 
 .ten4-kv dt {
@@ -109,8 +109,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px;
-  margin: 4px 0 0;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
   font-size: var(--font-size-3);
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -125,11 +125,11 @@
 .ten4-quota-row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
-  padding: 12px;
+  padding: var(--space-3);
 }
 
 .ten4-quota-head {
@@ -137,7 +137,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .ten4-quota-name {
@@ -154,11 +154,11 @@
 .ten4-platform {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-2);
-  padding: 12px;
+  padding: var(--space-3);
 }
 
 .ten4-platform h3 {
@@ -170,10 +170,10 @@
 .ten4-platform-row {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   border-top: 1px solid var(--color-border);
-  padding-top: 8px;
+  padding-top: var(--space-2);
 }
 
 .ten4-platform-head {
@@ -181,7 +181,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .ten4-platform-used {
@@ -210,7 +210,7 @@
 .ten4-quota-value {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .ten4-quota-value strong {
@@ -225,9 +225,9 @@
 }
 
 .ten4-exhausted {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   border-left: 2px solid color-mix(in srgb, var(--midground-base) 70%, var(--color-border));
-  padding-left: 10px;
+  padding-left: var(--space-2);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-1);
   line-height: 1.6;
@@ -250,7 +250,7 @@
 
 .ten4-skeleton {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .ten4-skeleton > div {
@@ -274,7 +274,7 @@
   margin: 0;
   border-radius: var(--radius-2);
   background: color-mix(in srgb, var(--midground-base) 18%, transparent);
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-2);
   color: var(--color-muted-foreground);
   font-size: var(--font-size-1);
 }
@@ -287,7 +287,7 @@
 }
 
 .ten4-foot a {
-  margin-left: 4px;
+  margin-left: var(--space-1);
   text-decoration: underline;
   text-underline-offset: 2px;
 }

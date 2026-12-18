@@ -53,8 +53,8 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 4px;
-  padding: 8px 12px;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border-subtle-ls);
   border-left: 2px solid var(--color-warning-ls);
   border-radius: var(--radius-1);
@@ -65,7 +65,7 @@
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   font-size: var(--font-size-ls-1);
   line-height: 1.4;
   color: var(--color-warning-ls);
@@ -85,7 +85,7 @@
   display: flex;
   min-width: 0;
   flex-wrap: wrap;
-  gap: 0 16px;
+  gap: 0 var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -99,12 +99,12 @@
   min-width: 0;
   max-width: 100%;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .console-board__footnote {
   margin: 0;
-  padding: 4px 4px 0;
+  padding: var(--space-1) var(--space-1) 0;
   font-size: var(--font-size-ls-0);
   line-height: 1.4;
   color: var(--color-text-faint-ls);
@@ -117,8 +117,8 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border-subtle-ls);
   border-left: 2px solid var(--color-text-faint-ls);
   border-radius: var(--radius-1);
@@ -130,7 +130,7 @@
   min-width: 0;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
   cursor: pointer;
   font-size: var(--font-size-ls-1);
   line-height: 1.4;
@@ -160,7 +160,7 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* 1.2 派人/排期的能力边界声明：常显一块，不随筛选与空集消失。
@@ -168,10 +168,10 @@
 .tsk4-plan-gap {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   border: 1px dashed var(--color-border-ls);
   border-radius: var(--radius-2);
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
 }
 .tsk4-plan-gap__title {
   font-size: var(--font-size-ls-1);
@@ -204,17 +204,17 @@
   min-width: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 /* 2026-12-16 Oracle 批次 3 条目1：空列紧凑提示态。列容器已 align-items:start
  * 不再等高拉伸；data-empty="true" 钉住「这一列真没有行」的形制钩子，
  * 文案保持真实说明（不补造数据），内距收紧一档。 */
 .console-board__col[data-empty="true"] {
-  gap: 4px;
+  gap: var(--space-1);
 }
 .console-board__col[data-empty="true"] .console-board__empty {
-  padding: 8px;
+  padding: var(--space-2);
 }
 
 /* 2026-12-16 Oracle 批次 3 条目2/3：375 窄屏阅读。列在 <900px 本就已纵向

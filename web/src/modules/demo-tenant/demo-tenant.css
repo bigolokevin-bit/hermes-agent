@@ -5,8 +5,8 @@
 
 /* 页面顶部「示例租户」徽章：比卡头链接更醒目，但仍是弱色描边而非彩色大旗。 */
 .dt5-badge {
-  margin-left: 8px;
-  padding: 1px 6px;
+  margin-left: var(--space-2);
+  padding: var(--space-1) var(--space-2);
   vertical-align: middle;
   font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-0);
@@ -25,7 +25,7 @@
   font-size: var(--font-size-ls-1);
   text-decoration: none;
   border-bottom: 1px solid var(--color-border-subtle-ls);
-  padding-bottom: 1px;
+  padding-bottom: var(--space-1);
   white-space: nowrap;
   cursor: default;
 }
@@ -34,7 +34,7 @@
 .dt5-cs-stack {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--space-1);
 }
 
 .dt5-cs-sub {
@@ -68,7 +68,7 @@
 
 .dt5-heatwrap {
   position: relative;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 /* 「现在 14:32」标记：竖线落在当前小时右侧，标签悬于热力条上沿。 */
@@ -97,8 +97,8 @@
 .dt5-topline {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 0 0 2px;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
   color: var(--color-text-faint-ls);
   font-family: var(--font-family-mono-ls);
   font-size: var(--font-size-ls-0);
@@ -131,7 +131,7 @@
 
 @media (max-width: 760px) {
   .dt5-badge {
-    margin-left: 6px;
+    margin-left: var(--space-2);
     font-size: var(--font-size-ls-0);
   }
 

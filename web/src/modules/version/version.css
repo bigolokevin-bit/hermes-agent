@@ -140,7 +140,7 @@ a.ver5-card-link:hover { text-decoration: underline; }
 }
 
 .ver5-kv-reason {
-  margin: 2px 0 0;
+  margin: var(--space-1) 0 0;
   font-size: var(--font-size-ls-1);
   line-height: var(--line-height-ls-2);
   color: var(--color-text-subtle-ls);

@@ -145,29 +145,29 @@
   }
 }
 /* console-capabilities-gates 2.1：Provider 密钥表（读 /api/config 的 providers） */
-.set5-provkeys { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--color-border); }
-.set5-provkeys-head { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.set5-provkeys { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px dashed var(--color-border); }
+.set5-provkeys-head { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
 .set5-provkeys-title { font-size: var(--font-size-2); font-weight: 600; }
 .set5-provkeys-note { font-size: var(--font-size-1); line-height: 1.6; color: var(--color-text-muted); }
 .set5-provkeys-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
 .set5-provkeys-table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: var(--font-size-1); }
 .set5-provkeys-table th,
-.set5-provkeys-table td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+.set5-provkeys-table td { padding: var(--space-1) var(--space-2); text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
 .set5-provkeys-table th { font-weight: 500; color: var(--color-text-muted); white-space: nowrap; }
 .set5-provkeys-name { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .set5-provkeys-mono { font-family: var(--font-mono, ui-monospace, monospace); white-space: nowrap; }
-.set5-provkeys-ops { display: flex; gap: 6px; white-space: nowrap; }
-.set5-provkeys-foot { margin-top: 2px; }
+.set5-provkeys-ops { display: flex; gap: var(--space-2); white-space: nowrap; }
+.set5-provkeys-foot { margin-top: var(--space-1); }
 
 /* console-capabilities-gates 2.2：检查点策略表（/api/config 的 checkpoints）+ 最近轮换声明 */
-.set5-ctable { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--color-border); }
-.set5-ctable-head { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.set5-ctable { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px dashed var(--color-border); }
+.set5-ctable-head { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
 .set5-ctable-title { font-size: var(--font-size-2); font-weight: 600; }
 .set5-ctable-note { font-size: var(--font-size-1); line-height: 1.6; color: var(--color-text-muted); }
 .set5-ctable-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
 .set5-ftable { width: 100%; min-width: 480px; border-collapse: collapse; font-size: var(--font-size-1); }
 .set5-ftable th,
-.set5-ftable td { padding: 4px 8px; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+.set5-ftable td { padding: var(--space-1) var(--space-2); text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
 .set5-ftable th { font-weight: 500; color: var(--color-text-muted); white-space: nowrap; }
 .set5-ctable-mono { font-family: var(--font-mono, ui-monospace, monospace); white-space: nowrap; }
 
@@ -176,14 +176,14 @@
 .set5-gaps {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .set5-gap {
   border: 1px dashed var(--color-border, rgba(0, 0, 0, 0.12));
   border-radius: var(--radius-2);
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-2);
 }
 
 .set5-gap[data-state="provided"] {
@@ -198,7 +198,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .set5-gap-title {
@@ -210,29 +210,29 @@
 .set5-gap-tag {
   border: 1px solid var(--color-border, rgba(0, 0, 0, 0.12));
   border-radius: var(--radius-pill);
-  padding: 0 6px;
+  padding: 0 var(--space-2);
 }
 
 .set5-gap-detail,
 .set5-gap-port,
 .set5-gap-needs {
-  margin: 6px 0 0;
+  margin: var(--space-2) 0 0;
   overflow-wrap: anywhere;
 }
 
 .set5-gap-rows {
-  margin: 6px 0 0;
+  margin: var(--space-2) 0 0;
   padding-left: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-1);
 }
 
 .set5-gap-rows li {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   font-size: var(--font-size-1);
 }
 

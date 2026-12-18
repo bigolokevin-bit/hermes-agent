@@ -20,7 +20,7 @@
 .ppl5-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: 8px;
+  gap: var(--space-2);
   align-items: center;
 }
 /* buglist P0-4：整列皆缺的可选列被裁掉后，data-cols 跟实渲染列数走（2–5；
@@ -109,20 +109,20 @@
   border: 1px solid color-mix(in srgb, var(--color-text) 15%, transparent);
   border-radius: var(--radius-1);
   background: transparent;
-  padding: 1px 5px;
+  padding: var(--space-1) var(--space-1);
   color: inherit;
   font-size: var(--font-size-ls-1);
 }
 @media (max-width: 760px) {
   .ppl5-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 3px;
+    gap: var(--space-1);
   }
   .ppl5-thead {
     display: none;
   }
   .ppl5-row {
-    padding: 10px 16px;
+    padding: var(--space-2) var(--space-4);
   }
   .ppl5-row > span:not(:first-child)::before {
     content: attr(data-label);
@@ -169,7 +169,7 @@
   border: 1px solid color-mix(in srgb, var(--color-text) 16%, transparent);
   border-radius: var(--radius-1);
   background: transparent;
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-2);
   color: color-mix(in srgb, var(--color-text) 62%, transparent);
   font-size: var(--font-size-0);
   line-height: 1.5;
@@ -195,7 +195,7 @@
 .ppl5d-tablist {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   border-bottom: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
   padding-bottom: 0;
@@ -205,7 +205,7 @@
   border-bottom: 0;
   border-radius: var(--radius-1) var(--radius-1) 0 0;
   background: transparent;
-  padding: 6px 12px;
+  padding: var(--space-2) var(--space-3);
   color: color-mix(in srgb, var(--color-text) 52%, transparent);
   font-size: var(--font-size-1);
 }
@@ -247,11 +247,11 @@
 .ppl5d-kv dt {
   color: color-mix(in srgb, var(--color-text) 45%, transparent);
   font-size: var(--font-size-1);
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 .ppl5d-kv dd {
   margin: 0;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   min-width: 0;
   overflow-wrap: anywhere;
   color: color-mix(in srgb, var(--color-text) 86%, transparent);
@@ -363,7 +363,7 @@
     /* 只收左右内距：垂直留白归全站 UI-A 行高契约
      * （styles/table-density.css 的 [data-tab] :is(th,td) padding-block:0 !important
      * + tbody>tr height:40px），窄屏实测行高 40、行内单行居中，不去打架。 */
-    padding-inline: 6px;
+    padding-inline: var(--space-2);
   }
   .ppl5d-table td {
     white-space: nowrap;
