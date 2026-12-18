@@ -573,6 +573,8 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(urlsCalled().filter((u: string) => u === DOCUMENTS_PLAIN)).toHaveLength(1);
     expect(attr("kn6-search", "data-state")).toBe("ready");
     expect(attr("kn6-search", "data-len")).toBe("3");
+    // wave-4F：检索面的四态标签；读到就是「真实」，空清单与读失败不共用一句话。
+    expect(byTestid("kn6-search-state-chip")?.getAttribute("data-status")).toBe("real");
     const note = must(byTestid("kn6-search-note"), "文本节点").textContent;
     expect(note).toContain("在已经读到的 3 条文档里搜索");
     expect(note).toContain("输入即筛选");

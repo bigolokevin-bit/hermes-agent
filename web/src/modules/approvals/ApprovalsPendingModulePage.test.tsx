@@ -315,6 +315,8 @@ describe("pending queue states", () => {
     expect(copyButton()).toBeTruthy();
     const missing = await denied(404);
     expect(missing).toBe(forbidden);
+    // wave-4F：列表来源状态是「无权」（403/404 同一态，不区分资源是否存在）。
+    expect(document.querySelector("[data-testid='apr5-source-chip']")?.getAttribute("data-state")).toBe("forbidden");
   });
 
   it("keeps handles, state tokens and run ids off the surface until 详情 is opened", async () => {

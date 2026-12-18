@@ -96,6 +96,9 @@ describe('OverviewView', () => {
     for (const id of ids) {
       expect(container.querySelector(`[data-testid="${id}"]`), id).toBeTruthy();
     }
+    // wave-4F：六路读数各一枚状态标签；读到的写「真实」，不是一排破折号。
+    expect(container.querySelectorAll('[data-testid^="ov6-source-src-"]')).toHaveLength(6);
+    expect(container.querySelector('[data-testid="ov6-source-src-0"]')?.getAttribute('data-status')).toBe('real');
     // R31: as-of shows the real minute stamp; KPI family keeps duty-* aliases.
     expect(container.querySelector('[data-testid="ov6-asof"]')?.textContent).toMatch(
       /北京时间 \d{4}-\d{2}-\d{2} \d{2}:\d{2}|采集时刻 —/,

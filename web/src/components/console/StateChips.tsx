@@ -71,3 +71,57 @@ export function DataStateLine({
     </p>
   );
 }
+
+/**
+ * 一次读数的状态标签（wave-4F）：把「这块数据现在处在哪一态」收成一句话，
+ * 各页只把自己的读口状态映射到 ReadPhase，不另造说法。
+ * - ready → 能力标签「真实」（读数拿到了，来源写在 detail）
+ * - loading → 不渲染（还没结果，不冒充）
+ * - empty → 「已确认没有」+ 窗口/来源
+ * - error → 「读失败」+ 断点（重试/诊断号由调用方另给）
+ * - denied → 「无权」
+ * - missing → 能力标签「未接」
+ */
+export type ReadPhase = "loading" | "ready" | "empty" | "error" | "denied" | "missing";
+
+export function ReadStateChip({
+  label,
+  phase,
+  detail,
+  testid = "read-state",
+}: {
+  label: string;
+  phase: ReadPhase;
+  detail?: string;
+  testid?: string;
+}): ReactNode {
+  if (phase === "loading") return null;
+  if (phase === "ready") return <CapabilityChip status="real" detail={label} testid={testid} />;
+  if (phase === "missing") return <CapabilityChip status="not_wired" detail={label} testid={testid} />;
+  const kind: DataStateKind = phase === "empty" ? "empty_true" : phase === "denied" ? "forbidden" : "read_failed";
+  return <DataStateLine kind={kind} detail={detail ?? label} testid={testid} />;
+}
+
+/** 一组读口的状态横排：每项一枚 ReadStateChip，读不到时不画占位条。 */
+export function SourceStates({
+  items,
+  testid = "source-states",
+}: {
+  items: { key: string; label: string; phase: ReadPhase; detail?: string }[];
+  testid?: string;
+}): ReactNode {
+  if (items.every((item) => item.phase === "loading")) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2" data-testid={testid}>
+      {items.map((item) => (
+        <ReadStateChip
+          key={item.key}
+          label={item.label}
+          phase={item.phase}
+          detail={item.detail}
+          testid={`${testid}-${item.key}`}
+        />
+      ))}
+    </div>
+  );
+}

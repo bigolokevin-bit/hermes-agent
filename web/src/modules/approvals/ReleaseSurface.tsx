@@ -29,6 +29,7 @@ import { fetchJSON } from "@/lib/api";
 import { ApiError, errorMessage } from "@/lib/api-error";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { failureCopy } from "@/components/console/failureCopy";
+import { ReadStateChip, type ReadPhase } from "@/components/console/StateChips";
 import { NOT_LOGGED_IN_COPY, csrfFailureCopy, csrfWriteHeaders } from "@/lib/csrf";
 import { rollbackEmployeeVersion, rollbackFailure } from "@/modules/employee-detail/employeeEdits";
 import { ReleaseGateCard } from "./PendingCards";
@@ -1103,6 +1104,17 @@ export function ReleaseSurface(): ReactNode {
     }
   };
 
+  // wave-4F：把「发布面读数」的四态收成一枚标签，未接线不写成失败。
+  const releasePhase: ReadPhase =
+    overviewState.phase === "ok"
+      ? "ready"
+      : overviewState.phase === "loading"
+        ? "loading"
+        : overviewState.kind === "unwired"
+          ? "missing"
+          : overviewState.kind === "login"
+            ? "denied"
+            : "error";
   return (
     <div className="min-w-0 max-w-full space-y-4" data-testid="apr5-release-surface">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -1118,6 +1130,14 @@ export function ReleaseSurface(): ReactNode {
         生效目标与发布记录都以服务端读口 GET /agent-api/api/release/overview 为准；发布动作走
         POST /agent-api/api/release/publish，由服务端在写入时复验。一次「配置已保存」不会被说成「已上线」。
       </p>
+      <div className="pb-1" data-testid="apr5-release-source-states">
+        <ReadStateChip
+          label="发布状态"
+          phase={releasePhase}
+          detail={overviewState.phase === "fail" ? overviewState.reason : undefined}
+          testid="apr5-release-source-chip"
+        />
+      </div>
 
       {overviewState.phase === "ok" && overviewState.value.asOf !== null ? (
         <p className="text-xs text-muted-foreground" data-testid="apr5-release-asof">

@@ -334,6 +334,8 @@ describe("卡一 · 按员工覆盖", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]!.getAttribute("data-testid")).toBe("mtx-row-emp_1111222233334444");
     expect(q('[data-testid="mtx-people-meta"]')?.textContent).toContain("部门本地过滤");
+    // wave-4F：六条读口各一枚状态标签（矩阵/名单/技能/工具/MCP/知识库）。
+    expect(qa('[data-testid^="mtx-source-"]').filter((el) => el.getAttribute("data-testid")?.match(/mtx-source-(matrix|roster|skills|tools|mcp|spaces)$/))).toHaveLength(6);
   });
 
   it("卡底可用性声明一次：两条读口都没回数时逐条说原因", async () => {

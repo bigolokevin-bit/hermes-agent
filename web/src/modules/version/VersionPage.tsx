@@ -165,7 +165,7 @@ export function VersionPage() {
         const failure = {
           message:
             apiError?.status === 403 || apiError?.status === 404
-              ? "单价表未接入，或当前账号无权读取；这里不显示猜测的单价。"
+              ? "平台未提供模型单价表，或当前账号无权读取；这里不显示猜测的单价。"
               : apiError?.message ?? "单价表暂时读不出来，请稍后重试。",
           requestId: apiError?.requestId ?? null,
         };
@@ -354,19 +354,23 @@ export function VersionPage() {
           {prices.k === "loading" ? (
             <p className="text-sm text-white/55" aria-busy="true">正在读取单价…</p>
           ) : prices.k === "error" ? (
-            <div className="space-y-2 text-sm" data-testid="ver4-prices-error" role="alert" title={prices.status === 403 || prices.status === 404 ? MODELS_GAP : undefined}>
+            <div className="space-y-2 text-sm" data-testid="ver4-prices-error" title={prices.status === 403 || prices.status === 404 ? MODELS_GAP : undefined}>
+              {/* wave-4F：403/404 共用一段中性人话（不泄露资源是否存在）；这两种情况
+                  重试也不会变，所以不给重试按钮。 */}
               <p className="text-white/80">{prices.message}</p>
               <CopyRequestId id={prices.requestId} />
-              <button
-                type="button"
-                className="ver5-planned"
-                data-planned="1"
-                aria-disabled="true"
-                data-testid="ver4-prices-retry"
-                onClick={() => setPriceReload((n) => n + 1)}
-              >
-                重试
-              </button>
+              {prices.status === 403 || prices.status === 404 ? null : (
+                <button
+                  type="button"
+                  className="ver5-planned"
+                  data-planned="1"
+                  aria-disabled="true"
+                  data-testid="ver4-prices-retry"
+                  onClick={() => setPriceReload((n) => n + 1)}
+                >
+                  重试
+                </button>
+              )}
             </div>
           ) : prices.k === "empty" ? (
             <p className="text-sm text-white/55" data-testid="ver4-prices-empty">还没有单价记录；不显示 0 元。</p>

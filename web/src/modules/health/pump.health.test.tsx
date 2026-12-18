@@ -162,15 +162,15 @@ afterEach(() => {
 });
 
 describe("sysP — 出站 pump 心跳面", () => {
-  it("① 404 console.unknown_route：屏上是「pump 状态未接入」的人话，没有 spinner、没有伪造的正常", async () => {
+  it("① 404 console.unknown_route：屏上是「平台未提供」的人话，没有 spinner、没有伪造的正常", async () => {
     arm(() => json(NOT_WIRED_BODY, 404));
     await mount();
 
-    expect(container.textContent).toContain("pump 状态未接入");
-    expect(text("sysP-pump")).toContain("出站 pump 状态未接入");
+    expect(container.textContent).toContain("平台未提供");
+    expect(text("sysP-pump")).toContain("出站 pump 状态：平台未提供");
     expect(q("sysP-pump")?.getAttribute("data-state")).toBe("notWired");
     // 红→绿门的第一半：未接入时绝不给成功字样，也不给请求编号缺失以外的假结论。
-    expect(text("sysP-pump-badge")).toBe("未接入");
+    expect(text("sysP-pump-badge")).toBe("平台未提供");
     expect(text("sysP-pump")).not.toContain("正常");
     // 屏上不许出现工程 token；这些只活在 title。
     for (const token of ["unknown_route", "pump-status", "GAP-"]) {
@@ -224,7 +224,7 @@ describe("sysP — 出站 pump 心跳面", () => {
     expect(q("sysP-pump")?.getAttribute("data-state")).toBe("failed");
     expect(text("sysP-pump")).toContain("这次没读到 pump 状态");
     // 非 404 的失败不许归成「未接入」。
-    expect(container.textContent).not.toContain("pump 状态未接入");
+    expect(container.textContent).not.toContain("出站 pump 状态：平台未提供");
     const retry = q<HTMLButtonElement>("sysP-pump-retry");
     expect(retry, "读失败要给可点的重试").not.toBeNull();
 
@@ -267,7 +267,7 @@ describe("sysP — 出站 pump 心跳面", () => {
       await mount();
       expect(q("sysP-pump")?.getAttribute("data-state"), "读不到就说读不到").toBe("failed");
       expect(text("sysP-pump")).toContain("这次没读到 pump 状态");
-      expect(container.textContent).not.toContain("pump 状态未接入");
+      expect(container.textContent).not.toContain("出站 pump 状态：平台未提供");
       expect(text("sysP-pump")).not.toContain("心跳正常");
       expect(q("sysP-pump-retry")).not.toBeNull();
     }

@@ -1,4 +1,5 @@
 import { failureCopy } from '@/components/console/failureCopy';
+import { SourceStates, type ReadPhase } from "@/components/console/StateChips";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Button } from '@nous-research/ui/ui/components/button';
@@ -315,6 +316,17 @@ export function OverviewView({
     );
   }
 
+  // wave-4F：读口状态四态——拿到就是真实，404/未接线是未接，其余失败是读失败。
+  const readPhaseOf = (state: { k: string; notWired?: boolean; status?: number } | null | undefined): ReadPhase =>
+    !state
+      ? "loading"
+      : state.k === "ready"
+        ? "ready"
+        : state.k === "loading"
+          ? "loading"
+          : state.notWired || state.status === 404
+            ? "missing"
+            : "error";
   return (
     <PageStampContext.Provider value={summaryAsOf}>
     <section className="ov5-page" data-testid="ov6-page">
@@ -324,6 +336,17 @@ export function OverviewView({
           <div className="ov5-summary" data-testid="ov6-summary">
             <p className="ov5-summary-head" data-testid="ov6-summary-head">{summaryHeadline}</p>
             <p className="ov5-summary-line" data-testid="ov6-summary-line">{summaryDetail}</p>
+          </div>
+          {/* wave-4F：六路读数各一枚状态标签；缺数不画占位值。 */}
+          <div className="ov5-source-states" data-testid="ov6-source-states">
+            <SourceStates
+              items={healthSources.map((source, index) => ({
+                key: `src-${index}`,
+                label: source.label,
+                phase: readPhaseOf(source.state),
+              }))}
+              testid="ov6-source"
+            />
           </div>
           <div className="ov5-facts">
             {criticalWaiting ? (

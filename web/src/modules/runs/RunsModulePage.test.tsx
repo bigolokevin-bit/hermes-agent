@@ -1375,6 +1375,9 @@ describe("run-state — one answer per phase", () => {
     await render("/runs");
     await waitFor(() => q("run5-empty") !== null, "empty");
     expect(q("run-state")?.getAttribute("data-phase")).toBe("empty");
+    // wave-4F：空窗口写「已确认没有」，不是把没读到写成 0。
+    expect(q("run-source-chip")?.getAttribute("data-state")).toBe("empty_true");
+    expect(q("run-source-chip")?.textContent).toContain("这个窗口内没有运行");
     expect(q("run-state-empty-text")?.textContent).toContain("时间窗口里确实没有运行记录");
     expect(q("run-state-clear")).toBeNull();
     const copy = qs<HTMLButtonElement>("run-list-copy");
@@ -1409,6 +1412,8 @@ describe("run-state — one answer per phase", () => {
     await render("/runs?status=failed");
     await waitFor(() => q("run-state-error") !== null, "error");
     expect(q("run-state")?.getAttribute("data-phase")).toBe("error");
+    expect(q("run-source-chip")?.getAttribute("data-state")).toBe("read_failed");
+    expect(q("run-source-chip")?.textContent).toContain("读失败");
     expect(q("run-state-rid")?.textContent).toContain("req-run-state");
     expect(q("run5-counts")?.textContent).toContain("—");
     expect(q("run5-counts")?.getAttribute("title")).toContain("不把读不到当成 0");

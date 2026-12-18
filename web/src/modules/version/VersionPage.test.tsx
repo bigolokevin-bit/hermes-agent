@@ -153,18 +153,19 @@ describe("VersionPage", () => {
     await render();
     expect(container.querySelector('[data-testid="ver4-empty"]')?.textContent).toContain("这项信息未提供");
   });
-  it("uses one neutral price body for 403 and 404 with a copyable request id", async () => {
+  it("uses one neutral 「平台未提供」 price body for 403 and 404, with no useless retry", async () => {
     const bodies: string[] = [];
     for (const status of [403, 404]) {
       stubFetch(() => json({ code: "console.forbidden" }, status, { "x-console-request-id": "req-ver-1" }));
       await render();
       const block = container.querySelector('[data-testid="ver4-prices-error"]');
       bodies.push(must(block, "文本节点").textContent);
-      expect(block?.textContent).toContain("单价表未接入");
+      expect(block?.textContent).toContain("平台未提供模型单价表");
       expect(block?.textContent).toContain("req-ver-1");
       expect(block?.getAttribute("title")).toBe("GAP-07");
       expect(block?.textContent).not.toContain("/api/");
-      expect(block?.querySelector('[data-testid="ver4-prices-retry"]')).toBeTruthy();
+      // 403/404 重试也拿不到，所以不摆一个按不动的重试按钮。
+      expect(block?.querySelector('[data-testid="ver4-prices-retry"]')).toBeNull();
     }
     expect(bodies[0]).toBe(bodies[1]);
   });

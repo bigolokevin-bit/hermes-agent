@@ -48,6 +48,7 @@ import { Spinner } from "@nous-research/ui/ui/components/spinner";
 import { fetchJSON } from "@/lib/api";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import { failureCopy } from "@/components/console/failureCopy";
+import { ReadStateChip } from "@/components/console/StateChips";
 
 import {
   DeniedPanel,
@@ -1995,6 +1996,24 @@ const openRetriedRun = (newId: string) => {
       </div>
 
       <span hidden data-testid="run-state" data-phase={phase} />
+
+      {/* wave-4F：列表状态用统一状态标签说一次；读失败不写成 0，重试在下面空/错块里。 */}
+      <div className="pt-1" data-testid="run-source-states">
+        <ReadStateChip
+          label="运行记录"
+          phase={phase}
+          detail={
+            phase === "empty"
+              ? filtersNarrow
+                ? "窗口内有运行，但当前筛选没有命中"
+                : "这个窗口内没有运行"
+              : phase === "error"
+                ? failure?.sentence ?? undefined
+                : undefined
+          }
+          testid="run-source-chip"
+        />
+      </div>
 
 
       {phase === "loading" ? <LoadingPanel fixture={forced ?? undefined} /> : null}

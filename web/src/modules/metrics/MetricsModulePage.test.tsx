@@ -105,6 +105,9 @@ describe('MetricsModulePage', () => {
     expect(text()).toContain('来源：运行活动热力');
     expect(text()).toContain('窗口总运行');
     expect(text()).toContain('峰值格');
+    // wave-4F：五路读数到位时，来源状态是「真实」的标签而不是一排破折号。
+    expect(document.querySelector('[data-testid="met5-source-states-usage"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="met5-source-states-usage"]')?.getAttribute('data-status')).toBe('real');
   });
 
   it('keeps an explicit zero and an absent cell visibly different', async () => {

@@ -14,6 +14,7 @@ import { Card, CardContent } from '@nous-research/ui/ui/components/card';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { ApiError, SESSION_REQUIRED_GUIDANCE } from '@/lib/api-error';
 import { failureCopy } from '@/components/console/failureCopy';
+import { SourceStates, type ReadPhase } from '@/components/console/StateChips';
 import { fetchJsonStrict } from '@/lib/fetchJson';
 
 import {
@@ -2132,6 +2133,20 @@ export function MetricsModulePage() {
     },
   };
 
+  // wave-4F：五路读数合成一枚状态标签；全部读不到时区分「无权」与「未接/读失败」。
+  const usagePhase: ReadPhase =
+    usageView.kind === 'loading'
+      ? 'loading'
+      : usageReady === null
+        ? 'error'
+        : usageDown
+          ? usageDenied
+            ? 'denied'
+            : usageLeadFailure && usageLeadFailure.gap
+              ? 'missing'
+              : 'error'
+          : 'ready';
+  const usageDetail = usageDown && usageLeadReason ? usageLeadReason : undefined;
   return (
     <main className="met5-page" id="metY-main" tabIndex={-1} data-testid="met5-page">
       <a className="metY-skip" href="#metY-main" data-testid="metY-skiplink">
@@ -2151,6 +2166,10 @@ export function MetricsModulePage() {
         <div>
           <h2 className="sr-only">运行分析</h2>
           <p>按星期与小时看运行都落在什么时段。没有记录的格子显示「—」，不补 0。</p>
+          <SourceStates
+            items={[{ key: 'usage', label: '运行分析读数', phase: usagePhase, detail: usageDetail }]}
+            testid="met5-source-states"
+          />
         </div>
         <div className="met5-acts">
           <Button

@@ -31,6 +31,7 @@ import { copyTextToClipboard } from "@/lib/clipboard";
 import { ApiError } from "@/lib/api-error";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 import { failureCopy } from "@/components/console/failureCopy";
+import { ReadStateChip, type ReadPhase } from "@/components/console/StateChips";
 import { Pill } from "@/components/console/Pill";
 
 import {
@@ -448,6 +449,22 @@ function Surface<T>({
         ? "这块数据没有读到，数据截至时间未知。"
         : "这次没有读到数据，数据截至时间未知。";
 
+  // wave-4F：每个检索面的四态各一枚标签；空清单是「已确认没有」，未接线不写成失败。
+  const surfacePhase: ReadPhase =
+    state.kind === "ready"
+      ? value && value.rows.length === 0
+        ? "empty"
+        : "ready"
+      : state.kind === "loading"
+        ? "loading"
+        : state.kind === "unwired"
+          ? state.denied
+            ? "denied"
+            : "missing"
+          : state.kind === "login"
+            ? "denied"
+            : "error";
+
   return (
     <section
       className="knw5-surface"
@@ -467,6 +484,14 @@ function Surface<T>({
           <span>来源：{SURFACE_SOURCE[source]}</span>
           <Reason>{stampReason}</Reason>
         </details>
+      </div>
+      <div className="knv-surface-state" data-testid={`${testid}-state-line`}>
+        <ReadStateChip
+          label={title ?? SURFACE_SOURCE[source]}
+          phase={surfacePhase}
+          detail={surfacePhase === "empty" ? "这次读取返回空清单" : undefined}
+          testid={`${testid}-state-chip`}
+        />
       </div>
 
       {honestMarker ? <span data-testid={honestMarker} className="knD-marker" aria-hidden="true" /> : null}

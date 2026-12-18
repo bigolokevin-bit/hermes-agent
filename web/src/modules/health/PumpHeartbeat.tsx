@@ -55,10 +55,10 @@ const PRESENTATION: Record<PumpKind, {
   retry: boolean;
 }> = {
   notWired: {
-    badge: "未接入",
+    badge: "平台未提供",
     tone: "outline",
-    line: () => "出站 pump 状态未接入",
-    note: "控制台还没有可读的 pump 心跳口；这里不猜它是活着还是停了。",
+    line: () => "出站 pump 状态：平台未提供",
+    note: "平台没有提供可读的 pump 心跳；这里不猜它是活着还是停了。",
     retry: false,
   },
   alive: {

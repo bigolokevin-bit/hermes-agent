@@ -36,6 +36,7 @@ import { Spinner } from "@nous-research/ui/ui/components/spinner";
 
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { failureCopy } from "@/components/console/failureCopy";
+import { ReadStateChip } from "@/components/console/StateChips";
 import {
   approvalBatchResultsFrom,
   failureInfo,
@@ -282,15 +283,17 @@ const [bulkOpen, setBulkOpen] = useState(false);
   // （created_at >=）——在过滤变化时一次性换算，不在渲染里逐次重算。
   // actor 不进请求——ActorBuckets 需要按 q/risk/since 的全量底集分桶计数，
   // 把 actor 传给列表请求会让桶集塌缩成那一个人的行（见下方 actor 本地筛选）。
+  // 时间窗的起点在挂载时取一次（useNowOnce），不在渲染里读 Date.now（纯渲染）。
+  const filterNow = useNowOnce();
   const listFilters = useMemo<ApprovalsListFilters>(() => {
     const window = since ? SINCE_OPTIONS.find((option) => option.value === since) : undefined;
     return {
       q: q.trim() || null,
       risk,
-      since: window ? new Date(Date.now() - window.ms).toISOString() : null,
+      since: window ? new Date(filterNow - window.ms).toISOString() : null,
       withTotal: true,
     };
-  }, [q, risk, since]);
+  }, [q, risk, since, filterNow]);
   const list = useApprovalsList("pending", forced, listFilters);
   // 右栏与页头指标的第二条只读腿：审批统计＋无状态列表（两卡同源，?state= 不发）。
   const overview = useApprovalOverview(forced, list.phase === "empty");
@@ -888,6 +891,15 @@ const [bulkOpen, setBulkOpen] = useState(false);
       <div className="apr5-pagehead" data-testid="apr5-page-head">
         <div className="apr5-pagehead__read">
           <p className="apr5-pagehead__sum" data-testid="apr5-pending-sub">{pendingSub}</p>
+          {/* wave-4F：列表来源状态一枚标签；写探针仍只在点按时发（d4f7f3da0b）。 */}
+          <div className="pb-1" data-testid="apr5-source-states">
+            <ReadStateChip
+              label="待处理审批列表"
+              phase={list.phase}
+              detail={list.phase === "empty" ? "本次读取没有待处理审批" : failureCopy("read_failed").headline}
+              testid="apr5-source-chip"
+            />
+          </div>
           <ApprovalMetricBand phase={list.phase} pendingRows={visibleRows} allRows={overview.rows} stats={overview.stats} />
           {overview.stats?.pending !== null && overview.stats?.pending !== undefined ? (
             <p className="apr5-countline" data-testid="apr5-countline">

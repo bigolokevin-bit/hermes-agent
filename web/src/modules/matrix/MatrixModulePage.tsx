@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { RefreshCw, Search } from "lucide-react";
 
 import { Chip } from "@/components/console/Chip";
+import { SourceStates } from "@/components/console/StateChips";
 import { ConsoleCard } from "@/components/console/ConsoleCard";
 
 import {
@@ -286,6 +287,20 @@ export function MatrixModulePage() {
         </div>
       </div>
 
+      {/* wave-4F：六条读口各一枚状态标签；读不到的腿不假装修好。 */}
+      <div className="pt-1" data-testid="mtx-source-states">
+        <SourceStates
+          items={[
+            { key: "matrix", label: "员工能力矩阵", phase: ports.matrix.k },
+            { key: "roster", label: "员工名单", phase: ports.roster.k },
+            { key: "skills", label: "技能登记", phase: ports.skills.k },
+            { key: "tools", label: "工具登记", phase: ports.tools.k },
+            { key: "mcp", label: "MCP 服务器", phase: ports.mcp.k },
+            { key: "spaces", label: "知识空间", phase: ports.spaces.k },
+          ]}
+          testid="mtx-source"
+        />
+      </div>
       {/* ① 按员工覆盖 ------------------------------------------------ */}
       <ConsoleCard
         label="按员工覆盖"

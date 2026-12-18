@@ -69,6 +69,8 @@ function expectReleaseSurface(): void {
   expect(q("apr5-page-pending")).toBeNull();
   expect(document.querySelector('[data-testid="apr5-release-surface"] [role="alert"]')).toBeNull();
   expect(document.querySelector(".knw5-error")).toBeNull();
+  // wave-4F：发布面有一枚来源状态标签，未接线时它是「未接」而不是报错块。
+  expect(q("apr5-release-source-chip")).not.toBeNull();
 }
 
 describe("console-release-surface 1.2：深链两种形制同一上线面", () => {
