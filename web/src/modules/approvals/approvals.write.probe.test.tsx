@@ -284,8 +284,18 @@ describe("AP-04 DoD 关态形态＋页头 chip（真写路由关的现网剧本�
     await mount();
     const chip = q("apv-write-gate-chip") as HTMLElement | null;
     expect(chip, "write gate chip present").toBeTruthy();
+    // 首屏不再自动探测：先按「探测未回」诚实呈现，网络零请求。
+    expect(chip?.getAttribute("data-probe-state")).toBe("probing");
+    expect(chip?.textContent).toContain("服务端：探测未回");
+    expect(chip?.textContent).toContain("采集时刻：—");
+    // 首屏其它读口仍会请求；「探测未回」本身即证明没有自动跑写探针。
+    const probeBtn = q("apv-write-gate-probe") as HTMLButtonElement | null;
+    expect(probeBtn, "手动检查写开关").toBeTruthy();
+    await act(async () => {
+      probeBtn!.click();
+    });
+    await waitFor(() => q("apv-write-gate-chip")?.getAttribute("data-probe-state") === "closed", "手动探测回话");
     expect(chip?.getAttribute("data-gate-state")).toBe("关");
-    expect(chip?.getAttribute("data-probe-state")).toBe("closed");
     expect(chip?.textContent).toContain("写开关：关");
     expect(chip?.textContent).toContain("服务端：写路由未开");
     expect(chip?.textContent).toContain("前端旗标：关");
@@ -340,6 +350,12 @@ describe("AP-04 DoD 关态形态＋页头 chip（真写路由关的现网剧本�
     vi.unstubAllGlobals();
     stubFetch(() => Promise.reject(new Error("upstream down since 01:12")));
     await mount();
+    // 首屏不自动探测；手动检查一次才拿到「没回话」的结论。
+    const probeBtn = q("apv-write-gate-probe") as HTMLButtonElement | null;
+    await act(async () => {
+      probeBtn!.click();
+    });
+    await waitFor(() => q("apv-write-gate-chip")?.getAttribute("data-probe-state") === "unknown", "手动探测落定");
     const chip = q("apv-write-gate-chip") as HTMLElement | null;
     expect(chip?.getAttribute("data-probe-state")).toBe("unknown");
     expect(chip?.textContent).toContain("服务端：未知（按关）");

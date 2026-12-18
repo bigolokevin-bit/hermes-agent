@@ -4,11 +4,11 @@
  * （tooltip），绝不猜。只读：不是按钮、不带 href、无 aria-live（它不是播报位，
  * apv-live 仍是本页唯一 live region）。
  *
- * 探测腿在挂载时恰好跑一次（runWriteProbe 幂等；探测只用 OPTIONS 读侧方法，
- * 永不发写——本轮零真写尝试红线由 api.probeWriteDecisionRoute 的请求形制钉死，
- * approvals.write.probe.test.tsx 以方法计数验收）。
+ * 探测腿不再在挂载时自动跑：首屏不发这次 OPTIONS（现网它落 404/405，只会把
+ * console 打红）。读数先按「探测未回」诚实呈现，用户点「检查写开关」才探测一次
+ * （runWriteProbe 幂等；只用 OPTIONS 读侧方法，永不发写——零真写尝试红线不变）。
  */
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 import { plainMinute } from "./RelativeTime";
 import {
@@ -21,9 +21,7 @@ import {
 
 export function WriteGateChip(): ReactNode {
   const snap = useSyncExternalStore(subscribeWriteGate, getWriteGateSnapshot, getWriteGateSnapshot);
-  useEffect(() => {
-    void runWriteProbe();
-  }, []);
+
   const readout = writeGateChipReadout(snap);
   const asOf = readout.asOfMs === null ? "—" : plainMinute(readout.asOfMs);
   const title = readout.missingReason
@@ -39,6 +37,15 @@ export function WriteGateChip(): ReactNode {
       title={title}
     >
       写开关：{readout.gate} ｜ 服务端：{readout.server} ｜ 前端旗标：{readout.flag} ｜ 采集时刻：{asOf}
+      <button
+        type="button"
+        className="ml-1 shrink-0 underline decoration-dotted underline-offset-2 hover:text-foreground"
+        data-testid="apv-write-gate-probe"
+        title="只发一次只读 OPTIONS 探测，不发任何写请求"
+        onClick={() => void runWriteProbe()}
+      >
+        检查写开关
+      </button>
     </span>
   );
 }
