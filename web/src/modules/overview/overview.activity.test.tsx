@@ -116,11 +116,11 @@ describe('OM-07 最近活动三行与状态词表', () => {
       expect(t).not.toContain('cancelled');
       expect(t).not.toContain('queued');
     }
-    const badgeTexts = listRows.map((r) => r.querySelector('span[title^="上游状态"]')?.textContent ?? r.querySelectorAll('span')[1]?.textContent ?? '');
+    const badgeTexts = listRows.map((r) => r.querySelector('span[title^="平台状态"]')?.textContent ?? r.querySelectorAll('span')[1]?.textContent ?? '');
     for (const b of badgeTexts) expect(VOCAB).toContain(b.trim());
     // 未知状态徽标是「—」，并带可核对的 title。
-    expect(listRows[0].querySelector('span[title*="上游状态：cancelled"]')).toBeTruthy();
-    expect(listRows[1].querySelector('span[title*="上游状态"]')).toBeNull();
+    expect(listRows[0].querySelector('span[title*="平台状态：cancelled"]')).toBeTruthy();
+    expect(listRows[1].querySelector('span[title*="平台状态"]')).toBeNull();
   });
 
   it('空态给一行灰条骨架行「尚无运行记录」且导向 /employees', async () => {

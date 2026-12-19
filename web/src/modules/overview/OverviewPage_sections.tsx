@@ -527,9 +527,9 @@ export function KpiStrip({
       return {
         key,
         label: name,
-        value: '未接入',
+        value: '平台未提供',
         tone: 'unknown',
-        title: `${name} · 可判定=否 · 未接入：${gate.excludedReason ?? gate.whyNot ?? '平台没有这一门的数据源'}`,
+        title: `${name} · 可判定=否 · 平台未提供：${gate.excludedReason ?? gate.whyNot ?? '平台没有这一门的数据源'}`,
       };
     }
     if (gate.state === 'unknown' || gate.pass === null) {
@@ -1076,7 +1076,7 @@ export function ChainStrip({
   const gatewayTone =
     gateway === 'ok' ? 'ok' : gateway === 'degraded' ? 'warn' : gateway === 'down' ? 'bad' : 'unknown';
   const gatewayText =
-    gateway === 'ok' ? '网关在线' : gateway === 'degraded' ? '网关降级' : gateway === 'down' ? '网关异常' : '未接入';
+    gateway === 'ok' ? '网关在线' : gateway === 'degraded' ? '网关降级' : gateway === 'down' ? '网关异常' : '平台未提供';
   return (
     <div className="ov5-chainstrip">
       <Link
@@ -1087,20 +1087,20 @@ export function ChainStrip({
         data-release-action={releaseCandidate ? 'lifecycle' : ''}
         title={
           releaseCandidate
-            ? `去上线：${releaseEmpLabel}（生命周期切换） · 待批 ${pending ?? '未接入'} · 草稿 / 校验失败 / 发布超时：发布链数据源未接入`
-            : `待批 ${pending ?? '未接入'} · 草稿 / 校验失败 / 发布超时：发布链数据源未接入 · 花名册里没有草稿或入职中的员工`
+            ? `去上线：${releaseEmpLabel}（生命周期切换） · 待批 ${pending ?? '平台未提供'} · 草稿 / 校验失败 / 发布超时：平台未提供发布链数据源`
+            : `待批 ${pending ?? '平台未提供'} · 草稿 / 校验失败 / 发布超时：平台未提供发布链数据源 · 花名册里没有草稿或入职中的员工`
         }
       >
         <span className="ov5-cs-k">发布</span>
         <span className="ov5-cs-v">
           {pending === null ? (
-            <span className="ov5-cs-na">{pendingLoading ? '读取中' : '未接入'}</span>
+            <span className="ov5-cs-na">{pendingLoading ? '读取中' : '平台未提供'}</span>
           ) : (
             <>
               <b>{pending}</b> 待批
             </>
           )}
-          <span className="ov5-cs-na"> · 草稿/校验失败/超时 未接入</span>
+          <span className="ov5-cs-na"> · 草稿/校验失败/超时 平台未提供</span>
           {releaseCandidate ? (
             <span className="ov5-cs-na" data-testid="ov5-chain-release-go">
               {' '}· 去上线 {releaseEmpLabel}
@@ -1112,12 +1112,12 @@ export function ChainStrip({
       <Link
         className="ov5-cs"
         to="/capabilities?tab=channels"
-        title={`${gatewayText} · 成功率 / 拒绝数 / 回执 P95：出站链数据源未接入 · 平台 ${platformsOnline ?? '—'}/${platformsTotal ?? '—'} 在线`}
+        title={`${gatewayText} · 成功率 / 拒绝数 / 回执 P95：平台未提供出站链数据源 · 平台 ${platformsOnline ?? '—'}/${platformsTotal ?? '—'} 在线`}
       >
         <span className="ov5-cs-k">出站</span>
         <span className="ov5-cs-v">
           {gateway === null ? (
-            <span className="ov5-cs-na">{gatewayLoading ? '读取中' : '未接入'}</span>
+            <span className="ov5-cs-na">{gatewayLoading ? '读取中' : '平台未提供'}</span>
           ) : (
             <>
               <i className={`ov5-dot ${gatewayTone}`} />
@@ -1134,13 +1134,13 @@ export function ChainStrip({
       <Link
         className="ov5-cs"
         to="/overview?tab=usage"
-        title={`实扣 ${actual === null ? '未接入' : usd(actual)}（${kpis.costUsd !== null ? '成本账本' : '运行统计口径'}）· 覆盖 ${covered ?? '未接入'}/${kpis.total ?? '未接入'} 员工 · 月配额 ${quota === null ? '未接入' : usd(quota)} · 估算 / 对账未接入`}
+        title={`实扣 ${actual === null ? '平台未提供' : usd(actual)}（${kpis.costUsd !== null ? '成本账本' : '运行统计口径'}）· 覆盖 ${covered ?? '平台未提供'}/${kpis.total ?? '平台未提供'} 员工 · 月配额 ${quota === null ? '平台未提供' : usd(quota)} · 估算 / 对账平台未提供`}
       >
         <span className="ov5-cs-k">账本</span>
         <span className="ov5-cs-v">
           实扣{' '}
           {actual === null ? (
-            <span className="ov5-cs-na">{costLoading ? '读取中' : '未接入'}</span>
+            <span className="ov5-cs-na">{costLoading ? '读取中' : '平台未提供'}</span>
           ) : (
             <b>{usd(actual)}</b>
           )}{' '}
@@ -1484,7 +1484,7 @@ export function Blockers({
   const gatewayTone =
     gateway === 'ok' ? 'ok' : gateway === 'degraded' ? 'warn' : gateway === 'down' ? 'bad' : 'unknown';
   const gatewayText =
-    gateway === 'ok' ? '在线' : gateway === 'degraded' ? '降级' : gateway === 'down' ? '异常' : '未接入';
+    gateway === 'ok' ? '在线' : gateway === 'degraded' ? '降级' : gateway === 'down' ? '异常' : '平台未提供';
   return (
     <Card className="ov5-block" data-testid="ov6-blockers" data-duty-testid="duty-blockers">
       <CardContent className="ov5-block-bd">
@@ -1504,8 +1504,8 @@ export function Blockers({
             <i className={`ov5-dot ${gatewayTone}`} />
             网关 <b>{gatewayLoading ? '读取中' : gatewayText}</b>
           </span>
-          <span className="ov5-stat">服务 <b>{health?.k === 'loading' ? '读取中' : services ?? '未接入'}</b></span>
-          <span className="ov5-stat">待审批 <b>{queueLoading && pending === null ? '读取中' : pending ?? '未接入'}</b></span>
+          <span className="ov5-stat">服务 <b>{health?.k === 'loading' ? '读取中' : services ?? '平台未提供'}</b></span>
+          <span className="ov5-stat">待审批 <b>{queueLoading && pending === null ? '读取中' : pending ?? '平台未提供'}</b></span>
         </div>
         {rows.length === 0 ? (
           <div className="ov5-skelrow">
@@ -1556,7 +1556,7 @@ export function Blockers({
         )}
         {unavailable ? (
           <div className="ov5-block-error" role="alert">
-            <span>{firstBlockError?.k === 'error' && (firstBlockError.notWired || firstBlockError.status === 404) ? '有一项阻塞数据未接入，以上是已读到的部分，不代表全部。' : `有一项阻塞数据${failureCopy('label').headline}，以上是已读到的部分，不代表全部。`}</span>
+            <span>{firstBlockError?.k === 'error' && (firstBlockError.notWired || firstBlockError.status === 404) ? '有一项阻塞数据平台未提供，以上是已读到的部分，不代表全部。' : `有一项阻塞数据${failureCopy('label').headline}，以上是已读到的部分，不代表全部。`}</span>
             <RequestId id={firstBlockError?.k === 'error' ? firstBlockError.requestId : null} />
             <Button size="sm" outlined onClick={() => (onRetrySource && firstBlockKey ? onRetrySource(firstBlockKey) : onRetry())} data-testid="ov6-blockers-retry">重试</Button>
           </div>
@@ -1762,7 +1762,7 @@ export function RecentActivity({ data, onRetry, onRetrySource }: { data: DutyDat
                             : 'unknown'
                     }`}
                     // OM-07 状态四词表封闭：成功/失败/运行中/—；未知原值不进徽标文本，落 title 供核对。
-                    title={run.status && !['failed', 'completed', 'running'].includes(run.status) ? `上游状态：${run.status}` : undefined}
+                    title={run.status && !['failed', 'completed', 'running'].includes(run.status) ? `平台状态：${run.status}` : undefined}
                   >
                     {run.status === 'failed' ? '失败' : run.status === 'completed' ? '成功' : run.status === 'running' ? '运行中' : '—'}
                   </span>

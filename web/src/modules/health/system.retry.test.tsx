@@ -338,7 +338,7 @@ describe("R151 — /system 单源重试的幂等", () => {
     expect(container.querySelectorAll("[data-testid^='sys3-row-']").length).toBe(rows);
     expect(textOf("sys6-asof-health")).toBe(stamp);
     expect(matrixRowCount()).toBe(4);
-    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 4 · 失败 0 · 平台未提供数据源 0");
     expect(q("sys6-rid-health")).toBeNull();
     // The refresh writes its own read stamp, and it is not the data stamp.
     const updatedAt = textOf("sys-updated-at");
@@ -369,7 +369,7 @@ describe("R151 — /system 单源重试的幂等", () => {
     expect(container.querySelectorAll("[data-testid='sys3-error']")).toHaveLength(1);
     expect(matrixRowCount()).toBe(4);
     expect(container.querySelectorAll("[data-testid^='sys3-row-']")).toHaveLength(0);
-    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 3 · 失败 1 · 数据源未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 3 · 失败 1 · 平台未提供数据源 0");
     expect(ridBefore).not.toContain("req-second-500");
     expect(textOf("sys-state-rid")).not.toContain("req-first-500");
     expect(q("sys6-rid-health")).toBeTruthy();

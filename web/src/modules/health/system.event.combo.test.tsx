@@ -337,7 +337,7 @@ describe("R228 ③ — 非法 ?window= 对两面的真实后果：事件侧折�
     // 矩阵侧根本不读它。这就是「不串写」的可观察形式。
     expect(address(), "切 tab 只丢掉默认 pane 的 tab=，非法 token 原样保留").toBe("/system?window=__nope__");
     expect(container.querySelectorAll("[data-testid^='sys6-row-']"), "矩阵四行都在，没有因非法窗口少行").toHaveLength(4);
-    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 4 · 失败 0 · 平台未提供数据源 0");
     expect(container.querySelector("[data-testid='sys-search-source-empty']"), "矩阵没有可读空态可落").toBeNull();
     expect(container.querySelector("[data-testid='sys3-empty']"), "服务清单也不是空态").toBeNull();
     for (const face of Object.values(probeFaces())) {

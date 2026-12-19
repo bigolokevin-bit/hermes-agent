@@ -48,7 +48,7 @@ function RowDetail({ row }: { row: SystemHealthRow }) {
           </dd>
         </div>
         <div className="sys4-field">
-          <dt>口径（读口路径）</dt>
+          <dt>口径（数据源路径）</dt>
           <dd data-testid="sys4-endpoint" title={row.endpoint ?? undefined}>
             <span className="sys15-full" data-testid="sys15-full-endpoint">{row.endpoint ?? "该字段未返回"}</span>
           </dd>
@@ -318,12 +318,12 @@ export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, 
     : state.k === "loading"
       ? "正在读取服务健康清单，完成前刷新不可用。"
       : state.k === "empty"
-        ? "读口已接入但清单为空；空态下刷新已收起。"
-        : "当前不是可刷新状态；请使用重试或先处理读口。";
+        ? "数据源已接入但清单为空；空态下刷新已收起。"
+        : "当前不是可刷新状态；请使用重试或先处理数据源。";
 
   const countReason =
     state.k === "loading" ? "正在读取服务健康清单，计数尚未取数。"
-      : state.k === "gap" ? `读口未接入：${state.message}`
+      : state.k === "gap" ? `平台未提供数据源：${state.message}`
         : state.k === "login" ? state.message
           : state.k === "error" ? `${failureCopy("read_failed").headline}（${state.message}）`
             : state.k === "empty" ? "健康接口返回了空清单，计数为 0；这不等于所有服务正常。"
@@ -343,7 +343,7 @@ export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, 
     : searchRows;
 
   const linkReason =
-    state.k === "gap" ? `健康数据源未接入，无法把「${svc ?? ""}」定位到服务行。`
+    state.k === "gap" ? `平台未提供健康数据源，无法把「${svc ?? ""}」定位到服务行。`
       : state.k === "login" ? `需要登录后才能把「${svc ?? ""}」定位到服务行。`
         : state.k === "error" ? `${failureCopy("read_failed").headline}无法定位「${svc ?? ""}」。`
           : state.k === "empty" ? `健康接口返回了空清单，无法定位「${svc ?? ""}」。`
@@ -485,7 +485,7 @@ export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, 
           <div data-testid="sys3-gap" title={SYS3_GAP}>
             <SystemStatePanel
               kind="denied"
-              title="健康数据源未接入"
+              title="平台未提供健康数据源"
               reason={state.message}
               requestId={state.requestId}
               legacyRidTestId="sys3-request-id"

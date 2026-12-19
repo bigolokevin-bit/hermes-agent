@@ -1809,7 +1809,7 @@ describe("run-notes — footer caliber block", () => {
     expect(must(document.querySelector("[data-testid='run-note-elapsed']"), "文本节点").textContent).toContain("不拿本机时间补");
     expect(must(document.querySelector("[data-testid='run-note-asOf']"), "文本节点").textContent).toContain("不用本机时间顶替");
     expect(must(document.querySelector("[data-testid='run-note-window']"), "文本节点").textContent).toContain("/api/runs");
-    expect(must(document.querySelector("[data-testid='run-note-state']"), "文本节点").textContent).toContain("不读写口");
+    expect(must(document.querySelector("[data-testid='run-note-state']"), "文本节点").textContent).toContain("不执行写操作");
 
     await act(async () => {
       toggle?.click();

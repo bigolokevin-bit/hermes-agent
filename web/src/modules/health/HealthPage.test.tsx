@@ -90,7 +90,7 @@ describe("HealthPage", () => {
         : Promise.resolve({}));
       await render();
       const row = container.querySelector('[data-testid="hlt5-row-runtime"]');
-      expect(row?.textContent).toContain("接口未接入：这个读取口还没有对控制台开放。");
+      expect(row?.textContent).toContain("平台未提供接口：这个读取口还没有对控制台开放。");
       expect(row?.getAttribute("title")).toContain(String(status));
       expect(container.textContent).not.toContain(String(status));
       act(() => root.unmount());

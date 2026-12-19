@@ -368,7 +368,7 @@ describe("R229 — 两表失败各自独立：锚、rid 复制、屏上矩阵面
     }
     // 仅该行变红 + rid，兄弟行状态一位不动（行面本身由 R148 例 2/例 3 钉死，这里按现状复述形状）。
     expect(rowStatuses()).toEqual({ console: "ok", domain: "ok", health: "failed", runtime: "ok" });
-    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 3 · 失败 1 · 数据源未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 3 · 失败 1 · 平台未提供数据源 0");
     expect(q("sys6-rid-health")?.getAttribute("title"), "完整 rid 只在 title").toBe(RID_HEALTH);
     expect(textOf("sys6-asof-health")).toBe("—");
     expect(q("sys3-error")).toBeTruthy();
@@ -443,7 +443,7 @@ describe("R229 — 两表失败各自独立：锚、rid 复制、屏上矩阵面
     expect(q("sys3-error")).toBeNull();
     expect(q("sys6-rid-health")).toBeNull();
     expect(rowStatuses()).toEqual({ console: "ok", domain: "ok", health: "ok", runtime: "ok" });
-    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 4 · 失败 0 · 平台未提供数据源 0");
     expect(probeFaces()["probe-health"]).toBe("ok|2026-11-19 23:17|");
     expect(totalReads(), "重试只发这一笔").toBe(readsAtRetry + 1);
 

@@ -26,4 +26,4 @@ export function versionIdentity(row: unknown): string | null {
   return null;
 }
 
-export const VERSION_MISSING_REASON = "上游没有提供该服务的版本或构建标识；不编造版本号。";
+export const VERSION_MISSING_REASON = "平台没有提供该服务的版本或构建标识；不编造版本号。";

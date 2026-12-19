@@ -190,7 +190,7 @@ export function readSystemHealth(body: unknown): SystemHealthRead | null {
       state,
       stateRaw: rawState,
       stateReason: rawState
-        ? state === "待核实" ? "上游状态值暂无法归类。" : null
+        ? state === "待核实" ? "平台状态值暂无法归类。" : null
         : "健康接口没有给出服务状态。",
       version,
       versionReason: version ? null : VERSION_MISSING_REASON,
@@ -215,7 +215,7 @@ export function readSystemHealth(body: unknown): SystemHealthRead | null {
       row.state === "正常"
         ? "健康接口报告该服务为正常；没有降级或不可达标记。"
         : row.state === "降级"
-          ? "健康接口把该服务标记为降级；本页按上游信号如实展示。"
+          ? "健康接口把该服务标记为降级；本页按平台信号如实展示。"
           : row.state === "不可达"
             ? "健康接口把该服务标记为不可达；本页不把它当作正常。"
             : "健康接口没有给出可判定的状态；本页按待核实处理。",
@@ -238,7 +238,7 @@ export function sys3Failure(error: unknown): { text: string; status: number; req
   if (error instanceof ApiError) {
     if (error.status === 401) return { text: "登录状态已失效，请重新登录后再看健康状况。", status: 401, requestId: error.requestId ?? null };
     if (error.status === 403 || error.status === 404) {
-      return { text: "健康数据源未接入：平台健康接口还没有接入本控制台，或当前账号无权查看。", status: error.status, requestId: error.requestId ?? null };
+      return { text: "平台未提供健康数据源：平台健康接口还没有接入本控制台，或当前账号无权查看。", status: error.status, requestId: error.requestId ?? null };
     }
     if (error.status === 0) return { text: "当前网络不可达，健康清单没有读出来。", status: 0, requestId: error.requestId ?? null };
     return { text: error.message || "健康清单暂时读不出来，请稍后重试。", status: error.status, requestId: error.requestId ?? null };

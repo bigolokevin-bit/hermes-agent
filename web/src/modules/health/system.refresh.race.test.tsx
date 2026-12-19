@@ -339,7 +339,7 @@ describe("R230 — 刷新并发、失败保留与两边独立", () => {
     expect(Object.keys(probeFaces()).sort(), "存储面正好四个数据源").toEqual(["probe-console", "probe-domain", "probe-health", "probe-runtime"]);
     expect(healthReads(), "首载一整批").toBe(4);
     const afterInit = HEALTH_PATHS.map((path) => readsFor(path));
-    expect(textOf("sys6-summary"), "首代汇总是四成功").toBe("4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0");
+    expect(textOf("sys6-summary"), "首代汇总是四成功").toBe("4 个数据源 · 成功 4 · 失败 0 · 平台未提供数据源 0");
     expect(Object.keys(serviceRows()).sort(), "首代服务表两行").toEqual(["sys3-row-svc-a", "sys3-row-svc-b"]);
 
     // 换代 + 把这一批扣住：三次点击只有第一次能发出，后两次落在 busy 门上。
@@ -358,7 +358,7 @@ describe("R230 — 刷新并发、失败保留与两边独立", () => {
 
     hold = false;
     releaseAll();
-    await waitFor(() => textOf("sys6-summary") === "4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0" && Object.keys(serviceRows()).length === 3, "新一代落屏");
+    await waitFor(() => textOf("sys6-summary") === "4 个数据源 · 成功 4 · 失败 0 · 平台未提供数据源 0" && Object.keys(serviceRows()).length === 3, "新一代落屏");
     expect(HEALTH_PATHS.map((path) => readsFor(path)), "释放后仍只有一批").toEqual(afterInit.map((n) => n + 1));
 
     // 只保留最后一批：服务表换代到三行，矩阵四格走进一代。
@@ -436,8 +436,8 @@ describe("R230 — 刷新并发、失败保留与两边独立", () => {
     expect(after["sys6-row-health"], "health 行如实转失败并撤回自己的时刻").not.toBe(rowsBefore["sys6-row-health"]);
     expect(q("sys6-row-health")?.getAttribute("data-status"), "health 行状态是 failed").toBe("failed");
     expect(textOf("sys6-asof-health"), "缺值用「—」，不编时间也不填 0").toBe("—");
-    expect(textOf("sys6-summary"), "汇总句如实数出一失败").toBe("4 个数据源 · 成功 3 · 失败 1 · 数据源未接入 0");
-    expect(summaryBefore, "对照：失败前汇总是四成功").toBe("4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0");
+    expect(textOf("sys6-summary"), "汇总句如实数出一失败").toBe("4 个数据源 · 成功 3 · 失败 1 · 平台未提供数据源 0");
+    expect(summaryBefore, "对照：失败前汇总是四成功").toBe("4 个数据源 · 成功 4 · 失败 0 · 平台未提供数据源 0");
 
     // 从未被点过的那条腿：点 `sys-refresh-copy`，剪贴板收到完整请求编号，按钮转「已复制」，零额外请求。
     clipboard.copyTextToClipboard.mockClear();

@@ -104,7 +104,7 @@ export function SystemStatePanel({
         <div className="sys-state-denied" data-testid="sys-state-denied">
           <ShieldAlert className="sys-state-icon" aria-hidden="true" />
           <p className="sys-state-title">{title}</p>
-          <p className="sys-state-reason">{reason ?? "这块内容要么尚未接入本控制台，要么当前账号无权查看。"}</p>
+          <p className="sys-state-reason">{reason ?? "这块内容要么还没有接入本控制台，要么当前账号无权查看。"}</p>
           <RequestId id={requestId} legacyTestId={legacyRidTestId} />
           {applyHref ? (
             <a className="sys3-apply" href={applyHref} data-testid={applyTestId ?? "sys-state-apply"}>

@@ -35,17 +35,17 @@ export const PILOT_ROW: ProbeRow = {
   id: "bisheng",
   name: "业务平台",
   status: "unknown",
-  reason: "探针未接入，请看接入说明。",
+  reason: "平台未提供探针，请看接入说明。",
   requestId: null,
   detail: "GAP-05",
   lastSuccessAt: null,
-  lastSuccessReason: "探针未接入，没有上次成功记录。",
+  lastSuccessReason: "平台未提供探针，没有上次成功记录。",
   lastFailureAt: null,
-  lastFailureReason: "探针未接入，没有上次失败记录。",
+  lastFailureReason: "平台未提供探针，没有上次失败记录。",
   consecutiveSuccesses: null,
-  consecutiveReason: "探针未接入，没有连续成功次数。",
+  consecutiveReason: "平台未提供探针，没有连续成功次数。",
   asOf: null,
-  asOfReason: "探针未接入，没有采集时间。",
+  asOfReason: "平台未提供探针，没有采集时间。",
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -122,11 +122,11 @@ function emptyRow(id: string, name: string, status: ProbeStatus, reason: string,
     lastSuccessAt: null,
     lastSuccessReason: "平台未回显上次成功时间。",
     lastFailureAt: null,
-    lastFailureReason: "上游未回显上次失败时间。",
+    lastFailureReason: "平台未回显上次失败时间。",
     consecutiveSuccesses: null,
     consecutiveReason: "平台未回显连续成功次数。",
     asOf: null,
-    asOfReason: "上游未回显采集时间，不能用浏览器时间代替。",
+    asOfReason: "平台未回显采集时间，不能用浏览器时间代替。",
   };
 }
 
@@ -136,15 +136,15 @@ export function probeResult(id: string, result: PromiseSettledResult<unknown>, r
   if (result.status === "fulfilled") {
     const payload = result.value;
     const status = statusFromPayload(payload) ?? "healthy";
-    const row = emptyRow(id, name, status, status === "error" ? "上游自报异常，请看接入说明。" : "", null, null);
+    const row = emptyRow(id, name, status, status === "error" ? "平台自报异常，请看接入说明。" : "", null, null);
     row.lastSuccessAt = payloadTime(payload, LAST_SUCCESS_KEYS) ?? (status === "healthy" ? responseTime : null);
     row.lastSuccessReason = row.lastSuccessAt ? null : "平台未回显上次成功时间；本次探测也不是成功状态。";
     row.lastFailureAt = payloadTime(payload, LAST_FAILURE_KEYS) ?? (status === "error" ? responseTime : null);
-    row.lastFailureReason = row.lastFailureAt ? null : "上游未回显上次失败时间；本次探测没有失败。";
+    row.lastFailureReason = row.lastFailureAt ? null : "平台未回显上次失败时间；本次探测没有失败。";
     row.consecutiveSuccesses = pickNumber(payload, STREAK_KEYS);
     row.consecutiveReason = row.consecutiveSuccesses === null ? "平台未回显连续成功次数。" : null;
     row.asOf = payloadTime(payload, AS_OF_KEYS);
-    row.asOfReason = row.asOf ? null : "上游未回显采集时间，不能用浏览器时间代替。";
+    row.asOfReason = row.asOf ? null : "平台未回显采集时间，不能用浏览器时间代替。";
     return row;
   }
 
@@ -157,38 +157,38 @@ export function probeResult(id: string, result: PromiseSettledResult<unknown>, r
       const row = emptyRow(id, name, "healthy", "", requestId, `HTTP ${apiError.status}`);
       row.lastSuccessAt = responseTime;
       row.lastSuccessReason = null;
-      row.lastFailureReason = "本次返回的是错误响应；上游没有回显上次失败时间。";
-      row.asOfReason = "上游返回错误响应，没有可读取的采集时间。";
+      row.lastFailureReason = "本次返回的是错误响应；平台没有回显上次失败时间。";
+      row.asOfReason = "平台返回错误响应，没有可读取的采集时间。";
       return row;
     }
     const row = emptyRow(id, name, "error", "控制台服务未响应", requestId, null);
     row.lastFailureAt = responseTime;
     row.lastFailureReason = null;
-    row.lastSuccessReason = "本次没有连上控制台，也没有上游记录可读。";
+    row.lastSuccessReason = "本次没有连上控制台，也没有平台记录可读。";
     row.asOfReason = "本次没有连上控制台，没有采集时间。";
     return row;
   }
 
   if (apiError?.status === 0 || !apiError) {
     const row = emptyRow(id, name, "unknown", "控制台不可达，无法判定", requestId, null);
-    row.lastSuccessReason = "控制台不可达，没有上游记录可读。";
-    row.lastFailureReason = "控制台不可达，没有上游记录可读。";
+    row.lastSuccessReason = "控制台不可达，没有平台记录可读。";
+    row.lastFailureReason = "控制台不可达，没有平台记录可读。";
     row.asOfReason = "控制台不可达，没有采集时间。";
     return row;
   }
 
   if (apiError.status === 401 || apiError.status === 403 || apiError.status === 404) {
-    const row = emptyRow(id, name, "unknown", "接口未接入：这个读取口还没有对控制台开放。", requestId, `HTTP ${apiError.status}`);
-    row.lastSuccessReason = "接口未接入，没有可判定的上次成功记录。";
-    row.lastFailureReason = "接口未接入，没有可判定的上次失败记录。";
-    row.asOfReason = "接口未接入，没有采集时间。";
+    const row = emptyRow(id, name, "unknown", "平台未提供接口：这个读取口还没有对控制台开放。", requestId, `HTTP ${apiError.status}`);
+    row.lastSuccessReason = "平台未提供接口，没有可判定的上次成功记录。";
+    row.lastFailureReason = "平台未提供接口，没有可判定的上次失败记录。";
+    row.asOfReason = "平台未提供接口，没有采集时间。";
     return row;
   }
 
   const row = emptyRow(id, name, "error", "平台接口返回异常，请看接入说明。", requestId, `HTTP ${apiError.status}`);
   row.lastFailureAt = responseTime;
   row.lastFailureReason = null;
-  row.lastSuccessReason = "本次没有成功，也没有上游记录可读。";
+  row.lastSuccessReason = "本次没有成功，也没有平台记录可读。";
   row.asOfReason = "平台接口返回异常，没有可读取的采集时间。";
   return row;
 }

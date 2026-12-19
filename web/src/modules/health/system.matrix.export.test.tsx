@@ -308,7 +308,7 @@ describe("R204 — /system 导出的三值同源、筛选服从、缺值用词�
     expect(textOf("sys8-asof-console")).toBe("—");
     expect(textOf("sys8-asof-runtime")).toBe("—");
     expect(textOf("sys8-asof-health")).toBe("2026-11-19 23:17");
-    expect(textOf("sys15-trunc-status-console")).toBe("数据源未接入");
+    expect(textOf("sys15-trunc-status-console")).toBe("平台未提供数据源");
     expect(textOf("sys6-duration-console")).toMatch(/^\d+ ms$/);
 
     await clickNode("sys-refresh");

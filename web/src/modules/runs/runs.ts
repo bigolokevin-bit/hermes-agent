@@ -68,7 +68,7 @@ export function pageCapMoreText(): string {
 }
 
 export function pageCapTitle(): string {
-  return `运行列表读口按 since + limit=${PAGE_LIMIT} 取数（可带 status / employeeId / cursor）。读口用 nextCursor 表示这一页之外还有更多，本页的「加载更多」就按这个游标继续取；已加载的行数是已经取到的所有页之和，复制与导出也用同一个行数，不报全量。`;
+  return `运行列表数据源按 since + limit=${PAGE_LIMIT} 取数（可带 status / employeeId / cursor）。数据源用 nextCursor 表示这一页之外还有更多，本页的「加载更多」就按这个游标继续取；已加载的行数是已经取到的所有页之和，复制与导出也用同一个行数，不报全量。`;
 }
 
 /** Time-window filter. The ISO instant is computed when the ask happens. */
@@ -421,9 +421,9 @@ export function costReason(run: Pick<RunRow, "costStatus" | "costUsd">): string 
   if (state === "unknown") return "账本没有这条运行的计价记录，金额按未知处理";
   if (state === "missing") return "服务未返回计价状态，金额按未记录处理";
   if (run.costStatus === "estimated") return "金额为估算值";
-  if (run.costStatus === "mixed") return "金额含上游账本与估算两种来源";
+  if (run.costStatus === "mixed") return "金额含平台账本与估算两种来源";
   if (run.costUsd === null || run.costUsd === undefined) return "服务未返回金额";
-  return "金额来自上游账本";
+  return "金额来自平台账本";
 }
 
 export function usd(v: number | null | undefined): string {

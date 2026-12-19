@@ -94,7 +94,7 @@ describe("SecurityModulePage", () => {
     for (const status of [403, 404]) {
       api.fetchJSON.mockImplementation((url: string) => Promise.reject(new ApiError("hidden", { status, body: "{}", url })));
       await render();
-      expect(q("sec5-gap")?.textContent).toContain("安全配置未接入");
+      expect(q("sec5-gap")?.textContent).toContain("平台未提供安全配置");
       expect(q("sec5-gap")?.getAttribute("title")).toBe("GAP-SEC5-01");
       expect(q("sec5-risk-gap")).toBeTruthy();
       expect(document.body.textContent).not.toContain("GAP-");
@@ -130,7 +130,7 @@ describe("SecurityModulePage", () => {
       return Promise.resolve({ events: [] });
     });
     await render();
-    expect(q("sec5-gap")?.textContent).toContain("安全配置未接入");
+    expect(q("sec5-gap")?.textContent).toContain("平台未提供安全配置");
     expect(q("sec5-gap")?.textContent).toContain("不猜成已配置或未配置");
     expect(q("sec5-state-session")?.textContent).toBe("未知");
     expect(q("sec5-state-twoFactor")?.textContent).toBe("未知");

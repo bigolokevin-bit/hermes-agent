@@ -12,7 +12,7 @@ const manifest: ModuleManifest = {
     route: "#/system",
     kind: "reuse",
     reuse: () => import("./HealthPage").then((m) => ({ default: m.HealthPage })),
-    dataSource: "/api/hermes-summary + BFF/domain 真探针",
+    dataSource: "/api/hermes-summary + 平台接口/domain 真探针",
   }],
 };
 

@@ -26,7 +26,7 @@ export const PUMP_STALE_MS = 90_000;
 export const PUMP_NOT_WIRED_CODES = ["console.unknown_route", "pump.status_not_wired"] as const;
 
 /** Engineering context: title tooltip only, never screen text. */
-export const PUMP_NOT_WIRED_TITLE = "端点尚未接入（console.unknown_route）";
+export const PUMP_NOT_WIRED_TITLE = "平台未提供端点（console.unknown_route）";
 
 const SESSION_HEADER = "X-Hermes-Session-Token";
 

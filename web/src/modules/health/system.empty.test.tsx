@@ -206,7 +206,7 @@ describe("R212 — /system 空态、未接入与错误锚互斥", () => {
     expect(q("hlt5-page")).not.toBeNull();
     expect(all("sys6-row-")).toHaveLength(4);
     expect(q("sys6-row-health")?.getAttribute("data-status")).toBe("ok");
-    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 4 · 失败 0 · 平台未提供数据源 0");
     // No refresh has run, so no read stamp exists yet.
     expect(q("sys-updated-at")).toBeNull();
     expect(api.fetchJSON.mock.calls.filter((c) => c[0] !== undefined)).toHaveLength(4);
@@ -229,9 +229,9 @@ describe("R212 — /system 空态、未接入与错误锚互斥", () => {
     // three controls.
     for (const id of ["health", "console", "runtime", "domain"]) {
       expect(q(`sys6-row-${id}`)?.getAttribute("data-status")).toBe("unwired");
-      expect(textOf(`sys15-trunc-status-${id}`)).toBe("数据源未接入");
+      expect(textOf(`sys15-trunc-status-${id}`)).toBe("平台未提供数据源");
     }
-    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 0 · 失败 0 · 数据源未接入 4");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 0 · 失败 0 · 平台未提供数据源 4");
     const exportButton = q<HTMLButtonElement>("sys7-export")!;
     const pipeButton = q<HTMLButtonElement>("sys10-copy")!;
     const tabButton = q<HTMLButtonElement>("sys-matrix-copy")!;
@@ -239,8 +239,8 @@ describe("R212 — /system 空态、未接入与错误锚互斥", () => {
     expect(pipeButton.disabled).toBe(true);
     expect(tabButton.disabled).toBe(true);
     expect(exportButton.title).toContain("没有可导出");
-    expect(pipeButton.title).toContain("当前没有可导出/复制的可用数据源行：数据源未接入或读取失败");
-    expect(tabButton.title).toContain("当前没有可导出/复制的可用数据源行：数据源未接入或读取失败");
+    expect(pipeButton.title).toContain("当前没有可导出/复制的可用数据源行：平台未提供数据源或读取失败");
+    expect(tabButton.title).toContain("当前没有可导出/复制的可用数据源行：平台未提供数据源或读取失败");
     expect(textOf("sys7-export-count")).toBe("—");
     expect(container.textContent).not.toMatch(/undefined|null|NaN|\[object/);
 

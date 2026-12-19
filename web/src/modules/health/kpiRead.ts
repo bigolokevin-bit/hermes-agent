@@ -89,7 +89,7 @@ function sourceGapWord(state: string | null, reason: string | null): string | nu
   const head = state === "degraded" ? "读源降级" : `读源${state ?? "未报状态"}`;
   const tail = reason === null
     ? null
-    : SOURCE_REASON_WORD[reason] ?? (reason.startsWith("http_") ? `上游 HTTP ${reason.slice(5)}` : null);
+    : SOURCE_REASON_WORD[reason] ?? (reason.startsWith("http_") ? `平台 HTTP ${reason.slice(5)}` : null);
   return tail === null ? head : `${head}（${tail}）`;
 }
 

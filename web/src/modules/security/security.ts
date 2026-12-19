@@ -137,7 +137,7 @@ export async function loadRisk(): Promise<RiskState> {
       }
     } catch (err) {
       if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
-        return { phase: "gap", message: "高危操作审计读取未接入，或当前账号无权读取；不展示样例。" };
+        return { phase: "gap", message: "平台未提供高危操作审计读取，或当前账号无权读取；不展示样例。" };
       }
       if (err instanceof ApiError && !firstError) firstError = err;
     }

@@ -83,10 +83,10 @@ const PRESENTATION: Record<PumpKind, {
     retry: false,
   },
   failed: {
-    badge: "未读到",
+    badge: "没读到",
     tone: "warning",
     line: () => "这次没读到 pump 状态",
-    note: "只说明这一腿没读成功，不等于 pump 未接入，也不等于它停了。",
+    note: "只说明这一腿没读成功，不等于平台未提供 pump，也不等于它停了。",
     retry: true,
   },
 };
@@ -94,7 +94,7 @@ const PRESENTATION: Record<PumpKind, {
 function wrapperTitle(view: PumpView): string | undefined {
   if (view.kind === "notWired") return `${PUMP_GAP} · ${PUMP_NOT_WIRED_TITLE}`;
   if (view.kind === "failed") return view.detail || undefined;
-  return [view.detail, view.state ? `上游自报：${view.state}` : null].filter(Boolean).join(" · ") || undefined;
+  return [view.detail, view.state ? `平台自报：${view.state}` : null].filter(Boolean).join(" · ") || undefined;
 }
 
 export function PumpHeartbeat({ preview = null, refreshTick = 0 }: PumpHeartbeatProps) {
@@ -116,7 +116,7 @@ export function PumpHeartbeat({ preview = null, refreshTick = 0 }: PumpHeartbeat
           kind,
           moment: beijingMinute(status.tickAt),
           state: status.state,
-          detail: status.tickAt ? `上游原文：${status.tickAt}` : "响应里没有可解析的心跳时刻。",
+          detail: status.tickAt ? `平台原文：${status.tickAt}` : "响应里没有可解析的心跳时刻。",
         });
       })
       .catch((error: unknown) => {

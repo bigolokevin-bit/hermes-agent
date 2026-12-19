@@ -17,7 +17,7 @@ export const SOURCE_STATUS_LABEL: Record<SourceStatus, string> = {
   ok: "成功",
   degraded: "降级",
   failed: "失败",
-  unwired: "数据源未接入",
+  unwired: "平台未提供数据源",
   skipped: "预览未读取",
 };
 
@@ -172,7 +172,7 @@ export function failureRead(error: unknown): SourceRead {
   if (api && (api.status === 403 || api.status === 404)) {
     return {
       status: "unwired",
-      statusReason: "数据源未接入：这个数据源还没有对控制台开放。",
+      statusReason: "平台未提供数据源：这个数据源还没有对控制台开放。",
       durationMs: null,
       durationReason: "请求失败，没有可用的本次耗时。",
       asOf: null,

@@ -108,7 +108,7 @@ function RiskList({ state, onRetry }: { state: RiskState; onRetry: () => void })
   if (state.phase === "gap") {
     return (
       <div className="sec5-error" data-testid="sec5-risk-gap" title={SEC_GAP}>
-        <b>高危操作未接入</b>
+        <b>平台未提供高危操作</b>
         <p>{state.message}</p>
         <RequestId id={null} testid="sec5-risk-request-id" />
       </div>
@@ -221,7 +221,7 @@ export function SecurityModulePage(): ReactNode {
         <Card><CardContent className="sec5-card" data-testid="sec5-empty">安全配置未提供可展示项；这不是把缺失当成已配置。</CardContent></Card>
       ) : view.phase === "gap" ? (
         <div className="sec5-error" data-testid="sec5-gap" title={SEC_GAP}>
-          <b>安全配置未接入</b>
+          <b>平台未提供安全配置</b>
           <p>平台侧配置读取尚未对控制台开放；下面按未知显示，不猜成已配置或未配置。</p>
           <RequestId id={view.requestId} testid="sec5-gap-request-id" />
         </div>
@@ -237,10 +237,10 @@ export function SecurityModulePage(): ReactNode {
         <Section title="登录与会话" testid="sec5-session">
           {session.length ? session.map((item) => item.key === "twoFactor" ? (
             <div key={item.key} data-testid="sec5-mfa"><ItemRow item={item} /></div>
-          ) : <ItemRow key={item.key} item={item} />) : <p className="sec5-note">未读到登录与会话配置；不填默认值。</p>}
+          ) : <ItemRow key={item.key} item={item} />) : <p className="sec5-note">平台未提供登录与会话配置；不填默认值。</p>}
         </Section>
         <div data-testid="sec5-keyring"><Section title="密钥与凭据" testid="sec5-secrets">
-          {secrets.length ? secrets.map((item) => <ItemRow key={item.key} item={item} />) : <p className="sec5-note">未读到密钥配置；不展示任何密钥值。</p>}
+          {secrets.length ? secrets.map((item) => <ItemRow key={item.key} item={item} />) : <p className="sec5-note">平台未提供密钥配置；不展示任何密钥值。</p>}
           <p className="sec5-note">这里只显示已配置 / 未配置 / 未知，不显示密钥内容。</p>
         </Section></div>
       </div>

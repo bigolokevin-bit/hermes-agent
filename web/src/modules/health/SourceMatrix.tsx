@@ -103,7 +103,7 @@ export function SourceMatrix() {
     q ? `搜索命中 ${searchedRows.length} / ${rows.length} 个数据源` : `${searchedRows.length} 个数据源`,
     `成功 ${counts.ok ?? 0}`,
     `失败 ${counts.failed ?? 0}`,
-    `数据源未接入 ${counts.unwired ?? 0}`,
+    `平台未提供数据源 ${counts.unwired ?? 0}`,
   ].join(" · ");
 
   const exportRows = csvRows(sortedRows);
@@ -121,7 +121,7 @@ export function SourceMatrix() {
   const matrixText = toMatrixText(sortedRows);
   const copyDisabled = searchedRows.length === 0 || matrixBlocked;
   const matrixBlockTitle = matrixBlocked
-    ? "当前没有可导出/复制的可用数据源行：数据源未接入或读取失败。"
+    ? "当前没有可导出/复制的可用数据源行：平台未提供数据源或读取失败。"
     : null;
 
   async function copyMatrix() {

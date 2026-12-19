@@ -214,7 +214,7 @@ describe('OverviewView', () => {
     expect(employeeCard?.textContent).not.toContain('GAP-');
     expect(container.querySelector('[data-testid="ov6-kpi-gaps"]')?.textContent).toContain('风险口径');
     expect(employeeCard?.querySelector('[data-testid="ov6-kpi-employees-status"]')?.getAttribute('title')).toContain('数据源');
-    expect(employeeCard?.querySelector('.ov5-kpi-issue')?.textContent).toContain('风险矩阵未接入');
+    expect(employeeCard?.querySelector('.ov5-kpi-issue')?.textContent).toContain('平台未提供风险矩阵');
     expect(employeeCard?.querySelector('[data-testid="ov6-kpi-employees-issue-retry"]')).toBeTruthy();
   });
 

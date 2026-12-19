@@ -86,9 +86,9 @@ export function sourceStamp(state: Loadable<unknown> | null): SourceStamp {
   if (state.k === 'loading') return { shown: null, reason: '数据还在读取', readTime: false };
   if (state.k === 'error') return { shown: null, reason: failureCopy('read_failed').headline, readTime: false };
   const raw = rawStamp(state.data);
-  if (!raw) return { shown: null, reason: '上游响应没有带采集时间', readTime: false };
+  if (!raw) return { shown: null, reason: '平台响应没有带采集时间', readTime: false };
   const shown = beijing(raw);
-  if (shown === '—') return { shown: null, reason: '上游采集时间无法解析', readTime: false };
+  if (shown === '—') return { shown: null, reason: '平台采集时间无法解析', readTime: false };
   return { shown, reason: null, readTime: stampSource(state.data) === 'bff-read-time' };
 }
 
@@ -439,7 +439,7 @@ export function overviewSummaryText(input: {
     '运营总览摘要',
     input.asOf
       ? `数据截至 ${input.asOf}（北京时间）`
-      : '数据截至 —（只认上游采集时间，前端时钟不顶替）',
+      : '数据截至 —（只认平台采集时间，前端时钟不顶替）',
   ];
   for (const row of input.rows) {
     lines.push(`- ${row.label}：${row.value}｜来源 ${row.source ?? '—'}｜采集时刻 ${row.stamp ?? '—'}`);

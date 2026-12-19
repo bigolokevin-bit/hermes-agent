@@ -374,7 +374,7 @@ export function HealthPage() {
         data-testid="hlt5-caliber"
         title="口径：探针=一次 HTTP 往返，延迟按浏览器侧计时；缺值不补 0、不估算，也不用本机时钟补采集时刻"
       >
-        范围 本次读取 · 更新 {updatedAt ?? "未读到"}
+        范围 本次读取 · 更新 {updatedAt ?? "没读到"}
         {slowestMs === null ? "" : ` · 最慢一条 ${slowestMs} ms`}
         {" · 对象 "}{total} 个探测项
         {gapCells.length === 0 ? null : (

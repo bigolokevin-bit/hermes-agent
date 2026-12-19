@@ -331,7 +331,7 @@ export function AsofLine({ states, waiting = false }: { states: Array<Loadable<u
       <p
         className="ov5-fresh"
         data-testid="ov6-asof"
-        title={readTime ? "上游响应未提供采集时间，此处为 BFF 读取时刻；取最新的一个上屏" : "取各来源响应自带的采集时间，最新的一个上屏"}
+        title={readTime ? "平台响应未提供采集时间，此处为平台接口读取时刻；取最新的一个上屏" : "取各来源响应自带的采集时间，最新的一个上屏"}
       >
         <IconClock className="ov5-i ov5-i-13" />
         <span>{`${readTime ? '读取时刻' : '采集时刻'} 北京时间 ${newest}`}</span>
@@ -380,7 +380,7 @@ export function Freshness({ items, testid }: { items: StampSource[]; testid?: st
       : primary.reason
         ? `本来源未带 asOf，沿用本页采集时刻；原因：${primary.reason}`
         : readTime
-          ? '上游未返回采集时刻；此处为 BFF 读取时刻（asOfSource=bff-read-time）'
+          ? '平台未返回采集时刻；此处为平台接口读取时刻（asOfSource=bff-read-time）'
           : null;
   // 页面总时间已在页头 AsofLine 与页脚上屏：同一分钟不再在卡脚重复，
   // 时间连同「数据截至」口径进 title；readTime 口径不同，不去重。
@@ -423,7 +423,7 @@ export function IssueRows({
             <span>
               {
                   unwired
-                    ? `${issue.label}未接入：${issue.state.message}`
+                    ? `平台未提供${issue.label}：${issue.state.message}`
                     : denied
                       ? failureCopy('forbidden', { subject: issue.label }).headline
                       : `${issue.label}：${failureCopy('read_failed').headline}`

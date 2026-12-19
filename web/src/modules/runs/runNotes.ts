@@ -39,7 +39,7 @@ export const RUN_NOTE_ROWS: readonly RunNote[] = [
     key: "status",
     area: "状态",
     path: "/api/runs?…&status=",
-    scope: "只在主读口上按状态过滤；作为兜底的统计读口不接受这个参数，也不带它。",
+    scope: "只在主数据源上按状态过滤；作为兜底的统计数据源不接受这个参数，也不带它。",
     missing: "未识别的状态按全部状态读取，地址里的原值不改写。",
   },
   {
@@ -52,7 +52,7 @@ export const RUN_NOTE_ROWS: readonly RunNote[] = [
   {
     key: "state",
     area: "状态机",
-    path: "不读写口",
+    path: "不执行写操作",
     scope: "只做四态预览：正常读取之外的加载、空、失败、看不到，都是按地址直接画的复现腿。",
     missing: "复现腿不向服务要数据，也不把没读到的算成 0。",
   },

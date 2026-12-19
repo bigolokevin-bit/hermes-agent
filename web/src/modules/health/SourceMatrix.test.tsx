@@ -121,7 +121,7 @@ describe("source matrix", () => {
     expect(q("sys6-asof-health")?.textContent).toBe("2026-11-19 23:17");
     expect(q("sys6-duration-health")?.textContent).toMatch(/^\d+ ms$/);
 
-    expect(q("sys6-status-console")?.textContent).toContain("数据源未接入");
+    expect(q("sys6-status-console")?.textContent).toContain("平台未提供数据源");
     expect(q("sys6-status-console")?.textContent).toContain("去申请开通");
     expect(q("sys6-apply-console")?.getAttribute("href")).toBe("#/approvals");
     expect(q("sys6-status-console")?.getAttribute("title")).toBe("GAP-SYS6-01");
@@ -183,7 +183,7 @@ describe("source matrix", () => {
     expect(healthLine).toContain("系统健康清单 | /agent-api/api/health | 成功 | ");
     expect(healthLine).toMatch(/\| \d+ ms \| 2026-11-19 23:17$/);
     const consoleLine = lines.find((line) => line.includes("控制台服务探针"));
-    expect(consoleLine).toContain("| 数据源未接入 |");
+    expect(consoleLine).toContain("| 平台未提供数据源 |");
     expect(consoleLine?.endsWith("| —")).toBe(true);
     expect(api.fetchJSON).toHaveBeenCalledTimes(4);
     expect(q("sys10-fallback")).toBeNull();

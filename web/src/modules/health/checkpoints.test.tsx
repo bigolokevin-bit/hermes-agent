@@ -234,7 +234,7 @@ describe("checkpointFailure — 失败话术只走公共表", () => {
   it("status 0（没连上）说超时族，不说「未接入」", () => {
     const gap = checkpointFailure(new ApiError("x", { status: 0, body: "", url: CHECKPOINTS_PATH })).gap ?? "";
     expect(gap).toContain("控制台暂时没有回应");
-    expect(gap).not.toContain("未接入");
+    expect(gap).not.toContain("平台未提供");
   });
 
   it("HTTP 失败说读失败族，状态码与请求编号只进括号", () => {
@@ -251,6 +251,6 @@ describe("checkpointFailure — 失败话术只走公共表", () => {
     expect(kpi.sessions).toBeNull();
     expect(kpi.sizeMb).toBeNull();
     expect(kpi.gap ?? "").toContain("这次没能读取这项数据");
-    expect(kpi.gap ?? "").not.toContain("未接入");
+    expect(kpi.gap ?? "").not.toContain("平台未提供");
   });
 });
