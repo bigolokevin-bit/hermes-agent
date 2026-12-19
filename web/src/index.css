@@ -275,3 +275,13 @@ html[dir="rtl"] {
   direction: rtl;
 }
 
+/* PC-5 字号地板（2026-12-19 裁定）：本仓主题根字号 15px 使 Tailwind text-xs
+ * （0.75rem）实值 11.25px，低于辅助文案 ≥12px 地板。此处以令牌形制中和：
+ * max(var(--font-size-1), 0.75rem) 在 15px 根下恒 12px，Large 主题（18px 根）
+ * 下 0.75rem=13.5px 仍随主题缩放。本规则不包 @layer，按层叠规则压过 Tailwind
+ * 分层 utilities；值内含 var(--font-size-1)，font-scale 门判令牌不占棘轮名额，
+ * check-type-ladder 对 max(...) 无命中。只改 font-size，line-height 照旧。 */
+.text-xs {
+  font-size: max(var(--font-size-1), 0.75rem);
+}
+
