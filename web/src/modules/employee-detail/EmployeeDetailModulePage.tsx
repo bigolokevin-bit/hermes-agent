@@ -649,7 +649,8 @@ const CONFIG_SUBS: ReadonlyArray<{ id: ConfigSub; label: string; writable: boole
   { id: "channels", label: "通信渠道", writable: true },
   { id: "budget", label: "费用与用量", writable: true },
 ];
-/** 旧 ?sub= → 新分类；保持旧深链可读。变更提案/历史版本落到「证据 → 变更记录」。 */
+/** 旧 ?sub= → 新分类；保持旧深链可读。变更提案/历史版本落「基本资料」，
+ * 并由 edcfg-changes-moved 横幅指路「证据 → 变更记录」（见 ConfigZone）。 */
 /**
  * 旧一级项 testid → 新分类：既有探针与深链仍按旧名点击，落到父项。
  * 这些别名是不可见的 sr-only 锚点，不新增可见条目；等测试全部改到新名后可以删。

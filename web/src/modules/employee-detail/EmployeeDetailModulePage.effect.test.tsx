@@ -642,10 +642,39 @@ describe("配置页六分类（wave-4C）", () => {
       }));
       // 标签里还挂着状态签，取首段即可。
       expect(items.map((i) => i.id)).toEqual(["profile", "access", "capability", "knowledge", "channels", "budget"]);
-      expect(items[0]?.label.startsWith("基本资料")).toBe(true);
+      // PC-5/R-CONFIG-1：六标签逐一断言（此前只钉首项，台账 3.1 验收的「左栏六项」要逐字核）。
+      const expectLabels: ReadonlyArray<[string, string]> = [
+        ["profile", "基本资料"], ["access", "权限与访问"], ["capability", "工作能力"],
+        ["knowledge", "知识与记忆"], ["channels", "通信渠道"], ["budget", "费用与用量"],
+      ];
+      for (const [id, label] of expectLabels) {
+        expect(items.find((i) => i.id === id)?.label.startsWith(label), id).toBe(true);
+      }
       expect(qid("edcfg-rail-item-proposals")).toBeNull();
       expect(qid("edcfg-rail-item-versions")).toBeNull();
     });
+  });
+  it("PC-5：权限摘要与 375 分类下拉在默认配置视图存在（六选项齐）", async () => {
+    serveAll();
+    await renderAt(at("config"));
+    // 1440 首屏「基本资料 + 权限摘要」的摘要段。
+    const summary = qid("edcfg-permission-summary");
+    expect(summary).toBeTruthy();
+    expect((summary?.textContent ?? "").includes("权限摘要")).toBe(true);
+    // 375 档 RailGrid 的一行下拉（≤767px 显 select 隐竖排 nav）。
+    expect(qid("edcfg-rail-select")).toBeTruthy();
+    for (const id of ["profile", "access", "capability", "knowledge", "channels", "budget"]) {
+      expect(qid(`edcfg-rail-option-${id}`), id).toBeTruthy();
+    }
+  });
+  it("PC-5：?sub=proposals 深链与 versions 同形（落基本资料 + 指路变更记录横幅）", async () => {
+    serveAll();
+    await renderAt(at("config&sub=proposals"));
+    expect(qid("edcfg-changes-moved")).toBeTruthy();
+    const link = qid("edcfg-changes-moved")?.querySelector("a");
+    expect(link?.getAttribute("href") ?? "").toContain("zone=evidence");
+    expect(link?.getAttribute("href") ?? "").toContain("sub=changes");
+    expect(qid("edcfg-rail")?.querySelector('[data-sub="profile"]')?.getAttribute("aria-current")).toBe("true");
   });
 
   it("旧 ?sub=versions|proposals 深链仍可达，并指向证据区「变更记录」", async () => {
