@@ -171,7 +171,7 @@ function RowCells({ row, index }: { row: DelegationRow; index: number }): ReactN
       </span>
       <div className="col-span-2 min-w-0 sm:col-span-7">
         <details className="min-w-0" data-testid={`${base}-more`}>
-          <summary className="cursor-pointer select-none text-[11px] text-muted-foreground underline underline-offset-2">
+          <summary className="cursor-pointer select-none text-xs text-muted-foreground underline underline-offset-2">
             展开明细
           </summary>
           <dl className="mt-1 grid min-w-0 grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
@@ -218,13 +218,13 @@ function RowCells({ row, index }: { row: DelegationRow; index: number }): ReactN
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <TechnicalDisclosure lines={technical} testId={`${base}-tech`} />
           <span
-            className="min-w-0 break-words text-[11px] text-muted-foreground"
+            className="min-w-0 break-words text-xs text-muted-foreground"
             data-testid={`${base}-code`}
             title={row.delegationId}
           >
             {`委托 · ${shortCode(row.delegationId) || NOT_RECORDED}`}
           </span>
-          <span className="min-w-0 break-words text-[11px] text-muted-foreground" title={row.createdAt ?? undefined}>
+          <span className="min-w-0 break-words text-xs text-muted-foreground" title={row.createdAt ?? undefined}>
             {created.text ? `提出于 ${created.text}` : `提出时间${NOT_RECORDED}`}
           </span>
         </div>
@@ -246,7 +246,7 @@ function DetailLine({
 }): ReactNode {
   return (
     <div className="flex min-w-0 flex-wrap items-baseline gap-x-2" data-testid={testId} title={title}>
-      <dt className="shrink-0 text-[11px] text-muted-foreground">{label}</dt>
+      <dt className="shrink-0 text-xs text-muted-foreground">{label}</dt>
       <dd className="m-0 min-w-0 break-words">{children}</dd>
     </div>
   );
@@ -308,7 +308,7 @@ function ChainView({ rows }: { rows: DelegationRow[] }): ReactNode {
                   <span className="min-w-0 break-words text-sm font-medium" title={group.title ?? undefined}>
                     {`委托方 · ${group.text}`}
                   </span>
-                  <span className="min-w-0 break-words text-[11px] text-muted-foreground">
+                  <span className="min-w-0 break-words text-xs text-muted-foreground">
                     {`本页 ${group.rows.length} 条（只数这一页，不是全量）`}
                   </span>
                 </div>
@@ -337,7 +337,7 @@ function ChainView({ rows }: { rows: DelegationRow[] }): ReactNode {
                         <span className="min-w-0 break-words text-muted-foreground" data-testid={`col5-chain-node-${gIndex}-${rIndex}-at`} title={row.createdAt ?? undefined}>
                           {at.text ? at.text : `提出时间${NOT_RECORDED}`}
                         </span>
-                        <span className="min-w-0 break-words text-[11px] text-muted-foreground" title={row.delegationId}>
+                        <span className="min-w-0 break-words text-xs text-muted-foreground" title={row.delegationId}>
                           {`委托 · ${shortCode(row.delegationId) || NOT_RECORDED}`}
                         </span>
                       </li>

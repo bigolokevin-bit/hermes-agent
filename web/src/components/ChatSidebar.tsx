@@ -638,7 +638,7 @@ export function ChatSidebar({
     >
       {!error && (sidecarUnavailable || feedUnavailable) && (
         <div
-          className="flex flex-wrap items-baseline gap-x-2 text-[11px] leading-snug text-text-tertiary"
+          className="flex flex-wrap items-baseline gap-x-2 text-xs leading-snug text-text-tertiary"
           role="status"
           data-testid="chat-sidebar-activity-unavailable"
         >

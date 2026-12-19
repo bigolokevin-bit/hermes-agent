@@ -352,7 +352,7 @@ function StatStrip({ stats }: { stats: HeaderStats }) {
                 {shown}
               </dd>
               {short ? (
-                <dd className="m-0 text-[11px] edw-muted" data-testid={`ed5-stat-${cell.key}-meta`}>
+                <dd className="m-0 text-xs edw-muted" data-testid={`ed5-stat-${cell.key}-meta`}>
                   {short}
                 </dd>
               ) : null}

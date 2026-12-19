@@ -154,7 +154,7 @@ export function IdentityMenu({ collapsed = false }: { collapsed?: boolean }): Re
               className={
                 collapsed
                   ? "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-xs font-medium"
-                  : "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border text-[10px] font-medium"
+                  : "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border text-xs font-medium"
               }
             >
               {initial}
@@ -165,7 +165,7 @@ export function IdentityMenu({ collapsed = false }: { collapsed?: boolean }): Re
                   {who.display}
                 </span>
                 {/* 角色经中文映射上屏（未知回退原文）；租户不进主行（禁裸 ID，租户只在弹层）。 */}
-                <span className="truncate text-[10px] text-muted-foreground" data-testid="idn5-role">
+                <span className="truncate text-xs text-muted-foreground" data-testid="idn5-role">
                   {who.role}
                 </span>
               </span>
@@ -190,7 +190,7 @@ export function IdentityMenu({ collapsed = false }: { collapsed?: boolean }): Re
           }}
         >
           <dl className="mb-2 flex flex-col gap-1 text-xs">
-            <dt className="text-[10px] uppercase text-muted-foreground">租户</dt>
+            <dt className="text-xs uppercase text-muted-foreground">租户</dt>
             <dd className="break-all text-muted-foreground" data-testid="idn5-tenant">
               {who.tenant}
             </dd>

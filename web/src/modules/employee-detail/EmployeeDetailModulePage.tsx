@@ -818,7 +818,7 @@ function clockTime(at: number): string {
  */
 function SourceLine({ source, at, testid }: { source: string; at: number | null; testid: string }) {
   return (
-    <p className="px-4 py-2 text-[11px] text-white/45" data-testid={testid}>
+    <p className="px-4 py-2 text-xs text-white/45" data-testid={testid}>
       {at === null
         ? `数据来源：${source}`
         : `数据来源：${source} · 读取于 ${clockTime(at)}`}
@@ -1163,7 +1163,7 @@ function IdentityEditor({
       <CardContent className="p-0">
         <div className="ui-c-head">
           <h3 className="ui-c-head-title">身份与组织</h3>
-          <span className="text-[11px] text-white/45" data-testid="edcfg-id-revision">
+          <span className="text-xs text-white/45" data-testid="edcfg-id-revision">
             {rev === null ? "档案版本未回传" : `版本 ${rev}`}
           </span>
         </div>
@@ -1228,7 +1228,7 @@ function IdentityEditor({
               {saving ? "保存中…" : "保存"}
             </Button>
             {dirty && !saving ? (
-              <span className="text-[11px] text-white/60" data-testid="edcfg-id-dirty">未保存改动</span>
+              <span className="text-xs text-white/60" data-testid="edcfg-id-dirty">未保存改动</span>
             ) : null}
             <Button
               size="sm"
@@ -1240,7 +1240,7 @@ function IdentityEditor({
             >
               转交责任人
             </Button>
-            <span className="text-[11px] text-white/45">姓名 ≤ {NAME_MAX} 字，岗位 ≤ {TITLE_MAX} 字，部门 ≤ {DEPARTMENT_MAX} 字。</span>
+            <span className="text-xs text-white/45">姓名 ≤ {NAME_MAX} 字，岗位 ≤ {TITLE_MAX} 字，部门 ≤ {DEPARTMENT_MAX} 字。</span>
           </div>
           <SaveFeedback
             state={state}
@@ -1365,7 +1365,7 @@ function IdentityLinksCard({ empId }: { empId: string }) {
  <CardContent className="p-0">
  <div className="ui-c-head">
  <h3 className="ui-c-head-title">身份绑定</h3>
- <span className="text-[11px] text-white/45">仅查看：绑定暂不能在页面上修改。</span>
+ <span className="text-xs text-white/45">仅查看：绑定暂不能在页面上修改。</span>
  </div>
  {state.k === "loading" ? (
  <p className="edw-write-note" role="status" data-testid="edcfg-id-links-loading">正在读取身份绑定…</p>
@@ -1738,7 +1738,7 @@ function PermissionSection({ empId }: { empId: string }) {
                     );
                   })}
                 </ul>
-                <p className="px-4 py-2 text-[11px] text-white/45">
+                <p className="px-4 py-2 text-xs text-white/45">
                   判定函数复用值班台四门（readiness 纯函数）；V1 单腿（工位）、V3 策略腿未接线，整门如实标「未接策略」。
                   {stations.phase === "failed" || evidence.phase === "failed" ? (
                     <button type="button" onClick={() => { stationsRetry(); evidenceRetry(); }} className="ml-1 underline underline-offset-2">重试证据腿</button>
@@ -1819,7 +1819,7 @@ function AccessCard({ empId }: { empId: string }) {
       <CardContent className="p-0">
         <div className="ui-c-head">
           <h3 className="ui-c-head-title">访问范围</h3>
-          <span className="text-[11px] text-white/45">谁能和这位员工对话</span>
+          <span className="text-xs text-white/45">谁能和这位员工对话</span>
         </div>
         {res.phase === "loading" ? (
           <p className="edw-write-note" data-testid="edcfg-access-loading">正在读取访问范围…</p>
@@ -2126,7 +2126,7 @@ function AccessEditor({
           {saving ? "保存中…" : "保存访问范围"}
         </Button>
         {dirty && !saving ? (
-          <span className="text-[11px] text-white/60" data-testid="edcfg-access-dirty">未保存改动</span>
+          <span className="text-xs text-white/60" data-testid="edcfg-access-dirty">未保存改动</span>
         ) : null}
       </div>
       {emptyAllowlist ? (
@@ -2300,7 +2300,7 @@ function GrantPanel({ empId, grants }: { empId: string; grants: Rec[] }) {
         </ul>
       )}
       {created.filter((c) => !c.id || revoked[c.id] === undefined).length > 0 ? (
-        <div className="px-4 py-2 text-[11px] text-white/55" data-testid="edcfg-perm-grant-created-list">
+        <div className="px-4 py-2 text-xs text-white/55" data-testid="edcfg-perm-grant-created-list">
           <span>本次新建（尚未进入有效授权）：</span>
           {created
             .filter((c) => !c.id || revoked[c.id] === undefined)
@@ -2425,7 +2425,7 @@ function GrantPanel({ empId, grants }: { empId: string; grants: Rec[] }) {
           >
             {saving ? "创建中…" : "创建授权"}
           </Button>
-          <span className="text-[11px] text-white/45">有效期没有默认值，表单预填 7 天后，请按实际需要调整。</span>
+          <span className="text-xs text-white/45">有效期没有默认值，表单预填 7 天后，请按实际需要调整。</span>
         </div>
         <SaveFeedback
           state={formState}
@@ -2543,7 +2543,7 @@ function CapabilitySection({ empId }: { empId: string }) {
                   ]}
                 />
                 <SourceLine source="能力矩阵" at={at} testid="edcfg-source-capability" />
-                <p className="px-4 py-2 text-[11px] text-white/45" data-testid="edcfg-cap-note">
+                <p className="px-4 py-2 text-xs text-white/45" data-testid="edcfg-cap-note">
                   能力矩阵不支持按员工过滤，本页为前端筛选。
                 </p>
               </CardContent>
@@ -2578,7 +2578,7 @@ function CapabilitySection({ empId }: { empId: string }) {
                 return (
                   <li key={`${name || i}`} className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-4 py-2" data-testid={`edcfg-skills-row-${i}`}>
                     <span className="min-w-0 flex-1 truncate text-sm" title={name}>{name || "—"}</span>
-                    <span className="flex items-center gap-2 text-[11px] text-white/50">
+                    <span className="flex items-center gap-2 text-xs text-white/50">
                       {locked ? <span data-testid={`edcfg-skills-locked-${i}`}>已锁定</span> : null}
                       {yesNo(enabled)}
                       <Button
@@ -2594,13 +2594,13 @@ function CapabilitySection({ empId }: { empId: string }) {
                   </li>
                 );
               })}
-              <li className="px-4 py-2 text-[11px] text-white/45">
+              <li className="px-4 py-2 text-xs text-white/45">
                 共 {skills.data.length} 条；保存后，下一次对话开始时生效。
               </li>
             </ul>
           )}
           {skillError ? (
-            <p className="px-4 pb-2 text-[11px] text-red-300/80" data-testid="edcfg-skills-toggle-error">{skillError}</p>
+            <p className="px-4 pb-2 text-xs text-red-300/80" data-testid="edcfg-skills-toggle-error">{skillError}</p>
           ) : null}
           <SourceLine source="技能目录" at={skills.phase === "ready" ? skills.at : null} testid="edcfg-source-skills" />
         </CardContent>
@@ -2717,7 +2717,7 @@ body: JSON.stringify({ enabled, profile: profileName, all_channels: true }),
                   <li key={`${pickString(t.name) ?? i}`} className="px-4 py-3" data-testid={`edcfg-tools-group-${i}`}>
                     <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-2">
                       <span className="min-w-0 text-sm">{pickString(t.label, t.name) ?? "—"}</span>
-                      <span className="flex items-center gap-2 text-[11px] text-white/50">
+                      <span className="flex items-center gap-2 text-xs text-white/50">
                         已启用 {yesNo(t.enabled)} · 可用 {yesNo(t.available)}
                         <Button
                           size="sm"
@@ -2740,14 +2740,14 @@ body: JSON.stringify({ enabled, profile: profileName, all_channels: true }),
                             <span
                               key={name}
                               title={entry.name ? `${entry.name}（${name}）` : name}
-                              className="rounded-[var(--r-sm)] border px-1.5 py-0.5 font-mono text-[11px] text-white/60"
+                              className="rounded-[var(--r-sm)] border px-1.5 py-0.5 font-mono text-xs text-white/60"
                             >
                               {entry.name ?? name}
                             </span>
                           );
                         })
                       ) : (
-                        <span className="text-[11px] text-white/45">组内无子工具</span>
+                        <span className="text-xs text-white/45">组内无子工具</span>
                       )}
                     </div>
                   </li>
@@ -2756,16 +2756,16 @@ body: JSON.stringify({ enabled, profile: profileName, all_channels: true }),
             </ul>
           )}
           <SourceLine source="运行时工具配置" at={tools.phase === "ready" ? tools.at : null} testid="edcfg-source-tools" />
-          <p className="px-4 py-2 text-[11px] text-white/45">
+          <p className="px-4 py-2 text-xs text-white/45">
             这些开关对这位员工的所有入口（命令行、飞书、API）一起生效；保存后在下一次对话开始时生效。
           </p>
           {toggleSaved ? (
-          <p className="px-4 pb-2 text-[11px] text-emerald-300/80" role="status" data-testid="edcfg-tools-toggle-saved">
+          <p className="px-4 pb-2 text-xs text-emerald-300/80" role="status" data-testid="edcfg-tools-toggle-saved">
             {toggleSaved}
           </p>
         ) : null}
         {toggleError ? (
-            <p className="px-4 pb-2 text-[11px] text-red-300/80" data-testid="edcfg-tools-toggle-error">
+            <p className="px-4 pb-2 text-xs text-red-300/80" data-testid="edcfg-tools-toggle-error">
               {toggleError}
             </p>
           ) : null}
@@ -2951,7 +2951,7 @@ function BudgetLimitCard({ empId }: { empId: string }) {
       <CardContent className="p-0">
         <div className="ui-c-head">
           <h3 className="ui-c-head-title">月度预算上限</h3>
-          <span className="text-[11px] text-white/45" data-testid="edcfg-budget-limit-current">
+          <span className="text-xs text-white/45" data-testid="edcfg-budget-limit-current">
             {emp.phase === "loading" ? "读取中…" : `当前：${budgetLimitText(remote.limit)}`}
           </span>
         </div>
@@ -3007,7 +3007,7 @@ function BudgetLimitCard({ empId }: { empId: string }) {
                 {saving ? "保存中…" : "保存"}
               </Button>
               {dirty && !saving ? (
-                <span className="text-[11px] text-white/60" data-testid="edcfg-budget-limit-dirty">未提交改动</span>
+                <span className="text-xs text-white/60" data-testid="edcfg-budget-limit-dirty">未提交改动</span>
               ) : null}
               {state.k === "failed" ? (
                 <button type="button" className="edw-inline-btn" onClick={() => void submit()} data-testid="edcfg-budget-limit-retry">
@@ -3260,7 +3260,7 @@ function VersionsSection({ empId }: { empId: string }) {
           <h3 className="ui-c-head-title">历史版本与对比</h3>
         </div>
         <EffectNote id="versions" effect="versioned" />
-        <p className="px-4 py-2 text-[11px] text-white/45" data-testid="edcfg-vers-readonly-note">
+        <p className="px-4 py-2 text-xs text-white/45" data-testid="edcfg-vers-readonly-note">
           历史快照与逐字段对比；回滚会用这一版的内容新建一个版本，历史版本不会被改写。
           谁在何时改了什么，去「证据 → 审计」查看。
         </p>
@@ -3278,7 +3278,7 @@ function VersionsSection({ empId }: { empId: string }) {
                   <span className="flex min-w-0 items-center gap-2 text-sm">
                     <span>v{dash(pickString(v.versionNo) ?? pickNumber(v.versionNo))}</span>
                     {isEffective ? (
-                      <span className="shrink-0 rounded border border-white/15 px-1 text-[10px] leading-4 text-white/60" data-testid={`edcfg-vers-effective-${i}`}>
+                      <span className="shrink-0 rounded border border-white/15 px-1 text-xs leading-4 text-white/60" data-testid={`edcfg-vers-effective-${i}`}>
                         当前生效
                       </span>
                     ) : null}
@@ -3402,7 +3402,7 @@ function VersionDiffPanel({
           逐字段对比：{versionNumberLabel(base)}（当前生效）→ {versionNumberLabel(target)}
         </h4>
       </div>
-      <p className="px-4 pt-2 text-[11px] text-white/45" data-testid="edcfg-vers-diff-note">
+      <p className="px-4 pt-2 text-xs text-white/45" data-testid="edcfg-vers-diff-note">
         {sameVersion
           ? "这一行就是当前生效版，逐字段与自己相同。"
           : `${rows.length} 个字段里 ${changed} 个不同。标记方向是「当前生效 → 这一版」：新增 = 这一版才有，删除 = 这一版没有，修改 = 取值不同。`}
@@ -3417,7 +3417,7 @@ function VersionDiffPanel({
                 {row.mark}
               </Pill>
               {row.diffKeys.length > 0 ? (
-                <span className="text-[11px] text-white/45" data-testid={`edcfg-vers-diff-${row.field}-keys`}>
+                <span className="text-xs text-white/45" data-testid={`edcfg-vers-diff-${row.field}-keys`}>
                   差异键：{row.diffKeys.join("、")}
                 </span>
               ) : null}
@@ -3430,9 +3430,9 @@ function VersionDiffPanel({
                 ] as const
               ).map((cell) => (
                 <div key={cell.side} className="min-w-0" data-testid={`edcfg-vers-diff-${row.field}-${cell.side}`}>
-                  <div className="text-[10px] text-white/40">{cell.label}</div>
+                  <div className="text-xs text-white/40">{cell.label}</div>
                   <div
-                    className={`text-xs break-words text-white/65${row.kind === "object" ? " font-mono text-[11px]" : ""}`}
+                    className={`text-xs break-words text-white/65${row.kind === "object" ? " font-mono text-xs" : ""}`}
                     title={row.kind === "time" && cell.text ? cell.text : undefined}
                   >
                     {diffValueText(row, cell.text)}
@@ -3622,7 +3622,7 @@ function KnowledgeScopesCard({
       <CardContent className="p-0">
         <div className="ui-c-head">
           <h3 className="ui-c-head-title">本员工可访问的知识范围</h3>
-          <span className="text-[11px] text-white/45" data-testid="edcfg-knowledge-scopes-count">
+          <span className="text-xs text-white/45" data-testid="edcfg-knowledge-scopes-count">
             {loading ? "读取中…" : `已选 ${selected.length} 个分区`}
           </span>
         </div>
@@ -3694,7 +3694,7 @@ function KnowledgeScopesCard({
                 {saving ? "保存中…" : "保存知识范围"}
               </Button>
               {dirty && !saving ? (
-                <span className="text-[11px] text-white/60" data-testid="edcfg-knowledge-scopes-dirty">未保存改动</span>
+                <span className="text-xs text-white/60" data-testid="edcfg-knowledge-scopes-dirty">未保存改动</span>
               ) : null}
             </div>
             {readOnly ? (
@@ -3769,7 +3769,7 @@ function KnowledgeSection({ empId }: { empId: string }) {
                     );
                   })}
                 </ul>
-                <p className="px-4 py-2 text-[11px] text-white/45">分区为租户级列表，与单个员工的挂载范围不是一回事。</p>
+                <p className="px-4 py-2 text-xs text-white/45">分区为租户级列表，与单个员工的挂载范围不是一回事。</p>
               </CardContent>
             </Card>
           )
@@ -3800,7 +3800,7 @@ function KnowledgeSection({ empId }: { empId: string }) {
                   ))}
                 </ul>
               )}
-              <p className="px-4 py-2 text-[11px] text-white/45" data-testid="edcfg-docs-count">
+              <p className="px-4 py-2 text-xs text-white/45" data-testid="edcfg-docs-count">
                 共 {page.count === null ? `${page.rows.length}（count 字段未回传，按行数）` : page.count} 条{page.asOf ? ` · 采集时刻 ${beijing(page.asOf)}` : ""}
               </p>
             </CardContent>
@@ -3896,7 +3896,7 @@ function ModelSection({ empId }: { empId: string }) {
       <CardContent className="p-0">
         <div className="ui-c-head">
           <h3 className="ui-c-head-title">模型与提示词</h3>
-          <span className="font-mono text-[11px] text-white/45" data-testid="edcfg-model-profile">{profileName}</span>
+          <span className="font-mono text-xs text-white/45" data-testid="edcfg-model-profile">{profileName}</span>
         </div>
         <EffectNote id="model" effect="next-session" />
 
@@ -3944,7 +3944,7 @@ function ModelSection({ empId }: { empId: string }) {
                   {saving ? "保存中…" : "保存身份正文"}
                 </Button>
                 {dirty && !saving ? (
-                  <span className="text-[11px] text-white/60" data-testid="edcfg-model-dirty">未保存改动</span>
+                  <span className="text-xs text-white/60" data-testid="edcfg-model-dirty">未保存改动</span>
                 ) : null}
                 <Button size="sm" outlined disabled={!dirty || saving} onClick={() => { setDraft(null); setState({ k: "idle" }); }} data-testid="edcfg-model-reset">
                   放弃改动
@@ -4093,7 +4093,7 @@ function TasksZone({ empId }: { empId: string }) {
             </li>
           ))}
         </ul>
-        <p className="px-4 py-2 text-[11px] text-white/45" data-testid="ed5-zone-tasks-scope">
+        <p className="px-4 py-2 text-xs text-white/45" data-testid="ed5-zone-tasks-scope">
           口径：服务端按 assignee=employee:&lt;工号&gt; 与 status=all 过滤（实测全量 20 行 → 该员工 10 行）；只读列表，迁移在任务工作台。
         </p>
       </CardContent>
@@ -4209,7 +4209,7 @@ function RunsZone({ empId }: { empId: string }) {
             </li>
           ))}
         </ul>
-        <p className="px-4 py-2 text-[11px] text-white/45" data-testid="ed5-zone-runs-scope">
+        <p className="px-4 py-2 text-xs text-white/45" data-testid="ed5-zone-runs-scope">
           {capped
             ? "本页取最近 100 次运行（服务端提示仍有更早记录）；全量口径请到运行页查看。"
             : "本页按 employeeId 真过滤取回该员工全部运行（最近 100 次以内）。"}
@@ -4543,7 +4543,7 @@ function ApprovalsZone({ empId }: { empId: string }) {
             </p>
             {/* 口径常驻：无论有行还是空集，审批读口都不是按员工过滤的。 */}
             <p
-              className="px-4 pb-3 pt-1 text-[11px] text-white/45"
+              className="px-4 pb-3 pt-1 text-xs text-white/45"
               data-testid="ed8-appr-note"
               title="实测（本代次）：requestedBy/employeeId/assignee 参数都不改变返回集合（聚合 16 行含他人行）；本页按 requestedBy 的 id 前端筛选，该员工 9 条口径由返回数据派生。"
             >
@@ -4560,7 +4560,7 @@ function ApprovalsZone({ empId }: { empId: string }) {
       <Card data-testid="ed5-approvals">
         <CardContent className="p-0">
           <p
-            className="px-4 pt-3 text-[11px] text-white/45"
+            className="px-4 pt-3 text-xs text-white/45"
             data-testid="ed8-appr-note"
             title="实测（本代次）：requestedBy/employeeId/assignee 参数都不改变返回集合（聚合 16 行含他人行）；本页按 requestedBy 的 id 前端筛选，该员工 9 条口径由返回数据派生。"
           >
@@ -4690,7 +4690,7 @@ function AuditZone({ empId }: { empId: string }) {
             </li>
           ))}
         </ul>
-        <p className="px-4 py-2 text-[11px] text-white/45" data-testid="ed5-zone-audit-scope">
+        <p className="px-4 py-2 text-xs text-white/45" data-testid="ed5-zone-audit-scope">
           口径：审计按该员工工号做服务端过滤（实测不同工号返回不同集合），与审批区的前端筛选不是一回事。
         </p>
       </CardContent>
@@ -4762,7 +4762,7 @@ function SessionsZone({ empId }: { empId: string }) {
                         data-testid={`ed9-sessions-detail-${i}`}
                         onClick={() => setDrawerId(row.ref)}
                         title={`读取会话 ${row.ref} 的全量消息`}
-                        className="shrink-0 rounded-sm border border-white/15 px-1.5 py-1 text-[11px] text-white/70 transition-colors hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40"
+                        className="shrink-0 rounded-sm border border-white/15 px-1.5 py-1 text-xs text-white/70 transition-colors hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40"
                       >
                         详情
                       </button>

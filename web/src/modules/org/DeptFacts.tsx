@@ -95,7 +95,7 @@ export default function DeptFacts() {
     <Card className="mt-4">
       <CardContent className="space-y-3 p-4" data-testid="org5-facts">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <span className="text-[11px] tracking-[0.12em] text-white/45">
+          <span className="text-xs tracking-[0.12em] text-white/45">
             员工档案里的部门分布
           </span>
           <span className="flex items-center gap-2 text-xs text-white/40">
@@ -118,7 +118,7 @@ export default function DeptFacts() {
 
         <p className="text-xs text-white/45">
           这不是组织树：部门接口尚未接入，这里只把员工档案里已写着
-          <span className="mx-1 break-all font-mono text-[0.72rem] text-white/60">department</span>
+          <span className="mx-1 break-all font-mono text-xs text-white/60">department</span>
           字段的员工按部门名归拢。层级、负责人、更新时间一概不推测。
         </p>
 
@@ -159,7 +159,7 @@ export default function DeptFacts() {
           </div>
         )}
 
-        <p className="text-[11px] text-white/35">
+        <p className="text-xs text-white/35">
           来源：GET /api/employees（E11 名录，只读）。员工档案没写的部门，这里不补。
         </p>
       </CardContent>

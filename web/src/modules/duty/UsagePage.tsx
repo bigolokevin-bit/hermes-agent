@@ -478,7 +478,7 @@ function SourceLegRow({ leg }: { leg: SourceLeg }): ReactNode {
       <span className="min-w-0 break-words usg4-leg-name">
         {legShortText(leg)}
       </span>
-      <span className="console-mono shrink-0 text-right text-[10px] usg4-leg-key" title={`${leg.rawKey}${leg.reason ? ` ${leg.reason}` : ""}`}>
+      <span className="console-mono shrink-0 text-right text-xs usg4-leg-key" title={`${leg.rawKey}${leg.reason ? ` ${leg.reason}` : ""}`}>
         {leg.rawKey}
       </span>
     </div>
@@ -749,7 +749,7 @@ export function UsagePage() {
                       </span>
                       <span className="flex shrink-0 items-baseline gap-2 text-sm font-medium">
                         <MoneyText cell={row.cell} testId={`usg4-ledger-money-${index}`} besideReason={false} />
-                        <span className="text-[10px] font-normal text-white/40">{row.cell.statusLabel}</span>
+                        <span className="text-xs font-normal text-white/40">{row.cell.statusLabel}</span>
                       </span>
                     </div>
                   ))}

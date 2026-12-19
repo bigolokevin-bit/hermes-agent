@@ -179,12 +179,12 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
         <div className="ui-c-head">
           <h3 className="ui-c-head-title">配置变更提案</h3>
           {list.k === "ready" ? (
-            <span className="text-[11px] text-white/45" data-testid="edcfg-proposal-count">
+            <span className="text-xs text-white/45" data-testid="edcfg-proposal-count">
               已加载 {list.items.length} 条{list.nextCursor !== null ? "（还有更多）" : ""}
             </span>
           ) : null}
         </div>
-        <p className="px-4 py-2 text-[11px] text-white/45" data-testid="edcfg-proposal-readonly-note">
+        <p className="px-4 py-2 text-xs text-white/45" data-testid="edcfg-proposal-readonly-note">
           这里只查看历史提案；现在不能在页面上提交或审批。
         </p>
         <div className="console-divider" />
@@ -197,7 +197,7 @@ export function ConfigProposalSection({ empId }: { empId: string }) {
           <>
             <div className="flex flex-wrap items-end gap-2 px-4 py-3">
               <label className="flex min-w-0 flex-col gap-1">
-                <span className="text-[11px] text-white/50">按状态筛选</span>
+                <span className="text-xs text-white/50">按状态筛选</span>
                 <select
                   className="edw-input"
                   data-testid="edcfg-proposal-filter"
@@ -418,7 +418,7 @@ function ProposalDetail({
 function DiffTable({ testidSuffix, rows }: { testidSuffix: number; rows: ServerDiffRow[] }) {
   return (
     <div className="min-w-0" data-testid={`edcfg-proposal-diff-${testidSuffix}`}>
-      <div className="hidden grid-cols-[minmax(0,0.6fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 border-b border-white/10 pb-1 text-[11px] text-white/45 sm:grid">
+      <div className="hidden grid-cols-[minmax(0,0.6fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 border-b border-white/10 pb-1 text-xs text-white/45 sm:grid">
         <span>字段</span>
         <span>变更前（before）</span>
         <span>变更后（after）</span>
@@ -434,14 +434,14 @@ function DiffTable({ testidSuffix, rows }: { testidSuffix: number; rows: ServerD
               {row.label}
             </span>
             <span
-              className="min-w-0 break-words font-mono text-[11px] text-white/55"
+              className="min-w-0 break-words font-mono text-xs text-white/55"
               title={diffValueText(row.before)}
               data-testid={`edcfg-proposal-diff-before-${testidSuffix}-${i}`}
             >
               {diffValueText(row.before)}
             </span>
             <span
-              className="min-w-0 break-words font-mono text-[11px] text-white/75"
+              className="min-w-0 break-words font-mono text-xs text-white/75"
               title={diffValueText(row.after)}
               data-testid={`edcfg-proposal-diff-after-${testidSuffix}-${i}`}
             >

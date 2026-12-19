@@ -442,7 +442,7 @@ const bridgePutSeq = useRef(0);
                     {bridge.code !== null ? `（上游码 ${bridge.code}）` : "（上游未给出错误码）"}。
                   </p>
                   {bridge.message ? (
-                    <p className="mt-1 text-[11px] text-white/45" data-testid="emp-bridge-reject-detail">
+                    <p className="mt-1 text-xs text-white/45" data-testid="emp-bridge-reject-detail">
                       对方原话（英文）：{bridge.message}
                     </p>
                   ) : null}
@@ -453,7 +453,7 @@ const bridgePutSeq = useRef(0);
                 <div className={`${box} border-amber-400/40 bg-amber-400/5 text-amber-200`} data-testid="emp-bridge-status">
                   <p>自动校验回报：这个平台当前没有可用凭据，所以连接不能算验证过。</p>
                   {bridge.message ? (
-                    <p className="mt-1 text-[11px] text-white/45">{bridge.message}</p>
+                    <p className="mt-1 text-xs text-white/45">{bridge.message}</p>
                   ) : null}
                 </div>
               ) : null}
@@ -462,7 +462,7 @@ const bridgePutSeq = useRef(0);
                 <div className={`${box} border-amber-400/40 bg-amber-400/5 text-amber-200`} data-testid="emp-bridge-status">
                   <p>这个平台不支持自动校验：凭据是否被对方接受，这里无法确认。</p>
                   {bridge.message ? (
-                    <p className="mt-1 text-[11px] text-white/45">{bridge.message}</p>
+                    <p className="mt-1 text-xs text-white/45">{bridge.message}</p>
                   ) : null}
                 </div>
               ) : null}
@@ -499,7 +499,7 @@ const bridgePutSeq = useRef(0);
           )}
 
           <p
-            className="mt-3 text-[11px] text-white/35"
+            className="mt-3 text-xs text-white/35"
             data-testid="emp-bridge-foot"
             title="写入顺序：PUT /agent-api/api/messaging/platforms/{id}（BFF 写门，profile 只走正文，回读确认才算成功）→ POST /api/messaging/platforms/{id}/verify?profile=<档案名>。输入框来自 GET /api/messaging/platforms 的 env_vars[].required。"
           >

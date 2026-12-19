@@ -1696,7 +1696,7 @@ function AuditEventsSurface(): ReactNode {
           内部控件与文案行不重建、不搬移语义，只共享一层卡框。 */}
       <ConsoleCard
         label="读取与导出"
-        action={<span className="text-[0.6875rem] text-muted-foreground">地址是唯一事实源 · 时间为北京时间</span>}
+        action={<span className="text-xs text-muted-foreground">地址是唯一事实源 · 时间为北京时间</span>}
       >
         <div className="flex min-w-0 flex-col gap-2">
       {/* 骨架 events pane 的副行：窗口、屏上行数、可查询与关联口径，一句说完；
@@ -1898,7 +1898,7 @@ function AuditEventsSurface(): ReactNode {
           error — see the copy in copy.ts. */}
       <ConsoleCard
         label="链完整性"
-        action={<span className="text-[0.6875rem] text-muted-foreground">SHA-256 逐条串联 · 本段窗口</span>}
+        action={<span className="text-xs text-muted-foreground">SHA-256 逐条串联 · 本段窗口</span>}
         availability={[
           { label: "留存策略", reason: "没有读口，不声明到期清理已生效" },
           { label: "外部锚定", reason: "没有读口，不声明每日锚定已生效" },
@@ -2021,7 +2021,7 @@ function AuditEventsSurface(): ReactNode {
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <ConsoleCard
           label="审计事件"
-          action={<span className="text-[0.6875rem] text-muted-foreground">只追加写入 · 时间为北京时间</span>}
+          action={<span className="text-xs text-muted-foreground">只追加写入 · 时间为北京时间</span>}
           availability={[{ label: "留存策略与归档", reason: "没有读口，不显示到期时间与清理计划；账本只追加，不做物理删" }]}
           flush
         >

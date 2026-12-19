@@ -31,7 +31,7 @@ export function QueueMetaNotes({
   return (
     <>
       <p
-        className="min-w-0 break-words text-[11px] text-muted-foreground/70"
+        className="min-w-0 break-words text-xs text-muted-foreground/70"
         data-testid="apv-gates-note"
         title="六个入口＝导出 CSV、行内展开、打开详情、列排序、汇总桶点选、重试/刷新；enabled/disabled 与提示文案全部由 actionGates(phase, 行数) 一处派生，原因句只有 gateReason 一套措辞。"
       >

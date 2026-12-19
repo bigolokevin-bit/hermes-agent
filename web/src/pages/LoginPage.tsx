@@ -93,15 +93,15 @@ function ErrorCodeCopy({ code }: { code: string }): ReactNode {
       <button
         type="button"
         data-testid="auth5-auth-code-copy"
-        className="rounded-sm border border-border px-1.5 py-0.5 text-[11px]"
+        className="rounded-sm border border-border px-1.5 py-0.5 text-xs"
         onClick={copy}
       >
         复制
       </button>
       {copied === "ok" ? (
-        <span data-testid="auth5-auth-code-state" className="text-[11px]">已复制</span>
+        <span data-testid="auth5-auth-code-state" className="text-xs">已复制</span>
       ) : copied === "fail" ? (
-        <span data-testid="auth5-auth-code-state" className="text-[11px]">复制失败，请手动选择</span>
+        <span data-testid="auth5-auth-code-state" className="text-xs">复制失败，请手动选择</span>
       ) : null}
     </span>
   );

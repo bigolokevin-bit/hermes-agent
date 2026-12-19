@@ -69,17 +69,17 @@ export function RequestIdCopyField({
       <button
         type="button"
         data-testid="apr5-copy-request-id"
-        className="shrink-0 whitespace-nowrap rounded-sm border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary/40"
+        className="shrink-0 whitespace-nowrap rounded-sm border border-border px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary/40"
         onClick={copy}
       >
         复制
       </button>
       {copied === "ok" ? (
-        <span data-testid="apr5-copy-state" className="text-[11px] text-muted-foreground">
+        <span data-testid="apr5-copy-state" className="text-xs text-muted-foreground">
           已复制
         </span>
       ) : copied === "fail" ? (
-        <span data-testid="apr5-copy-state" className="text-[11px] text-warning">
+        <span data-testid="apr5-copy-state" className="text-xs text-warning">
           复制失败，请手动选择
         </span>
       ) : null}

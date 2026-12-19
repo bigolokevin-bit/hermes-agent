@@ -215,7 +215,7 @@ function AllowlistHint() {
   const keys = withAllowlist.map((entry) => entry.key).join(" / ");
   return (
     <p
-      className="min-w-0 break-words px-4 pt-2 text-[11px] leading-relaxed text-white/55"
+      className="min-w-0 break-words px-4 pt-2 text-xs leading-relaxed text-white/55"
       data-testid="edcfg-bridge-allowlist-hint"
     >
       <span className="text-white/45">白名单口径：</span>
@@ -307,7 +307,7 @@ function UpstreamErrorNote({ spec, row }: { spec: BridgePlatformSpec; row: Bridg
   if (!row.errorCode && !row.errorMessage) return null;
   return (
     <p
-      className="text-[11px] text-rose-300"
+      className="text-xs text-rose-300"
       data-testid={`edcfg-bridge-upstream-${spec.id}`}
       title={`平台 ${spec.id} 的错误码=${row.errorCode ?? "未上报"}；说明=${row.errorMessage ?? "未上报"}。同一应用被另一个 Agent 占用时，这里会亮。`}
     >
@@ -704,7 +704,7 @@ function BridgePlatformCard({
             onChange={(e) => setValue(field.key, e.target.value)}
           />
         </label>
-        <label className="flex items-center gap-1 text-[11px] text-white/55" title={`清空 ${field.key}（只有勾选才会写 clear_env）`}>
+        <label className="flex items-center gap-1 text-xs text-white/55" title={`清空 ${field.key}（只有勾选才会写 clear_env）`}>
           <input
             type="checkbox"
             data-testid={`edcfg-bridge-clear-${spec.id}-${field.key}`}
@@ -727,27 +727,27 @@ function BridgePlatformCard({
         <Pill tone={label.tone} title={label.title} data-testid={`edcfg-bridge-state-${spec.id}`}>
           {label.text}
         </Pill>
-        <span className="text-[11px] text-white/50" data-testid={`edcfg-bridge-flag-${spec.id}`}>
+        <span className="text-xs text-white/50" data-testid={`edcfg-bridge-flag-${spec.id}`}>
           {bridgeFlagText(liveRow?.enabled ?? null, "已启用", "未启用")} ·{" "}
           {bridgeFlagText(liveRow?.configured ?? null, "已配置", "未配置")}
         </span>
       </div>
 
       <p
-        className="text-[11px] text-white/45"
+        className="text-xs text-white/45"
         data-testid={`edcfg-bridge-keys-${spec.id}`}
         title={setKeys.join(", ") || undefined}
       >
         {setKeys.length > 0 ? `已配置键：${setKeys.join(" · ")}` : "尚未配置任何凭据键"}
       </p>
-      <p className="text-[11px] text-white/40" data-testid={`edcfg-bridge-at-${spec.id}`}>
+      <p className="text-xs text-white/40" data-testid={`edcfg-bridge-at-${spec.id}`}>
         凭据更新于 {savedAt ? beijingMinute(savedAt) : "未上报"}（本机保存时间）
       </p>
 
       {liveRow ? <UpstreamErrorNote spec={spec} row={liveRow} /> : null}
 
       {!liveRow ? (
-        <p className="text-[11px] text-amber-300" data-testid={`edcfg-bridge-missing-${spec.id}`}>
+        <p className="text-xs text-amber-300" data-testid={`edcfg-bridge-missing-${spec.id}`}>
           平台没有上报这个渠道，暂不能保存。
         </p>
       ) : (
@@ -770,7 +770,7 @@ function BridgePlatformCard({
 
           {advancedFields.length > 0 ? (
             <details data-testid={`edcfg-bridge-advanced-${spec.id}`}>
-              <summary className="cursor-pointer text-[11px] text-white/55">高级设置</summary>
+              <summary className="cursor-pointer text-xs text-white/55">高级设置</summary>
               <div className="edw-form-grid">{advancedFields.map(fieldControl)}</div>
             </details>
           ) : null}
@@ -818,7 +818,7 @@ function BridgePlatformCard({
           </div>
 
           {confirmingUnbind ? (
-            <p className="text-[11px] text-amber-300" data-testid={`edcfg-bridge-unbind-confirm-${spec.id}`}>
+            <p className="text-xs text-amber-300" data-testid={`edcfg-bridge-unbind-confirm-${spec.id}`}>
               断开后，这位员工不再收这个平台的消息；只清这位员工的凭据。正在使用的连接要等服务重启后才会断开。
             </p>
           ) : null}
@@ -872,7 +872,7 @@ function BridgePlatformCard({
                 {authPostureCopy(phase.posture) ? `（${authPostureCopy(phase.posture)}）` : ""}。
               </p>
               <p
-                className="text-[11px] text-white/45"
+                className="text-xs text-white/45"
                 data-testid={`edcfg-bridge-verified-at-${spec.id}`}
               >
                 校验时刻 {beijingMinute(phase.verifiedAt)}（北京时间）
@@ -886,7 +886,7 @@ function BridgePlatformCard({
                 凭据或连接被拒：{rejectionReason(phase.probe)}。
               </p>
               <p
-                className="text-[11px] text-white/45"
+                className="text-xs text-white/45"
                 data-testid={`edcfg-bridge-reject-code-${spec.id}`}
                 title={phase.probe.message ?? undefined}
               >
@@ -906,7 +906,7 @@ function BridgePlatformCard({
               {phase.message ? (
                 <p
                   role="alert"
-                  className="text-[11px] text-rose-300"
+                  className="text-xs text-rose-300"
                   data-testid={`edcfg-bridge-reject-msg-${spec.id}`}
                 >
                   平台原话：{phase.message}
@@ -917,17 +917,17 @@ function BridgePlatformCard({
 
           {phase.k === "verifyNoCredentials" ? (
             <div className="space-y-1" data-testid={`edcfg-bridge-status-${spec.id}`}>
-              <p role="alert" className="text-[11px] text-amber-300">
+              <p role="alert" className="text-xs text-amber-300">
                 自动校验回报：该平台没有可用凭据。刚才提交的凭据没有通过对方校验。
               </p>
               {phase.message ? (
-                <p className="text-[11px] text-white/45">平台原话：{phase.message}</p>
+                <p className="text-xs text-white/45">平台原话：{phase.message}</p>
               ) : null}
             </div>
           ) : null}
 
           {phase.k === "verifyUnsupported" ? (
-            <p role="status" className="text-[11px] text-white/60" data-testid={`edcfg-bridge-status-${spec.id}`}>
+            <p role="status" className="text-xs text-white/60" data-testid={`edcfg-bridge-status-${spec.id}`}>
               该平台不支持自动校验（凭据是否被对方接受无法确认）
               {phase.message ? `；平台原话：${phase.message}` : ""}。
             </p>
@@ -935,11 +935,11 @@ function BridgePlatformCard({
 
           {phase.k === "reconnectFailed" ? (
             <div className="space-y-1" data-testid={`edcfg-bridge-status-${spec.id}`}>
-              <p role="alert" className="text-[11px] text-amber-300">
+              <p role="alert" className="text-xs text-amber-300">
                 凭据有效，但连接没能重建
                 {phase.message ? `（平台原话：${phase.message}）` : ""}。
               </p>
-              <p className="text-[11px] text-white/60">
+              <p className="text-xs text-white/60">
                 凭据已通过对方校验，是网关没能用它重建这条连接。请稍后重试；仍失败请联系平台管理员。
               </p>
             </div>
@@ -952,15 +952,15 @@ function BridgePlatformCard({
                   ? "凭据已通过对方校验，但运行中的连接未确认。"
                   : "凭据已保存，但连接未确认。"}
               </p>
-              <p className="text-[11px] text-white/60">
+              <p className="text-xs text-white/60">
                 这次检查结果来自保存前的旧连接，不能说明新凭据可用。
               </p>
-              <p className="text-[11px] text-white/60">
+              <p className="text-xs text-white/60">
                 该员工的机器人连接需要重启网关后才会使用新凭据。请稍后重试；仍失败请联系平台管理员。
               </p>
               {phase.probe ? (
                 <p
-                  className="text-[11px] text-white/40"
+                  className="text-xs text-white/40"
                   data-testid={`edcfg-bridge-probe-${spec.id}`}
                   title={phase.probe.message ?? undefined}
                 >
@@ -968,7 +968,7 @@ function BridgePlatformCard({
                   {phase.probe.message ? `（${phase.probe.message}）` : ""}
                 </p>
               ) : (
-                <p className="text-[11px] text-white/40" data-testid={`edcfg-bridge-probe-${spec.id}`}>
+                <p className="text-xs text-white/40" data-testid={`edcfg-bridge-probe-${spec.id}`}>
                   自测不可用：这次没能读到服务端自测结果。
                 </p>
               )}
@@ -997,14 +997,14 @@ function BridgePlatformCard({
                 : null}
               {readback ? (
                 <p
-                  className="text-[11px] text-white/60"
+                  className="text-xs text-white/60"
                   data-testid={`edcfg-bridge-readback-${spec.id}`}
                   title={readback.title}
                 >
                   {readback.text}
                 </p>
               ) : null}
-              <p className="text-[11px] text-white/40">
+              <p className="text-xs text-white/40">
                 这通常表示同一个应用正被另一个 Agent 使用；同一应用不能同时绑定两个员工。
               </p>
             </div>
@@ -1076,7 +1076,7 @@ export function CommBridgeSection({ empId }: { empId: string }) {
         ) : state.k === "failed" ? (
           <div className="space-y-2 px-4 py-3" data-testid="edcfg-bridge-failed">
             <p className="text-xs text-white/70">{failureCopy("read_failed").headline}</p>
-            <p className="text-[11px] text-white/45" data-testid="edcfg-bridge-failed-rid">
+            <p className="text-xs text-white/45" data-testid="edcfg-bridge-failed-rid">
               <RequestIdCopy requestId={state.requestId} fallback="请求编号：未提供" />
             </p>
             <Button size="sm" outlined onClick={retry} data-testid="edcfg-bridge-retry">
@@ -1114,7 +1114,7 @@ export function CommBridgeSection({ empId }: { empId: string }) {
           </>
         )}
 
-        <p className="px-4 py-2 text-[11px] text-white/35" data-testid="edcfg-bridge-foot">
+        <p className="px-4 py-2 text-xs text-white/35" data-testid="edcfg-bridge-foot">
           来源：本员工的通信桥配置（键名在各自行内，值不上屏；保存时随请求提交）
         </p>
       </CardContent>

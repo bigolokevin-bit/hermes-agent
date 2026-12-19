@@ -217,10 +217,10 @@ export function WorkItemDetailPage() {
               >
                 <span className="text-xs text-[var(--color-text-faint-ls)]">{i + 1}</span>
                 <span className="text-sm">{s.label}</span>
-                <span className="rounded border border-[var(--color-border-subtle-ls)] px-1 text-[11px] text-[var(--color-text-muted-ls)]">
+                <span className="rounded border border-[var(--color-border-subtle-ls)] px-1 text-xs text-[var(--color-text-muted-ls)]">
                   {s.status}
                 </span>
-                <span className="min-w-0 text-[11px] text-[var(--color-text-muted-ls)]">{s.note}</span>
+                <span className="min-w-0 text-xs text-[var(--color-text-muted-ls)]">{s.note}</span>
               </div>
             ))}
           </div>

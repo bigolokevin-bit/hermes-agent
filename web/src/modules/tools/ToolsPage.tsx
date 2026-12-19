@@ -188,7 +188,7 @@ function Row({
             <span data-testid="tol5-status"><span data-testid="tl3-status">{STATUS_LABEL[row.status]}</span></span>
           </Badge>
           {row.statusReason ? (
-            <span className="min-w-0 break-words text-[11px] text-muted-foreground" data-testid="tol5-status-reason">
+            <span className="min-w-0 break-words text-xs text-muted-foreground" data-testid="tol5-status-reason">
               {row.statusReason}
             </span>
           ) : null}

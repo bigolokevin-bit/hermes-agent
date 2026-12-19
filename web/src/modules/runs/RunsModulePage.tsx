@@ -204,7 +204,7 @@ function UpstreamLine({ raw }: { raw?: string }): ReactNode {
           )}
         </button>
       </span>
-      <span className="min-w-0 break-words text-[11px] leading-tight text-muted-foreground">
+      <span className="min-w-0 break-words text-xs leading-tight text-muted-foreground">
         运行时侧的来源运行编号。控制台没有按来源运行编号查询的入口，所以这里只提供复制，不做会落空的跳转。
       </span>
     </span>
@@ -221,7 +221,7 @@ function CostCell({ row, testId }: { row: RunRow; testId: string }): ReactNode {
         <Badge tone={tone}>{costBadgeLabel(row)}</Badge>
       </span>
       {state !== "known" ? (
-        <span className="min-w-0 break-words text-[11px] leading-tight text-muted-foreground">{costReason(row)}</span>
+        <span className="min-w-0 break-words text-xs leading-tight text-muted-foreground">{costReason(row)}</span>
       ) : null}
     </span>
   );
@@ -761,7 +761,7 @@ function ListRows({
                       <Pill tone={runPillTone(row.status)} data-testid={`${base}-status`}>{statusLabel(row.status)}</Pill>
                     </span>
                   </CardField>
-                  <span className="flex min-w-0 items-baseline gap-1 text-[11px] leading-tight text-muted-foreground">
+                  <span className="flex min-w-0 items-baseline gap-1 text-xs leading-tight text-muted-foreground">
                     <span className="shrink-0 sm:hidden" data-testid={`run5-fieldlabel-reason-${index}`}>失败原因</span>
                     <span className="min-w-0 break-words" data-testid={`${base}-reason`} title={reason.reason || undefined}>
                       {reason.text === "—" ? "" : reason.text}
@@ -770,7 +770,7 @@ function ListRows({
                 </div>
                 <div className="col-span-2 flex min-w-0 items-center justify-end gap-2 self-center sm:col-span-1">
                   <Link
-                    className="inline-flex min-h-[32px] items-center text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                    className="inline-flex min-h-[32px] items-center text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
                     to={hrefOf(row.runId)}
                     state={{ fromList: true }}
                     data-testid={`${base}-open`}
@@ -781,7 +781,7 @@ function ListRows({
                   </Link>
                   <button
                     type="button"
-                    className="inline-flex min-h-[32px] items-center text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                    className="inline-flex min-h-[32px] items-center text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
                     data-testid={`run-row-toggle-${index}`}
                     aria-expanded={open}
                     aria-controls={`run-row-preview-${index}`}
@@ -1393,7 +1393,7 @@ function RunSourceBar({ source }: { source: ReturnType<typeof runSource> }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs" data-testid="run-source">
       <span className="text-muted-foreground">当前筛选可分享形态</span>
-      <code className="min-w-0 break-all text-[11px]" data-testid="run-source-path" title={body}>
+      <code className="min-w-0 break-all text-xs" data-testid="run-source-path" title={body}>
         {body}
       </code>
       {source.active ? null : (
@@ -1419,7 +1419,7 @@ function RunSourceBar({ source }: { source: ReturnType<typeof runSource> }) {
             value={body}
             aria-label="筛选条件文本"
             data-testid="run-filter-copy-fallback-text"
-            className="h-16 w-full resize-none rounded-md border border-border bg-transparent p-2 font-mono text-[11px]"
+            className="h-16 w-full resize-none rounded-md border border-border bg-transparent p-2 font-mono text-xs"
           />
         </div>
       ) : null}
@@ -1922,7 +1922,7 @@ const openRetriedRun = (newId: string) => {
             {filterChips.map((chip) => (
               <span
                 key={chip.key}
-                className="inline-flex min-w-0 items-center gap-1 rounded-sm border border-border-subtle px-2 py-0.5 text-[11px]"
+                className="inline-flex min-w-0 items-center gap-1 rounded-sm border border-border-subtle px-2 py-0.5 text-xs"
                 data-testid={`run-chip-${chip.key}`}
                 title={chip.title}
               >
@@ -1949,7 +1949,7 @@ const openRetriedRun = (newId: string) => {
           {refreshState.error.requestId !== null ? (
             <>
               <span className="text-muted-foreground">请求编号</span>
-              <code className="min-w-0 break-all text-[11px]" data-testid="run-refresh-rid">{refreshState.error.requestId}</code>
+              <code className="min-w-0 break-all text-xs" data-testid="run-refresh-rid">{refreshState.error.requestId}</code>
               <Button
                 size="sm"
                 outlined

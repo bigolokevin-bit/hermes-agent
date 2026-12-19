@@ -115,7 +115,7 @@ function CitationItem({ row }: { row: CitationRow }) {
             </span>
             {row.unverified ? (
               <span
-                className="rounded-full border px-2 py-0.5 text-[11px] ev5-bordered ev5-subtle"
+                className="rounded-full border px-2 py-0.5 text-xs ev5-bordered ev5-subtle"
                 data-testid={`ev5-unverified-${row.id}`}
                 title={`数据源缺口 GAP-1：这条记录缺少可核实的编号（事件编号或对象编号），如实显示「待核实」，不猜`}
               >

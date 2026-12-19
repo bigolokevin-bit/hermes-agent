@@ -1624,7 +1624,7 @@ function SidebarNavLink({
           <span
             className={cn(
               "ml-5 shrink-0 self-start border border-current/20 px-1.5 py-0.5",
-              "text-[10px] leading-tight tracking-normal",
+              "text-xs leading-tight tracking-normal",
               collapsed && "lg:hidden",
             )}
           >
@@ -2067,7 +2067,7 @@ function SystemActionButton({
         {/* R14 item 2: the honest explanation is visible, not just an
           * attribute — this control is inert by design (B9 preserved). */}
         <span
-          className="ml-auto shrink-0 text-[0.625rem] text-text-tertiary"
+          className="ml-auto shrink-0 text-xs text-text-tertiary"
           title="规划中：系统动作暂不由控制台代发"
         >
           规划中

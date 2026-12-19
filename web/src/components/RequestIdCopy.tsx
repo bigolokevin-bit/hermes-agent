@@ -36,17 +36,17 @@ export function RequestIdCopy({
       <button
         type="button"
         data-testid="req-copy"
-        className="rounded-sm border border-white/15 px-1.5 py-0.5 text-[11px] text-white/70 transition-colors hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40"
+        className="rounded-sm border border-white/15 px-1.5 py-0.5 text-xs text-white/70 transition-colors hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/40"
         onClick={copy}
       >
         复制
       </button>
       {copied === "ok" ? (
-        <span data-testid="req-copy-state" className="text-[11px] text-emerald-300">
+        <span data-testid="req-copy-state" className="text-xs text-emerald-300">
           已复制
         </span>
       ) : copied === "fail" ? (
-        <span data-testid="req-copy-state" className="text-[11px] text-amber-300">
+        <span data-testid="req-copy-state" className="text-xs text-amber-300">
           复制失败，请手动选择
         </span>
       ) : null}

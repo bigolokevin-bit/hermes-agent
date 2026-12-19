@@ -722,12 +722,12 @@ function RecordsRequestId({ requestId }: { requestId: string | null }): ReactNod
         type="button"
         aria-label="复制处理记录读取的请求编号"
         data-testid="apd12-copy-rid"
-        className="shrink-0 whitespace-nowrap rounded-sm border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary/40"
+        className="shrink-0 whitespace-nowrap rounded-sm border border-border px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary/40"
         onClick={copy}
       >
         复制
       </button>
-      <span data-testid="apd12-rid-state" role="status" className="text-[11px] text-muted-foreground">
+      <span data-testid="apd12-rid-state" role="status" className="text-xs text-muted-foreground">
         {copied === "ok" ? "已复制" : copied === "fail" ? "复制失败，请手动选择" : ""}
       </span>
     </span>
