@@ -116,7 +116,7 @@ describe("开关以回读为准（P1-4）", () => {
     });
     await waitFor(() => !!document.querySelector('[role="status"]'), "toast");
     const message = toastText();
-    expect(message).toContain("上游回了 200，这一改没落地");
+    expect(message).toContain("平台接口回了 200，这一改没落地");
     expect(message).not.toContain("已启用并读回");
     // 徽标区不得出现乐观写的 Restart to apply（pending_restart 的屏上标签）。
     const bodyText = document.body.textContent ?? "";
@@ -178,7 +178,7 @@ describe("保存以回读为准（P1-4）", () => {
     apiMocks.getMessagingPlatforms.mockResolvedValue(list(row())); // 回读：token 仍未设置
     await saveToken();
     const message = toastText();
-    expect(message).toContain("上游回了 200，这一改没落地");
+    expect(message).toContain("平台接口回了 200，这一改没落地");
     expect(message).toContain("DISCORD_TOKEN");
     expect(message.toLowerCase()).not.toContain("connecting");
   });

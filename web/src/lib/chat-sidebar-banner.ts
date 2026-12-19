@@ -22,7 +22,7 @@ export const SIDECAR_DISCONNECTED_MESSAGE =
  * conversation itself works.
  */
 export const ACTIVITY_UNAVAILABLE_MESSAGE =
-  '活动流未接入本环境（模型与工具活动暂不显示）；对话本身可用，消息可以发送。'
+  '活动流本环境未提供（模型与工具活动暂不显示）；对话本身可用，消息可以发送。'
 
 /** One-shot re-attempt offered beside ACTIVITY_UNAVAILABLE_MESSAGE. */
 export const ACTIVITY_UNAVAILABLE_RETRY_LABEL = '重试接入'

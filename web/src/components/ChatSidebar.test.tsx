@@ -383,14 +383,14 @@ describe('ChatSidebar event socket reconnect', () => {
 
       // One more drop with the budget spent: no further connect is
       // scheduled. The socket never opened once, so this deployment has no
-      // sidecar → the calm「活动流未接入」line, not a red give-up banner.
+      // sidecar → the calm「活动流本环境未提供」line, not a red give-up banner.
       const finalHandler = stateHandlers[stateHandlers.length - 1];
       await act(async () => {
         finalHandler("closed");
       });
       await advance(4_000);
       expect(gatewayMocks.connect).toHaveBeenCalledTimes(6);
-      expect(container?.textContent ?? "").toContain("活动流未接入本环境");
+      expect(container?.textContent ?? "").toContain("活动流本环境未提供");
       expect(container?.textContent ?? "").not.toContain("重试 5 次后仍未能连接");
     } finally {
       gatewayMocks.onState.mockImplementation(originalImpl!);
@@ -413,7 +413,7 @@ describe('ChatSidebar event socket reconnect', () => {
       await Promise.resolve()
     })
 
-    expect(container.textContent).toContain('活动流未接入本环境')
+    expect(container.textContent).toContain('活动流本环境未提供')
     expect(container.textContent).not.toContain('实时活动已暂停')
 
     await advance(60_000)

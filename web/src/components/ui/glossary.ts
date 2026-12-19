@@ -6,11 +6,11 @@
  */
 export const GLOSSARY = {
   "duty.ready": {
-    text: "每项检查都通过才算可上岗；未接入的检查既不算通过也不算不通过。",
+    text: "每项检查都通过才算可上岗；平台未提供的检查既不算通过也不算不通过。",
     source: "员工目录与运行统计",
   },
   "duty.runs": {
-    text: "只重排本页已读到的运行；服务端没有排序参数，采集时刻取上游响应自带值。",
+    text: "只重排本页已读到的运行；服务端没有排序参数，采集时刻取平台响应自带值。",
     source: "运行窗口统计",
   },
   "duty.cost": {
@@ -19,7 +19,7 @@ export const GLOSSARY = {
   },
   "duty.notes": {
     text: "各区块读哪个口、算哪一段、缺值怎么显示，全部列在这里。",
-    source: "值班台只读口径",
+    source: "值班台读取口径",
   },
   "duty.denominator": {
     text: "比率与总数只按本轮真正读到的在册员工算；触到单页上限时不是全量。",
@@ -27,7 +27,7 @@ export const GLOSSARY = {
   },
   "duty.runsCaliber": {
     text: "值班台与指标页各读各的运行统计口；两侧对得上才写一致，本页不替对方取数。",
-    source: "运行窗口统计／指标页读口",
+    source: "运行窗口统计／指标页数据源",
   },
   "duty.blockerFields": {
     text: "阻塞项按五个字段呈现：对象、卡在哪一步、等谁、已等时长、下一步动作。",
@@ -35,11 +35,11 @@ export const GLOSSARY = {
   },
   "metrics.cost": {
     text: "成本按账本实际金额统计，缺行不按 0 计入。",
-    source: "指标页成本读口",
+    source: "指标页成本数据源",
   },
   "approvals.pending": {
     text: "待处理＝已提交且尚未盖章或驳回；超时只提示，不自动改状态。",
-    source: "审批队列读口",
+    source: "审批队列数据源",
   },
 } as const;
 

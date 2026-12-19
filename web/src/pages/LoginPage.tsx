@@ -62,7 +62,7 @@ const AUTH_QUERY_COPY: Record<string, string> = {
   state_invalid: "登录请求校验失败或已过期，请重新发起登录",
   sso_sync_rejected: "统一身份同步未通过，请重新发起登录",
   feishu_exchange_failed: "飞书授权校验失败，请重新发起登录",
-  upstream_unavailable: "认证上游不可用，请稍后重试",
+  upstream_unavailable: "认证平台不可用，请稍后重试",
 };
 const AUTH_QUERY_GENERIC = "登录没有完成。可以再试一次，或改用下面的账号密码登录。";
 

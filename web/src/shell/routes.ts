@@ -185,13 +185,13 @@ export const CONSOLE_TABS: readonly ConsoleRoute[] = [
   // 页面本体复用 runs / metrics / approvals-release 三块既有面板，不复制业务逻辑；
   // 旧地址 /work?tab=runs、/runs、/metrics 与发布深链继续可用。
   { hash: '#/operations', path: '/operations', module: 'operations', tabId: 'runs', kind: 'tab', visible: true, label: '运行记录', dataSource: '运行记录、运行详情与运行事件接口' },
-  { hash: '#/operations?tab=analytics', path: '/operations', module: 'operations', tabId: 'analytics', kind: 'tab', visible: true, label: '运行分析', dataSource: '运行统计与用量/成本账本（沿用 metrics 读口）', tab: 'analytics' },
-  { hash: '#/operations?tab=releases', path: '/operations', module: 'operations', tabId: 'releases', kind: 'tab', visible: true, label: '发布记录', dataSource: '发布候选/生效/上一有效版本与回滚证据（沿用发布面读口，未接项照实标）', tab: 'releases' },
+  { hash: '#/operations?tab=analytics', path: '/operations', module: 'operations', tabId: 'analytics', kind: 'tab', visible: true, label: '运行分析', dataSource: '运行统计与用量/成本账本（沿用 metrics 数据源）', tab: 'analytics' },
+  { hash: '#/operations?tab=releases', path: '/operations', module: 'operations', tabId: 'releases', kind: 'tab', visible: true, label: '发布记录', dataSource: '发布候选/生效/上一有效版本与回滚证据（沿用发布面数据源，未接项照实标）', tab: 'releases' },
   // #9 people 人员目录 — Oracle P1（2026-12-15）去掉 planned：App.tsx L1273-1276 →
   // AdminsAwareIdentity L1740 挂 IdentityPeoplePage；读口 useIdentity → model.ts
   // loadIdentity（/api/employees、/api/employee-stats、/api/matrix、/api/auth/me
   // 及部门/角色腿）+ 本页 audit fetchList。GAP-02 的「待核实」已被实测接通取代。
-  { hash: '#/identity', path: '/identity', module: 'identity', tabId: 'people', kind: 'tab', visible: true, label: '人员目录', dataSource: '成员台账、生命周期计数、数字员工矩阵与本租户身份（真实读口）' },
+  { hash: '#/identity', path: '/identity', module: 'identity', tabId: 'people', kind: 'tab', visible: true, label: '人员目录', dataSource: '成员台账、生命周期计数、数字员工矩阵与本租户身份（真实数据源）' },
   // #10 departments 组织与部门 — Oracle P1（2026-12-15）去掉 planned：App.tsx
   // L1740 挂 IdentityDepartmentsPage；读口 /api/departments（2026-12-04 实测 200，
   // 见页头注）+ model.ts 的 /api/v1/departments 兼容腿。
@@ -215,13 +215,13 @@ export const CONSOLE_TABS: readonly ConsoleRoute[] = [
   // #15 skills 技能 — Hermes SkillsPage 整块; toggle is profile-level.
   { hash: '#/capabilities', path: '/capabilities', module: 'capabilities', tabId: 'skills', kind: 'tab', visible: true, label: '技能', dataSource: '技能列表与技能详情接口' },
   // #16 tools 工具与 MCP — Hermes McpPage 整块; CRUD disabled.
-  { hash: '#/capabilities?tab=tools', path: '/capabilities', module: 'capabilities', tabId: 'tools', kind: 'tab', visible: true, label: '工具与 MCP', dataSource: '工具与 MCP 服务（上游原生页面）', tab: 'tools' },
+  { hash: '#/capabilities?tab=tools', path: '/capabilities', module: 'capabilities', tabId: 'tools', kind: 'tab', visible: true, label: '工具与 MCP', dataSource: '工具与 MCP 服务（平台原生页面）', tab: 'tools' },
   // #17 models 模型与单价 — Hermes ModelsPage; ledger amounts authoritative;
   // roView 403.
   { hash: '#/capabilities?tab=models', path: '/capabilities', module: 'capabilities', tabId: 'models', kind: 'tab', visible: true, label: '模型与单价', dataSource: '模型选项与单价（金额以计费台账为准）', tab: 'models' },
   // #18 channels 平台接入 — Hermes ChannelsPage 整块; zero per-agent
   // fields (BOUNDARY-07).
-  { hash: '#/capabilities?tab=channels', path: '/capabilities', module: 'capabilities', tabId: 'channels', kind: 'tab', visible: true, label: '平台接入', dataSource: '平台接入（上游原生页面）', tab: 'channels' },
+  { hash: '#/capabilities?tab=channels', path: '/capabilities', module: 'capabilities', tabId: 'channels', kind: 'tab', visible: true, label: '平台接入', dataSource: '平台接入（平台原生页面）', tab: 'channels' },
   // #19 health 系统健康 — real probes only; unknown ≠ healthy.
   { hash: '#/system', path: '/system', module: 'system', tabId: 'health', kind: 'tab', visible: true, label: '系统健康', dataSource: '系统摘要与真实连通性探针' },
   // #20 defaults 默认设置 — zero write entries (SET-01); roView 403;
@@ -349,9 +349,9 @@ const COMPAT_MODULES: readonly ConsoleRoute[] = [
  * 未知路径静默落 /overview——注册行与 App 路由必须同进退。
  * ------------------------------------------------------------------ */
 const NOT_WIRED_ROWS: readonly ConsoleRoute[] = [
-  { hash: '#/calendar', path: '/calendar', module: 'work', tabId: '', kind: 'not-wired', visible: false, label: '日历', dataSource: 'NotWiredPage 诚实未接入（App.tsx 直挂；无数据源与页面实现，无读口）' },
-  { hash: '#/integrations', path: '/integrations', module: 'capabilities', tabId: '', kind: 'not-wired', visible: false, label: '集成', dataSource: 'NotWiredPage 诚实未接入（App.tsx 直挂；无数据源与页面实现，无读口）' },
-  { hash: '#/forms', path: '/forms', module: 'knowledge', tabId: '', kind: 'not-wired', visible: false, label: '表单', dataSource: 'NotWiredPage 诚实未接入（App.tsx 直挂；无数据源与页面实现，无读口）' },
+  { hash: '#/calendar', path: '/calendar', module: 'work', tabId: '', kind: 'not-wired', visible: false, label: '日历', dataSource: 'NotWiredPage 诚实承接（App.tsx 直挂；数据源与页面实现平台未提供）' },
+  { hash: '#/integrations', path: '/integrations', module: 'capabilities', tabId: '', kind: 'not-wired', visible: false, label: '集成', dataSource: 'NotWiredPage 诚实承接（App.tsx 直挂；数据源与页面实现平台未提供）' },
+  { hash: '#/forms', path: '/forms', module: 'knowledge', tabId: '', kind: 'not-wired', visible: false, label: '表单', dataSource: 'NotWiredPage 诚实承接（App.tsx 直挂；数据源与页面实现平台未提供）' },
 ];
 
 /**

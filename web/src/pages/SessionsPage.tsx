@@ -964,7 +964,7 @@ export default function SessionsPage() {
         outlined
         size="sm"
         // B9：Prune/Import 写接口无真实后端时不得可执行（停用不删路由）。
-        data-planned="规划中：会话写接口未接入"
+        data-planned="规划中：会话写接口尚未由平台提供"
         aria-disabled="true"
         disabled
         onClick={() => setPruneOpen(true)}
@@ -1463,7 +1463,7 @@ export default function SessionsPage() {
       );
       if (freshTitle !== title) {
         showToast(
-          `上游回了 200，这一改没落地：读回标题是「${freshTitle || "空"}」`,
+          `平台接口回了 200，这一改没落地：读回标题是「${freshTitle || "空"}」`,
           "error",
         );
         return;
@@ -1972,7 +1972,7 @@ export default function SessionsPage() {
                 outlined
                 size="sm"
                 className="shrink-0"
-                data-planned="规划中：会话写接口未接入"
+                data-planned="规划中：会话写接口尚未由平台提供"
                 aria-disabled="true"
                 disabled
                 onClick={() => importInputRef.current?.click()}

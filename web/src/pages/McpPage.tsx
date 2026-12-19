@@ -207,7 +207,7 @@ export default function McpPage() {
           showToast(
             probe.ok
               ? `${server.name}: 已授权，握手成功（${probe.tools.length} 个工具）`
-              : `${server.name}: 已授权，但握手失败：${probe.error ?? "上游未报"}`,
+              : `${server.name}: 已授权，但握手失败：${probe.error ?? "平台未报"}`,
             probe.ok ? "success" : "error",
           );
         } catch {

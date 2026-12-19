@@ -124,7 +124,7 @@ describe("模型保存以重读为准（P1-2）", () => {
     click(document.querySelector('[role="dialog"] button.uppercase'), "save model");
     await waitFor(() => !!document.querySelector('[role="status"]'), "toast");
     const message = toastText();
-    expect(message).toContain("上游回了 200，这一改没落地");
+    expect(message).toContain("平台接口回了 200，这一改没落地");
     expect(message).not.toContain("并读回");
     await waitFor(() => document.body.textContent?.includes("worker") === true, "list back");
   });
@@ -157,7 +157,7 @@ describe("SOUL 保存以回读为准（P2-6）", () => {
     click(document.querySelector('[role="dialog"] button.uppercase'), "save soul");
     await waitFor(() => !!document.querySelector('[role="status"]'), "toast");
     const message = toastText();
-    expect(message).toContain("上游回了 200，这一改没落地");
+    expect(message).toContain("平台接口回了 200，这一改没落地");
     expect(message).not.toContain("已保存");
   });
   it("回读一致：成功话术带「只影响新会话」", async () => {

@@ -10,7 +10,7 @@ import {
 
 describe('activity unavailable copy', () => {
   it('states the environment fact without fault language', () => {
-    expect(ACTIVITY_UNAVAILABLE_MESSAGE).toContain('活动流未接入本环境')
+    expect(ACTIVITY_UNAVAILABLE_MESSAGE).toContain('活动流本环境未提供')
     // 2026-11-26: PTY 经 9122 反代后实测可连、可发消息，文案不再声称「对话通道未接入」。
     expect(ACTIVITY_UNAVAILABLE_MESSAGE).not.toContain('PTY')
     expect(ACTIVITY_UNAVAILABLE_MESSAGE).toContain('对话本身可用')

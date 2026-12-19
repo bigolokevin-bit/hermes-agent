@@ -184,7 +184,7 @@ describe("环境变量删除以回读为准（P2-3）", () => {
     await openClearDialog();
     await waitFor(() => !!document.querySelector('[role="status"]'), "toast");
     const message = must(document.querySelector('[role="status"]'), "toast").textContent ?? "";
-    expect(message).toContain("上游回了 200，这一改没落地");
+    expect(message).toContain("平台接口回了 200，这一改没落地");
     expect(message).toContain("ANTHROPIC_API_KEY");
     expect(message).not.toContain("已删除");
     // 旧代码本地删行：这行会整条消失（mustText 抛错即红）。

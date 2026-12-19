@@ -13,7 +13,7 @@ export function NotWiredPage({ label, testId }: { label: string; testId: string 
         role="status"
         data-testid={`${testId}-notice`}
       >
-        「{label}」页面尚未接入：没有对应的数据源与页面实现，这里不展示猜测内容。
+        「{label}」页面尚未由平台提供：没有对应的数据源与页面实现，这里不展示猜测内容。
       </p>
       <p className="text-xs text-muted-foreground">
         如果你是从旧链接或外部入口进来的，说明该功能还在规划中；当前版本没有可读取的数据。

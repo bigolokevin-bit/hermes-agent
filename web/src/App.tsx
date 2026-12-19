@@ -1591,7 +1591,7 @@ function SidebarNavLink({
   const navLabel = labelKey
     ? ((t.app.nav as Record<string, string>)[labelKey] ?? label)
     : label;
-  const comingSoon = "未接入";
+  const comingSoon = "平台未提供";
 
   // Placeholders are deliberately not links: a future module must not open a
   // blank route, and a disabled <button> would still look like a dead control.
@@ -1608,7 +1608,7 @@ function SidebarNavLink({
             "text-text-tertiary/70 select-none",
           )}
           data-nav-placeholder={item.path}
-          title={`${navLabel} — 未接入：后台数据源尚未提供这块能力，接入后会自动出现在导航里`}
+          title={`${navLabel} — 平台未提供：后台数据源尚未提供这块能力，接入后会自动出现在导航里`}
         >
           <span className="flex min-w-0 items-start gap-2">
             <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" />

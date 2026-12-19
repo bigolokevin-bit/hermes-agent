@@ -525,11 +525,11 @@ function getJobStateBadge(state: string | null): {
     return {
       label: "状态未上报",
       tone: "secondary",
-      title: "上游回包没有 state；此页不由 enabled 旗标推断调度状态",
+      title: "平台接口返回里没有 state；此页不由 enabled 旗标推断调度状态",
     };
   }
   const tone = STATUS_TONE[state] ?? "secondary";
-  return { label: JOB_STATE_LABELS[state] ?? state, tone, title: `上游回报：${state}` };
+  return { label: JOB_STATE_LABELS[state] ?? state, tone, title: `平台回报：${state}` };
 }
 
 function getRepeatDisplay(job: CronJob): string {

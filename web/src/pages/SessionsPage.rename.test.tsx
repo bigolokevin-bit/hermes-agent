@@ -147,7 +147,7 @@ describe("改名以回读为准（P1-5）", () => {
     await render();
     await renameTo("New Title");
     const message = toastText();
-    expect(message).toContain("上游回了 200，这一改没落地");
+    expect(message).toContain("平台接口回了 200，这一改没落地");
     expect(message).not.toContain("已改名并读回");
     // 列表显示回读值，不是用户刚输入的草稿。
     await waitFor(() => document.body.textContent?.includes("Old Title") === true, "list shows server title");

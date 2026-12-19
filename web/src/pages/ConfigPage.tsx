@@ -411,7 +411,7 @@ export default function ConfigPage() {
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          这表示配置读口这次没有答成，不是「尚未配置」；表单没有用空值顶替。
+          这表示配置数据源这次没有答成，不是「尚未配置」；表单没有用空值顶替。
         </p>
       </div>
     );

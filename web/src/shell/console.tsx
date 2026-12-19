@@ -306,7 +306,7 @@ function PlannedBlock({ entry }: { entry: ConsoleRoute }) {
   const source = registryPlanned(entry.tabId) ?? entry.dataSource;
   const gapNote = entry.planned
     ? "数据源未落地——接入前保持本占位，不伪造数据。"
-    : "上游页面尚未接入本壳——接入前保持本占位，不留空白死链。";
+    : "平台页面尚未由本壳提供——提供前保持本占位，不留空白死链。";
   const gapRef = entry.planned ? "GAP 清单 §6/§12" : "复用映射 §3";
   return (
     <div

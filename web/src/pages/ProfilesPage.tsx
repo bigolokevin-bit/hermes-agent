@@ -567,7 +567,7 @@ export default function ProfilesPage() {
       // 系统提示词的真实读取时机——正在进行的会话沿用旧值，只影响新会话。
       const fresh = await api.getProfileSoul(name);
       if (fresh.content !== soulText) {
-        showToast(`上游回了 200，这一改没落地：读回的 SOUL.md 与提交内容不一致`, "error");
+        showToast(`平台接口回了 200，这一改没落地：读回的 SOUL.md 与提交内容不一致`, "error");
         return;
       }
       showToast(`${t.profiles.soulSaved}: ${name}，已读回 · 只影响新会话`, "success");
@@ -694,7 +694,7 @@ export default function ProfilesPage() {
       const fresh = res.profiles.find((p) => p.name === name);
       if (!fresh || fresh.model !== picked.model) {
         showToast(
-          `上游回了 200，这一改没落地：读回 ${name} 的模型是 ${fresh ? fresh.model || "未设置" : "档案缺失"}`,
+          `平台接口回了 200，这一改没落地：读回 ${name} 的模型是 ${fresh ? fresh.model || "未设置" : "档案缺失"}`,
           "error",
         );
         return;

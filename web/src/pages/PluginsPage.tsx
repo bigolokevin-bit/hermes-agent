@@ -1142,7 +1142,7 @@ function PluginRowCard(props: PluginRowCardProps) {
                     } else if (fresh === undefined) {
                       showToast("已提交禁用，但重读清单里没有这个插件，状态未确认", "error");
                     } else if (fresh !== "disabled") {
-                      showToast(`上游回了 200，这一改没落地：读回状态仍是 ${fresh}`, "error");
+                      showToast(`平台接口回了 200，这一改没落地：读回状态仍是 ${fresh}`, "error");
                     } else {
                       showToast("已禁用并读回（运行中即时生效）", "success");
                     }
@@ -1167,7 +1167,7 @@ function PluginRowCard(props: PluginRowCardProps) {
                     } else if (fresh === undefined) {
                       showToast("已提交启用，但重读清单里没有这个插件，状态未确认", "error");
                     } else if (fresh !== "enabled") {
-                      showToast(`上游回了 200，这一改没落地：读回状态仍是 ${fresh}`, "error");
+                      showToast(`平台接口回了 200，这一改没落地：读回状态仍是 ${fresh}`, "error");
                     } else {
                       showToast("已启用并读回（运行中即时生效）", "success");
                     }

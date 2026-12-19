@@ -92,7 +92,7 @@ export async function fetchPane<T = unknown>(
         : res.status === 403
           ? "没有权限查看这项数据"
           : res.status === 404
-            ? "这个数据源还不存在（未接入）"
+            ? "这个数据源还不存在（平台未提供）"
             : res.status >= 500
               ? "服务暂时不可用，请稍后重试"
               : failureCopy("read_failed").headline;

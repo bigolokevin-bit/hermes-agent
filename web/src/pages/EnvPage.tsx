@@ -722,7 +722,7 @@ export default function EnvPage() {
     setVars(fresh);
     if (fresh[key]?.is_set !== true) {
       setSaving(null);
-      showToast(`上游回了成功，但回读 ${key} 仍是未设置；输入未清空，请核对后再存`, "error");
+      showToast(`平台接口回了成功，但回读 ${key} 仍是未设置；输入未清空，请核对后再存`, "error");
       return;
     }
     setEdits((prev) => {
@@ -737,7 +737,7 @@ export default function EnvPage() {
     });
     setSaving(null);
     showToast(
-      `${key} 已写入并回读（${fresh[key].redacted_value ?? "上游不回显"}）`,
+      `${key} 已写入并回读（${fresh[key].redacted_value ?? "平台不回显"}）`,
       "success",
     );
   };
@@ -759,7 +759,7 @@ export default function EnvPage() {
           setVars(fresh);
           if (fresh[key]?.is_set === true) {
             showToast(
-              `上游回了 200，这一改没落地：回读 ${key} 仍是已设置`,
+              `平台接口回了 200，这一改没落地：回读 ${key} 仍是已设置`,
               "error",
             );
             return;

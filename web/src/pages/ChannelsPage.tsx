@@ -290,7 +290,7 @@ export default function ChannelsPage() {
           showToast(`${editing.name} 已提交保存，但回读里没有这个渠道，未能确认落地`, "error");
         } else if (unset.length > 0 || stillSet.length > 0) {
           showToast(
-            `上游回了 200，这一改没落地：${[
+            `平台接口回了 200，这一改没落地：${[
               ...unset.map((k) => `${k} 回读仍未设置`),
               ...stillSet.map((k) => `${k} 回读未清除`),
             ].join("；")}`,
@@ -339,7 +339,7 @@ export default function ChannelsPage() {
         showToast(`${platform.name} 已提交${next ? "启用" : "停用"}，但回读里没有这个渠道`, "error");
       } else if (row.enabled !== next) {
         showToast(
-          `上游回了 200，这一改没落地：回读仍是${row.enabled ? "启用" : "停用"}`,
+          `平台接口回了 200，这一改没落地：回读仍是${row.enabled ? "启用" : "停用"}`,
           "error",
         );
       } else {
@@ -398,7 +398,7 @@ export default function ChannelsPage() {
         className="uppercase"
         size="sm"
         // B9：Gateway 重启写操作停用（data-planned + disabled，不删上游路由）。
-        data-planned="规划中：Gateway 写接口未接入"
+        data-planned="规划中：Gateway 写接口尚未由平台提供"
         aria-disabled="true"
         disabled
         onClick={handleRestart}
@@ -442,7 +442,7 @@ export default function ChannelsPage() {
               size="sm"
               className="uppercase shrink-0"
               // B9：同上——banner 内的重启网关写操作也停用。
-              data-planned="规划中：Gateway 写接口未接入"
+              data-planned="规划中：Gateway 写接口尚未由平台提供"
               aria-disabled="true"
               disabled
               onClick={handleRestart}

@@ -119,7 +119,7 @@ describe("插件启停以重读为准（P1-3）", () => {
     });
     await waitFor(() => !!document.querySelector('[role="status"]'), "toast");
     const message = toastText();
-    expect(message).toContain("上游回了 200，这一改没落地");
+    expect(message).toContain("平台接口回了 200，这一改没落地");
     expect(message).not.toContain("已禁用并读回");
   });
   it("启用回 200 且重读为 enabled：成功话术带「已读回」与生效条件", async () => {

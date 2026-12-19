@@ -327,7 +327,7 @@ describe("LoginPage ?auth= bridge codes", () => {
     ["auth.state_invalid", "登录请求校验失败或已过期，请重新发起登录"],
     ["auth.sso_sync_rejected", "统一身份同步未通过，请重新发起登录"],
     ["auth.feishu_exchange_failed", "飞书授权校验失败，请重新发起登录"],
-    ["auth.upstream_unavailable", "认证上游不可用，请稍后重试"],
+    ["auth.upstream_unavailable", "认证平台不可用，请稍后重试"],
   ];
 
   for (const [code, sentence] of cases) {
