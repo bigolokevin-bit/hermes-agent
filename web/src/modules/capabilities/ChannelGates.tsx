@@ -117,7 +117,7 @@ export function sendGateGap(gateway: Record<string, unknown> | null, failure: st
   if (rows.length === 0) {
     return {
       ...base,
-      detail: `平台返回里有 ${found.key} 段，但没有 ${Object.values(SEND_GATE_FIELDS).flat().join(" / ")} 这些字段，形状对不上，这里不猜值。`,
+      detail: `平台返回里有 ${found.key} 段，但没有 ${Object.values(SEND_GATE_FIELDS).flat().join(" / ")} 这些字段，形状对不上，这里不代填、不猜。`,
     };
   }
   return {
@@ -162,7 +162,7 @@ export function breakerGap(gateway: Record<string, unknown> | null, failure: str
   if (rows.length === 0) {
     return {
       ...base,
-      detail: `平台返回里有 ${found.key} 段，但没有 ${Object.values(BREAKER_FIELDS).flat().join(" / ")} 这些字段，形状对不上，这里不猜值。`,
+      detail: `平台返回里有 ${found.key} 段，但没有 ${Object.values(BREAKER_FIELDS).flat().join(" / ")} 这些字段，形状对不上，这里不代填、不猜。`,
     };
   }
   return { ...base, state: "provided", detail: `平台返回里有 ${found.key} 段，按真实值显示。`, rows };
@@ -208,7 +208,7 @@ export function recentBlocksGap(
   if (!Array.isArray(found.value)) {
     return done({
       ...base,
-      detail: `平台返回里有 ${found.key}，但不是数组，形状对不上，这里不猜值。`,
+      detail: `平台返回里有 ${found.key}，但不是数组，形状对不上，这里不代填、不猜。`,
     });
   }
   if (found.value.length === 0) {

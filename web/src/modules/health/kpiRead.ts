@@ -80,7 +80,7 @@ const SOURCE_REASON_WORD: Record<string, string> = {
   auth: "鉴权被拒",
   not_found: "接口不存在",
   token_unconfigured: "未配令牌",
-  malformed: "回包不可解析",
+  malformed: "接口返回不可解析",
 };
 
 function sourceGapWord(state: string | null, reason: string | null): string | null {

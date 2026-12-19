@@ -1619,7 +1619,7 @@ export const CALIBER_NOTES: CaliberNote[] = [
     label: '平台扣费账本',
     path: '/api/budget-usage',
     scope: '按日或按月账本行，在所选时间窗内逐日累加。',
-    missing: '账本没记的金额记「—」，真 0 记 $0.00；金额只取账本实扣，不用单价乘用量反推。',
+    missing: '账本没记的金额记「—」，确认为 0 记 $0.00；金额只取账本实扣，不用单价乘用量反推。',
   },
   {
     key: 'pricing',

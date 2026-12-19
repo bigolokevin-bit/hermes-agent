@@ -4206,10 +4206,10 @@ export function MetricsModulePage() {
                 </li>
               ))}
             </ul>
-            <p className="met6-hint">采集时刻只取上游返回值，不用本机时间。</p>
+            <p className="met6-hint">采集时刻只取平台返回值，不用本机时间。</p>
             <details className="met6-hint">
               <summary>详情</summary>
-              <p className="mt-1">采集时刻只取上游顶层返回的 ISO 时间；上游没给就是「—」，不拿本机时间顶替。两份导出沿用同一套处理：真 0 写 0 或 $0.00，缺失留空。</p>
+              <p className="mt-1">采集时刻只取平台接口顶层返回的 ISO 时间；平台没给就是「—」，不拿本机时间顶替。两份导出沿用同一套处理：确认为 0 记 0 或 $0.00，缺失留空。</p>
             </details>
           </div>
         ) : null}

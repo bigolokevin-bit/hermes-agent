@@ -671,7 +671,7 @@ export function workflowWriteFailure(err: unknown, info: FailureInfo = failureIn
   }
   if (err instanceof WorkflowStatusShapeError) {
     return {
-      headline: "这次写入的回包不是状态记录：切没切成功无法确认，请先重新读取列表。",
+      headline: "这次写入的接口返回不是状态记录：切没切成功无法确认，请先重新读取列表。",
       status: info.status,
       code: null,
       requestId: info.requestId,
