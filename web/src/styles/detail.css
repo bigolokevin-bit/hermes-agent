@@ -350,7 +350,9 @@
 
 .ui-c-section-title {
   margin: 0;
-  font-size: var(--font-size-ls-2);
+  /* PC-4b/R-PC-4：区块标题 16px 档（design.md §9 四档 20/16/13/12 的区块档，
+   * Lead 裁定候选 a）。此前 var(--font-size-ls-2)=13px 与正文同大，层级倒挂。 */
+  font-size: var(--font-size-ls-4);
   line-height: var(--line-height-ls-1);
   font-weight: var(--font-weight-ls-medium);
   color: var(--color-text-muted-ls);
