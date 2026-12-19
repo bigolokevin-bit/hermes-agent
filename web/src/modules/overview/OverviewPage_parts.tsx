@@ -340,7 +340,7 @@ export function AsofLine({ states, waiting = false }: { states: Array<Loadable<u
   }
   if (pageStamp) {
     return (
-      <p className="ov5-fresh" data-testid="ov6-asof" title="各来源响应没带自身采集时间，沿用本页聚合读口的采集时刻">
+      <p className="ov5-fresh" data-testid="ov6-asof" title="各来源响应没带自身采集时间，沿用本页聚合接口的采集时刻">
         <IconClock className="ov5-i ov5-i-13" />
         <span>{`采集时刻 北京时间 ${pageStamp}`}</span>
       </p>

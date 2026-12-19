@@ -529,7 +529,7 @@ export function KpiStrip({
         label: name,
         value: '未接入',
         tone: 'unknown',
-        title: `${name} · 可判定=否 · 未接入：${gate.excludedReason ?? gate.whyNot ?? '上游没有这一门的读口'}`,
+        title: `${name} · 可判定=否 · 未接入：${gate.excludedReason ?? gate.whyNot ?? '平台没有这一门的数据源'}`,
       };
     }
     if (gate.state === 'unknown' || gate.pass === null) {
@@ -652,7 +652,7 @@ export function KpiStrip({
       label: '今日运行人数',
       value: '—',
       title:
-        '按人聚合的今日运行没有读口：运行统计只回合计（无 groupBy），运行明细单页上限 3 条不能当全量人数',
+        '按人聚合的今日运行没有数据源：运行统计只回合计、不按人拆分，运行明细单页上限 3 条不能当全量人数',
     },
     {
       key: 'p95',

@@ -304,7 +304,7 @@ export function OverviewView({
               <IconAlert className="ov5-i ov5-i-20" />
               <b>{denied ? failureCopy('forbidden', { subject: '总览里的这组数据' }).headline : '总览没能读出来'}</b>
             </div>
-            <p>{denied ? '重试不会改变这个结果：请换用有查看权限的账号，或让管理员补齐对应的读口。' : '这次聚合的所有来源都没有返回数据，页面没有编造任何数字。'}</p>
+            <p>{denied ? '重试不会改变这个结果：请换用有查看权限的账号，或让管理员补齐对应的数据源接入。' : '这次聚合的所有来源都没有返回数据，页面没有编造任何数字。'}</p>
             <AsofLine states={coreStates} />
             <RequestId id={firstError?.requestId ?? null} />
             {denied ? null : (
