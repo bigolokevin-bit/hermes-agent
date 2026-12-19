@@ -235,6 +235,8 @@ describe("the four states", () => {
     expect(text()).toContain("请求编号：run5-deny");
     expect(rowNodes()).toBe(0);
     expect(document.querySelector("[data-testid='run5-table']")).toBeNull();
+    // PC-2/2.1（R-OP-1）：无权限相不是读取失败，不得出现重试按钮。
+    expect(document.querySelector("[data-testid='run5-error-retry']")).toBeNull();
     expect(forbidden).not.toMatch(/agent-api|console\.\w+|\b40[34]\b|HTTP/);
     expect(await once(404)).toBe(forbidden);
   });
@@ -249,6 +251,8 @@ describe("the four states", () => {
     // must not blame a data-source gap that no longer exists.
     expect(text()).not.toContain("GAP-09");
     expect(text()).toContain("请联系工作区管理员开通");
+    // PC-2/2.1（R-OP-1）：denied 相同样不放重试。
+    expect(document.querySelector("[data-testid='run5-error-retry']")).toBeNull();
   });
 
   it("unreadable rows are counted, not painted, and never fake zeros", async () => {

@@ -93,6 +93,8 @@ describe("runs empty state exclusivity", () => {
     const guide = node("run-empty-guide");
     expect(guide).not.toBeNull();
     expect(node("run-state-clear")).toBeNull();
+    // PC-2/2.1（R-OP-1/R-EMPTY-1）：空相不得出现重试按钮——重试只属于失败相。
+    expect(node("run5-error-retry")).toBeNull();
 
     const work = node("run-empty-guide-work");
     const metrics = node("run-empty-guide-metrics");
@@ -123,6 +125,8 @@ describe("runs empty state exclusivity", () => {
     expect(node("run-state-empty-text")?.textContent).toContain("当前筛选下没有运行记录");
     const clear = node("run-state-clear");
     expect(clear).not.toBeNull();
+    // PC-2/2.1（R-OP-1/R-EMPTY-1）：筛选致零的空相同样不得出现重试按钮。
+    expect(node("run5-error-retry")).toBeNull();
 
     const runsBefore = requests("/api/runs");
     await act(async () => {
