@@ -1714,11 +1714,15 @@ function SidebarNavLink({
  * 命中，URL 拼写不变。 */
 function SystemAwareTabs(): ReactNode {
   const [sp] = useSearchParams();
+  // PC-4b/R-PC-1：security/retention 是 App 直挂页，不经 ConsoleModulePage 的
+  // .pane 缝，PC-4 的 1600px 内容列上限够不着（实测 1701>1600）。包进
+  // .console-module-frame 承载盒（console-chrome.css：不可绘制 + max-width
+  // var(--content-max-w) 居中），与模块页同一内容列宽上限。
   if (sp.get("tab") === "security") {
-    return <SecurityConsolePage />;
+    return <div className="console-module-frame"><SecurityConsolePage /></div>;
   }
   if (sp.get("tab") === "retention") {
-    return <RetentionConsolePage />;
+    return <div className="console-module-frame"><RetentionConsolePage /></div>;
   }
   return (
     <ParkedAwareSystem
