@@ -84,3 +84,59 @@ tasks 与 evidence。
 - 375 溢出可能在修一处时于另一处复发：验收按页取 `overflowX`，不按整站单值。
 - 文案扫描（禁用词 grep）会命中代码注释与测试夹具：只对渲染文本断言，扫描范围限定
   页面可见串，避免把 `data-testid` 与注释计入。
+
+## 7. 现状核对（2026-12-19，追加）
+
+### 7.1 路由分母：61 与旧口径 56 的 +5
+自检（`routes.ts:686-702`，不满足即 throw）：`ROUTE_TABLE.length === 61`、
+`CONSOLE_TABS.length === 26`、`TABNAME_ENTRIES.length === 27`、`detail-zone=5`、`view=5`、
+`compat-tab=14`、`compat-module=8`、`not-wired=3`、`REDIRECTS.length === 27`、`CONSOLE_MODULES.length === 9`。
+61 = 26 tab（25 visible + hidden `knowledge?tab=sources`）+ 5 detail-zone + 5 view + 14 compat-tab +
+8 compat-module + 3 not-wired。
+
+旧口径 56 = 22 PRD 可见 tab + 3 operations + 4 detail zone（不含 `DETAIL_TAB` 默认 workbench 行）+
+5 view + 5 模块级兼容 + 3 not-wired。差 5 的构成：①hidden `sources` tab 行（+1）；
+②`DETAIL_TAB` 默认 workbench 行（+1）；③模块级兼容实际 8 条而非 PRD 五个
+（多 `/runs`、`/workflows`、`/work/items/:workflowId`，App-parity，+3）。
+文件头注释仍在写 55/60 ⇒ 与自检矛盾，**以 61 为现读真值**，本 change 只记账不改源码。
+
+`grep -o "kind: '[a-z-]*'" web/src/shell/routes.ts | sort | uniq -c`
+→ `8 compat-module / 14 compat-tab / 5 detail-zone / 3 not-wired / 27 tab / 5 view`
+（27 tab 含文件尾独立导出 `DEMO_ROUTE`，不入表 ⇒ 表内 26）。
+
+### 7.2 22 条现状：17 已交付 / 4 部分 / 1 仍复现
+已交付（17）：P1-1..P1-6（wave4g 批1 六条实测）、P2-1（`metD-empty-retry` 已删）、
+P2-2（`apr5-release-about`，正文无 `/agent-api`）、P2-4（`TasksBoardModulePage.tsx:940`）、
+P2-5（`.knv-split` 374/786）、P2-6（`SourceStates` `<details>`）、P2-7（`compactColumns()`）、
+P2-8（`版本 N`）、P2-9（`cap-tools-cards`）、P2-13（`LedgerEmpty`）、P2-14（版本页一行）、
+P2-16（`ov5-facts`）。
+部分（4）：P2-3（标题归属/失败态重试）、P2-11（全站辅助文案）、P2-12（单一主操作分级）、
+P2-15（字号未抬至 12px，只抬色）。
+仍复现（1）：P2-10——`modules/cron/CronModulePage.tsx:495` 页头长句工程口径、
+`:462` 与 `:506` 双「重新读取」入口、375 孤字换行风险。
+
+代码锚点均在 HEAD `87eb92f23a` 命中，故「已交付」不是报告宣称而是现读在位。
+
+### 7.3 截图代次缺口（覆盖 ≠ 截图张数）
+现网代次 = b6 源码（`3777598208..HEAD -- web/` 零 diff，entry `assets/index-w75tSxLF.js`）。
+截图停在 b6 之前、需重拍的页面：access(4e)、cron(4b)、knowledge-retrieval(4b)、runs(4b)、
+work-board/work-item/workbench(4b)、system-defaults(4e)、system-version(4g)、
+capabilities-models(4g)、knowledge(b3)、tasks-board(b3)、matrix(b5)、identity-roles(b5)、
+operations-releases(b4)、capabilities-tools(b4)、approvals(主图 b2)。
+只有 `screens` 旧代次（无任何 wave 重拍）：approvals-history、approvals-pending、
+capabilities-skills、employees-list、employees-matrix、identity-people、knowledge-spaces、
+overview-usage、system-events、work-runs、workflows。
+无 1440：员工详情 `zone=tasks|runs|evidence`（只有 375 open）、not-wired 三页。
+无专属截图：5 条 view 深链（`system?tab=events&view=anomaly`、`identity&view=admins`、
+`approvals&view=mine|release`、`work&view=cron`）。
+`readings.json` 不含 entry/build 字段 ⇒ 代次只能按 wave 报告 + 目录归属判定。
+
+### 7.4 未证实/不定责
+员工证据区 `400 /agent-api/api/approvals` + 可见串 `limit must be an integer between 1 and 1…`：
+只在 `wave4g-open` 首次捕获，**归因（调用方参数 vs 服务端校验）未证实**，本 change 不定责、
+不改后端，只要求界面不直出原始报错（R-COPY-3）。
+
+### 7.5 派工含义
+已交付的 17 条不重派。可立即单派的活是：3.4（P2-10，一处一文件）、2.1 剩余、2.7 剩余、
+3.1（配置减法）、4.1/4.3（全站文案与无障碍）；B0 截图缺口另派 Strata 并行补，不等不重拍。
+串行依赖不变：3.4/2.1/2.7 可并行（写域不交叠），3.1 在其后，4.x 最后。
