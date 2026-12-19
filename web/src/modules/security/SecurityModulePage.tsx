@@ -101,14 +101,15 @@ function RiskList({ state, onRetry }: { state: RiskState; onRetry: () => void })
   return (
     <div className="sec5-table-wrap">
       <table className="sec5-table" data-testid="sec5-risk-table">
-        <thead><tr><th>操作</th><th>对象</th><th>时间（北京时间）</th><th>请求编号</th></tr></thead>
+        {/* PC-4/R-PC-6：操作列独立位于最右，不随内容拉宽 */}
+        <thead><tr><th>对象</th><th>时间（北京时间）</th><th>请求编号</th><th>操作</th></tr></thead>
         <tbody>
           {state.rows.map((row) => (
             <tr key={row.id} data-testid="sec5-risk-row" title={row.action}>
-              <td data-label="操作">{row.action}</td>
               <td data-label="对象">{row.object}{row.objectReason ? <span className="sec5-note">{row.objectReason}</span> : null}</td>
               <td data-label="时间">{row.at ?? "—"}</td>
               <td data-label="请求编号"><RequestId id={row.requestId} testid="sec5-risk-request-id" /></td>
+              <td data-label="操作">{row.action}</td>
             </tr>
           ))}
         </tbody>
