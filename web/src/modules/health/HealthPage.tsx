@@ -292,7 +292,7 @@ export function HealthPage() {
         </div>
       ) : view.k === "empty" ? (
         <div className="hlt5-panel hlt5-panel--center" data-testid="hlt5-empty">
-          <p className="text-sm text-white/80">探针未接入</p><p className="mt-2 text-xs text-white/50">请看接入说明。</p>
+          <p className="text-sm text-white/80">平台未提供探针读数</p><p className="mt-2 text-xs text-white/50">这一项暂时不显示；接线后会自动出现。</p>
         </div>
       ) : view.k === "error" ? (
         <div className="hlt5-panel hlt5-panel--center flex flex-col items-center gap-3" data-testid="hlt5-error" role="alert">

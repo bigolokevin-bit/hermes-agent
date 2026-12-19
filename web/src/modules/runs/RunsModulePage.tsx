@@ -1483,6 +1483,17 @@ export function RunsModulePage() {
   const [runCursor, setRunCursor] = useState<string | null>(null);
   // 骨架 filterbar 的搜索：只筛这一页已加载的行，不冒充服务端搜索。
   const [runQuery, setRunQuery] = useState("");
+  // P2-12：375 首屏不铺筛选墙——筛选/读取动作收进一个可展开入口；桌面常显。
+  const [narrow, setNarrow] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia?.("(max-width: 760px)");
+    if (!mq) return;
+    const sync = () => setNarrow(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   const status = statusFilterOf(params.get("status"));
   // The QA handle. A forced leg paints its panel from the URL and asks the
   // service nothing — not the list, not the detail, not the name side-read.
@@ -1774,8 +1785,21 @@ const openRetriedRun = (newId: string) => {
       data-state={forced ?? undefined}
     >
       {/* 骨架 filterbar：搜索 + 状态 + 时间 + 读取动作挤成一行；页头 H1 归外壳。 */}
+      {narrow ? (
+        <button
+          type="button"
+          className="console-sub self-start underline underline-offset-2"
+          data-testid="run5-filters-toggle"
+          aria-expanded={filtersOpen}
+          aria-controls="run5-filters-card"
+          onClick={() => setFiltersOpen((value) => !value)}
+        >
+          {filtersOpen ? "收起筛选与读取动作" : "筛选与读取动作"}
+        </button>
+      ) : null}
+      {!narrow || filtersOpen ? (
       <ConsoleCard flush>
-        <div className="console-filterbar" role="group" aria-label="运行筛选" data-testid="run5-filters">
+        <div className="console-filterbar" role="group" aria-label="运行筛选" id="run5-filters-card" data-testid="run5-filters">
           <input
             type="search"
             className="console-input"
@@ -1917,6 +1941,7 @@ const openRetriedRun = (newId: string) => {
           </div>
         ) : null}
       </ConsoleCard>
+      ) : null}
 
       {refreshState.error !== null ? (
         <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-sm border border-border px-2 py-1 text-xs" data-testid="run-refresh-error">
