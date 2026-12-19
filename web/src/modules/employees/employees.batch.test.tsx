@@ -594,7 +594,7 @@ describe("PE-09 ⑦ per-id aggregation shape (executor contract)", () => {
       reason: "演练",
       post: () => Promise.reject(new Error("")),
     });
-    expect(summary.results[0]?.reason).toBe("上游未给出原因");
-    expect(batchLine(summary.results[0]!, () => "小鲤")).toBe("小鲤：上游未给出原因");
+    expect(summary.results[0]?.reason).toBe("平台未给出原因");
+    expect(batchLine(summary.results[0]!, () => "小鲤")).toBe("小鲤：平台未给出原因");
   });
 });

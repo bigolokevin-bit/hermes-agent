@@ -1054,7 +1054,7 @@ export function versionFailure(err: unknown, latestLabel: string | null): Versio
   } else if (conflict) {
     text = `生效时间必须晚于上一版${latestLabel ? `（${latestLabel}）` : ""}。`;
   } else if (readOnly) {
-    text = `写操作未接入，已降级为只读。${failureLine(f)}`;
+    text = `写操作平台未提供，已降级为只读。${failureLine(f)}`;
   } else {
     text = `发布没有成功：${failureLine(f)}`;
   }
@@ -1417,7 +1417,7 @@ export function rollbackFailure(err: unknown, targetLabel: string | null): Rollb
   if (f.readOnly) {
     return {
       kind: "other",
-      text: `回滚写操作未接入，已降级为只读。${failureLine(f)}`,
+      text: `回滚写操作平台未提供，已降级为只读。${failureLine(f)}`,
       code: f.code,
       status: f.status,
       requestId: f.requestId,

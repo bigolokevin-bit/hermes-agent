@@ -117,7 +117,7 @@ export default function DeptFacts() {
         </div>
 
         <p className="text-xs text-white/45">
-          这不是组织树：部门接口尚未接入，这里只把员工档案里已写着
+          这不是组织树：部门接口平台未提供，这里只把员工档案里已写着
           <span className="mx-1 break-all font-mono text-xs text-white/60">department</span>
           字段的员工按部门名归拢。层级、负责人、更新时间一概不推测。
         </p>

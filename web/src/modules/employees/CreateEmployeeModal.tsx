@@ -439,7 +439,7 @@ const bridgePutSeq = useRef(0);
                 <div className={`${box} border-red-400/40 bg-red-400/5 text-red-200`} data-testid="emp-bridge-status">
                   <p role="alert">
                     凭据或连接被拒
-                    {bridge.code !== null ? `（上游码 ${bridge.code}）` : "（上游未给出错误码）"}。
+                    {bridge.code !== null ? `（平台码 ${bridge.code}）` : "（平台未给出错误码）"}。
                   </p>
                   {bridge.message ? (
                     <p className="mt-1 text-xs text-white/45" data-testid="emp-bridge-reject-detail">
@@ -501,7 +501,7 @@ const bridgePutSeq = useRef(0);
           <p
             className="mt-3 text-xs text-white/35"
             data-testid="emp-bridge-foot"
-            title="写入顺序：PUT /agent-api/api/messaging/platforms/{id}（BFF 写门，profile 只走正文，回读确认才算成功）→ POST /api/messaging/platforms/{id}/verify?profile=<档案名>。输入框来自 GET /api/messaging/platforms 的 env_vars[].required。"
+            title="写入顺序：PUT /agent-api/api/messaging/platforms/{id}（平台接口写门，profile 只走正文，回读确认才算成功）→ POST /api/messaging/platforms/{id}/verify?profile=<档案名>。输入框来自 GET /api/messaging/platforms 的 env_vars[].required。"
           >
             先保存到这位员工自己的配置里，再向对方校验一次；跳过则一个字节都不写。
           </p>
@@ -572,7 +572,7 @@ const bridgePutSeq = useRef(0);
         // 若上游真建成了，重放会拿回缓存的成功回执。
         setPhase("unknown");
         setFeedback({
-          message: `已提交状态未知，请刷新列表确认。（上游应答 ${status}${api ? `：${upstreamQuote(api)}` : ""}）重试将沿用同一幂等键，不会产生第二个员工。`,
+          message: `已提交状态未知，请刷新列表确认。（平台应答 ${status}${api ? `：${upstreamQuote(api)}` : ""}）重试将沿用同一幂等键，不会产生第二个员工。`,
           requestId: api?.requestId ?? null,
         });
         return;

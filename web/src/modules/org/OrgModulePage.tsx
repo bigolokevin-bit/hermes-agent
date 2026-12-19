@@ -45,7 +45,7 @@ type Resource<T> =
 
 const GAP02 = "GAP-02";
 const MISSING_REASON =
-  "上游部门接口还没有接入本控制台，或当前账号无权查看。接入后这里会自动显示真实部门树，不显示样例或 0。";
+  "平台部门接口还没有接入本控制台，或当前账号无权查看。接入后这里会自动显示真实部门树，不显示样例或 0。";
 function isRecord(value: unknown): value is Rec {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -164,25 +164,25 @@ function collect(rows: Rec[], parentId: string, out: Dept[]): void {
       parent: explicitParent ?? (parentId || ""),
       rawId,
       name,
-      nameReason: name ? null : "上游未提供部门名",
+      nameReason: name ? null : "平台未提供部门名",
       parentName: pickString(row.parent_name, row.parentName),
       parentReason: null,
       count,
-      countReason: count === null ? "上游未返回人数" : null,
+      countReason: count === null ? "平台未返回人数" : null,
       ownerName,
       ownerCode,
       ownerReason:
         !ownerName && !ownerCode
-          ? "上游未指定负责人"
+          ? "平台未指定负责人"
           : ownerName && !ownerCode
-            ? "上游未提供负责人短码"
+            ? "平台未提供负责人短码"
             : null,
       updatedAt,
       updatedReason: updatedAt
         ? null
         : updatedRaw
           ? "更新时间无法解析"
-          : "上游未返回更新时间",
+          : "平台未返回更新时间",
     });
 
     if (Array.isArray(row.children)) collect(row.children.filter(isRecord), rawId, out);
@@ -745,7 +745,7 @@ export default function OrgModulePage() {
         <StateShell
           testid="org5-denied"
           icon={<ShieldAlert className="h-4 w-4 text-amber-300/80" aria-hidden />}
-          title="组织与部门未接入"
+          title="组织与部门平台未提供"
           reason={org.reason}
           gapTitle={GAP02}
           extra={

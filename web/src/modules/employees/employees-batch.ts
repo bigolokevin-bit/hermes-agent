@@ -66,7 +66,7 @@ export type TransitionBody = {
 
 /** 动作条的原因句（禁用腿逐字钉在触点上，与 title 同一来源）。 */
 export const TRANSITION_WRITE_NOTE =
-  "流转写接口：POST /api/employee-transitions（BFF 已注册；只读部署会回 405 console.read_only）";
+  "流转写接口：POST /api/employee-transitions（平台接口已注册；只读部署会回 405 console.read_only）";
 
 /** 405 逐字来自现网应答体；只作「未接入」判据，不当成业务失败去重试。 */
 export function isReadOnlyRejection(status: number): boolean {
@@ -134,7 +134,7 @@ export function batchLine(
 ): string {
   const who = labelOf(result.employeeId);
   if (result.ok) return `${who}：已提交`;
-  return `${who}：${result.reason ?? "上游未给出原因"}`;
+  return `${who}：${result.reason ?? "平台未给出原因"}`;
 }
 
 /** 失败原因逐字化：上游体的 code/message 优先，退回人话句；非 JSON 体原样（截 200）。 */
@@ -162,5 +162,5 @@ export function failureQuote(err: unknown): string {
   if (typeof message === "string" && message.trim()) {
     return message.trim().length > 200 ? `${message.trim().slice(0, 200)}…` : message.trim();
   }
-  return "上游未给出原因";
+  return "平台未给出原因";
 }

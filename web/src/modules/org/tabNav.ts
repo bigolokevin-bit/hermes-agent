@@ -19,7 +19,7 @@ const manifest: ModuleManifest = {
       // ROUTE_TABLE row 149 — exact hash match; visible sub-tab of #/identity.
       route: '#/identity?tab=departments',
       kind: 'planned',
-      dataSource: '成员部门字段与部门名册（真实读口）',
+      dataSource: '成员部门字段与部门名册（真实数据源）',
     },
   ],
 };

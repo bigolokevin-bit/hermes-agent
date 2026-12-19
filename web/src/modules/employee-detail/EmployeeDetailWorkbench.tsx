@@ -325,7 +325,7 @@ function StatStrip({ stats }: { stats: HeaderStats }) {
             cell.value.phase === "loading"
               ? "读取中"
               : cell.value.phase === "missing"
-                ? "未接入"
+                ? "平台未提供"
                 : cell.value.value;
           // 卡面短状态：读取中 / 缺读原因 / ok 时的一句短说明（如「不是 $0」）；
           // 窗口、来源 API、分母口径不进这里（在 title 与「数据口径」块）。
@@ -547,7 +547,7 @@ function BudgetLines({ budget }: { budget: HeaderBudget }) {
           row.value.phase === "loading"
             ? "读取中"
             : row.value.phase === "missing"
-              ? "未接入"
+              ? "平台未提供"
               : row.value.value;
         // 卡面短状态：缺读原因 / ok 时的一句短说明（如「不是 $0」）；
         // 台账窗口、来源 API、字段名不进这里（在 title 与「数据口径」块）。
@@ -649,7 +649,7 @@ const GATE_STATE_COPY: Record<GateChipVerdict, string> = {
 const GATE_PENDING: HeaderGates = {
   V1: { verdict: "unknown", source: "工位信息读取中…", pending: true },
   V2: { verdict: "unknown", source: "有效配置读取中…", pending: true },
-  V3: { verdict: "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略未接入", pending: true },
+  V3: { verdict: "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略平台未提供", pending: true },
   V6: { verdict: "unknown", source: "发送审批证据读取中…", pending: true },
 };
 
@@ -694,7 +694,7 @@ function useHeaderGates(employeeId: string): HeaderGates {
                   source: `有效配置：知识分区 ${config.value.scopes.length} 个 · 授权 ${config.value.grants.length} 条`,
                 }
               : { verdict: "unknown", source: `有效配置不可用：${reasonOf(config.reason)}` },
-          V3: { verdict: "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略未接入" },
+          V3: { verdict: "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略平台未提供" },
           V6:
             approvals.status === "fulfilled"
               ? {
@@ -789,7 +789,7 @@ export default function EmployeeDetailWorkbench({
             : "接入后，这里会打开与该员工的对话；本页不自行绘制消息流。"}
         </span>
         <span className="font-mono text-xs edw-muted">
-          对话服务尚未接入
+          对话服务平台未提供
         </span>
       </div>
     );
@@ -867,7 +867,7 @@ export default function EmployeeDetailWorkbench({
         <p
           className="edw-write-note"
           data-testid="ed5-workbench-lifecycle-note"
-          title={`该员工当前是「${LIFECYCLE_COPY[header.lifecycle] ?? header.lifecycle}」状态：运行、费用、任务等记录尚未产生，右侧的「—」是真实空集，不是加载失败。到「配置 → 生命周期」切换到在岗后，这些分区才会开始记账。`}
+          title={`该员工当前是「${LIFECYCLE_COPY[header.lifecycle] ?? header.lifecycle}」状态：运行、费用、任务等记录尚未产生，右侧的「—」代表已确认没有，不是加载失败。到「配置 → 生命周期」切换到在岗后，这些分区才会开始记账。`}
         >
           {LIFECYCLE_COPY[header.lifecycle] ?? header.lifecycle}
           状态：尚无运行、费用与任务记录；在「配置 → 生命周期」上岗后开始记账

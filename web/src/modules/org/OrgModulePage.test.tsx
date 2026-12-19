@@ -114,7 +114,7 @@ describe("OrgModulePage — 组织与部门 (org5)", () => {
     expect(list?.textContent).toContain("2026-11-19 13:30");
     expect(list?.textContent).not.toContain("2026-11-19T05:30");
     // missing values are — plus reason, never a fake 0
-    expect(list?.textContent).toContain("上游未返回人数");
+    expect(list?.textContent).toContain("平台未返回人数");
     expect(list?.textContent).not.toContain("0 人");
     expect(list?.textContent).not.toMatch(/dept_id|parent_id/);
     // raw ids stay in title only
@@ -177,8 +177,8 @@ describe("OrgModulePage — 组织与部门 (org5)", () => {
     mockApi((url) => missing(url));
     await renderPage();
     const denied = container.querySelector('[data-testid="org5-denied"]');
-    expect(denied?.textContent).toContain("未接入");
-    expect(denied?.textContent).toContain("上游部门接口还没有接入");
+    expect(denied?.textContent).toContain("平台未提供");
+    expect(denied?.textContent).toContain("平台部门接口还没有接入");
     expect(denied?.getAttribute("title")).toBe("GAP-02");
     expect(container.textContent).not.toContain("GAP-");
     const apply = denied?.querySelector('[data-testid="org5-apply"]');
@@ -191,7 +191,7 @@ describe("OrgModulePage — 组织与部门 (org5)", () => {
     mockApi((url) => forbidden(url));
     await renderPage();
     const denied = container.querySelector('[data-testid="org5-denied"]');
-    expect(denied?.textContent).toContain("上游部门接口还没有接入本控制台");
+    expect(denied?.textContent).toContain("平台部门接口还没有接入本控制台");
     const body403 = denied?.textContent;
     mockApi((url) => missing(url));
     await renderPage();
@@ -230,7 +230,7 @@ describe("OrgModulePage — 组织与部门 (org5)", () => {
     await renderPage();
     const node = container.querySelector('[data-testid="org5-node"]');
     expect(node?.textContent).toContain("待核实");
-    expect(node?.textContent).toContain("上游未提供部门名");
+    expect(node?.textContent).toContain("平台未提供部门名");
   });
 
   it("forced error renders without sample data and performs no fetch", async () => {
@@ -348,7 +348,7 @@ describe("PE-10 组织树按名搜索", () => {
   it("未接入腿不因搜索入口而改变口径：无树即无搜索框", async () => {
     mockApi((url) => missing(url));
     await renderPage();
-    expect(container.querySelector('[data-testid="org5-denied"]')?.textContent).toContain("未接入");
+    expect(container.querySelector('[data-testid="org5-denied"]')?.textContent).toContain("平台未提供");
     expect(container.querySelector('[data-testid="org5-search"]')).toBeNull();
     expect(container.querySelector('[data-testid="org5-nomatch"]')).toBeNull();
   });

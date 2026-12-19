@@ -220,7 +220,7 @@ describe("第四轮 · 技能芯片与「更多」面板", () => {
 
     const empty = q(`emp-skills-${LIMITED_ID}`) as HTMLElement;
     expect(empty.textContent?.trim()).toBe("无");
-    expect(empty.getAttribute("title")).toContain("真空集");
+    expect(empty.getAttribute("title")).toContain("已确认没有");
   });
 
   it("表内没有勾选/chevron/铅笔；这些控件只在「更多」面板里，面板默认不出现", async () => {
@@ -307,10 +307,10 @@ describe("第五轮 · 列结构与说明带补到骨架同级", () => {
       return {};
     });
     await render();
-    await waitFor(() => text(`emp-cost-${OK_ID}`) === "未接入", "runs leg failed");
+    await waitFor(() => text(`emp-cost-${OK_ID}`) === "平台未提供", "runs leg failed");
     for (const id of [`emp-skills-${OK_ID}`, `emp-cost-${OK_ID}`, `emp-runs-${OK_ID}`, `emp-rate-${OK_ID}`]) {
-      expect(text(id)).toBe("未接入");
-      expect((q(id) as HTMLElement).getAttribute("title") ?? "").toContain("未接入");
+      expect(text(id)).toBe("平台未提供");
+      expect((q(id) as HTMLElement).getAttribute("title") ?? "").toContain("平台未提供");
     }
     expect(text(`emp-model-${OK_ID}`)).toBe("看详情");
   });
@@ -326,7 +326,7 @@ describe("第五轮 · 列结构与说明带补到骨架同级", () => {
     expect(q(`emp-cost-${OK_ID}`)?.querySelector(".emp-zero")?.textContent?.trim()).toBe("无");
     for (const id of [`emp-skills-${LIMITED_ID}`, `emp-runs-${OK_ID}`, `emp-rate-${OK_ID}`]) {
       expect(text(id)).toBe("无");
-      expect((q(id) as HTMLElement).getAttribute("title") ?? "").toContain("真空集");
+      expect((q(id) as HTMLElement).getAttribute("title") ?? "").toContain("已确认没有");
       expect((q(id) as HTMLElement).querySelector(".emp-na")).toBeNull();
     }
     // 同一页里主模型列不再借「未接入」：批量读口没给真值，只给指针；两种文案不可互换。
@@ -456,6 +456,6 @@ describe("主模型批量读口（/api/model/infos）接线", () => {
       expect(title, "回落 title 点名批量读口").toContain("model/infos");
     }
     expect(q("employees-table"), "整批失败不 error 整页").toBeTruthy();
-    expect(text(`emp-skills-${OK_ID}`), "其它列不受牵连").not.toBe("未接入");
+    expect(text(`emp-skills-${OK_ID}`), "其它列不受牵连").not.toBe("平台未提供");
   });
 });

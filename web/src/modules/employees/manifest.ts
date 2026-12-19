@@ -27,7 +27,7 @@ const manifest: ModuleManifest = {
       group: 'employees',
       icon: 'Grid3x3',
       reuse: () => import('../matrix/MatrixModulePage').then((m) => ({ default: m.MatrixModulePage })),
-      dataSource: '员工能力矩阵读口（/api/matrix、/api/skills、/api/knowledge/spaces）',
+      dataSource: '员工能力矩阵数据源（/api/matrix、/api/skills、/api/knowledge/spaces）',
     },
   ],
 };

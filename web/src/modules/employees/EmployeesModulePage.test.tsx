@@ -914,7 +914,7 @@ describe("R69 list state consistency (emp-list-state-*)", () => {
     expect(q("emp-list-state-empty-text")?.textContent).toBe("没有匹配的员工");
     expect(q("emp-list-state-clear"), "filtered empty offers the clear exit").toBeTruthy();
     expect(q("emp-list-count")?.textContent).toBe("—");
-    expect(q("emp-list-count")?.getAttribute("title")).toContain("真实空集");
+    expect(q("emp-list-count")?.getAttribute("title")).toContain("已确认没有");
     expect(disabledTitle("emp-list-copy")).toContain("不能复制");
 
     await render("/employees");

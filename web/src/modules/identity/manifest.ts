@@ -29,7 +29,7 @@ const manifest: ModuleManifest = {
       group: 'identity',
       icon: 'Building2',
       reuse: () => import('./IdentityDepartmentsPage'),
-      dataSource: '部门按成员台账的部门字段现算；部门名册读口未接线',
+      dataSource: '部门按成员台账的部门字段现算；部门名册数据源未接线',
     },
     {
       id: 'roles',
@@ -39,7 +39,7 @@ const manifest: ModuleManifest = {
       group: 'identity',
       icon: 'ShieldCheck',
       reuse: () => import('./IdentityRolesPage'),
-      dataSource: '角色定义取平台角色读口，六类动作的允许与条件没有读数；' +
+      dataSource: '角色定义取平台角色数据源，六类动作的允许与条件没有读数；' +
         '成员侧取成员台账，范围显示「—」',
     },
   ],

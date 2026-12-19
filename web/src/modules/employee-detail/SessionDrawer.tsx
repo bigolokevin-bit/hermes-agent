@@ -392,7 +392,7 @@ export default function SessionDrawer({ sessionId, onClose }: { sessionId: strin
                 <Inbox className="h-6 w-6 text-white/40" />
                 <p className="text-sm">这个会话还没有消息。</p>
                 <p className="text-xs text-white/50">
-                  详情全量返回了 0 条消息（服务端真实空集，不是加载失败）。
+                  详情全量返回了 0 条消息（服务端已确认没有，不是加载失败）。
                   {state.detail.declaredCount !== null && state.detail.declaredCount !== 0 ? (
                     <> 服务端同时声明 messageCount={state.detail.declaredCount}，两个数都如实上屏，以实际回传为准。</>
                   ) : null}
@@ -504,7 +504,7 @@ export default function SessionDrawer({ sessionId, onClose }: { sessionId: strin
                   {state.detail.declaredCount !== null &&
                   state.detail.declaredCount !== state.detail.messages.length ? (
                     <p className="mt-1 text-white/45" data-testid="sd-count-mismatch">
-                      口径核对：读口声明 messageCount={state.detail.declaredCount}，本次实际回传消息{" "}
+                      口径核对：数据源声明 messageCount={state.detail.declaredCount}，本次实际回传消息{" "}
                       {state.detail.messages.length} 条；两数不等，屏上以实际回传为准，不做折算。
                     </p>
                   ) : null}
@@ -530,7 +530,7 @@ export default function SessionDrawer({ sessionId, onClose }: { sessionId: strin
                   {pending.content}
                 </p>
                 <p className="mt-1 text-xs text-white/45">
-                  这条是本地占位（乐观上屏），还没有拿到服务端 seq；落库与配对行以详情读口重取为准。
+                  这条是本地占位（乐观上屏），还没有拿到服务端 seq；落库与配对行以详情数据源重取为准。
                 </p>
               </div>
             ) : null}

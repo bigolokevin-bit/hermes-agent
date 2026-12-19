@@ -1713,7 +1713,7 @@ function PermissionSection({ empId }: { empId: string }) {
           // 不再另起第二套称呼（workbench-ia 2.5）。
           { key: "V1", name: "群@", verdict: v1, source: stations.phase === "failed" ? `工位信息不可用：${stations.message}` : stations.phase === "ready" ? `工位信息 items=${stations.data.length}（单腿判定）` : "工位信息读取中…" },
           { key: "V2", name: "ReBAC", verdict: v2, source: `有效配置 ${grants.length} 条授予 · 知识分区 ${configViewFrom(cfg).scopes.length} 个` },
-          { key: "V3", name: "引用", verdict: GATE_READ_PORTS.V3.decidable ? v3Gate() : "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略未接入" },
+          { key: "V3", name: "引用", verdict: GATE_READ_PORTS.V3.decidable ? v3Gate() : "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略平台未提供" },
           { key: "V6", name: "审批", verdict: v6, source: evidence.phase === "failed" ? `审批证据不可用：${evidence.message}` : evidence.phase === "ready" ? `决策证据 ${evidence.data.length} 条` : "审批证据读取中…" },
         ];
         return (
@@ -2257,7 +2257,7 @@ function GrantPanel({ empId, grants }: { empId: string; grants: Rec[] }) {
       {rows.length === 0 ? (
         <p className="px-4 py-3 text-xs text-white/50" data-testid="edcfg-perm-grants-empty">
           {grants.length === 0
-            ? "有效配置里没有授予行（grants 空集）——这是服务端的真实回答，不是加载失败。"
+            ? "有效配置里没有授予行（已确认没有）——这是服务端的真实回答，不是加载失败。"
             : "本次已撤销全部授予行；有效配置要等下一次解析才会反映（撤销结果见下方提示）。"}
         </p>
       ) : (
@@ -2540,7 +2540,7 @@ function CapabilitySection({ empId }: { empId: string }) {
                   prefix="edcfg-cap-field"
                   rows={[
                     { id: "count", label: "技能数", num: true, value: count === null ? "—" : `${count} 项`, title: count === 0 ? "确实是 0：能力矩阵行 skillCount=0，不是加载失败" : undefined },
-                    { id: "refs", label: "挂载引用", value: refs.length ? refs.join(" · ") : "0 项挂载（确实是 0）", title: refs.length ? undefined : "当前矩阵行 skillRefs 为空集" },
+                    { id: "refs", label: "挂载引用", value: refs.length ? refs.join(" · ") : "0 项挂载（确实是 0）", title: refs.length ? undefined : "当前矩阵行 skillRefs 已确认没有" },
                   ]}
                 />
                 <SourceLine source="能力矩阵" at={at} testid="edcfg-source-capability" />
@@ -2708,7 +2708,7 @@ body: JSON.stringify({ enabled, profile: profileName, all_channels: true }),
             </p>
           ) : tools.phase === "empty" ? (
             <p className="px-4 py-3 text-xs text-white/55" data-testid="edcfg-tools-empty">
-              工具清单返回空集（确实是 0，不是加载失败）。
+              工具清单已确认没有（确实是 0，不是加载失败）。
             </p>
           ) : (
             <ul className="divide-y divide-white/5" data-testid="edcfg-tools-groups">
@@ -2781,13 +2781,13 @@ body: JSON.stringify({ enabled, profile: profileName, all_channels: true }),
             <p className="px-4 py-3 text-xs text-white/50">读取中…</p>
           ) : mcp.phase === "denied" || mcp.phase === "error" ? (
             <p className="px-4 py-3 text-xs text-white/55" data-testid="edcfg-mcp-failed">
-              MCP 服务器尚未接入。
+              MCP 服务器平台未提供。
               {mcp.code ? `（服务端 code=${mcp.code}）` : ""}
               <button type="button" onClick={mcpRetry} className="ml-2 underline underline-offset-2">重试</button>
             </p>
           ) : mcp.phase === "empty" ? (
             <p className="px-4 py-3 text-xs text-white/55" data-testid="edcfg-mcp-empty">
-              本租户尚未配置 MCP 服务器（服务端返回空集，确实是 0）。
+              本租户尚未配置 MCP 服务器（服务端已确认没有，确实是 0）。
             </p>
           ) : (
             <ul className="divide-y divide-white/5" data-testid="edcfg-mcp-list">
@@ -3250,7 +3250,7 @@ function VersionsSection({ empId }: { empId: string }) {
   if (versions.phase === "denied") return <ZoneDenied title="历史版本与对比" message={versions.message} requestId={versions.requestId} onRetry={retry} testid="edcfg-vers-denied" />;
   if (versions.phase === "error") return <ZoneError title="历史版本与对比" message={versions.message} requestId={versions.requestId} onRetry={retry} testid="edcfg-vers-error" />;
   if (versions.phase === "empty") {
-    return <ZoneEmpty testid="edcfg-vers-empty" title="该员工暂无版本记录" hint="版本按员工查询，空集是服务端的真实回答；配置改动本身不需要版本，改动记录在「证据 → 审计」。" />;
+    return <ZoneEmpty testid="edcfg-vers-empty" title="该员工暂无版本记录" hint="版本按员工查询，「已确认没有」是服务端的真实回答；配置改动本身不需要版本，改动记录在「证据 → 审计」。" />;
   }
   const effectiveIndex = effectiveVersionIndex(versions.data);
   const effective = effectiveIndex === null ? null : versions.data[effectiveIndex] ?? null;
@@ -3749,7 +3749,7 @@ function KnowledgeSection({ empId }: { empId: string }) {
         prefix="edcfg-spaces"
         render={(rows) =>
           rows.length === 0 ? (
-            <ZoneEmpty testid="edcfg-spaces" title="本租户暂无知识分区" hint="分区列表返回空集是服务端的真实回答，不是加载失败。" />
+            <ZoneEmpty testid="edcfg-spaces" title="本租户暂无知识分区" hint="分区列表「已确认没有」是服务端的真实回答，不是加载失败。" />
           ) : (
             <Card data-testid="edcfg-spaces">
               <CardContent className="p-0">
@@ -3789,7 +3789,7 @@ function KnowledgeSection({ empId }: { empId: string }) {
               </div>
               {page.rows.length === 0 ? (
                 <p className="px-4 py-3 text-xs text-white/55" data-testid="edcfg-docs-empty">
-                  文档列表返回空集（确实是 0，不是加载失败）。
+                  文档列表已确认没有（确实是 0，不是加载失败）。
                 </p>
               ) : (
                 <ul className="divide-y divide-white/5" data-testid="edcfg-docs-list">
@@ -4539,7 +4539,7 @@ function ApprovalsZone({ empId }: { empId: string }) {
             <p className="text-sm">{all.length === 0 ? APPROVAL_EMPTY_SENTENCE : "当前聚合页没有匹配记录"}</p>
             <p className="text-xs text-white/50">
               {all.length === 0
-                ? "审批聚合为空集：不是加载失败，也不是把缺失当 0。"
+                ? "审批聚合已确认没有：不是加载失败，也不是把缺失当 0。"
                 : `服务端返回聚合 ${all.length} 条，本页按申请人前端筛选后为 0 条；仅代表当前聚合页没有匹配记录，不宣称该员工全局没有审批，也不放宽口径凑数。`}
             </p>
             {/* 口径常驻：无论有行还是空集，审批读口都不是按员工过滤的。 */}
@@ -4721,7 +4721,7 @@ function SessionsZone({ empId }: { empId: string }) {
           <Inbox className="h-6 w-6 text-white/40" />
           <p className="text-sm">该员工暂无可查会话。</p>
           <p className="text-xs text-white/50">
-            请求带了该员工的工号（服务端允许的过滤参数），这是服务端的真实空集；不是加载失败，也不在这里造会话。
+            请求带了该员工的工号（服务端允许的过滤参数），服务端已确认没有；不是加载失败，也不在这里造会话。
           </p>
         </CardContent>
       </Card>

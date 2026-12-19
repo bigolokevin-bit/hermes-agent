@@ -205,7 +205,7 @@ describe("PE-10 人员目录服务端检索链", () => {
     vi.mocked(fetchJSON).mockImplementation(((url: string) =>
       Promise.reject(new ApiError("not found", { status: 404, body: "", url }))) as never);
     await renderPage();
-    expect(q("ppl5-unwired")?.textContent).toContain("人员目录未接入");
+    expect(q("ppl5-unwired")?.textContent).toContain("人员目录平台未提供");
     expect(q("ppl5-empty")).toBeNull();
     expect(q("ppl5-nomatch")).toBeNull();
     vi.mocked(fetchJSON).mockReset();

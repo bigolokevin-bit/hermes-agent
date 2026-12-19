@@ -136,7 +136,7 @@ describe("PE-07 名册 ?state= 四态贯通", () => {
     await renderPeople("/identity?tab=people&state=empty");
     expect(q("ppl5-empty")?.textContent).toContain("目录暂时是空的");
     expect(q("ppl5-empty")?.textContent).toContain("后台还没有登记在册人员");
-    expect(text()).not.toContain("未接入");
+    expect(text()).not.toContain("平台未提供");
     expect(text()).not.toContain("无权限");
     expect(q("ppl5-denied")).toBeNull();
     expect(q("ppl5-unwired")).toBeNull();
@@ -163,7 +163,7 @@ describe("PE-07 名册 ?state= 四态贯通", () => {
     expect(denied?.textContent).toContain(BENCH_DENIED);
     expect(denied?.textContent).toContain("请求编号 PE07-PEOPLE-403");
     expect(q("ppl5-request-id-copy"), "denied 腿 rid 也可复制").toBeTruthy();
-    expect(text(), "denied ⊄ 未接入").not.toContain("未接入");
+    expect(text(), "denied ⊄ 平台未提供").not.toContain("平台未提供");
     expect(text()).not.toContain("GAP-");
     expect(q("ppl5-unwired"), "两腿互斥").toBeNull();
     expect(q("ppl5-error")).toBeNull();
@@ -178,7 +178,7 @@ describe("PE-07 名册 ?state= 四态贯通", () => {
         Promise.reject(new ApiError("nope", { status, body: "", url }))) as never);
       await renderPeople("/identity?tab=people");
       const unwired = q("ppl5-unwired");
-      expect(unwired?.textContent).toContain("人员目录未接入");
+      expect(unwired?.textContent).toContain("人员目录平台未提供");
       expect(text(), "unavailable ⊄ 无权限").not.toContain("无权限");
       expect(q("ppl5-denied"), "活体 403/404 不冒充 denied 腿").toBeNull();
       expect(q("ppl5-list")).toBeNull();
@@ -205,7 +205,7 @@ describe("PE-07 组织 ?state= 四态贯通", () => {
     window.history.replaceState({}, "", "/?state=empty");
     await renderOrg();
     expect(q("org5-empty")?.textContent).toContain("部门树暂时是空的");
-    expect(text()).not.toContain("未接入");
+    expect(text()).not.toContain("平台未提供");
     expect(text()).not.toContain("无权限");
     expect(q("org5-list")).toBeNull();
     noFetch();
@@ -228,7 +228,7 @@ describe("PE-07 组织 ?state= 四态贯通", () => {
     const denied = q("org5-denied");
     expect(denied?.textContent).toContain("组织与部门暂不可见");
     expect(denied?.textContent).toContain(BENCH_DENIED);
-    expect(text(), "denied ⊄ 未接入").not.toContain("未接入");
+    expect(text(), "denied ⊄ 平台未提供").not.toContain("平台未提供");
     expect(text()).not.toContain("GAP-");
     expect(q("org5-apply")?.textContent).toContain("开通申请");
     expect(denied?.textContent, "强制态要有真出口").toContain("重试");
@@ -241,7 +241,7 @@ describe("PE-07 组织 ?state= 四态贯通", () => {
       Promise.reject(new ApiError("forbidden", { status: 403, body: "", url }))) as never);
     await renderOrg();
     const denied = q("org5-denied");
-    expect(denied?.textContent).toContain("上游部门接口还没有接入本控制台");
+    expect(denied?.textContent).toContain("平台部门接口还没有接入本控制台");
     expect(denied?.getAttribute("title"), "GAP-02 只挂活体未接入腿").toBe("GAP-02");
     expect(text()).not.toContain("无权限");
     expect(q("org5-list")).toBeNull();

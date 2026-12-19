@@ -138,7 +138,7 @@ describe("员工列表 · 三态行为用例（4.1）", () => {
     expect(cellText(`emp-model-${EMP_ID}`)).toBe("看详情");
     expect(model?.getAttribute("title") ?? "").toContain("model/infos");
 
-    expect(cellText(`emp-skills-${EMP_ID}`)).toBe("未接入");
+    expect(cellText(`emp-skills-${EMP_ID}`)).toBe("平台未提供");
     expect(q(`emp-skills-${EMP_ID}`)?.getAttribute("title") ?? "").toContain("/api/matrix");
   });
 
@@ -148,14 +148,14 @@ describe("员工列表 · 三态行为用例（4.1）", () => {
 
     // 技能腿通：真值上屏（两个 chip 或计数），不是「未接入」也不是「无」
     const skills = cellText(`emp-skills-${EMP_ID}`);
-    expect(skills).not.toBe("未接入");
+    expect(skills).not.toBe("平台未提供");
     expect(skills).not.toBe("无");
     expect(skills).toContain("检索");
 
     // 运行腿断：三列逐列写「未接入」，各自的 title 点名「不是 $0 / 不是 0 / 不是 0%」
     for (const id of [`emp-cost-${EMP_ID}`, `emp-runs-${EMP_ID}`, `emp-rate-${EMP_ID}`]) {
-      expect(cellText(id)).toBe("未接入");
-      expect(q(id)?.getAttribute("title") ?? "").toContain("未接入");
+      expect(cellText(id)).toBe("平台未提供");
+      expect(q(id)?.getAttribute("title") ?? "").toContain("平台未提供");
     }
     expect(q(`emp-cost-${EMP_ID}`)?.getAttribute("title") ?? "").toContain("不是 $0");
     expect(q(`emp-runs-${EMP_ID}`)?.getAttribute("title") ?? "").toContain("不是 0");
@@ -171,7 +171,7 @@ describe("员工列表 · 三态行为用例（4.1）", () => {
     await render();
     expect(cellText(`emp-cost-${EMP_ID}`)).toBe("无");
     expect(q(`emp-cost-${EMP_ID}`)?.querySelector(".emp-zero")).not.toBeNull();
-    expect(q(`emp-cost-${EMP_ID}`)?.getAttribute("title") ?? "").toContain("真空集");
+    expect(q(`emp-cost-${EMP_ID}`)?.getAttribute("title") ?? "").toContain("已确认没有");
     expect(cellText(`emp-runs-${EMP_ID}`)).toBe("无");
     expect(cellText(`emp-rate-${EMP_ID}`)).toBe("无");
     // 只对这四个「有读口」的格断言不出现失败标记；主模型列本来就该是「未接入」，不在其列
@@ -188,11 +188,11 @@ describe("员工列表 · 三态行为用例（4.1）", () => {
     root = createRoot(container);
     serve({ matrix: "fail", runs: "fail" });
     await render();
-    expect(cellText(`emp-cost-${EMP_ID}`)).toBe("未接入");
+    expect(cellText(`emp-cost-${EMP_ID}`)).toBe("平台未提供");
     expect(q(`emp-cost-${EMP_ID}`)?.querySelector(".emp-na")).not.toBeNull();
-    expect(q(`emp-cost-${EMP_ID}`)?.getAttribute("title") ?? "").toContain("未接入");
-    expect(cellText(`emp-runs-${EMP_ID}`)).toBe("未接入");
-    expect(cellText(`emp-rate-${EMP_ID}`)).toBe("未接入");
+    expect(q(`emp-cost-${EMP_ID}`)?.getAttribute("title") ?? "").toContain("平台未提供");
+    expect(cellText(`emp-runs-${EMP_ID}`)).toBe("平台未提供");
+    expect(cellText(`emp-rate-${EMP_ID}`)).toBe("平台未提供");
     // 失败态不得出现真零标记
     expect(container.querySelector(".emp-zero")).toBeNull();
   });

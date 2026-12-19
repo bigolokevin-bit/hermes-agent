@@ -178,7 +178,7 @@ describe("EmployeeDetailModulePage — identity card (R45)", () => {
     expect(qid("ed1-identity-state")?.getAttribute("title")).toBe("原始值：weird_state");
     for (const id of ["name", "role", "created"]) {
       expect(qid(`ed1-identity-${id}`)?.textContent).toBe("该字段未返回");
-      expect(qid(`ed1-identity-${id}`)?.getAttribute("title")).toContain("读口没有回传该字段");
+      expect(qid(`ed1-identity-${id}`)?.getAttribute("title")).toContain("数据源没有回传该字段");
     }
     // R68: 读口没有 requestId 键时，请求编号与列表预览同句口径。
     expect(qid("ed1-identity-rid")?.textContent).toContain("请求编号：该字段未返回");
@@ -258,7 +258,7 @@ describe("EmployeeDetailModulePage — 能力与技能节（配置竖栏 · reus
     // 缺 skillCount → 「—」，不回退成 0（缺失与真 0 必须可区分）。
     expect(qid("edcfg-cap-field-count")?.textContent).toBe("—");
     expect(qid("edcfg-cap-field-refs")?.textContent).toBe("0 项挂载（确实是 0）");
-    expect(qid("edcfg-cap-field-refs")?.getAttribute("title")).toContain("skillRefs 为空集");
+    expect(qid("edcfg-cap-field-refs")?.getAttribute("title")).toContain("skillRefs 已确认没有");
     expect(card?.textContent).not.toMatch(/技能数\s*0 项/);
     // 矩阵读口没有按员工过滤的能力：本页前端筛选，口径常驻。
     expect(qid("edcfg-cap-note")?.textContent).toContain("能力矩阵不支持按员工过滤，本页为前端筛选");
@@ -434,7 +434,7 @@ describe("EmployeeDetailModulePage — approvals / runs / audit", () => {
     // R93: 空集主句与队列 apv-state 单点同值（该条件下无审批），
     // hint 保留本区范围说明；11px 口径行在有行/空集两种态都常驻。
     expect(card?.textContent).toContain(APPROVAL_EMPTY_SENTENCE);
-    expect(card?.textContent).toContain("聚合为空集");
+    expect(card?.textContent).toContain("聚合已确认没有");
     const note = container.querySelector('[data-testid="ed8-appr-note"]');
     expect(note?.textContent).toContain("服务端未按员工过滤，本页为前端筛选");
   });
@@ -531,7 +531,7 @@ describe("EmployeeDetailModulePage — sessions zone R52", () => {
     const empty = container.querySelector('[data-testid="ed9-sessions-empty"]');
     expect(empty).toBeTruthy();
     expect(empty?.textContent).toContain("该员工暂无可查会话");
-    expect(empty?.textContent).toContain("真实空集");
+    expect(empty?.textContent).toContain("已确认没有");
   });
 });
 
@@ -693,7 +693,7 @@ describe("EmployeeDetailModulePage — R28 not-found honesty", () => {
     const empty = container.querySelector('[data-testid="ed9-sessions-empty"]');
     expect(empty).toBeTruthy();
     expect(empty?.textContent).toContain("该员工暂无可查会话");
-    expect(empty?.textContent).toContain("真实空集");
+    expect(empty?.textContent).toContain("已确认没有");
     expect(container.textContent).not.toContain("会话摘要为空（bug");
   });
 
@@ -1082,7 +1082,7 @@ describe("R68 preview↔identity parity (edx-parity)", () => {
     expect(qid("ed1-identity-role")?.textContent).toBe("内容编辑");
     expect(qid("ed1-identity-created")?.textContent).toBe("2026-11-14 10:15"); // BJT 到分
     expect(qid("ed1-identity-rid")?.textContent).toContain("请求编号：该字段未返回");
-    expect(qid("ed1-identity-rid")?.getAttribute("title")).toContain("读口没有回传该字段");
+    expect(qid("ed1-identity-rid")?.getAttribute("title")).toContain("数据源没有回传该字段");
   });
 
   it("a 404 read never fakes an identity card — fields only come from the payload", async () => {
@@ -1327,7 +1327,7 @@ describe("R96 department caliber parity (ed1-identity-department)", () => {
     serve("MISSING");
     await renderAt(page, at());
     expect(qid("ed1-identity-department")?.textContent).toBe(FIELD_MISSING);
-    expect(qid("ed1-identity-department")?.getAttribute("title")).toContain("读口没有回传");
+    expect(qid("ed1-identity-department")?.getAttribute("title")).toContain("数据源没有回传");
   });
 });
 
@@ -1376,7 +1376,7 @@ describe("UI-C2 header department reads the same caliber as the identity card", 
     serve("MISSING");
     await renderAt(page, at());
     expect(headerDept()?.textContent).toBe(`部门 · ${FIELD_MISSING}`);
-    expect(headerDept()?.getAttribute("title")).toContain("读口没有回传");
+    expect(headerDept()?.getAttribute("title")).toContain("数据源没有回传");
   });
 });
 
@@ -2863,7 +2863,7 @@ describe("EmployeeDetailModulePage — 工具与 MCP 的读口地址", () => {
       return Promise.resolve({});
     });
 
-    expect(qid("edcfg-mcp-failed")?.textContent).toContain("尚未接入");
+    expect(qid("edcfg-mcp-failed")?.textContent).toContain("平台未提供");
     expect(qid("edcfg-mcp-list")).toBeNull();
     expect(qid("edcfg-mcp-empty")).toBeNull();
   });

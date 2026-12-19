@@ -578,7 +578,7 @@ describe("人员与访问 · 角色与权限", () => {
     expect(rosterRows).toHaveLength(2);
     expect(cells(rosterRows[0])).toEqual(["Agent Console Viewer", "—", "1", "—"]);
     expect(cells(rosterRows[1])).toEqual(["平台审批人", "—", "2", "产品部"]);
-    expect(text('[data-testid="identity-role-roster-card"]')).not.toContain("未读到角色定义");
+    expect(text('[data-testid="identity-role-roster-card"]')).not.toContain("读取失败");
   });
 
   it("权限明细缺什么如实写出来，破折号不标成「禁止」（Oracle P1-⑧）", async () => {

@@ -499,7 +499,7 @@ describe("PE-08① create modal (EMP-02 write contract)", () => {
     expect(save.disabled, "保存钮 disabled").toBe(true);
     expect(save.getAttribute("aria-disabled"), "aria-disabled 同步坐实").toBe("true");
     expect(save.getAttribute("title"), "原因逐字钉在触点上").toContain(
-      "写接口未接入（等 T-PE-D，PATCH 现 405 console.read_only）",
+      "写接口平台未提供（等 T-PE-D，PATCH 现 405 console.read_only）",
     );
     // 预填可读值。
     expect((q("emp-edit-name") as HTMLInputElement).value).toBe("小鲤");

@@ -43,7 +43,7 @@ type Rec = Record<string, unknown>;
 
 export const PEOPLE_GAP = "GAP-02";
 export const PEOPLE_GAP_MESSAGE =
-  "人员目录未接入：平台侧用户中心接口尚未对控制台开放。接入后这里显示真实名单；现在不展示样例，也不把缺失值写成 0。";
+  "人员目录平台未提供：平台侧用户中心接口尚未对控制台开放。接入后这里显示真实名单；现在不展示样例，也不把缺失值写成 0。";
 
 /**
  * denied 腿话术：逐字抄 EmployeesPage.tsx ErrorStateBlock 的 403/404 整页标杆
@@ -184,8 +184,8 @@ function readPerson(row: Rec, index: number): PersonRow {
     : lastRaw
       ? "最后活跃时间无法解析"
       : updated
-        ? `上游未提供最后活跃时间（最后更新 ${updated}）`
-        : "上游未提供最后活跃时间";
+        ? `平台未提供最后活跃时间（最后更新 ${updated}）`
+        : "平台未提供最后活跃时间";
   const status = statusLabel(row);
   return {
     key: rawId(row) || `row-${index}`,
@@ -592,7 +592,7 @@ export default function PeopleModulePage() {
           mapped.length > 0 ? (
             <p className="mt-1 text-xs text-white/40" data-testid="ppl5-source">
               {shape.employeeLedger
-                ? "来源：数字员工台账；真人用户中心接口尚未接入，这里不冒充真人名单。"
+                ? "来源：数字员工台账；真人用户中心接口平台未提供，这里不冒充真人名单。"
                 : "来源：用户中心人员台账。"}
             </p>
           ) : null}
@@ -631,8 +631,8 @@ export default function PeopleModulePage() {
         <StateShell
           testid="ppl5-unwired"
           icon={<ShieldAlert className="h-4 w-4 text-amber-300/80" aria-hidden />}
-          title="人员目录未接入"
-          body="上游用户中心接口还没有对控制台开放。"
+          title="人员目录平台未提供"
+          body="平台用户中心接口还没有对控制台开放。"
           details={<p>{people.message}</p>}
           gapTitle={PEOPLE_GAP}
           onRetry={() => setReload((n) => n + 1)}
@@ -742,12 +742,12 @@ export default function PeopleModulePage() {
                       ) : null}
                     </span>
                     {showAccount ? (
-                      <span className="min-w-0 break-all text-xs text-white/55 md:text-sm md:text-white/60" data-label="账号" data-testid="ppl5-account" title={r.account ? undefined : "上游未提供账号"}>
+                      <span className="min-w-0 break-all text-xs text-white/55 md:text-sm md:text-white/60" data-label="账号" data-testid="ppl5-account" title={r.account ? undefined : "平台未提供账号"}>
                         {r.account ?? "—"}
                       </span>
                     ) : null}
                     {showDept ? (
-                      <span className="min-w-0 break-words text-xs text-white/55 md:text-sm md:text-white/60" data-label="部门" data-testid="ppl5-dept" title={r.dept ? undefined : "上游未提供部门"}>
+                      <span className="min-w-0 break-words text-xs text-white/55 md:text-sm md:text-white/60" data-label="部门" data-testid="ppl5-dept" title={r.dept ? undefined : "平台未提供部门"}>
                         {r.dept ?? "—"}
                       </span>
                     ) : null}
@@ -755,7 +755,7 @@ export default function PeopleModulePage() {
                   <Badge tone={r.status.tone}>{r.status.text}</Badge>
                 </span>
                     {showLastActive ? (
-                      <span className="min-w-0 break-words text-xs text-white/55 md:text-sm md:text-white/60" data-label="最后活跃" data-testid="ppl5-last-active" title={r.lastActive ? undefined : r.lastActiveReason ?? "上游未提供最后活跃时间"}>
+                      <span className="min-w-0 break-words text-xs text-white/55 md:text-sm md:text-white/60" data-label="最后活跃" data-testid="ppl5-last-active" title={r.lastActive ? undefined : r.lastActiveReason ?? "平台未提供最后活跃时间"}>
                         {r.lastActive ?? "—"}
                       </span>
                     ) : null}

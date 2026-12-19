@@ -147,9 +147,9 @@ describe("EmployeeDetailWorkbench 预算三行（2.4）", () => {
 
     await render();
 
-    expect(text("ed5-budget-today-value")).toContain("未接入");
-    expect(text("ed5-budget-month-value")).toContain("未接入");
-    expect(text("ed5-budget-cap-value")).toContain("未接入");
+    expect(text("ed5-budget-today-value")).toContain("平台未提供");
+    expect(text("ed5-budget-month-value")).toContain("平台未提供");
+    expect(text("ed5-budget-cap-value")).toContain("平台未提供");
     expect(text("ed5-budget-today")).toContain("401");
     expect(text("ed5-budget-cap")).toContain("503");
     expect(attr("ed5-budget-today-value", "data-phase")).toBe("missing");

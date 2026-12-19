@@ -690,7 +690,7 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
             ...(fail("mcp") ? [{ label: "MCP 服务器", reason: fail("mcp") }] : []),
             ...(d.skills === null ? [{ label: "技能目录", reason: fail("skills") ?? "未返回" }] : []),
           ],
-          note: !skillRefs.length ? "当前版本 skillRefs 为空集：0 项挂载确实是 0，不是加载失败" : undefined,
+          note: !skillRefs.length ? "当前版本 skillRefs 已确认没有：0 项挂载确实是 0，不是加载失败" : undefined,
         },
       )}
 

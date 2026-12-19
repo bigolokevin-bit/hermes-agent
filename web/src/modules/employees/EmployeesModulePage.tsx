@@ -43,7 +43,7 @@ import "./employees-density.css";
 /** PE-08①：编辑保存的写口现实（PATCH 405 console.read_only，现网实测 2026-11-24）——
  *  抽屉与编辑钮如实渲染，保存钮 disabled+title 把原因钉在触点上；解除等 T-PE-D。 */
 const EDIT_WRITE_NOTE =
-  "写接口未接入（等 T-PE-D，PATCH 现 405 console.read_only）";
+  "写接口平台未提供（等 T-PE-D，PATCH 现 405 console.read_only）";
 
 /** PE-09：批量流转的写口现实。域 `POST /v1/employees/{id}/transitions` 已活
  *  （services/domain/http_app.py:166-184），BFF 已注册**复数** `/api/employee-transitions`
@@ -135,10 +135,10 @@ const PAGE_SIZE = 50;
 const MODEL_BATCH_LIMIT = 50;
 /** 主模型格回落指针的 title：批量读口没给这一行真值——不编模型名、不落「—」，指向详情。 */
 const MODEL_POINTER_TITLE =
-  "主模型批量读口（GET /api/model/infos?profiles=…）没有给出这一行的真值（未部署、整批失败、该档 ok=false 或超出单批 50 档上限），格内不编模型名、不落「—」，回落指针「看详情」；按档真值在员工详情「模型路由」（/api/model/info?profile=…），点这一行进详情看。";
+  "主模型批量数据源（GET /api/model/infos?profiles=…）没有给出这一行的真值（未部署、整批失败、该档 ok=false 或超出单批 50 档上限），格内不编模型名、不落「—」，回落指针「看详情」；按档真值在员工详情「模型路由」（/api/model/info?profile=…），点这一行进详情看。";
 /** 批量读口回 ok:true 时的 title：带 provider 并指向完整路由。 */
 const modelTitleOf = (item: ModelInfoBatchOkItem, profile: string | null): string =>
-  `主模型 ${item.model}（provider：${item.provider}）；批量读口 GET /api/model/infos；详情看完整路由（员工详情「模型路由」/api/model/info?profile=${profile ?? "…"}）。`;
+  `主模型 ${item.model}（provider：${item.provider}）；批量数据源 GET /api/model/infos；详情看完整路由（员工详情「模型路由」/api/model/info?profile=${profile ?? "…"}）。`;
 
 /** PE-09: 选择集合的空值单例——所有「当场清空」走同一引用，React 能认出无变化。 */
 const EMPTY_SELECTED: ReadonlySet<string> = new Set<string>();
@@ -401,9 +401,9 @@ function budgetTitleOf(mp: MatrixFacts | null, state: BudgetState): string {
     return ` 该员工预算：${caps.join(" · ")}（GET /api/matrix budget）。`;
   }
   if (state === "unset") {
-    return " 该员工未设预算（/api/matrix budget 三字段皆空）—— 读口已通，不是读不到；格内只显示今日已花。";
+    return " 该员工未设预算（/api/matrix budget 三字段皆空）—— 数据源已通，不是读不到；格内只显示今日已花。";
   }
-  return " 预算读口 /api/matrix 读不到该员工的预算（读不到）—— 不冒充「未设预算」。";
+  return " 预算数据源 /api/matrix 读不到该员工的预算（读不到）—— 不冒充「未设预算」。";
 }
 
 const RUNS_WINDOW_DAYS = 7;
@@ -593,7 +593,7 @@ function errorState(err: unknown): State {
  * detail identity card so both surfaces use ONE wording source (parity). */
 export const FIELD_MISSING = "该字段未返回";
 /** R68: the hover reason for any missing field, list or detail alike. */
-export const FIELD_MISSING_TITLE = "读口没有回传该字段。";
+export const FIELD_MISSING_TITLE = "数据源没有回传该字段。";
 /** R68: 「label：该字段未返回」 one-line form. */
 /** R96: 部门口径单点——列表桶与详情身份卡共用同一三态判据。 */
 export const DEPT_UNLABELED_LABEL = "未标注部门";
@@ -605,7 +605,7 @@ export function departmentView(
   if (!hasKey) return { label: FIELD_MISSING, title: FIELD_MISSING_TITLE };
   const trimmed = value?.trim() ?? "";
   if (!trimmed)
-    return { label: DEPT_UNLABELED_LABEL, title: "读口带了部门键，但值为空：该员工未标注部门。" };
+    return { label: DEPT_UNLABELED_LABEL, title: "数据源带了部门键，但值为空：该员工未标注部门。" };
   return { label: trimmed, title: null };
 }
 
@@ -707,11 +707,11 @@ function phaseReason(phase: Phase): string | null {
     case "loading":
       return "加载中：没有可计数的行，这里以「—」占位而不是 0。";
     case "denied":
-      return "没有查看权限（或读口未接入）：计数不作 0 处理，也不提供复制/导出/续取。";
+      return "没有查看权限（或平台未提供数据源）：计数不作 0 处理，也不提供复制/导出/续取。";
     case "error":
       return "列表没能加载：计数不作 0 处理，也不提供复制/导出/续取。";
     case "empty":
-      return "读口如实返回 0 人（真实空集）：计数位沿用「—」约定，不是缺数。";
+      return "数据源如实返回 0 人（已确认没有）：计数位沿用「—」约定，不是缺数。";
     default:
       return null;
   }
@@ -1720,12 +1720,12 @@ return (
           {
             label: "主模型",
             reason:
-              "主模型列接 BFF 批量读口 GET /api/model/infos?profiles=…（可见行按员工档案去重，一次请求，≤50 档）：回 ok:true 的档在格内上屏模型真值，title 带 provider 与「详情看完整路由」；单档 ok=false、整批失败或未部署——该格回落指针「看详情」，不编模型名、不落「—」。按档完整真值在员工详情「模型路由」（/api/model/info?profile=…）。",
+              "主模型列接平台接口批量数据源 GET /api/model/infos?profiles=…（可见行按员工档案去重，一次请求，≤50 档）：回 ok:true 的档在格内上屏模型真值，title 带 provider 与「详情看完整路由」；单档 ok=false、整批失败或未部署——该格回落指针「看详情」，不编模型名、不落「—」。按档完整真值在员工详情「模型路由」（/api/model/info?profile=…）。",
           },
           {
             label: "今日预算上限",
             reason:
-              "运行读口只回 costUsd（已花），没有按员工的日美元上限；预算档（月成本上限 / 单次上限 / 日 token 上限）取 /api/matrix budget，悬停格可见。格内只写已用金额，不拿 token 档折算美元；未设预算与读不到分标签（「未设预算」/「预算读不到」），不互相冒充。",
+              "运行数据源只回 costUsd（已花），没有按员工的日美元上限；预算档（月成本上限 / 单次上限 / 日 token 上限）取 /api/matrix budget，悬停格可见。格内只写已用金额，不拿 token 档折算美元；未设预算与读不到分标签（「未设预算」/「预算读不到」），不互相冒充。",
           },
         ]}
         flush
@@ -2113,18 +2113,18 @@ return (
                               data-testid={`emp-skills-${empId}`}
                               title={
                                 matrixFailed
-                                  ? "未接入：矩阵读口 /api/matrix 没取到，技能列无读数（不是 0）。"
+                                  ? "平台未提供：矩阵数据源 /api/matrix 没取到，技能列无读数（不是 0）。"
                                   : mp === null
-                                    ? "矩阵读口已回传，但回包里没有该员工的技能行 —— 真空集，不是未接入。"
+                                    ? "矩阵数据源已回传，但接口返回里没有该员工的技能行 —— 已确认没有，不是平台未提供。"
                                     : mp.skillRefs.length === 0
                                       ? mp.skillCount !== null && mp.skillCount > 0
-                                        ? `读口只回了技能计数 ${mp.skillCount} 项、没回引用清单（GET /api/matrix skillCount）；清单以能力与权限页为准。`
-                                        : "该员工未挂载技能 —— 真空集（0 项），不是未接入。"
+                                        ? `数据源只回了技能计数 ${mp.skillCount} 项、没回引用清单（GET /api/matrix skillCount）；清单以能力与权限页为准。`
+                                        : "该员工未挂载技能 —— 已确认没有（0 项），不是平台未提供。"
                                       : `技能引用 ${mp.skillRefs.length} 个（GET /api/matrix skillRefs）；清单以能力与权限页为准。`
                               }
                             >
                               {matrixFailed ? (
-                                <span className="emp-na">未接入</span>
+                                <span className="emp-na">平台未提供</span>
                               ) : mp === null ? (
                                 <span className="emp-zero">无</span>
                               ) : mp.skillRefs.length === 0 ? (
@@ -2133,7 +2133,7 @@ return (
                                   <span
                                     className="emp-num"
                                     data-testid={`emp-skill-count-${empId}`}
-                                    title={`读口只回了技能计数 ${mp.skillCount} 项、没回引用清单（GET /api/matrix skillCount）；清单以能力与权限页为准。`}
+                                    title={`数据源只回了技能计数 ${mp.skillCount} 项、没回引用清单（GET /api/matrix skillCount）；清单以能力与权限页为准。`}
                                   >
                                     {mp.skillCount} 项
                                   </span>
@@ -2161,14 +2161,14 @@ return (
                               data-budget-state={budgetState}
                               title={
                                 runsFailed
-                                  ? "未接入：运行读口 /api/runs 没取到，今日已花无读数（不是 $0）。"
+                                  ? "平台未提供：运行数据源 /api/runs 没取到，今日已花无读数（不是 $0）。"
                                   : `${
                                       costCovered && todayCost === 0
-                                        ? "今日（北京日）窗口内该员工没有真实扣费记录 —— 真空集（$0），不是未接入。"
+                                        ? "今日（北京日）窗口内该员工没有真实扣费记录 —— 已确认没有（$0），不是平台未提供。"
                                         : `${enrichment.budgetNote}${
                                             costCovered
                                               ? todayCost === 0
-                                                ? " 今天没有该员工的运行记录即真零。"
+                                                ? " 今天没有该员工的运行记录即确认为 0。"
                                                 : ""
                                               : " 运行窗口未取全，缺行时留「—」。"
                                           }`
@@ -2176,7 +2176,7 @@ return (
                               }
                             >
                               {runsFailed ? (
-                                <span className="emp-na">未接入</span>
+                                <span className="emp-na">平台未提供</span>
                               ) : todayCost === null ? (
                                 <span className="emp-dim">—</span>
                               ) : todayCost === 0 && costCovered ? (
@@ -2201,14 +2201,14 @@ return (
                               data-testid={`emp-runs-${empId}`}
                               title={
                                 runsFailed
-                                  ? "未接入：运行读口 /api/runs 没取到，近 7 天次数无读数（不是 0）。"
+                                  ? "平台未提供：运行数据源 /api/runs 没取到，近 7 天次数无读数（不是 0）。"
                                   : runsReady && run === null
-                                    ? "近 7 天该员工没有运行记录 —— 真空集（0 条），不是未接入。"
+                                    ? "近 7 天该员工没有运行记录 —— 已确认没有（0 条），不是平台未提供。"
                                     : enrichment.runsNote
                               }
                             >
                               {runsFailed ? (
-                                <span className="emp-na">未接入</span>
+                                <span className="emp-na">平台未提供</span>
                               ) : runsReady ? (
                                 run === null ? (
                                   <span className="emp-zero">无</span>
@@ -2224,16 +2224,16 @@ return (
                               data-testid={`emp-rate-${empId}`}
                               title={
                                 runsFailed
-                                  ? "未接入：运行读口 /api/runs 没取到，成功率无读数（不是 0%）。"
+                                  ? "平台未提供：运行数据源 /api/runs 没取到，成功率无读数（不是 0%）。"
                                   : !runsReady
-                                    ? "运行读口还在取数，成功率暂无读数。"
+                                    ? "运行数据源还在取数，成功率暂无读数。"
                                     : rate === null
-                                      ? "近 7 天该员工没有成功/失败样本 —— 真空集，不是未接入；不补 0%。"
+                                      ? "近 7 天该员工没有成功/失败样本 —— 已确认没有，不是平台未提供；不补 0%。"
                                       : "口径：completed ÷（completed + failed），来自最近 7 天运行；整除写整数百分比，否则保留一位小数。"
                               }
                             >
                               {runsFailed ? (
-                                <span className="emp-na">未接入</span>
+                                <span className="emp-na">平台未提供</span>
                               ) : !runsReady ? (
                                 <span className="emp-dim">—</span>
                               ) : rate === null ? (
@@ -2268,7 +2268,7 @@ return (
               <span
                 className="emp-note"
                 data-testid="emp-list-scope-note"
-                title="读口不接受 sort/department 参数，也不为排序或部门筛选补发请求：排序与部门/状态筛选只在当前已加载的这些行内生效，统计口径同此，不是全量。"
+                title="数据源不接受 sort/department 参数，也不为排序或部门筛选补发请求：排序与部门/状态筛选只在当前已加载的这些行内生效，统计口径同此，不是全量。"
               >
                 {visibleItems.length === state.items.length
                   ? `按已加载 ${state.items.length} 人统计`
@@ -2281,7 +2281,7 @@ return (
               <span
                 className="emp-foot__status"
                 data-testid="emp-foot-status"
-                title="GET /api/health/sources 浅探针：HTTP 应答即 ok。客户端数与队列长度没有读口，故不显示也不补数。"
+                title="GET /api/health/sources 浅探针：HTTP 应答即 ok。客户端数与队列长度平台未提供，故不显示也不补数。"
               >
                 {gateway === null ? (
                   <span className="emp-meta">—</span>

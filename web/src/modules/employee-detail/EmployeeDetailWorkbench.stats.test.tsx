@@ -143,7 +143,7 @@ describe("EmployeeDetailWorkbench 头部四统计（2.2）", () => {
 
     for (const key of ["runs", "success", "cost", "todo"]) {
       expect(phase(`ed5-stat-${key}-value`)).toBe("missing");
-      expect(text(`ed5-stat-${key}-value`)).toBe("未接入");
+      expect(text(`ed5-stat-${key}-value`)).toBe("平台未提供");
       expect(text(`ed5-stat-${key}-meta`)).toContain("console.unauthenticated");
     }
   });

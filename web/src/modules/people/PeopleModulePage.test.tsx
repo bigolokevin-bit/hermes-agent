@@ -99,14 +99,14 @@ describe("people directory ppl5", () => {
 
     // P0-4 ③：混合缺值（阿澜无部门、无活跃时刻）列保留，格内只剩 `—`，
     // 长说明退进 title，不再撑爆单元格。
-    expect(list?.textContent).not.toContain("上游未提供");
+    expect(list?.textContent).not.toContain("平台未提供");
     const deptCells = container.querySelectorAll('[data-testid="ppl5-dept"]');
     expect(deptCells[0]?.textContent).toBe("客服中心");
     expect(deptCells[1]?.textContent).toBe("—");
-    expect(deptCells[1]?.getAttribute("title")).toBe("上游未提供部门");
+    expect(deptCells[1]?.getAttribute("title")).toBe("平台未提供部门");
     const activeCells = container.querySelectorAll('[data-testid="ppl5-last-active"]');
     expect(activeCells[1]?.textContent).toBe("—");
-    expect(activeCells[1]?.getAttribute("title")).toContain("上游未提供最后活跃时间");
+    expect(activeCells[1]?.getAttribute("title")).toContain("平台未提供最后活跃时间");
   });
 
   it("P1-8: 配置开关不当在岗——布尔 is_active 只进 title 并注明来源字段", async () => {
@@ -135,7 +135,7 @@ describe("people directory ppl5", () => {
     const row = container.querySelector('[data-testid="ppl5-row"]');
     expect(row?.textContent).toContain("测试");
     expect(row?.textContent).toContain("状态未上报");
-    expect(row?.textContent).not.toContain("上游未提供");
+    expect(row?.textContent).not.toContain("平台未提供");
     expect(row?.textContent).not.toContain("status");
   });
 
@@ -146,7 +146,7 @@ describe("people directory ppl5", () => {
       root = createRoot(container);
       await render();
       const body = container.querySelector('[data-testid="ppl5-unwired"]');
-      expect(body?.textContent).toContain("人员目录未接入");
+      expect(body?.textContent).toContain("人员目录平台未提供");
       expect(body?.textContent).toContain("平台侧用户中心接口尚未对控制台开放");
       expect(body?.getAttribute("title")).toBe("GAP-02");
       expect(container.textContent).not.toContain("GAP-");
@@ -191,13 +191,13 @@ describe("people directory ppl5", () => {
     // P0-4：台账给不出账号/部门/最后活跃——整列裁掉，不再逐格挂长注记，
     // 「—」占位也随之消失；裁列信息由下面这句来源注记一行承载。
     expect(list?.textContent).not.toContain("—");
-    expect(list?.textContent).not.toContain("上游未提供");
+    expect(list?.textContent).not.toContain("平台未提供");
     expect(Array.from(container.querySelectorAll(".ppl5-thead > span")).map((el) => el.textContent))
       .toEqual(["姓名", "状态"]);
     expect(container.textContent).toContain("在册人员名录 · 姓名 / 状态");
     const source = must(container.querySelector('[data-testid="ppl5-source"]'), "文本节点").textContent;
     expect(source).toContain("数字员工台账");
-    expect(source).toContain("真人用户中心接口尚未接入");
+    expect(source).toContain("真人用户中心接口平台未提供");
     expect(source).toContain("这里不冒充真人名单");
     expect(container.textContent).not.toContain("emp_217A91BA995044DFBB3E2E940B");
     expect(container.textContent).not.toContain("示例员工");

@@ -55,7 +55,7 @@ const UNKNOWN_ROW: AvailabilityView = {
   key: null,
   label: "—",
   tone: "mut",
-  title: "这一行的三态判不出来（证据读口没覆盖或字段没回），格内留「—」，不猜。",
+  title: "这一行的三态判不出来（证据数据源没覆盖或字段没回），格内留「—」，不猜。",
   gates: null,
 };
 

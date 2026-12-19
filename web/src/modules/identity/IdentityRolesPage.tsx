@@ -14,6 +14,7 @@
 import { useMemo } from "react";
 
 import { Pill } from "@/components/console/Pill";
+import { failureCopy } from "@/components/console/failureCopy";
 
 import { DASH, IdCard, IdentityHead, PlannedButton } from "./bits";
 import {
@@ -404,7 +405,7 @@ export function IdentityRolesPage() {
                           {/* P1-4：colSpan 原误写 5（名册只有 4 列）；平台读口到了但回传空时，
                               文案不能再声称「未读到角色定义」。 */}
                           <td colSpan={ROSTER_COLS.length}>
-                            {rolesReady ? "平台没有返回角色定义" : "未读到角色定义"}
+                            {rolesReady ? "平台没有返回角色定义" : failureCopy("label").headline}
                           </td>
                         </tr>
                       ) : (
