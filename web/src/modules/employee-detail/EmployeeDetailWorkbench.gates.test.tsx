@@ -103,6 +103,13 @@ describe("EmployeeDetailWorkbench 四门 chips（2.3）", () => {
     // 点击进分区：四门实体在配置分区「权限与授权」，V6 落审批分区
     expect(href("V1")).toContain("zone=permission");
     expect(href("V6")).toContain("zone=approvals");
+    // PC-1：证据腿不再手写 limit=200（上游单页上限 100，cap 收口到
+    // APPROVALS_AGGREGATE_LIMIT 默认值）。
+    expect(
+      vi.mocked(fetchApprovalsEvidence).mock.calls.every(
+        (c) => c[0] === undefined || Number(c[0]) <= 100,
+      ),
+    ).toBe(true);
   });
 
   it("腿失败：该门 unknown + 原因进 title，绝不落成未通过", async () => {

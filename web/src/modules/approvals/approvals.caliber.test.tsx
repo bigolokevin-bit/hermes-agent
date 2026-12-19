@@ -124,9 +124,9 @@ describe("R92 ① ed8 aggregate cap sentence", () => {
     await renderInto(`/employees/${encodeURIComponent(EMP)}?zone=approvals`, <EmployeeDetailModulePage employeeId={EMP} />);
     const scope = q("ed8-appr-scope");
     expect(scope, "cap sentence on screen").toBeTruthy();
-    expect(scope?.textContent).toContain("本区按聚合口径单页最多 200 条");
+    expect(scope?.textContent).toContain("本区按聚合口径单页最多 100 条");
     expect(scope?.getAttribute("title")).toContain("不在这里伪造加载更多");
-    expect(scope?.getAttribute("data-ed8-appr-scope")).toBe("aggregate-cap-200");
+    expect(scope?.getAttribute("data-ed8-appr-scope")).toBe("aggregate-cap-100");
     expect(q("ed8-appr-more"), "no fake paging control").toBeNull();
     expect(document.body.textContent).not.toContain("加载更多");
     const queue = q("ed8-appr-scope-queue") as HTMLAnchorElement | null;

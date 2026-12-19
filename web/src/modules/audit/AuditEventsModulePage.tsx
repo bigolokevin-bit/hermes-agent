@@ -754,7 +754,9 @@ export function AuditEventsModulePage(): ReactNode {
   }
   // console-capabilities-gates 1.1：`?anomaly=1` 走「异常」视图（只按 outcome 派生，
   // 上游没有异常分类字段）。与 retention 一样是同一路由下的另一张面，不新增路由。
-  if (params.get("anomaly") === "1") {
+  // PC-1：`#/system?tab=events&view=anomaly` 深链同族映射——`view=anomaly` 与
+  // `anomaly=1` 都落本视图；旧链接与 chip 行为原样保留，不加新路由。
+  if (params.get("anomaly") === "1" || params.get("view") === "anomaly") {
     return <AnomalyView />;
   }
   return <AuditEventsSurface />;

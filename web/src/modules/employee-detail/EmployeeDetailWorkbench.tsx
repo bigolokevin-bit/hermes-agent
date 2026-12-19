@@ -672,7 +672,9 @@ function useHeaderGates(employeeId: string): HeaderGates {
     Promise.allSettled([
       fetchWorkstations(employeeId),
       fetchEffectiveConfig(employeeId),
-      fetchApprovalsEvidence(200),
+      // PC-1：cap 收口到 fetchApprovalsEvidence 默认（APPROVALS_AGGREGATE_LIMIT=100），
+      // 不再手写 200（B0 实测超上限回 400）。
+      fetchApprovalsEvidence(),
     ]).then(([stations, config, approvals]) => {
       if (!alive) return;
       setSnap({

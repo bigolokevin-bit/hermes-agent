@@ -67,7 +67,7 @@ import {
 // R68 parity: the list row preview and this identity card share ONE
 // missing-field wording source and ONE lifecycle vocabulary.
 import { departmentView, employeeCode, FIELD_MISSING, FIELD_MISSING_TITLE, fieldMissing, lifecycleLabel as rosterLifecycleLabel } from "@/modules/employees/EmployeesModulePage";
-import { fetchApprovalsEvidence, fetchWorkstations } from "@/modules/duty/api";
+import { APPROVALS_AGGREGATE_LIMIT, fetchApprovalsEvidence, fetchWorkstations } from "@/modules/duty/api";
 import { csrfWriteHeaders } from "@/lib/csrf";
 import {
   GATE_READ_PORTS,
@@ -1680,7 +1680,7 @@ function PermissionSection({ empId }: { empId: string }) {
   const enc = encodeURIComponent(empId);
   const [res, retry] = useOne(`/agent-api/api/effective-config?id=${enc}`, (b) => (isRecord(b) ? b : {}));
   const [stations, stationsRetry] = useDuty<StationBinding[]>(() => fetchWorkstations(empId), res.phase === "ready");
-  const [evidence, evidenceRetry] = useDuty<ApprovalEvidence[]>(() => fetchApprovalsEvidence(200), res.phase === "ready");
+  const [evidence, evidenceRetry] = useDuty<ApprovalEvidence[]>(() => fetchApprovalsEvidence(), res.phase === "ready");
   // 判门用的「现在」只在挂载时取一次（渲染期禁读时钟：react-hooks/purity）。
   const [now] = useState(() => Date.now());
 
@@ -4444,7 +4444,8 @@ function ApprovalsZone({ empId }: { empId: string }) {
   // 上游确认（2026-11-26 实测）：employeeId/assignee/requestedBy 都不改变返回
   // 集合（聚合 16 行含他人行）。因此这里读聚合、在本页按 requestedBy/requester
   // 的 id 前端筛选，并把口径 11px 写在屏上，不把「全量」伪装成「该员工的」。
-  const [resource, retry] = useOne(`/agent-api/api/approvals?status=all&limit=200`, (b) => {
+  // PC-1：上限收口到 APPROVALS_AGGREGATE_LIMIT（B0 实测 limit=200 回 400）。
+  const [resource, retry] = useOne(`/agent-api/api/approvals?status=all&limit=${APPROVALS_AGGREGATE_LIMIT}`, (b) => {
     const all = readApprovals(b);
     return { all, mine: all.filter((r) => r.requesterId !== null && r.requesterId === empId) };
   });
@@ -4494,7 +4495,9 @@ function ApprovalsZone({ empId }: { empId: string }) {
           <CardContent className="flex flex-col items-start gap-3 p-5">
             <TriangleAlert className="h-5 w-5 text-amber-400" />
             <p className="text-sm">{APPROVAL_FAILED_TITLE}</p>
-            <p className="text-xs text-white/55">{resource.message}</p>
+            {/* PC-1：不直出原始 resource.message（上游工程语言会上屏），改走
+              failureCopy 七键表的 read_failed 单点句；request id 与重试钮保持。 */}
+            <p className="text-xs text-white/55">{failureCopy("read_failed").headline}</p>
             <p className="font-mono text-xs text-white/45">
               <RequestIdCopy requestId={resource.requestId} fallback={APPROVAL_RID_FALLBACK} />
             </p>
@@ -4516,11 +4519,11 @@ function ApprovalsZone({ empId }: { empId: string }) {
         <Card data-testid="ed5-approvals-empty">
           <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
             <Inbox className="h-6 w-6 text-white/40" />
-            <p className="text-sm">{all.length === 0 ? APPROVAL_EMPTY_SENTENCE : "该员工没有审批请求"}</p>
+            <p className="text-sm">{all.length === 0 ? APPROVAL_EMPTY_SENTENCE : "当前聚合页没有匹配记录"}</p>
             <p className="text-xs text-white/50">
               {all.length === 0
                 ? "审批读口聚合为空集：不是加载失败，也不是把缺失当 0。"
-                : `服务端返回聚合 ${all.length} 条，本页按申请人前端筛选后为 0 条；不放宽口径凑数。`}
+                : `服务端返回聚合 ${all.length} 条，本页按申请人前端筛选后为 0 条；仅代表当前聚合页没有匹配记录，不宣称该员工全局没有审批，也不放宽口径凑数。`}
             </p>
             {/* 口径常驻：无论有行还是空集，审批读口都不是按员工过滤的。 */}
             <p
@@ -4552,10 +4555,10 @@ function ApprovalsZone({ empId }: { empId: string }) {
           <p
             className="border-t border-white/5 px-4 pb-3 pt-2 text-xs text-muted-foreground"
             data-testid="ed8-appr-scope"
-            data-ed8-appr-scope="aggregate-cap-200"
-            title="实测（本代次）：status=all&limit=200 返回聚合 16 行；本页单页上限按请求口径为 200 条，超出部分请到审批队列查看，不在这里伪造加载更多。"
+            data-ed8-appr-scope="aggregate-cap-100"
+            title="实测（本代次）：status=all&limit=100 返回聚合 16 行；本页单页上限按请求口径为 100 条，超出部分请到审批队列查看，不在这里伪造加载更多。"
           >
-            本区按聚合口径单页最多 200 条，超出部分请到
+            本区按聚合口径单页最多 100 条，超出部分请到
             <Link to="/approvals?status=all" className="mx-1 underline underline-offset-2" data-testid="ed8-appr-scope-queue">
               审批队列
             </Link>

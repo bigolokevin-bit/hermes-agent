@@ -882,6 +882,34 @@ describe("retention tab dispatch", () => {
   });
 });
 
+// PC-1（openspec 2026-12-19-console-ui-consolidation §0.3c）：`#/system?tab=events&view=anomaly`
+// 深链此前落普通审计页。查询参数兼容映射：`view=anomaly` 与 `anomaly=1` 同落
+// AnomalyView；旧链接与 chip 行为原样保留，不新增路由。
+describe("anomaly deep-link dispatch (PC-1)", () => {
+  it("`view=anomaly` resolves to the anomaly view instead of the plain audit list", async () => {
+    api.fetchJSON.mockReset();
+    answer(EVENTS);
+    await render("/system?tab=events&view=anomaly", <AuditEventsModulePage />);
+    await waitFor(() => !!document.querySelector('[data-page="audit-anomaly"]'), "anomaly view");
+    expect(document.querySelector('[data-page="audit-anomaly"]')).toBeTruthy();
+    expect(document.querySelector('[data-page="audit"]')).toBeNull();
+  });
+
+  it("`anomaly=1` keeps rendering the anomaly view (old link and chip behaviour)", async () => {
+    api.fetchJSON.mockReset();
+    answer(EVENTS);
+    await render("/audit?anomaly=1", <AuditEventsModulePage />);
+    await waitFor(() => !!document.querySelector('[data-page="audit-anomaly"]'), "anomaly view");
+    expect(document.querySelector('[data-page="audit-anomaly"]')).toBeTruthy();
+  });
+
+  it("a plain events entry still renders the audit surface, not the anomaly view", async () => {
+    await mount();
+    expect(document.querySelector('[data-page="audit-anomaly"]')).toBeNull();
+    expect(document.querySelector('[data-page="audit"]')).toBeTruthy();
+  });
+});
+
 describe("R34 — a real window and an honest export", () => {
   it("keeps a custom window in the address and asks exactly that span", async () => {
     api.fetchJSON.mockReset();

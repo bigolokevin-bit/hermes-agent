@@ -236,8 +236,16 @@ export async function fetchEffectiveConfig(employeeId: string): Promise<ConfigVi
   };
 }
 
+/**
+ * 审批聚合读口的单页上限（PC-1）：/api/approvals 只接受 1..100，全仓审批聚合
+ * 读取一律引用本常量，不得再手写 200（B0 实测 limit=200 四个 400）。
+ */
+export const APPROVALS_AGGREGATE_LIMIT = 100;
+
 /** 全部审批里属于「该员工 message_send 决策」的行；其余行与四门无关，丢弃。 */
-export async function fetchApprovalsEvidence(limit = 100): Promise<ApprovalEvidence[]> {
+export async function fetchApprovalsEvidence(
+ limit = APPROVALS_AGGREGATE_LIMIT,
+): Promise<ApprovalEvidence[]> {
   const body = await get("/approvals", { status: "all", limit });
   const out: ApprovalEvidence[] = [];
   for (const row of asArray(body)) {

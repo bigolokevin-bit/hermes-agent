@@ -38,6 +38,7 @@ vi.mock("@nous-research/ui", () => ({
 
 import { fetchJSON } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
+import { failureCopy } from "@/components/console/failureCopy";
 import { DEPT_UNLABELED_LABEL, FIELD_MISSING, departmentView } from "@/modules/employees/EmployeesModulePage";
 import {
   APPROVAL_DENIED_BODY,
@@ -458,7 +459,7 @@ describe("EmployeeDetailModulePage — approvals zone R49", () => {
     const calls = urls.filter((u) => u.includes("/api/approvals"));
     expect(calls).toHaveLength(1);
     expect(calls[0]).toContain("status=all");
-    expect(calls[0]).toContain("limit=200");
+    expect(calls[0]).toContain("limit=100");
     expect(calls[0]).not.toContain("employeeId");
     const note = container.querySelector('[data-testid="ed8-appr-note"]');
     expect(note?.textContent).toContain("服务端未按员工过滤，本页为前端筛选");
@@ -1168,7 +1169,7 @@ describe("R89 approvals zone honest scope (ed8-appr-scope)", () => {
     mockApi(approvalsHandler);
     await renderAt(page, at("approvals"));
     const scope = container.querySelector('[data-testid="ed8-appr-scope"]');
-    expect(scope?.textContent).toContain("本区按聚合口径单页最多 200 条，超出部分请到");
+    expect(scope?.textContent).toContain("本区按聚合口径单页最多 100 条，超出部分请到");
     expect(scope?.textContent).toContain("审批队列");
     expect(scope?.getAttribute("title")).toContain("不在这里伪造加载更多");
     const link = container.querySelector('[data-testid="ed8-appr-scope-queue"]') as HTMLAnchorElement | null;
@@ -1210,6 +1211,10 @@ describe("R93 approvals zone state parity with the queue", () => {
     const card = container.querySelector('[data-testid="ed5-approvals-error"]');
     expect(card?.querySelector("p")?.textContent).toBe(APPROVAL_FAILED_TITLE);
     expect(card?.textContent).toContain("req-r93-500");
+    // PC-1：原始上游工程语言（如 "limit must be an integer…"）不再直出屏上，
+    // 走 failureCopy read_failed 单点句；request id 与重试钮保持不变。
+    expect(card?.textContent).not.toContain("limit must be an integer");
+    expect(card?.textContent).toContain(failureCopy("read_failed").headline);
     const btn = Array.from((card ?? document.createElement("div")).querySelectorAll("button")).find(
       (b) => (b.textContent ?? "").trim() === APPROVAL_RETRY_LABEL,
     ) as HTMLButtonElement | undefined;
@@ -1241,6 +1246,31 @@ describe("R93 approvals zone state parity with the queue", () => {
     const card = container.querySelector('[data-testid="ed5-approvals-empty"]');
     expect(card?.querySelector("p")?.textContent).toBe(APPROVAL_EMPTY_SENTENCE);
   });
+
+  // PC-1：聚合有行但无一行匹配本员工 ⇒ 文案限于「当前聚合页」，
+  // 不宣称该员工全局没有审批（no-match ≠ 全局无审批）。
+  it("no-match copy stays scoped to the current aggregate page", async () => {
+    mockApi((url: string) =>
+      String(url).includes("/api/approvals")
+        ? Promise.resolve({
+            items: [
+              {
+                approvalId: "ap_pc1x",
+                status: "pending",
+                title: "他人审批单",
+                createdAt: "2026-12-18T04:00:00Z",
+                requestedBy: { id: "emp_OTHER0000" },
+              },
+            ],
+          })
+        : Promise.resolve({ items: [] }),
+    );
+    await renderAt(page, at("approvals"));
+    const card = container.querySelector('[data-testid="ed5-approvals-empty"]');
+    expect(card?.textContent).toContain("当前聚合页没有匹配记录");
+    expect(card?.textContent).not.toContain("该员工没有审批请求");
+    expect(card?.textContent).toContain("不宣称该员工全局没有审批");
+  });
 });
 
 describe("R52-obs employee approvals scope carrier", () => {
@@ -1255,7 +1285,7 @@ describe("R52-obs employee approvals scope carrier", () => {
     await renderAt(page, at("approvals"));
     const scope = container.querySelector('[data-testid="ed8-appr-scope"]');
     expect(scope, "cap sentence").toBeTruthy();
-    expect(scope!.getAttribute("data-ed8-appr-scope")).toBe("aggregate-cap-200");
+    expect(scope!.getAttribute("data-ed8-appr-scope")).toBe("aggregate-cap-100");
   });
 });
 
