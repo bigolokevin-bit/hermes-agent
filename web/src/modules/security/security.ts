@@ -113,7 +113,7 @@ function riskRow(raw: unknown): RiskRow | null {
     id,
     action: action === "grant.created" ? "新建授权" : action === "employee.deleted" ? "删除员工" : action === "credential.updated" ? "修改凭据" : "其他变更",
     object: type && code ? `${type} · ${code}` : code ?? type ?? "—",
-    objectReason: type || code ? null : "上游未提供对象",
+    objectReason: type || code ? null : "平台未提供对象",
     at: beijing(text(pick(row, ["occurredAt", "occurred_at", "recordedAt", "recorded_at"]))),
     requestId: text(pick(row, ["correlationId", "correlation_id", "requestId", "request_id"])) ?? id,
   };
