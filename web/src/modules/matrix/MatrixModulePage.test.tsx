@@ -341,10 +341,10 @@ describe("卡一 · 按员工覆盖", () => {
   it("卡底可用性声明一次：两条读口都没回数时逐条说原因", async () => {
     await renderPage();
     const note = q('[data-testid="mtx-availability"]');
-    expect(note?.textContent).toContain("工具与 MCP 两条读口没有回数");
-    expect(note?.textContent).toContain("上游此刻不可达");
-    expect(note?.textContent).toContain("这一项的读口尚未接线");
-    expect(text().match(/两条读口没有回数/g)).toHaveLength(1);
+    expect(note?.textContent).toContain("工具与 MCP 两条数据源没有回数");
+    expect(note?.textContent).toContain("平台此刻不可达");
+    expect(note?.textContent).toContain("这一项的数据源尚未接线");
+    expect(text().match(/两条数据源没有回数/g)).toHaveLength(1);
   });
   it("工具读口 200 带 {tools:[…]} 时不许说「形状读不出来」，也不出「不可达」声明", async () => {
     respond({
@@ -454,7 +454,7 @@ describe("卡二 · 按资源覆盖", () => {
     expect(head).toContain("技能");
     expect(head).toContain("挂载人数");
     expect(head).toContain("覆盖状态");
-    expect(q('[data-testid="mtx-resource-empty"]')?.textContent).toContain("真零");
+    expect(q('[data-testid="mtx-resource-empty"]')?.textContent).toContain("确认为 0");
   });
 
   it("工具维度没有员工级读口 ⇒ 员工列整列不进版面，卡底声明缺读口", async () => {
@@ -519,14 +519,14 @@ describe("四态与兜底", () => {
     });
     await renderPage();
     const empty = q('[data-testid="mtx-people-empty"]');
-    expect(empty?.textContent).toContain("没有读口");
+    expect(empty?.textContent).toContain("没有数据源");
     expect(empty?.textContent).not.toContain("0 名");
   });
 
   it("矩阵 200 但空集：名单写「真零」，不是读取失败", async () => {
     respond({ [URLS.matrix]: { items: [], asOf: AS_OF }, [URLS.spaces]: SPACES });
     await renderPage();
-    expect(q('[data-testid="mtx-people-empty"]')?.textContent).toContain("真零");
+    expect(q('[data-testid="mtx-people-empty"]')?.textContent).toContain("确认为 0");
   });
 });
 

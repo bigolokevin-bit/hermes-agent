@@ -202,15 +202,15 @@ export function settleKnwFail(id: KnmId, path: string, cause: unknown): void {
     path,
     status: authLost ? "needs-auth" : denied ? "denied" : unwired ? "unwired" : "failed",
     statusReason: authLost
-      ? "知识服务的登录态已失效：重新登录后刷新即可读取，不需要等研发补读口。"
+      ? "知识服务的登录态已失效：重新登录后刷新即可读取，不需要等研发补数据源。"
       : upstreamDown
-        ? "上游知识服务这次没有答上来（不是平台未提供）：登录态失效或服务不可达，重试前先确认上游在跑。"
+        ? "平台知识服务这次没有答上来（不是平台未提供）：登录态失效或服务不可达，重试前先确认平台在跑。"
       : denied
         ? "当前账号没有读取这条数据的权限；需要管理员授权，不是功能平台未提供。"
       : unwired
         ? failureCopy("forbidden").headline
         : notReached
-          ? "请求没有到达服务端：断网或网关不通（不是平台未提供，也不是真空集），网络恢复后重试即可。"
+          ? "请求没有到达服务端：断网或网关不通（不是平台未提供，也不是已确认没有），网络恢复后重试即可。"
           : `${failureCopy("read_failed").headline}数据面的状态见上方主面板。`,
     statusDetail: api?.message ?? null,
     requestId: api?.requestId ?? null,

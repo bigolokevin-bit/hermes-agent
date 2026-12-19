@@ -61,12 +61,12 @@ export function readTitle(status: number, code: string | null, requestId: string
 /** 人话缺读口：说清「这一项现在没有读口」，并区分上游不可达与未接线。 */
 export function missingNote(status: number, code: string | null): string {
   const tag = code ?? "";
-  if (/upstream_unavailable/i.test(tag)) return "上游此刻不可达，本次未取到数";
+  if (/upstream_unavailable/i.test(tag)) return "平台此刻不可达，本次未取到数";
   if (status === 0) return failureCopy("timeout").headline;
-  if (status === 502 || status === 504) return "上游此刻不可达，本次未取到数";
-  if (status === 503 || status === 501) return "上游还没有提供这一项";
-  if (/not_wired/i.test(tag)) return "这一项的读口尚未接线";
-  if (status === 404 || status === 405) return "这一项没有可用的读口";
+  if (status === 502 || status === 504) return "平台此刻不可达，本次未取到数";
+  if (status === 503 || status === 501) return "平台还没有提供这一项";
+  if (/not_wired/i.test(tag)) return "这一项的数据源尚未接线";
+  if (status === 404 || status === 405) return "这一项没有可用的数据源";
   return failureCopy("read_failed").headline;
 }
 
@@ -597,7 +597,7 @@ export const RESOURCE_HEADS: Record<ResourceKind, readonly ColumnDef[]> = {
     { key: "name", label: "服务" },
     { key: "ops", label: "操作" },
     { key: "access", label: "接入状态" },
-    { key: "count", label: "已挂载人数", meta: "（有效授权未接入）", right: true },
+    { key: "count", label: "已挂载人数", meta: "（有效授权平台未提供）", right: true },
     { key: "state", label: "覆盖状态" },
   ],
   kb: [
@@ -645,7 +645,7 @@ export type MatrixCell =
   | { k: "state"; tone: PillTone; text: string; title: string; dashed?: boolean };
 
 export const UNKNOWN_CELL_TITLE =
-  "待核实：后端没有给出这一格，按「无读口」显示——不猜授权，也不写 0。";
+  "待核实：后端没有给出这一格，按「平台未提供」显示——不猜授权，也不写 0。";
 
 // ---------------------------------------------------------------- 一次读取的合集
 
@@ -755,7 +755,7 @@ export interface GateTable {
 
 /** 缺口口径的一句话（卡底只声明一次）：V3 不计入交集。 */
 export const GAP_CALIBER =
-  "缺口＝可判定门（V1 群@ / V2 ReBAC / V6 审批）取交集：未达是这些门未能全部通过的员工数，可判定是三道门都给出了判定的员工数；V3 引用门无读口，整门不计入。";
+  "缺口＝可判定门（V1 群@ / V2 ReBAC / V6 审批）取交集：未达是这些门未能全部通过的员工数，可判定是三道门都给出了判定的员工数；V3 引用门平台未提供，整门不计入。";
 
 /**
  * 四道门的逐员工判定：verdict 全部复用 duty/readiness.ts，这里只负责归位与交集。
@@ -819,22 +819,22 @@ function basisDetail(verdict: GateVerdict): string {
 
 /** V1 群@：工位里「群绑定 + active」这一腿（第二腿渠道事件读口有意不代理）。 */
 function v1Cell(entry: GateEntry, read: Read<StationBinding[]> | undefined): MatrixCell {
-  const basis = "V1 群@＝工位存在「群绑定 + active」；单腿口径（最近一次群内应答的第二腿读口有意不代理，本车道不补）。";
+  const basis = "V1 群@＝工位存在「群绑定 + active」；单腿口径（最近一次群内应答的第二腿数据源有意不代理，本车道不补）。";
   if (read && read.k === "ready") {
     const groups = read.data.filter((station) => station.bindingType === "group");
     const live = groups.filter((station) => station.status === "active").length;
     return gateCell(entry.v1, `${basis} 工位 ${read.data.length} 条，群绑定 ${groups.length} 条、其中在用 ${live} 条。`, "");
   }
   if (read && read.k === "empty") {
-    return gateCell(entry.v1, `${basis} 工位读口回的是空集（真零）。`, "");
+    return gateCell(entry.v1, `${basis} 工位数据源回的是已确认没有（确认为 0）。`, "");
   }
   if (read && read.k === "loading") {
-    return gateCell(null, basis, "工位读口还在读取。");
+    return gateCell(null, basis, "工位数据源还在读取。");
   }
   return gateCell(
     null,
     basis,
-    read && (read.k === "missing" || read.k === "error") ? read.note : "工位读口没有回数。",
+    read && (read.k === "missing" || read.k === "error") ? read.note : "工位数据源没有回数。",
   );
 }
 
@@ -845,11 +845,11 @@ function v2Cell(entry: GateEntry, read: Read<ConfigView> | undefined): MatrixCel
     const alive = read.data.grants.filter((grant) => grant.expiresAt === null || Date.parse(grant.expiresAt) > Date.now()).length;
     return gateCell(entry.v2, `${basis} 知识范围 ${read.data.scopes.length} 个，未过期授权 ${alive} 条。`, "");
   }
-  if (read && read.k === "loading") return gateCell(null, basis, "有效配置读口还在读取。");
+  if (read && read.k === "loading") return gateCell(null, basis, "有效配置数据源还在读取。");
   return gateCell(
     null,
     basis,
-    read && (read.k === "missing" || read.k === "error") ? read.note : "有效配置读口没有回数。",
+    read && (read.k === "missing" || read.k === "error") ? read.note : "有效配置数据源没有回数。",
   );
 }
 
@@ -861,7 +861,7 @@ function v6Cell(entry: GateEntry, approvals: Read<ApprovalEvidence[]>): MatrixCe
     const total = rows.length;
     return gateCell(entry.v6, `${basis} 全部决策行 ${total} 条（全量审批里属于数字员工 message_send 的部分）。`, "");
   }
-  if (approvals.k === "loading") return gateCell(null, basis, "审批读口还在读取。");
+  if (approvals.k === "loading") return gateCell(null, basis, "审批数据源还在读取。");
   return gateCell(null, basis, approvals.note);
 }
 
@@ -906,7 +906,7 @@ function knowledgeCell(person: MatrixPerson, read: Read<ConfigView> | undefined,
         k: "text",
         text: "0 个",
         mono: true,
-        title: "有效配置里的知识范围是空集（真零），不是读取失败。",
+        title: "有效配置里的知识范围是已确认没有（确认为 0），不是读取失败。",
       };
     }
     const chips = scopes.slice(0, 2).map((scope) => ({ label: names.get(scope) ?? scope, title: scope }));
@@ -918,11 +918,11 @@ function knowledgeCell(person: MatrixPerson, read: Read<ConfigView> | undefined,
     };
   }
   if (fromCaps !== null) return countOrDash(fromCaps, "知识范围", { k: "empty", asOf: null }, names);
-  if (read && read.k === "loading") return { k: "dash", title: "知识范围：员工级读口还在读取，这一格暂空，不代表 0。" };
+  if (read && read.k === "loading") return { k: "dash", title: "知识范围：员工级数据源还在读取，这一格暂空，不代表 0。" };
   return {
     k: "dash",
     title: `知识范围：员工级授权没有读到（${
-      read && (read.k === "missing" || read.k === "error") ? read.note : "有效配置读口没有回数"
+      read && (read.k === "missing" || read.k === "error") ? read.note : "有效配置数据源没有回数"
     }），这一格按「—」显示，不等于 0。`,
   };
 }
@@ -933,7 +933,7 @@ function toolsCell(person: MatrixPerson, ports: Ports): MatrixCell {
   if (person.caps.tools !== null) return countOrDash(person.caps.tools, "工具与接口", ports.tools, new Map());
   return {
     k: "dash",
-    title: "工具与接口：员工级授权（按员工挂的工具）没有读口；工具目录 /api/tools 能读，但不含这层授权。这一格按「—」显示，不代表 0。",
+    title: "工具与接口：员工级授权（按员工挂的工具）平台未提供；工具目录 /api/tools 能读，但不含这层授权。这一格按「—」显示，不代表 0。",
   };
 }
 
@@ -963,9 +963,9 @@ export function gateNotes(gate: GateEvidence): PortNote[] {
       title,
     });
   };
-  scan("工位读口", Object.values(gate.stations), false);
-  scan("有效配置读口", Object.values(gate.configs), false);
-  scan("审批读口", [gate.approvals], true);
+  scan("工位数据源", Object.values(gate.stations), false);
+  scan("有效配置数据源", Object.values(gate.configs), false);
+  scan("审批数据源", [gate.approvals], true);
   return out;
 }
 
@@ -984,7 +984,7 @@ export function availabilityNote(ports: Ports): PortNote | null {
   if (ports.mcp.k === "missing" || ports.mcp.k === "error") reasons.push(ports.mcp.note);
   const distinct = Array.from(new Set(reasons));
   const who =
-    toolsBad && mcpBad ? "工具与 MCP 两条读口没有回数" : toolsBad ? "工具读口没有回数" : "MCP 读口没有回数";
+    toolsBad && mcpBad ? "工具与 MCP 两条数据源没有回数" : toolsBad ? "工具数据源没有回数" : "MCP 数据源没有回数";
   return {
     label: "可用性",
     note: `${who}：${distinct.join("；")}；这两列不出值，也不代表 0。`,
@@ -1019,11 +1019,11 @@ export interface PeopleRow {
 }
 
 function dimensionDashTitle(leg: Read<unknown>, label: string): string {
-  if (leg.k === "missing") return `${label}：缺读口——${leg.note}。员工级挂载也没有读口，这一格按「—」显示，不等于 0。`;
+  if (leg.k === "missing") return `${label}：平台未提供——${leg.note}。员工级挂载也没有数据源，这一格按「—」显示，不等于 0。`;
   if (leg.k === "error") return `${label}：这一项本次没有读到（${leg.note}），不等于 0。`;
   if (leg.k === "loading") return `${label}：还在读取。`;
   const size = leg.k === "ready" && Array.isArray(leg.data) ? leg.data.length : 0;
-  return `${label}：员工级挂载没有读口（${label}登记表已读到 ${size} 项），这一格按「—」显示，不猜。`;
+  return `${label}：员工级挂载没有数据源（${label}登记表已读到 ${size} 项），这一格按「—」显示，不猜。`;
 }
 
 function chipsCell(ids: readonly string[], names: Map<string, string>, title: string): MatrixCell {
@@ -1042,9 +1042,9 @@ function countOrDash(
 ): MatrixCell {
   if (ids === null) return { k: "dash", title: dimensionDashTitle(leg, label) };
   if (ids.length === 0) {
-    return { k: "text", text: "0 项", mono: true, title: `${label}：读到的真零（空集），不是读取失败。` };
+    return { k: "text", text: "0 项", mono: true, title: `${label}：读到的确认为 0（已确认没有），不是读取失败。` };
   }
-  return chipsCell(ids, names, `${label}：${ids.length} 项（员工级挂载读口回传）。`);
+  return chipsCell(ids, names, `${label}：${ids.length} 项（员工级挂载数据源回传）。`);
 }
 
 /**
@@ -1071,8 +1071,8 @@ export function buildPeopleRows(ports: Ports, table: GateTable = gateTable(ports
         k: "dash",
         title:
           source === "roster"
-            ? "员工名单兜底只有身份，没有技能清单：矩阵读口本次没回这一格，不补 0。"
-            : "矩阵读口这一格没有回传技能数：不补 0。",
+            ? "员工名单兜底只有身份，没有技能清单：矩阵数据源本次没回这一格，不补 0。"
+            : "矩阵数据源这一格没有回传技能数：不补 0。",
       };
     } else if (refs !== null && refs.length > 0) {
       const ids = refs.map((ref) => ref.id);
@@ -1086,7 +1086,7 @@ export function buildPeopleRows(ports: Ports, table: GateTable = gateTable(ports
           };
         }),
         more: Math.max(0, ids.length - 3),
-        title: `${declared ?? ids.length} 项已挂载（技能引用读口）；芯片最多 3 枚，其余进 +N。`,
+        title: `${declared ?? ids.length} 项已挂载（技能引用数据源）；芯片最多 3 枚，其余进 +N。`,
       };
     } else if (declared !== null && declared > 0) {
       skillsCell = {
@@ -1100,7 +1100,7 @@ export function buildPeopleRows(ports: Ports, table: GateTable = gateTable(ports
         k: "text",
         text: "0 项",
         mono: true,
-        title: "该员工未挂载技能（技能引用读口回的是空集，真零，不是读取失败）。",
+        title: "该员工未挂载技能（技能引用数据源回的是已确认没有，确认为 0，不是读取失败）。",
       };
     }
 
@@ -1111,7 +1111,7 @@ export function buildPeopleRows(ports: Ports, table: GateTable = gateTable(ports
 
     const rowTitleParts = [
       person.effectiveFrom ? `生效 ${fmtStamp(person.effectiveFrom)}` : null,
-      source === "roster" ? "名单来自员工名单兜底：矩阵读口本次未回" : null,
+      source === "roster" ? "名单来自员工名单兜底：矩阵数据源本次未回" : null,
     ].filter((part): part is string => Boolean(part));
 
     const entry = table.entries.get(person.employeeId) ?? { v1: null, v2: null, v6: null };
@@ -1255,7 +1255,7 @@ export function coverageState(covered: number, denominator: number, known: boole
       tone: "mut",
       text: "零覆盖",
       dashed: true,
-      title: `零覆盖：在岗 ${denominator} 人里没有一位挂载。业务下限没有读口，按骨架口径走灰虚线（不判红）。`,
+      title: `零覆盖：在岗 ${denominator} 人里没有一位挂载。业务下限没有数据源，按占位口径走灰虚线（不判红）。`,
     };
   }
   if (covered === 1) {
@@ -1337,8 +1337,8 @@ export function buildResourceView(ports: Ports, kind: ResourceKind): ResourceVie
       }
       const mounted = list.includes(id);
       return mounted
-        ? { k: "mark", hit: true, title: `${column.label} 已挂载（员工级挂载读口回传）` }
-        : { k: "mark", hit: false, title: `${column.label} 未挂载（读口已回，空集是真零）` };
+        ? { k: "mark", hit: true, title: `${column.label} 已挂载（员工级挂载数据源回传）` }
+        : { k: "mark", hit: false, title: `${column.label} 未挂载（数据源已回，已确认没有即确认为 0）` };
     });
 
     const covered = hits.filter((cell) => cell.k === "mark" && cell.hit).length;
@@ -1361,11 +1361,11 @@ export function buildResourceView(ports: Ports, kind: ResourceKind): ResourceVie
           }
         : kind === "tool"
           ? {
-              ops: { k: "dash", title: "工具操作清单没有读口：这一项本次未取到数。" },
+              ops: { k: "dash", title: "工具操作清单没有数据源：这一项本次未取到数。" },
               access:
                 ports.tools.k === "missing"
                   ? { k: "text", text: "不可达", title: `接入状态：${ports.tools.note}` }
-                  : { k: "dash", title: "接入状态没有读口。" },
+                  : { k: "dash", title: "接入状态没有数据源。" },
             }
           : {
               scope: {
@@ -1377,7 +1377,7 @@ export function buildResourceView(ports: Ports, kind: ResourceKind): ResourceVie
 
     const count: MatrixCell = countKnown
       ? { k: "text", mono: true, text: `${covered}`, title: `挂载 ${covered} 人 · 在岗分母 ${denominator}` }
-      : { k: "dash", title: `${UNKNOWN_CELL_TITLE} 部分员工没有这一维读口，人数只能按「—」。` };
+      : { k: "dash", title: `${UNKNOWN_CELL_TITLE} 部分员工没有这一维数据源，人数只能按「—」。` };
 
     return {
       key: id,
@@ -1469,4 +1469,4 @@ export function missingPorts(ports: Ports, only?: readonly PortKey[]): PortNote[
 
 /** 缺口筛选（骨架「只看有缺口」）成不成立：岗位基线读口不在 ⇒ 该筛选不可用。 */
 export const GAP_FILTER_TITLE =
-  "「只看有缺口」需要岗位基线（必挂技能清单）读口；该读口尚未接线，所以此项筛选暂不可用，不拿技能数当缺口。";
+  "「只看有缺口」需要岗位基线（必挂技能清单）数据源；该数据源尚未接线，所以此项筛选暂不可用，不拿技能数当缺口。";

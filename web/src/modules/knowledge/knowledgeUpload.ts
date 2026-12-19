@@ -118,7 +118,7 @@ async function writeFetch(url: string, init: RequestInit): Promise<WriteAnswer> 
     });
   }
   if (!response.ok) {
-    throw new KnowledgeWriteError("upstream", `上游回 ${response.status}`, {
+    throw new KnowledgeWriteError("upstream", `平台回 ${response.status}`, {
       status: response.status,
       requestId,
       code: codeOf(parseJson(text)),
@@ -237,7 +237,7 @@ export async function fetchKnowledgeFiles(spaceId: string): Promise<FileRow[]> {
   const body = parseJson(text);
 
   if (!response.ok) {
-    throw new KnowledgeWriteError("upstream", `上游回 ${response.status}`, {
+    throw new KnowledgeWriteError("upstream", `平台回 ${response.status}`, {
       status: response.status,
       requestId,
       code: codeOf(body),

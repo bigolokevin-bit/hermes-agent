@@ -31,7 +31,7 @@ const SOURCE_KEYS = ['asOfSource', 'as_of_source', 'collectedFrom', 'collected_f
 export const ASOF_TEXT_MISSING = '—';
 
 /** Title used for every missing / unreadable collection time, both pages. */
-export const ASOF_TITLE_MISSING = '上游未返回采集时刻；不用本机时间顶替。';
+export const ASOF_TITLE_MISSING = '平台未返回采集时刻；不用本机时间顶替。';
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

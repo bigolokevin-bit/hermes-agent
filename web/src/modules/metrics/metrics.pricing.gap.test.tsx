@@ -150,7 +150,7 @@ describe('MT-01 — 价目读口诚实化', () => {
     await mount(router(pricingDown(404, NOT_WIRED_BODY)));
 
     const gap = text('met6-price-gap');
-    expect(gap).toContain('标价未接：上游价目数据源还没有接入（models.pricing_not_wired）。');
+    expect(gap).toContain('标价未接：平台价目数据源还没有接入（models.pricing_not_wired）。');
     expect(q('met6-price-gap')?.getAttribute('title')).toBe('GAP-MET6-01');
     expect(q('met6-price')?.textContent).not.toContain('404');
     expect(q('metD-gap-rid-price')).not.toBeNull();
@@ -161,14 +161,14 @@ describe('MT-01 — 价目读口诚实化', () => {
   it('maps the old unwired-route shape console.unknown_route onto the same sentence', async () => {
     await mount(router(pricingDown(404, UNKNOWN_ROUTE_BODY)));
 
-    expect(text('met6-price-gap')).toContain('标价未接：上游价目数据源还没有接入（models.pricing_not_wired）。');
+    expect(text('met6-price-gap')).toContain('标价未接：平台价目数据源还没有接入（models.pricing_not_wired）。');
     expect(q('met6-price-gap')?.getAttribute('title')).toBe('GAP-MET6-01');
   });
 
   it('treats 503 with the not-wired code the same way', async () => {
     await mount(router(pricingDown(503, NOT_WIRED_BODY)));
 
-    expect(text('met6-price-gap')).toContain('标价未接：上游价目数据源还没有接入（models.pricing_not_wired）。');
+    expect(text('met6-price-gap')).toContain('标价未接：平台价目数据源还没有接入（models.pricing_not_wired）。');
   });
 
   it('keeps the 标价 column in the model view, labels input/output and shows 未知 when price is missing', async () => {

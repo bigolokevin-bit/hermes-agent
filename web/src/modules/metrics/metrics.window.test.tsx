@@ -909,7 +909,7 @@ describe("MT-05 ⑥ the 24h window says it reads whole days", () => {
     expect(q("met6-window-24h")?.getAttribute("aria-pressed")).toBe("true");
     const note = q("metU-24h-daycaliber-note");
     expect(note).not.toBeNull();
-    expect(must(note, "文本节点").textContent).toContain("该读口按整天记账，24 小时档取的是今日整日账。");
+    expect(must(note, "文本节点").textContent).toContain("该数据源按整天记账，24 小时档取的是今日整日账。");
   });
 
   it("says nothing extra for a window that is whole days anyway", async () => {

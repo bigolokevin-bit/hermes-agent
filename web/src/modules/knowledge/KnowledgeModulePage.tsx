@@ -276,7 +276,7 @@ function RequestId({ id, testid }: { id: string | null; testid: string }): React
   const [revealed, setRevealed] = useState(false);
   if (!id) {
     return (
-      <span className="knw5-req" data-testid={testid} title="上游回答没有带请求编号">
+      <span className="knw5-req" data-testid={testid} title="平台回答没有带请求编号">
         本次回答没有带请求编号
       </span>
     );
@@ -442,7 +442,7 @@ function Surface<T>({
   const stampReason = value
     ? value.stamp
       ? null
-      : value.stampReason ?? "上游响应没有给出可用时间，数据截至时间未知。"
+      : value.stampReason ?? "平台响应没有给出可用时间，数据截至时间未知。"
     : state.kind === "loading"
       ? "正在读取，数据截至时间未知。"
       : state.kind === "unwired"
@@ -1081,7 +1081,7 @@ function SpaceTable({
                     ) : null}
                     {row.failure === null && row.failureRaw ? (
                       <span className="knw5-sub" data-testid="knw5-space-failure" title={row.failureRaw}>
-                        上游记的原因偏技术，这里不原样上屏；悬停可看原文。
+                        平台记的原因偏技术，这里不原样上屏；悬停可看原文。
                       </span>
                     ) : null}
                   </td>
@@ -1291,7 +1291,7 @@ function ScopeCard({ rows }: { rows: SpaceRow[] }): ReactNode {
         </table>
       </div>
       <p className="knv-missing">
-        权限模型上游无读口：写入与引用两列保留列头、本页不列值；可见范围只取上游的知识库类型字段（常规知识库等），不推断到具体部门。缺口维度见卡底「数据可用性」。
+        权限模型平台未提供：写入与引用两列保留列头、本页不列值；可见范围只取平台的知识库类型字段（常规知识库等），不推断到具体部门。缺口维度见卡底「数据可用性」。
       </p>
     </CardBlock>
   );
@@ -1513,8 +1513,8 @@ function SpacesSurface({
             flush
             availability={[
               { label: "向量数 · 命中率 · 索引状态",
-                reason: "上游不返回这三项：列表不设这三列，也不补 0 或样例" },
-              { label: "知识库状态", reason: "上游没有给出状态的行不占位：状态只写上游真值" },
+                reason: "平台不返回这三项：列表不设这三列，也不补 0 或样例" },
+              { label: "知识库状态", reason: "平台没有给出状态的行不占位：状态只写平台真值" },
             ]}
           >
             <SpaceTable
@@ -1840,7 +1840,7 @@ function SpaceDetailSurface({
   const spaceCode = shortId(spaceId);
   const spaceLabel = knownSpace?.name ?? (spaceCode ? `知识库 · ${spaceCode}` : "知识库");
   const spaceTitle = knownSpace
-    ? "名字取自知识库读口"
+    ? "名字取自知识库数据源"
     : `${spaceId}｜知识库名没读到（还没有接通、没有权限，或这个标识不在已加载的库列表里），这里只显示标识尾段。`;
   const report = useContext(CrumbReport);
   useEffect(() => {
@@ -2141,7 +2141,7 @@ function DocumentNameSearch({
                       onClick={() =>
                         setCollapsedGroups((cur) => ({ ...cur, [group.key]: !(cur[group.key] === true) }))
                       }
-                      title={group.raw !== null ? `知识库标识：${group.raw}` : "上游没有给出这个知识库的标识"}
+                      title={group.raw !== null ? `知识库标识：${group.raw}` : "平台没有给出这个知识库的标识"}
                       data-testid="kn-group-toggle"
                     >
                       <span className="kn-group-header" data-testid="kn-group-header">
@@ -2389,7 +2389,7 @@ function TaskTable({
                 ) : null}
                 {row.failure === null && row.failureRaw ? (
                   <span className="knw5-sub" data-testid={`${testid}-failure`} title={row.failureRaw}>
-                    上游记的原因偏技术，这里不原样上屏；悬停可看原文。
+                    平台记的原因偏技术，这里不原样上屏；悬停可看原文。
                   </span>
                 ) : null}
               </td>
@@ -2560,13 +2560,13 @@ function SourcesPane({ nonce }: { nonce: string }): ReactNode {
               data-testid={`knv-connector-action-${label}`}
               disabled
               aria-disabled="true"
-              title="写操作未接通：上游没有连接器接口，这个按钮不会发出任何请求。"
+              title="写操作未接通：平台没有连接器接口，这个按钮不会发出任何请求。"
             >
               {label}
             </button>
           ))}
           <p className="knv-meta" data-testid="knv-connector-actions-note">
-            写操作未接通：新建、探测、同步都需要上游连接器接口，当前环境没有该能力，按钮保持禁用。
+            写操作未接通：新建、探测、同步都需要平台连接器接口，当前环境没有该能力，按钮保持禁用。
           </p>
         </div>
         <Surface
@@ -2624,7 +2624,7 @@ function SourcesPane({ nonce }: { nonce: string }): ReactNode {
           meta="knowledge"
           columns={["待索引", "滞后", "重建耗时", "嵌入模型"]}
           testid="knv-sources-queue"
-          reason="入库状态读口没有接入；队列条不画比例。"
+          reason="入库状态数据源没有接入；队列条不画比例。"
         />
         <MissingCard
           label="切分"
@@ -2645,7 +2645,7 @@ function SourcesPane({ nonce }: { nonce: string }): ReactNode {
       </CardBlock>
 
       {/* 这一块的读口（/api/documents）今天接通：有真行就上屏，缺字段照实说缺。 */}
-      <CardBlock label="文档登记" meta="跨知识库 · 读口原文" testid="knv-sources-documents">
+      <CardBlock label="文档登记" meta="跨知识库 · 数据源原文" testid="knv-sources-documents">
         <IngestSurface nonce={nonce} title="" />
       </CardBlock>
     </div>
@@ -2799,10 +2799,10 @@ function EvidencePane({ nonce }: { nonce: string }): ReactNode {
         testid="knv-evidence-diagnosis"
         foot="平台未提供：命中率、未命中、零命中率、平均检索"
       >
-        <p className="knv-missing">检索诊断读口没有接入；这里不摆空 KPI，也不写 0 次查询。</p>
+        <p className="knv-missing">检索诊断数据源没有接入；这里不摆空 KPI，也不写 0 次查询。</p>
       </CardBlock>
       <p className="knv-nummeta">
-        范围 近 7 天 · 更新 {stamp ? updatedText(stamp).value : "未读到"} · 口径 命中=至少 1 段超阈值；无答案与超时分开计
+        范围 近 7 天 · 更新 {stamp ? updatedText(stamp).value : "平台未提供"} · 口径 命中=至少 1 段超阈值；无答案与超时分开计
       </p>
 
       <div className="knv-hr">检索诊断</div>
@@ -2812,7 +2812,7 @@ function EvidencePane({ nonce }: { nonce: string }): ReactNode {
           meta="近 7 天 · 按次数"
           columns={["问题", "次数", "处理"]}
           testid="knv-evidence-zero-hit"
-          reason="零命中问题由检索诊断派生，读口没有接入；不列问题，也不写 0 次。"
+          reason="零命中问题由检索诊断派生，数据源没有接入；不列问题，也不写 0 次。"
         />
         <MissingCard
           label="检索参数"
@@ -3250,7 +3250,7 @@ export default function KnowledgeModulePage() {
           <summary>数据口径</summary>
           <p className="knw5-note">
             数量、更新时间与状态都以真实接口为准；读不到时照实说明原因，不以 0 或样例冒充。
-            检索与引用只展示上游给出的原文位置，打不开时直接说明原因。
+            检索与引用只展示平台给出的原文位置，打不开时直接说明原因。
           </p>
         </details>
         <Link className="knw5-link" to="/knowledge?tab=spaces&panel=evidence" data-testid="knw5-goto-evidence">

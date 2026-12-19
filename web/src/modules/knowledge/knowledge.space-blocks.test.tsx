@@ -120,7 +120,7 @@ describe("知识库 1.2 三态互不冒充 + 故障可重试", () => {
     draw();
 
     expect(attr("knw5-block-spaces", "data-state")).toBe("empty");
-    expect(text("knw5-block-status-spaces")).toBe("真空集");
+    expect(text("knw5-block-status-spaces")).toBe("已确认没有");
     expect(text("knw5-block-body-spaces")).toContain("平台返回 0 条");
     expect(text("knw5-block-body-spaces")).toContain("不是没有接通，也不是故障");
 

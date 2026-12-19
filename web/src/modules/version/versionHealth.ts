@@ -94,16 +94,16 @@ export function readVersionRows(body: unknown): VersionRow[] | null {
     return {
       key,
       name,
-      nameReason: name ? null : "上游没有提供组件名。",
+      nameReason: name ? null : "平台没有提供组件名。",
       version: rawVersion,
       versionReason: rawVersion ? null : VERSION_MISSING_REASON,
       builtAt,
-      builtReason: builtRaw ? (builtAt ? null : "上游给出的构建时刻无法解析。") : "上游没有提供构建时刻。",
+      builtReason: builtRaw ? (builtAt ? null : "平台给出的构建时刻无法解析。") : "平台没有提供构建时刻。",
       status,
       statusRaw: rawStatus,
       statusReason: rawStatus
-        ? status === "待核实" ? "上游状态值暂无法归类。" : null
-        : "上游没有说明组件状态。",
+        ? status === "待核实" ? "平台状态值暂无法归类。" : null
+        : "平台没有说明组件状态。",
     };
   });
 }
@@ -154,7 +154,7 @@ export function versionMessage(error: unknown): { text: string; requestId: strin
       // 2026-12-04 实测：/agent-api/api/version 确 404（逐组件版本清单没有读口），
       // 但整体版本与可更新标记在 /api/status 有（version=0.23.1、can_update_hermes）。
       // 旧文案把两件事都说成「版本读口未接入」，与读数不符。
-      return { text: "没有逐组件版本清单的读口（/api/version 未接入）；整体版本在 /api/status 可读，或当前账号无权查看。", requestId: error.requestId ?? null, status: error.status };
+      return { text: "没有逐组件版本清单的数据源（/api/version 平台未提供）；整体版本在 /api/status 可读，或当前账号无权查看。", requestId: error.requestId ?? null, status: error.status };
     }
     if (error.status === 0) return { text: "当前网络不可达，版本表没有读出来。", requestId: error.requestId ?? null, status: 0 };
     return { text: error.message || "版本表暂时读不出来，请稍后重试。", requestId: error.requestId ?? null, status: error.status };
@@ -164,7 +164,7 @@ export function versionMessage(error: unknown): { text: string; requestId: strin
 
 export function healthMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.status === 403 || error.status === 404) return "健康数据源未接入，不影响上方版本表。";
+    if (error.status === 403 || error.status === 404) return "健康数据源平台未提供，不影响上方版本表。";
     if (error.status === 401) return "登录状态已失效，健康状态无法读取。";
     if (error.status === 0) return "当前网络不可达，健康状态无法读取。";
     return "健康接口暂时不可读，不影响上方版本表。";

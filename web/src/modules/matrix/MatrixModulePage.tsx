@@ -151,14 +151,14 @@ function resourceEmptyText(
   const noun = KIND_NOUN[kind];
   if (view.kindRead.k === "empty") {
     return {
-      text: `${noun}读到真零：这个租户还没有登记${noun}，也没有任何员工挂载。`,
-      note: "空集是真零，不是读取失败；行列保留，等有登记再回来看。",
+      text: `${noun}确认为 0：这个租户还没有登记${noun}，也没有任何员工挂载。`,
+      note: "已确认没有即确认为 0，不是读取失败；行列保留，等有登记再回来看。",
       tone: "zero",
     };
   }
   if (view.kindRead.k === "missing") {
     return {
-      text: `${noun}这一项本次没有读口：${view.kindRead.note}。`,
+      text: `${noun}这一项本次没有数据源：${view.kindRead.note}。`,
       note: "不补 0，也不摆示例行。",
       tone: "gap",
     };
@@ -176,7 +176,7 @@ function resourceEmptyText(
 function peopleEmptyText(ports: Ports, peopleCount: number): { text: string; note: string } {
   if (ports.matrix.k === "missing" || ports.roster.k === "missing") {
     return {
-      text: "名单这一项没有读口，这一卡此刻摆不出员工行。",
+      text: "名单这一项没有数据源，这一卡此刻摆不出员工行。",
       note: "矩阵与员工名单两条腿都没有回数：不补 0，也不摆示例行。",
     };
   }
@@ -184,7 +184,7 @@ function peopleEmptyText(ports: Ports, peopleCount: number): { text: string; not
     return { text: "名单这一项此刻没有读到。", note: "刷新可以再试一次；这次读取没有改动任何东西。" };
   }
   if (peopleCount === 0) {
-    return { text: "名单读到真零：这个租户还没有数字员工。", note: "空集是读到的真零，不是读取失败。" };
+    return { text: "名单确认为 0：这个租户还没有数字员工。", note: "已确认没有即确认为 0，不是读取失败。" };
   }
   return { text: "该筛选下没有员工。", note: "清掉状态筛选或搜索关键字再看。" };
 }
@@ -290,7 +290,7 @@ export function MatrixModulePage() {
           </p>
         </div>
         <div className="mtx-acts">
-          <span className="mtx-read" title="取六条读口里最近的一次读取时刻">
+          <span className="mtx-read" title="取六条数据源里最近的一次读取时刻">
             读取于 {fmtStamp(asOf)}
           </span>
           {narrow ? (

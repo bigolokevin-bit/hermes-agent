@@ -132,7 +132,7 @@ describe("knowledge auth banner (kn-auth-banner)", () => {
     setAuth("unreachable");
     await render();
     expect((must(q("kn-auth-banner-text"), "状态句").textContent)).toContain("连不上知识库服务");
-    expect((must(q("kn-auth-banner-hint"), "补充行").textContent)).toContain("上游服务没起来");
+    expect((must(q("kn-auth-banner-hint"), "补充行").textContent)).toContain("平台服务没起来");
     expect(q("kn-auth-reconnect")).toBeTruthy();
   });
 

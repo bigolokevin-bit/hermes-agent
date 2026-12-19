@@ -32,7 +32,7 @@ interface Notice {
 function describe(err: unknown): Notice {
   if (err instanceof KnowledgeWriteError) {
     if (err.kind === "login") return { tone: "error", text: NOT_LOGGED_IN_COPY };
-    const tail = err.code ? `（上游错误码 ${err.code}）` : "";
+    const tail = err.code ? `（平台错误码 ${err.code}）` : "";
     return {
       tone: "error",
       text: `${failureCopy("read_failed").headline}${tail}`,
@@ -261,7 +261,7 @@ export function KnowledgeSpaceManage({
       setNotice({
         tone: "ok",
         text: result.alreadyGone
-          ? `「${label}」在上游已不存在，正在回到知识库列表。`
+          ? `「${label}」在平台已不存在，正在回到知识库列表。`
           : `已删除「${label}」，正在回到知识库列表。`,
       });
       setMode("idle");

@@ -334,7 +334,7 @@ function messageFor(error: unknown): string {
   if (!(error instanceof ApiError)) return failureCopy('read_failed').headline;
   if (error.status === 401) return SESSION_REQUIRED_GUIDANCE;
   if (error.status === 403) return failureCopy('forbidden', { subject: '运行活动' }).headline;
-  if (error.status === 404) return failureCopy('not_wired', { port: '运行活动读口' }).headline;
+  if (error.status === 404) return failureCopy('not_wired', { port: '运行活动数据源' }).headline;
   if (error.status === 0) return failureCopy('timeout').headline;
   return failureCopy('read_failed').headline;
 }
@@ -879,7 +879,7 @@ export function MetricsModulePage() {
                 .join(' · ') || null,
             costUsd: null,
             count: line.apiCalls ?? line.sessions,
-            countNote: line.apiCalls === null && line.sessions === null ? '上游没有给调用次数' : null,
+            countNote: line.apiCalls === null && line.sessions === null ? '平台没有给调用次数' : null,
             share: null,
             asOf: parsed.asOf,
           }));
@@ -892,7 +892,7 @@ export function MetricsModulePage() {
             prevTotal: null,
             asOf: parsed.asOf,
             source: 'Hermes 用量（按模型）',
-            note: '上游按模型只给 token 与调用次数，金额不按模型拆分，所以支出列显示「—」。',
+            note: '平台按模型只给 token 与调用次数，金额不按模型拆分，所以支出列显示「—」。',
           });
           return;
         }
@@ -2091,7 +2091,7 @@ export function MetricsModulePage() {
   } = {
     // The refresh button stays reachable while it runs: it is the one control
     // that ignores a second click instead of going dim.
-    refresh: { enabled: true, title: refreshBusy ? '这一批还在读，按钮不会重复发请求。' : '重新读取当前窗口与当前分组的全部读口。' },
+    refresh: { enabled: true, title: refreshBusy ? '这一批还在读，按钮不会重复发请求。' : '重新读取当前窗口与当前分组的全部数据源。' },
     scope: { enabled: !refreshBusy, title: refreshBusy ? '刷新进行中，视图切换等这一批结束。' : null },
     detailExport: {
       enabled: !refreshBusy && !pageFailed && exportable,
@@ -2389,7 +2389,7 @@ export function MetricsModulePage() {
               这里不改行为，只把口径写在屏上；聚合端点另票。 */}
           {usageWindow.id === '24h' ? (
             <p className="met6-hint" data-testid="metU-24h-daycaliber-note">
-              该读口按整天记账，24 小时档取的是今日整日账。
+              该数据源按整天记账，24 小时档取的是今日整日账。
             </p>
           ) : null}
 
@@ -2411,7 +2411,7 @@ export function MetricsModulePage() {
                 <p className="text-xs text-muted-foreground">这句与「数据来源与新鲜度」同源，编号同一个。</p>
                 <details className="text-xs text-muted-foreground">
                   <summary>详情</summary>
-                  <p className="mt-1">上面这句和「数据来源与新鲜度」里对应读口的那句是同一句，请求编号也是同一个——两处不各说一词。</p>
+                  <p className="mt-1">上面这句和「数据来源与新鲜度」里对应数据源的那句是同一句，请求编号也是同一个——两处不各说一词。</p>
                 </details>
                 <div data-testid="metD-card-rid">
                   <RequestId id={usageLeadRid} />
@@ -2431,7 +2431,7 @@ export function MetricsModulePage() {
             <Card data-testid="met6-empty">
               <CardContent className="space-y-2 p-6">
                 <p className="font-medium">这个窗口没有运行记录，也没有实扣行</p>
-                <p className="text-sm text-muted-foreground">两路读口都确认是空窗口，不补 0 顶替。</p>
+                <p className="text-sm text-muted-foreground">两路数据源都确认是空窗口，不补 0 顶替。</p>
                 <details className="text-sm text-muted-foreground">
                   <summary>详情</summary>
                   <p className="mt-1">运行统计没有返回这个窗口的运行，账本也没有今天的实扣行，因此这里既没有次数也没有金额——不补 0，也不拿别的时段顶替。</p>
@@ -2721,7 +2721,7 @@ export function MetricsModulePage() {
                   <p
                     className="met6-hint"
                     data-testid="metAH-cap-note-pricing"
-                    title={`判据：价目表按服务返回顺序只取前 5 行渲染；本次共 ${usageReady.pricing.value.rows.length} 行，其余行本页不展示也不导出，完整价目以模型价目表读口为准。`}
+                    title={`判据：价目表按服务返回顺序只取前 5 行渲染；本次共 ${usageReady.pricing.value.rows.length} 行，其余行本页不展示也不导出，完整价目以模型价目表数据源为准。`}
                   >
                     价目表只显示前 5 行；本页不导出价目，完整价目以模型价目表为准。
                   </p>
@@ -2847,11 +2847,11 @@ export function MetricsModulePage() {
               <Card data-testid="met6-cat-empty">
                 <CardContent className="space-y-2 p-4">
                   <p className="font-medium">
-                    {breakdownView.view === 'model' ? '上游没有给出按模型的用量' : '这个窗口的账本没有实扣行'}
+                    {breakdownView.view === 'model' ? '平台没有给出按模型的用量' : '这个窗口的账本没有实扣行'}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {breakdownView.view === 'model'
-                      ? '按模型的明细来自 Hermes 用量；上游这次没有返回任何模型行，页面不补空行、不按 0 记。'
+                      ? '按模型的明细来自 Hermes 用量；平台这次没有返回任何模型行，页面不补空行、不按 0 记。'
                       : '账本在这个窗口没有任何实扣行，所以没有可列的员工；不补 0，也不拿别的时段顶替。'}
                   </p>
                 </CardContent>
@@ -3323,7 +3323,7 @@ export function MetricsModulePage() {
                   </table>
                 </div>
                 <p className="met6-hint">成本只认账本实扣；没有实扣行显示「—」，真实 0 显示零额；差值只做对比，不是花费预测。</p>
-                <p className="met6-hint" data-testid="met6-cmp-p50-note" title={`缺口编号 ${METRICS_GAP}`}>P50 分位未接：上游运行统计契约没有提供该分位字段。</p>
+                <p className="met6-hint" data-testid="met6-cmp-p50-note" title={`缺口编号 ${METRICS_GAP}`}>P50 分位未接：平台运行统计契约没有提供该分位字段。</p>
               </>
             ) : null}
           </div>
@@ -3344,10 +3344,10 @@ export function MetricsModulePage() {
                   导出末尾带采集时刻与时间窗两列。
                   <details className="met6-rowsub">
                     <summary>详情</summary>
-                    <p className="mt-1">两份导出末尾都带「采集时刻」与「时间窗」两列：采集时刻只取上游返回的值，上游没给就留空，不拿本机时间顶替；时间窗标出这份数据统计的是哪一段。行数与屏上一致。</p>
+                    <p className="mt-1">两份导出末尾都带「采集时刻」与「时间窗」两列：采集时刻只取平台返回的值，平台没给就留空，不拿本机时间顶替；时间窗标出这份数据统计的是哪一段。行数与屏上一致。</p>
                   </details>
                 </div>
-                <p className="met6-rowsub">只认账本实扣；上游没给出金额的行显示「—」，不按 0 计，也不拿估算金额顶替。</p>
+                <p className="met6-rowsub">只认账本实扣；平台没给出金额的行显示「—」，不按 0 计，也不拿估算金额顶替。</p>
               </div>
             </div>
             <div className="met7-view" role="group" aria-label="分摊视图">
@@ -3374,7 +3374,7 @@ export function MetricsModulePage() {
                 outlined
                 disabled
                 aria-disabled="true"
-                title={`按供应商拆分未接入：本页分摊表单源 /agent-api/api/hermes-usage 的 by_model 不带 provider；/api/analytics/models 带 provider 但成本口径与账本冲突，不做双源混算（${USAGE_GAP}）`}
+                title={`按供应商拆分平台未提供：本页分摊表单源 /agent-api/api/hermes-usage 的 by_model 不带 provider；/api/analytics/models 带 provider 但成本口径与账本冲突，不做双源混算（${USAGE_GAP}）`}
                 data-testid="met8-view-provider"
               >
                 按供应商
@@ -3419,10 +3419,10 @@ export function MetricsModulePage() {
                   <p className="font-medium">
                     {groupBy === 'employee' ? '这个窗口没有按员工的实扣记录' : '这个窗口没有按模型的实扣记录'}
                   </p>
-                  <p className="text-sm text-muted-foreground">上游没有返回数据，不画空表、不报 0 条。</p>
+                  <p className="text-sm text-muted-foreground">平台没有返回数据，不画空表、不报 0 条。</p>
                   <details className="text-sm text-muted-foreground">
                     <summary>详情</summary>
-                    <p className="mt-1">上游没有返回任何{groupBy === 'employee' ? '员工的账本行' : '模型的用量'}，因此不画空表、不报 0 条，也不把「没有记录」当成「花费 0」。</p>
+                    <p className="mt-1">平台没有返回任何{groupBy === 'employee' ? '员工的账本行' : '模型的用量'}，因此不画空表、不报 0 条，也不把「没有记录」当成「花费 0」。</p>
                   </details>
                 </CardContent>
               </Card>
@@ -3485,7 +3485,7 @@ export function MetricsModulePage() {
                           <td
                             className="met6-num"
                             data-testid={`${sharePrefix}-runs-${row.slug}`}
-                            title={row.runs === null ? '上游没有返回这一行的运行计数' : '上游的运行/会话计数'}
+                            title={row.runs === null ? '平台没有返回这一行的运行计数' : '平台的运行/会话计数'}
                           >
                             {formatCount(row.runs)}
                           </td>
@@ -3632,7 +3632,7 @@ export function MetricsModulePage() {
               <Card data-testid="metBM-empty">
                 <CardContent className="space-y-2 p-4">
                   <p className="font-medium">这个窗口没有按模型的用量记录</p>
-                  <p className="text-sm text-muted-foreground">上游没有返回任何模型行，因此不画空表、不报 0 条，也不把「没有记录」当成「花费 0」。</p>
+                  <p className="text-sm text-muted-foreground">平台没有返回任何模型行，因此不画空表、不报 0 条，也不把「没有记录」当成「花费 0」。</p>
                 </CardContent>
               </Card>
             ) : null}
@@ -3645,11 +3645,11 @@ export function MetricsModulePage() {
                     <thead>
                       <tr>
                         <th scope="col">模型</th>
-                        <th scope="col" className="met6-num metAF-nowrap" title="上游 input_tokens；单位：token">输入 tokens</th>
-                        <th scope="col" className="met6-num metAF-nowrap" title="上游 output_tokens；单位：token">输出 tokens</th>
+                        <th scope="col" className="met6-num metAF-nowrap" title="平台 input_tokens；单位：token">输入 tokens</th>
+                        <th scope="col" className="met6-num metAF-nowrap" title="平台 output_tokens；单位：token">输出 tokens</th>
                         <th scope="col" className="met6-num metAF-nowrap" title="输入与输出相加；全缺显示「未接」">Tokens 合计</th>
-                        <th scope="col" className="met6-num metAF-nowrap" title="上游 api_calls；单位：次">调用次数</th>
-                        <th scope="col" className="met6-num metAF-nowrap" title="上游 sessions；单位：次">会话数</th>
+                        <th scope="col" className="met6-num metAF-nowrap" title="平台 api_calls；单位：次">调用次数</th>
+                        <th scope="col" className="met6-num metAF-nowrap" title="平台 sessions；单位：次">会话数</th>
                         <th scope="col" className="met6-num metAF-nowrap" title="金额单位：美元（USD），两位小数；只认 cost_ledger 实扣">成本（USD）</th>
                         <th scope="col" className="met6-num metAF-nowrap" title="占本窗口可读实扣的比例，单位：百分比，一位小数">成本占比（%）</th>
                         <th scope="col" className="met6-num metAF-nowrap" title="按模型的成功率数据源现网未提供；不拿整窗成功率顶替">成功率</th>
@@ -3801,12 +3801,12 @@ export function MetricsModulePage() {
       <div
         className="met6-hint metAP-duty-note"
         data-testid="metAP-duty-note"
-        title="值班台的今日运行读 workbench/summary?range=1d（BFF 聚合的一日运行数），这一页的运行数读 /api/run-stats 当前时间窗；两页各读自己的口，跨页数值以各自卡片为准，为了对上不改任何一侧的取数。"
+        title="值班台的今日运行读 workbench/summary?range=1d（平台接口聚合的一日运行数），这一页的运行数读 /api/run-stats 当前时间窗；两页各读自己的口，跨页数值以各自卡片为准，为了对上不改任何一侧的取数。"
       >
         值班台与本页各读自己的口，以各自卡片为准。
         <details className="met6-hint">
           <summary>详情</summary>
-          <p className="mt-1">值班台的「今日运行」读的是 BFF 聚合的一日运行数，这一页读运行统计的当前时间窗；两页各读自己的口，跨页数值以各自卡片为准，为了对上不改任何一侧的取数。</p>
+          <p className="mt-1">值班台的「今日运行」读的是平台接口聚合的一日运行数，这一页读运行统计的当前时间窗；两页各读自己的口，跨页数值以各自卡片为准，为了对上不改任何一侧的取数。</p>
         </details>
       </div>
 
@@ -4059,13 +4059,13 @@ export function MetricsModulePage() {
                 数据来源与新鲜度
               </Button>
               <span className="met5-note">
-                最近采集 {newestSource ? formatBeijing(newestSource) : '—'} · {sourceList.length} 个读口
+                最近采集 {newestSource ? formatBeijing(newestSource) : '—'} · {sourceList.length} 个数据源
               </span>
               <Button
                 size="sm"
                 outlined
                 disabled={sourceCopyDisabled}
-                title={sourceCopyDisabled ? '所有读口都没读出来，没有可复制的来源摘要' : '把这张表的内容复制成纯文本'}
+                title={sourceCopyDisabled ? '所有数据源都没读出来，没有可复制的来源摘要' : '把这张表的内容复制成纯文本'}
                 onClick={copySourceSummary}
                 data-testid="metAG-copy-sources"
               >
@@ -4131,7 +4131,7 @@ export function MetricsModulePage() {
                             data-testid={`metM-stale-${row.key}`}
                             title={`采集时刻 ${asOfCell(row.asOf).text} · 读取时刻 ${formatBeijing(row.fetchedAt)} · 判据：读取时刻比采集时刻晚超过 ${Math.round(
                               SOURCE_STALE_MS / 60_000,
-                            )} 分钟就提示「数据可能滞后」。读取时刻是这次读取完成的时刻，不是数据时刻；缺失采集时刻的读口不判滞后。`}
+                            )} 分钟就提示「数据可能滞后」。读取时刻是这次读取完成的时刻，不是数据时刻；缺失采集时刻的数据源不判滞后。`}
                           >
                             数据可能滞后
                           </span>
@@ -4144,7 +4144,7 @@ export function MetricsModulePage() {
                           row.state === 'down'
                             ? `${row.error ?? '这次读取没有成功'}${row.requestId ? ` · 请求编号 ${row.requestId}` : ''}`
                             : row.state === 'degraded'
-                              ? '上游未返回采集时刻：数据读到了，但说不清它新到什么程度'
+                              ? '平台未返回采集时刻：数据读到了，但说不清它新到什么程度'
                               : row.asOfSource
                                 ? `采集时刻来源 ${row.asOfSource}`
                                 : undefined
@@ -4171,14 +4171,14 @@ export function MetricsModulePage() {
                   })}
                 </div>
                 <p className="met5-note">
-                  时间只取上游返回的采集时刻；上游没给就是「—」，不拿本机时间顶替。降级项写明原因，不猜。
+                  时间只取平台返回的采集时刻；平台没给就是「—」，不拿本机时间顶替。降级项写明原因，不猜。
                 </p>
               </div>
             ) : null}
           </>
         ) : (
           <p className="met5-note" data-testid="metB-source-empty">
-            还没有读取记录：这一页还没向任何读口发起请求。
+            还没有读取记录：这一页还没向任何数据源发起请求。
           </p>
         )}
       </section>
@@ -4193,7 +4193,7 @@ export function MetricsModulePage() {
         >
           口径说明
         </button>
-        <p className="met5-note">每个读口的名字、实际路径、计算范围，以及缺值怎么显示。</p>
+        <p className="met5-note">每个数据源的名字、实际路径、计算范围，以及缺值怎么显示。</p>
         {notesOpen ? (
           <div id="metAB-notes-body" className="metAB-body" data-testid="metAB-notes-body">
             <ul className="metAB-list">

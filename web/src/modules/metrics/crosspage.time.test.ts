@@ -25,7 +25,7 @@ import { RunsModulePage } from "../runs/RunsModulePage";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const ASOF_MISSING_TITLE = "上游未返回采集时刻；不用本机时间顶替。";
+const ASOF_MISSING_TITLE = "平台未返回采集时刻；不用本机时间顶替。";
 const LEGAL = "2026-11-19T20:12:00.000Z";
 
 const waitFor = async (check: () => boolean, label: string): Promise<void> => {

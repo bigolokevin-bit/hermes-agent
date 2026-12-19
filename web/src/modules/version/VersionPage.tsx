@@ -186,7 +186,7 @@ export function VersionPage() {
   const runningLabel = identity.injected ? identity.label : MISSING_BUILD_LABEL;
   const upstreamVersion = upstream.k === "ready" ? upstream.version : null;
   const upstreamWord = upstream.k === "loading" ? "读取中" : upstream.k === "error" ? "读不到" : upstreamVersion ?? MISSING_BUILD_LABEL;
-  const subline = `当前构建 ${runningLabel} · 上游版本 ${upstreamWord} · 通道 ${channel?.value ?? MISSING_BUILD_LABEL}`;
+  const subline = `当前构建 ${runningLabel} · 平台版本 ${upstreamWord} · 通道 ${channel?.value ?? MISSING_BUILD_LABEL}`;
 
   return (
     <section className="ver5-page" data-testid="ver4-page">
@@ -212,7 +212,7 @@ export function VersionPage() {
       <p
         className="ver5-caliber"
         data-testid="ver5-caliber"
-        title="口径 版本读构建注入 + /api/status 的上游读数 + 包清单，缺哪项按缺口声明，不编版本号"
+        title="口径 版本读构建注入 + /api/status 的平台读数 + 包清单，缺哪项按缺口声明，不编版本号"
       >
         范围 当前构建注入 + 包清单 · 更新 {builtAt?.value ?? MISSING_BUILD_LABEL} · 对象{" "}
         {view.k === "ready" ? view.build.length + view.dependencies.length : 0} 项
@@ -249,14 +249,14 @@ export function VersionPage() {
           }
           availability={[
             ...(upstreamVersion === null
-              ? [{ label: "最新版本", reason: upstream.k === "error" ? "整体版本读口这一跳失败，本轮不显示可用版本号" : "整体版本读口还没有回报版本号" }]
+              ? [{ label: "最新版本", reason: upstream.k === "error" ? "整体版本数据源这一跳失败，本轮不显示可用版本号" : "整体版本数据源还没有回报版本号" }]
               : []),
-            { label: "变更说明", reason: "没有变更说明读口，不给升级建议" },
+            { label: "变更说明", reason: "没有变更说明数据源，不给升级建议" },
           ]}
-          note={<span title="口径：版本号与可更新标记来自 /api/status 的上游读数；不拿构建号推断线上版本。">版本号来自上游状态读数。</span>}
+          note={<span title="口径：版本号与可更新标记来自 /api/status 的平台读数；不拿构建号推断线上版本。">版本号来自平台状态读数。</span>}
         >
           <dl className="ver5-kv" data-testid="ver5-upstream">
-            <dt>上游版本</dt>
+            <dt>平台版本</dt>
             <dd>{upstreamVersion ?? MISSING_BUILD_LABEL}</dd>
             <dt>发布日期</dt>
             <dd>{upstream.k === "ready" ? upstream.releaseDate ?? MISSING_BUILD_LABEL : MISSING_BUILD_LABEL}</dd>
@@ -273,8 +273,8 @@ export function VersionPage() {
             <p className="ver5-gap" data-testid="ver5-upstream-error">{`整体版本这一跳失败（HTTP ${upstream.status || "—"}）：${upstream.message}`}</p>
           ) : null}
           <div className="ver5-ops">
-            <button type="button" className="ver5-planned" data-planned="1" aria-disabled="true" title="整体版本与可更新标记有读口（/api/status）；触发更新的写接口还没接入" data-testid="ver5-check-update" onClick={(event) => event.preventDefault()}>检查更新</button>
-            <button type="button" className="ver5-planned" data-planned="1" aria-disabled="true" title="变更说明随更新读口一起接入" data-testid="ver5-view-changes" onClick={(event) => event.preventDefault()}>查看变更</button>
+            <button type="button" className="ver5-planned" data-planned="1" aria-disabled="true" title="整体版本与可更新标记有数据源（/api/status）；触发更新的写接口还没接入" data-testid="ver5-check-update" onClick={(event) => event.preventDefault()}>检查更新</button>
+            <button type="button" className="ver5-planned" data-planned="1" aria-disabled="true" title="变更说明随更新数据源一起接入" data-testid="ver5-view-changes" onClick={(event) => event.preventDefault()}>查看变更</button>
           </div>
         </ConsoleCard>
       </div>
@@ -289,8 +289,8 @@ export function VersionPage() {
       </ConsoleCard>
 
       <ConsoleCard
-        label="版本读口"
-        action={<a className="ver5-card-action ver5-card-link" href="#/system" title="系统健康页与本页共用同一健康读口">组件健康行</a>}
+        label="版本数据源"
+        action={<a className="ver5-card-action ver5-card-link" href="#/system" title="系统健康页与本页共用同一健康数据源">组件健康行</a>}
         flush
       >
         <VersionHealthSurface preview={forced && forced !== "ready" ? forced : null} refreshTick={refresh.tick} onRefreshResult={refresh.finish} />

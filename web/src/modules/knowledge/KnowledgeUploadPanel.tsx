@@ -46,9 +46,9 @@ interface Notice {
 
 const DELETE_TITLE = "解析失败：删除是唯一回滚手段，没有批量删除";
 /** 读口里还没有这个文件名：这是「还没出现」，不是「没有解析状态」。 */
-const FILES_NOT_YET = "上游文件列表里还没出现这个文件";
+const FILES_NOT_YET = "平台文件列表里还没出现这个文件";
 /** 有这一行、但上游没给文件编号：没有可传给删除口的 id。 */
-const NO_FILE_ID = "上游没给文件编号，无法删除";
+const NO_FILE_ID = "平台没给文件编号，无法删除";
 
 function failureOf(err: unknown): { copy: string; requestId: string | null } {
   if (err instanceof KnowledgeWriteError) {
@@ -202,7 +202,7 @@ export function KnowledgeUploadPanel({
           onChange={onChange}
         />
         <span className="knw5-sub">
-          上传后由知识服务解析；列表以文件级读口重拉的为准，进度不替代结果。
+          上传后由知识服务解析；列表以文件级数据源重拉的为准，进度不替代结果。
         </span>
       </div>
 

@@ -592,7 +592,7 @@ export function previewField(
 ): { text: string; title: string | undefined } {
   return present
     ? { text: value, title: shownTitle }
-    : { text: "该字段未返回", title: `${label}：${reason ?? "上游没有给出"}` };
+    : { text: "该字段未返回", title: `${label}：${reason ?? "平台没有给出"}` };
 }
 
 export function beijing(value: string | null): string | null {
@@ -701,7 +701,7 @@ export function knAsOfFacts(body: unknown): KnAsOfFacts {
 
 function stampOf(body: unknown): Stamp {
   if (!isRecord(body)) {
-    return { stamp: null, stampReason: "上游响应没有带采集时间，数据截至时间未知。" };
+    return { stamp: null, stampReason: "平台响应没有带采集时间，数据截至时间未知。" };
   }
   const raw = pickString(
     body.asOf,
@@ -714,12 +714,12 @@ function stampOf(body: unknown): Stamp {
     body.updated_at,
   );
   if (!raw) {
-    return { stamp: null, stampReason: "上游响应没有带采集时间，数据截至时间未知。" };
+    return { stamp: null, stampReason: "平台响应没有带采集时间，数据截至时间未知。" };
   }
   const stamp = beijing(raw);
   return stamp
     ? { stamp, stampReason: null }
-    : { stamp: null, stampReason: "上游采集时间无法解析，数据截至时间未知。" };
+    : { stamp: null, stampReason: "平台采集时间无法解析，数据截至时间未知。" };
 }
 
 /**
@@ -792,7 +792,7 @@ function rowStatusOf(
     return {
       status: "不适用",
       statusRaw: null,
-      statusReason: "上游不跟踪解析状态（not_applicable）",
+      statusReason: "平台不跟踪解析状态（not_applicable）",
     };
   }
   return { status: "待核实", statusRaw: null, statusReason: missingReason };
@@ -864,18 +864,18 @@ export function readRowOf(row: Rec, tab: KnowledgeTab): KnowledgeRow {
     row.last_updated,
   );
   const updatedAt = beijing(updatedRaw);
-  const status = rowStatusOf(row, "上游未提供状态");
+  const status = rowStatusOf(row, "平台未提供状态");
   return {
     id,
     name: name ?? "—",
-    nameReason: name ? null : "上游未提供名称",
+    nameReason: name ? null : "平台未提供名称",
     kind: kindLabel(kindRaw, tab),
     kindRaw,
-    kindReason: kindRaw ? null : "上游未提供类型",
+    kindReason: kindRaw ? null : "平台未提供类型",
     scale: count !== null ? `${count} 条` : sizeText ?? "—",
-    scaleReason: count !== null || sizeText !== null ? null : "上游未提供条数或大小",
+    scaleReason: count !== null || sizeText !== null ? null : "平台未提供条数或大小",
     updatedAt: updatedAt ?? "—",
-    updatedReason: updatedAt ? null : updatedRaw ? "更新时间无法解析" : "上游未提供更新时间",
+    updatedReason: updatedAt ? null : updatedRaw ? "更新时间无法解析" : "平台未提供更新时间",
     ...status,
   };
 }
@@ -910,7 +910,7 @@ function sourceOf(row: Rec): { source: string; sourceRaw: string | null; sourceR
   const code = shortCode(idRaw);
   if (name) return { source: name, sourceRaw: idRaw, sourceReason: null };
   if (code) return { source: `${kindLabel(kindRaw, "evidence")} · ${code}`, sourceRaw: idRaw, sourceReason: null };
-  return { source: "—", sourceRaw: null, sourceReason: "上游没有给出来源文档或知识库" };
+  return { source: "—", sourceRaw: null, sourceReason: "平台没有给出来源文档或知识库" };
 }
 
 /** Only an in-site location can be opened; anything else says why it cannot. */
@@ -929,8 +929,8 @@ function linkOf(row: Rec): { href: string | null; unreachable: string | null } {
   return {
     href: null,
     unreachable: raw
-      ? "上游给出的原文位置不是站内地址，无法直接打开。"
-      : "上游没有给出原文位置，无法打开原文。",
+      ? "平台给出的原文位置不是站内地址，无法直接打开。"
+      : "平台没有给出原文位置，无法打开原文。",
   };
 }
 
@@ -987,7 +987,7 @@ function employeeOf(row: Rec): {
   if (employeeName) return { employee: employeeName, employeeRaw: employeeId, employeeReason: null };
   if (code) return { employee: `${prefix} · ${code}`, employeeRaw: employeeId, employeeReason: null };
   if (kind) return { employee: prefix, employeeRaw: employeeId, employeeReason: null };
-  return { employee: "—", employeeRaw: null, employeeReason: "上游没有说明这段内容是谁留下的" };
+  return { employee: "—", employeeRaw: null, employeeReason: "平台没有说明这段内容是谁留下的" };
 }
 
 /**
@@ -1041,7 +1041,7 @@ function targetOf(row: Rec): {
   else if (["space", "kb", "knowledge"].includes(lower)) kindWord = "知识库";
   else if (["url", "web", "page"].includes(lower)) kindWord = "网页";
   else if (!kindRaw && !idRaw && !name) {
-    return { target: "—", targetRaw: null, targetReason: "上游没有说明这段引用指向哪个对象" };
+    return { target: "—", targetRaw: null, targetReason: "平台没有说明这段引用指向哪个对象" };
   }
   const label = name ?? (shortCode(idRaw) ? `${kindWord} · ${shortCode(idRaw)}` : kindWord);
   return { target: label, targetRaw: idRaw ?? kindRaw ?? null, targetReason: null };
@@ -1071,7 +1071,7 @@ function summaryOf(row: Rec): { summary: string | null; summaryReason: string | 
     row.content,
   );
   const cleaned = stripMarkup(summary);
-  return { summary: cleaned, summaryReason: cleaned ? null : "上游没有给出这段内容的摘要" };
+  return { summary: cleaned, summaryReason: cleaned ? null : "平台没有给出这段内容的摘要" };
 }
 
 /**
@@ -1095,7 +1095,7 @@ function locatorOf(row: Rec): { locator: string | null; locatorReason: string | 
   if (section) return { locator: `章节：${section}`, locatorReason: null };
   if (paragraph !== null) return { locator: `第 ${paragraph} 段`, locatorReason: null };
   if (chunk !== null) return { locator: `第 ${chunk} 个引用片段`, locatorReason: null };
-  return { locator: null, locatorReason: "上游没有给出这段内容在原文里的位置" };
+  return { locator: null, locatorReason: "平台没有给出这段内容在原文里的位置" };
 }
 
 /**
@@ -1122,7 +1122,7 @@ function originOf(row: Rec, fallbackSession?: SessionSummary | null): {
     parts.unshift(seq !== null ? `会话 · ${code} 的第 ${seq} 条回答` : `来自会话 · ${code}`);
   }
   if (parts.length === 0) {
-    return { origin: null, originRaw: null, originHref: null, originReason: "上游没有说明这段引用是从哪儿产生的" };
+    return { origin: null, originRaw: null, originHref: null, originReason: "平台没有说明这段引用是从哪儿产生的" };
   }
   return {
     origin: parts.join(" · "),
@@ -1137,7 +1137,7 @@ function quoteOf(row: Rec): { quote: string | null; quoteReason: string | null }
   const quote = stripMarkup(
     pickString(row.quote, row.quotedText, row.quoted_text, row.verbatim, row.matchedText, row.matched_text),
   );
-  return { quote, quoteReason: quote ? null : "上游没有给出被引用的原话" };
+  return { quote, quoteReason: quote ? null : "平台没有给出被引用的原话" };
 }
 
 export function citationOf(raw: unknown, session?: SessionSummary | null): CitationRow {
@@ -1180,10 +1180,10 @@ export function citationOf(raw: unknown, session?: SessionSummary | null): Citat
   return {
     id,
     title: cleanTitle ?? "—",
-    titleReason: cleanTitle ? null : "上游记录没有给出标题或文档名",
+    titleReason: cleanTitle ? null : "平台记录没有给出标题或文档名",
     kind: kindLabel(kindRaw, "evidence"),
     kindRaw,
-    kindReason: kindRaw ? null : "上游记录没有给出类型",
+    kindReason: kindRaw ? null : "平台记录没有给出类型",
     ...source,
     ...target,
     ...summary,
@@ -1193,7 +1193,7 @@ export function citationOf(raw: unknown, session?: SessionSummary | null): Citat
     ...employee,
     at: at ?? "—",
     atRaw,
-    atReason: at ? null : atRaw ? "时间无法解析" : "上游记录没有给出时间",
+    atReason: at ? null : atRaw ? "时间无法解析" : "平台记录没有给出时间",
     href: link.href,
     unreachable: link.unreachable,
   };
@@ -1210,7 +1210,7 @@ function referencesOf(body: unknown): SurfaceValue<CitationRow> {
   const newest = newestOf(
     mapped.map((row) => row.atRaw),
     envelope,
-    "上游响应没有带采集时间，也没有可用的记录时间，数据截至时间未知。",
+    "平台响应没有带采集时间，也没有可用的记录时间，数据截至时间未知。",
   );
   return { rows: mapped, ...newest, scanned: null };
 }
@@ -1266,14 +1266,14 @@ function citableDocOf(row: Rec): CitableDocRow {
   return {
     id,
     name: name ?? "—",
-    nameReason: name ? null : "上游没有给出这份文档叫什么",
+    nameReason: name ? null : "平台没有给出这份文档叫什么",
     state: citableStateLabel(stateRaw),
     stateRaw,
-    stateReason: stateRaw ? null : "上游没有给出文档状态",
+    stateReason: stateRaw ? null : "平台没有给出文档状态",
     updated,
     updatedRaw,
     updatedReason:
-      updated !== "—" ? null : updatedRaw ? "上游给的时间读不出是哪一刻" : "上游没有给出更新时间",
+      updated !== "—" ? null : updatedRaw ? "平台给的时间读不出是哪一刻" : "平台没有给出更新时间",
   };
 }
 
@@ -1287,7 +1287,7 @@ export function readCitableDocs(body: unknown): CitableDocs {
   const newest = newestOf(
     mapped.map((row) => row.updatedRaw),
     envelope,
-    "上游响应没有带采集时间，文档也没有给出可用时间，数据截至时间未知。",
+    "平台响应没有带采集时间，文档也没有给出可用时间，数据截至时间未知。",
   );
   const rawCount = (isRecord(body) ? body : null)?.count;
   const count = typeof rawCount === "number" && Number.isFinite(rawCount) ? rawCount : null;
@@ -1384,7 +1384,7 @@ function failureOf(row: Rec, status: string): { failure: string | null; failureR
     row.error,
   );
   if (!raw) {
-    return { failure: "上游只说这一条没成，没给出为什么", failureRaw: null };
+    return { failure: "平台只说这一条没成，没给出为什么", failureRaw: null };
   }
   const technical =
     /[A-Z]{4,}_|[A-Z]{4,}\d|https?:\/\/|\|row [0-9]+|:[0-9]{2,5}\b|\b(50[0-9]|40[0-9])\b|\/[a-z0-9_.-]+\/[a-z0-9_.-]+/i.test(
@@ -1393,8 +1393,8 @@ function failureOf(row: Rec, status: string): { failure: string | null; failureR
   return { failure: technical ? null : raw, failureRaw: raw };
 }
 
-const NOT_GIVEN_TARGET = "未标注（上游无此字段）";
-const NOT_GIVEN_OWNER = "未标注（上游无此字段）";
+const NOT_GIVEN_TARGET = "未标注（平台无此字段）";
+const NOT_GIVEN_OWNER = "未标注（平台无此字段）";
 
 /** 上游若给知识库 id（单个或数组或逗号串），才派生出目标库；没有就空数组。 */
 function spaceIdsOf(row: Rec): string[] {
@@ -1572,7 +1572,7 @@ function taskOf(row: Rec): IngestTaskRow {
     countReason = null;
   } else {
     count = "—";
-    countReason = "上游没有给出这一条有多少条目";
+    countReason = "平台没有给出这一条有多少条目";
   }
   const extras: string[] = [];
   if (items !== null && done !== null && done !== items) extras.push(`已处理 ${done.toLocaleString("zh-CN")} 条`);
@@ -1582,28 +1582,28 @@ function taskOf(row: Rec): IngestTaskRow {
   return {
     id,
     name: name ?? "—",
-    nameReason: name ? null : "上游没有给出这个数据源叫什么",
+    nameReason: name ? null : "平台没有给出这个数据源叫什么",
     kind: sourceKindLabel(kindRaw),
     kindRaw,
-    kindReason: kindRaw ? null : "上游没有给出来源类型",
+    kindReason: kindRaw ? null : "平台没有给出来源类型",
     status,
     statusRaw,
-    statusReason: statusRaw ? null : "上游没有给出同步状态",
+    statusReason: statusRaw ? null : "平台没有给出同步状态",
     ...failure,
     timeLabel: moment.timeLabel,
     at: at ?? "—",
     atRaw: moment.atRaw,
-    atReason: at ? null : moment.atRaw ? "上游给的时间读不出是哪一刻" : "上游没有给出时间",
+    atReason: at ? null : moment.atRaw ? "平台给的时间读不出是哪一刻" : "平台没有给出时间",
     count,
     countReason,
     extra: extras.length > 0 ? extras.join(" · ") : null,
     target: spaceIds.length > 0 ? `知识库 ${spaceIds.join("、")}` : NOT_GIVEN_TARGET,
     targetReason:
       spaceIds.length > 0
-        ? "按上游给的 space_ids 派生；上游没有给知识库名称，这里只写 id。"
-        : "上游平台返回没有给目标库/知识库 id，不拿「—」冒充 0 个库。",
+        ? "按平台给的 space_ids 派生；平台没有给知识库名称，这里只写 id。"
+        : "平台返回没有给目标库/知识库 id，不拿「—」冒充 0 个库。",
     owner: owner ?? NOT_GIVEN_OWNER,
-    ownerReason: owner ? null : "上游平台返回没有给负责人字段。",
+    ownerReason: owner ? null : "平台返回没有给负责人字段。",
     connection: connectionOf(row),
   };
 }
@@ -1635,7 +1635,7 @@ export function readTasks(body: unknown): SurfaceValue<IngestTaskRow> {
   const newest = newestOf(
     mapped.map((row) => row.atRaw),
     envelope,
-    "上游响应没有带采集时间，任务也没有给出可用时间，数据截至时间未知。",
+    "平台响应没有带采集时间，任务也没有给出可用时间，数据截至时间未知。",
   );
   return { rows: mapped, ...newest, scanned: null, page: pageOf(body) };
 }
@@ -1718,7 +1718,7 @@ function spaceSourceOf(row: Rec): {
     return { source: word !== origin ? word : origin, sourceRaw: origin, sourceReason: null };
   }
   if (kindRaw) return { source: sourceKindLabel(kindRaw), sourceRaw: kindRaw, sourceReason: null };
-  return { source: "—", sourceRaw: null, sourceReason: "上游没有说明这个知识库的内容从哪里来" };
+  return { source: "—", sourceRaw: null, sourceReason: "平台没有说明这个知识库的内容从哪里来" };
 }
 
 /**
@@ -1729,7 +1729,7 @@ function spaceNoteOf(raw: string | null): string | null {
   if (!raw) return null;
   if (/authorization service unavailable/i.test(raw)) return "授权服务不可用";
   if (/unauthorized|forbidden|permission denied|access denied/i.test(raw)) return "没有读取这个知识库的权限";
-  if (/timeout|timed out|deadline exceeded/i.test(raw)) return "上游读取超时";
+  if (/timeout|timed out|deadline exceeded/i.test(raw)) return "平台读取超时";
   const technical =
     /[A-Z]{4,}_|[A-Z]{4,}\d|https?:\/\/|:[0-9]{2,5}\b|\b(50[0-9]|40[0-9])\b|\/[a-z0-9_.-]+\/[a-z0-9_.-]+/i.test(raw) ||
     raw.length > 96;
@@ -1773,20 +1773,20 @@ function spaceOf(row: Rec): SpaceRow {
   return {
     id,
     name: name ?? "—",
-    nameReason: name ? null : "上游没有给出这个知识库叫什么",
+    nameReason: name ? null : "平台没有给出这个知识库叫什么",
     ...source,
     kind: kindRaw ? kindLabel(kindRaw, "spaces") : null,
     kindRaw,
     docs: docs === null ? "—" : `${docs.toLocaleString("zh-CN")} 篇`,
-    docsReason: docs === null ? "上游没有给出这个知识库有多少文档" : null,
+    docsReason: docs === null ? "平台没有给出这个知识库有多少文档" : null,
     docsExtra: extras.length > 0 ? extras.join(" · ") : null,
     timeLabel: moment.timeLabel,
     at,
     atRaw: moment.atRaw,
-    atReason: at !== "—" ? null : moment.atRaw ? "上游给的时间读不出是哪一刻" : "上游没有给出时间",
+    atReason: at !== "—" ? null : moment.atRaw ? "平台给的时间读不出是哪一刻" : "平台没有给出时间",
     status,
     statusRaw,
-    statusReason: statusRaw ? null : "上游没有给出知识库状态",
+    statusReason: statusRaw ? null : "平台没有给出知识库状态",
     ...failure,
     note: description ?? detailNote,
     noteRaw: description ?? detailRaw,
@@ -1908,16 +1908,16 @@ function docOf(row: Rec): DocRow {
   return {
     id,
     name: name ?? "—",
-    nameHint: name ? null : "上游没有给出这份文档叫什么",
+    nameHint: name ? null : "平台没有给出这份文档叫什么",
     type: docTypeLabel(typeRaw),
     typeRaw,
-    typeHint: typeRaw ? null : "上游没有给出文档类型",
+    typeHint: typeRaw ? null : "平台没有给出文档类型",
     size: size ?? "—",
-    sizeHint: size ? null : bytes !== null ? "上游给的数值读不出可读大小" : "上游没有给出文件大小",
+    sizeHint: size ? null : bytes !== null ? "平台给的数值读不出可读大小" : "平台没有给出文件大小",
     sizeBytes: bytes,
     at,
     atRaw: moment.atRaw,
-    atHint: at !== "—" ? null : moment.atRaw ? "上游给的时间读不出是哪一刻" : "上游没有给出更新时间",
+    atHint: at !== "—" ? null : moment.atRaw ? "平台给的时间读不出是哪一刻" : "平台没有给出更新时间",
     href: link.href,
     unreachable: link.unreachable,
     spaceLabel: pickString(row.spaceName, row.space_name, row.knowledgeSpaceName, row.knowledge_space_name)
@@ -1926,9 +1926,9 @@ function docOf(row: Rec): DocRow {
         : null),
     spaceRaw: pickString(row.spaceId, row.space_id) ?? null,
     release: released === null ? null : released ? "已发布" : "未发布",
-    releaseHint: released === null ? "上游没有给出这份文档的发布状态" : null,
+    releaseHint: released === null ? "平台没有给出这份文档的发布状态" : null,
     parseStatus,
-    parseStatusHint: parseStatus === null ? "上游没有给出这份文档的解析状态" : null,
+    parseStatusHint: parseStatus === null ? "平台没有给出这份文档的解析状态" : null,
   };
 }
 
@@ -1943,7 +1943,7 @@ export function readSpaceDocuments(body: unknown): SurfaceValue<DocRow> {
   const newest = newestOf(
     mapped.map((row) => row.atRaw),
     envelope,
-    "上游响应没有带采集时间，文档也没有给出可用时间，数据截至时间未知。",
+    "平台响应没有带采集时间，文档也没有给出可用时间，数据截至时间未知。",
   );
   return { rows: mapped, ...newest, scanned: null, page };
 }
@@ -2207,7 +2207,7 @@ export function readSpaces(body: unknown): SurfaceValue<SpaceRow> {
   const newest = newestOf(
     mapped.map((row) => row.atRaw),
     envelope,
-    "上游响应没有带采集时间，知识库也没有给出可用时间，数据截至时间未知。",
+    "平台响应没有带采集时间，知识库也没有给出可用时间，数据截至时间未知。",
   );
   // 只有**真空**才带上游给的原因：有行时这个字段没有意义，不往行上贴。
   const emptyReason = mapped.length === 0 ? pickString((body as Record<string, unknown> | null)?.empty_reason) : null;
@@ -2257,7 +2257,7 @@ export function readSpaceTiles(body: unknown): SpaceTile[] | null {
       name: space.name,
       nameReason: space.nameReason,
       libs,
-      libsReason: libs === null ? "上游没有给出这个知识库下的库数" : null,
+      libsReason: libs === null ? "平台没有给出这个知识库下的库数" : null,
       entries: space.docs,
       entriesReason: space.docsReason,
       status: space.status,
@@ -2330,7 +2330,7 @@ export function readLibraryRows(body: unknown): LibraryRow[] | null {
       row.itemCount,
       row.item_count,
     );
-    const status = rowStatusOf(row, "上游没有给出这条明细的索引状态");
+    const status = rowStatusOf(row, "平台没有给出这条明细的索引状态");
     return {
       id: doc.id,
       spaceId: docSpaceIdOf(row),
@@ -2340,7 +2340,7 @@ export function readLibraryRows(body: unknown): LibraryRow[] | null {
       kind: doc.type,
       kindReason: doc.typeHint,
       scale: count === null ? "—" : `${count.toLocaleString("zh-CN")} 条`,
-      scaleReason: count === null ? "上游没有给出这条明细的条目数（分块/词数）" : null,
+      scaleReason: count === null ? "平台没有给出这条明细的条目数（分块/词数）" : null,
       status: status.status,
       statusReason: status.statusReason,
       at: doc.at,
@@ -2488,7 +2488,7 @@ function retrievalOf(row: Rec): RetrievalRow {
     targetRaw: resourceId,
     at: at ?? "—",
     atRaw,
-    atReason: at ? null : atRaw ? "检索时间无法解析" : "上游事件没有给出时间",
+    atReason: at ? null : atRaw ? "检索时间无法解析" : "平台事件没有给出时间",
     href: runId && runId.startsWith("run_") ? `/runs/${encodeURIComponent(runId)}` : null,
   };
 }
@@ -2503,7 +2503,7 @@ export function readRecords(body: unknown): SurfaceValue<RetrievalRow> {
   const newest = newestOf(
     mapped.map((row) => row.atRaw),
     envelope,
-    "上游响应没有带采集时间，也没有可用的事件时间，数据截至时间未知。",
+    "平台响应没有带采集时间，也没有可用的事件时间，数据截至时间未知。",
   );
   return { rows: mapped, ...newest, scanned: null };
 }
@@ -2553,12 +2553,12 @@ function detailOf(body: unknown): SurfaceValue<DocDetailRow> {
       ...source,
       status: statusRaw ? ingestStatusLabel(statusRaw) : "—",
       statusRaw,
-      statusReason: statusRaw ? null : "上游没有给出读取状态",
+      statusReason: statusRaw ? null : "平台没有给出读取状态",
       excerpt: excerpt.summary,
-      excerptReason: excerpt.summary ? null : "上游没有给出可展示的摘录",
+      excerptReason: excerpt.summary ? null : "平台没有给出可展示的摘录",
       at: at ?? "—",
       atRaw: moment.atRaw,
-      atReason: at ? null : moment.atRaw ? "上游给的时间读不出是哪一刻" : "上游没有给出时间",
+      atReason: at ? null : moment.atRaw ? "平台给的时间读不出是哪一刻" : "平台没有给出时间",
     }],
     ...envelope,
     scanned: null,

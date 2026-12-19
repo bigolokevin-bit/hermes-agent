@@ -91,9 +91,9 @@ describe("连接器表 1.1：六列都从平台返回取", () => {
   it("上游没给目标库与负责人就写「未标注（上游无此字段）」，不拿「—」冒充 0 个库", async () => {
     await renderConnectors([{ sourceId: "src_bare", name: "工单系统接口" }]);
 
-    expect(node("knw5-ingest-tasks-target")?.textContent?.trim()).toBe("未标注（上游无此字段）");
-    expect(node("knw5-ingest-tasks-owner")?.textContent?.trim()).toBe("未标注（上游无此字段）");
-    expect(text()).toContain("上游平台返回没有给目标库/知识库 id");
+    expect(node("knw5-ingest-tasks-target")?.textContent?.trim()).toBe("未标注（平台无此字段）");
+    expect(node("knw5-ingest-tasks-owner")?.textContent?.trim()).toBe("未标注（平台无此字段）");
+    expect(text()).toContain("平台返回没有给目标库/知识库 id");
     expect(text()).toContain("不拿「—」冒充 0 个库");
   });
 });

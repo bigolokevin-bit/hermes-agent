@@ -24,7 +24,7 @@ const FILES_URL = "/agent-api/api/knowledge/files?knowledgeId=sp_1";
 const UPLOAD_URL = "/agent-api/api/knowledge/upload/sp_1";
 const PROCESS_URL = "/agent-api/api/knowledge/process";
 const READ_FAILED = failureCopy("read_failed").headline;
-const FILES_NOT_YET = "上游文件列表里还没出现这个文件";
+const FILES_NOT_YET = "平台文件列表里还没出现这个文件";
 
 type Answer = { ok: boolean; status: number; headers: Headers; text: () => Promise<string> };
 function answer(status: number, body: unknown, requestId = "rid-st1"): Answer {

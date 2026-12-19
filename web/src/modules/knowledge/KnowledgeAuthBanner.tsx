@@ -168,7 +168,7 @@ export function KnowledgeAuthBanner({ onReconnected }: { onReconnected: () => vo
         <span className="kn-auth-banner-text" data-testid="kn-auth-banner-text">已重新连接</span>
       ) : null}
       {baseVariant === "unreachable" ? (
-        <span className="kn-auth-banner-hint" data-testid="kn-auth-banner-hint">如果一直失败，说明上游服务没起来。</span>
+        <span className="kn-auth-banner-hint" data-testid="kn-auth-banner-hint">如果一直失败，说明平台服务没起来。</span>
       ) : null}
       {note ? <span className="kn-auth-banner-note" data-testid="kn-auth-reconnect-note">{note}</span> : null}
       <Button

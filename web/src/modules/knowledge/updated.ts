@@ -21,7 +21,7 @@ const BJT = new Intl.DateTimeFormat("sv-SE", {
 });
 
 /** 缺失/非法时的固定 title 句（逐字，含「不拿本机时间顶替」的声明）。 */
-export const UPDATED_MISSING_TITLE = "上游未返回时间；不用本机时间顶替。";
+export const UPDATED_MISSING_TITLE = "平台未返回时间；不用本机时间顶替。";
 
 export function updatedText(iso: string | null | undefined): { value: string; title: string } {
   if (typeof iso !== "string" || iso.trim() === "") {

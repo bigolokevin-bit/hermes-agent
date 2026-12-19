@@ -179,7 +179,7 @@ it("reads the overall version from /api/status instead of claiming there is no r
     return json({ prices: [] });
   });
   await render();
-  expect(container.querySelector('[data-testid="ver5-sub"]')?.textContent).toContain("上游版本 0.23.1");
+  expect(container.querySelector('[data-testid="ver5-sub"]')?.textContent).toContain("平台版本 0.23.1");
   expect(container.querySelector('[data-testid="ver5-sub"]')?.textContent).not.toContain("无读口");
   expect(container.querySelector('[data-testid="ver5-update-state"]')?.textContent).toBe("有可更新版本");
   const upstream = must(container.querySelector('[data-testid="ver5-upstream"]')?.textContent, "ver5-upstream");

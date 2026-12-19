@@ -27,8 +27,8 @@ const PROCESS_URL = "/agent-api/api/knowledge/process";
 
 const READ_FAILED = failureCopy("read_failed").headline;
 const TOO_LARGE = "文件超过 200MB，没有上传。";
-const FILES_NOT_YET = "上游文件列表里还没出现这个文件";
-const NO_FILE_ID = "上游没给文件编号，无法删除";
+const FILES_NOT_YET = "平台文件列表里还没出现这个文件";
+const NO_FILE_ID = "平台没给文件编号，无法删除";
 
 type Answer = {
   ok: boolean;

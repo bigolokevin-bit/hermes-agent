@@ -147,7 +147,7 @@ describe('MetricsModulePage', () => {
 
   it('states that the activity endpoint is not connected instead of drawing an empty 0 grid', async () => {
     await mount((url) => Promise.reject(new ApiError('missing', { status: 404, body: '', url })));
-    expect(text()).toContain(failureCopy('not_wired', { port: '运行活动读口' }).headline);
+    expect(text()).toContain(failureCopy('not_wired', { port: '运行活动数据源' }).headline);
     expect(document.querySelector('[data-testid="met5-error"] p[title]')?.getAttribute('title')).toContain('GAP-MET5-01');
     expect(text()).not.toContain('GAP-');
     expect(text()).not.toContain('404');
@@ -309,7 +309,7 @@ describe('MetricsModulePage — usage & cost (met6)', () => {
     expect(document.querySelector('[data-testid="met6-cost-rows"]')?.textContent).toContain('小鲤 · AAAABBBB');
     // Unit price is its own source and is not connected here.
     expect(document.querySelector('[data-testid="met6-price-value"]')?.textContent).toBe('—');
-    expect(document.querySelector('[data-testid="met6-price-gap"]')?.textContent).toContain('标价未接：上游价目数据源还没有接入。');
+    expect(document.querySelector('[data-testid="met6-price-gap"]')?.textContent).toContain('标价未接：平台价目数据源还没有接入。');
 
     const called = urls();
     const statsCall = called.find((url) => url.includes('run-stats')) ?? '';
@@ -488,7 +488,7 @@ describe('MetricsModulePage — cost breakdown', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]?.textContent).toContain('qwen-plus');
     expect(rows[0]?.textContent).toContain('9');
-    expect(rows[1]?.textContent).toContain('上游没有给调用次数');
+    expect(rows[1]?.textContent).toContain('平台没有给调用次数');
     // Per-model money is stripped upstream: — for both rows and the total.
     expect(document.querySelector('[data-testid="met6-cat-total"]')?.textContent).toBe('—');
     expect(text()).toContain('金额不按模型拆分');
@@ -1320,7 +1320,7 @@ describe('metB — source freshness', () => {
     expect(metBCell('run-stats')?.getAttribute('title')).toBe('采集时刻 2026-11-19T20:12:00.000Z（UTC） · 来源 bff');
     // run-activity returns no asOf: must stay blank, never the local clock.
     expect(metBCell('run-activity')?.textContent).toBe('—');
-    expect(metBCell('run-activity')?.getAttribute('title')).toBe('上游未返回采集时刻；不用本机时间顶替。');
+    expect(metBCell('run-activity')?.getAttribute('title')).toBe('平台未返回采集时刻；不用本机时间顶替。');
     expect(document.querySelector('[data-testid="metB-source-state-run-stats"]')?.textContent).toBe('正常');
   });
 
@@ -1329,7 +1329,7 @@ describe('metB — source freshness', () => {
     await openSources();
 
     expect(metBCell('run-stats')?.textContent).toBe('—');
-    expect(metBCell('run-stats')?.getAttribute('title')).toBe('上游未返回采集时刻；不用本机时间顶替。');
+    expect(metBCell('run-stats')?.getAttribute('title')).toBe('平台未返回采集时刻；不用本机时间顶替。');
     expect(metBCell('run-stats')?.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 
@@ -1481,7 +1481,7 @@ describe('metC — window and freshness consistency', () => {
 
     const cell = document.querySelector('[data-testid="metB-source-state-run-stats"]');
     expect(cell?.textContent).toBe('降级');
-    expect(cell?.getAttribute('title')).toContain('上游未返回采集时刻');
+    expect(cell?.getAttribute('title')).toContain('平台未返回采集时刻');
   });
 });
 
@@ -1695,7 +1695,7 @@ describe('metH — partial failure isolation', () => {
     // Only the pricing card carries the failure, with its copyable id and a retry.
     const err = q('metH-card-error-price');
     expect(err).not.toBeNull();
-    expect(err?.textContent).toContain('标价未接：上游价目数据源还没有接入。');
+    expect(err?.textContent).toContain('标价未接：平台价目数据源还没有接入。');
     expect(err?.textContent).toContain('req-metH-price');
     expect(q('metH-card-retry-price')).not.toBeNull();
     expect(q('metH-card-error-runs')).toBeNull();
@@ -3901,7 +3901,7 @@ describe('metAG — copy the source summary', () => {
 
     const button = q('metAG-copy-sources') as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(button.getAttribute('title')).toContain('所有读口都没读出来');
+    expect(button.getAttribute('title')).toContain('所有数据源都没读出来');
   });
 });
 

@@ -46,7 +46,7 @@ describe("行状态的数字码", () => {
   it("确实没给状态时才落到「上游未提供状态」", () => {
     const row = status({ id: "d10" });
     expect(row.status).toBe("待核实");
-    expect(row.statusReason).toBe("上游未提供状态");
+    expect(row.statusReason).toBe("平台未提供状态");
   });
 
   it("库明细行同样吃数字码（同一 helper，不另起口径）", () => {

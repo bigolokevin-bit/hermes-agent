@@ -127,7 +127,7 @@ describe("classifyRead — 一条腿只有四种结局", () => {
       isEmpty: (data) => data.length === 0,
     });
     expect(upstream.k).toBe("missing");
-    if (upstream.k === "missing") expect(upstream.note).toContain("上游");
+    if (upstream.k === "missing") expect(upstream.note).toContain("平台");
   });
 
   it("401/403 归 error（不是「未接线」）", () => {

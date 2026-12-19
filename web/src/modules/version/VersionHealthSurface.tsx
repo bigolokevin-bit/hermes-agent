@@ -160,7 +160,7 @@ export function VersionHealthSurface({ preview = null, refreshTick = 0, onRefres
     : version.k === "empty"
       ? "当前没有可复制的版本行。"
       : version.k === "gap"
-        ? `没有逐组件版本读口：${version.message}；请到审批中心提交开通申请（${VERSION_GAP}）。`
+        ? `没有逐组件版本数据源：${version.message}；请到审批中心提交开通申请（${VERSION_GAP}）。`
         : version.k === "login"
           ? "需要重新登录后才能复制版本信息。"
           : version.k === "error"
@@ -224,7 +224,7 @@ export function VersionHealthSurface({ preview = null, refreshTick = 0, onRefres
           </div>
         ) : version.k === "gap" ? (
           <div className="space-y-2" data-testid="ver5-gap" title={VERSION_GAP}>
-            <p className="text-sm text-white/80">没有逐组件版本读口</p>
+            <p className="text-sm text-white/80">没有逐组件版本数据源</p>
             <p className="text-xs text-white/50">{version.message}</p>
             <RequestId id={version.requestId} />
             <a className="inline-block text-xs text-white/65 underline underline-offset-2" href="#/approvals" data-testid="ver5-apply">提交开通申请</a>
@@ -264,7 +264,7 @@ export function VersionHealthSurface({ preview = null, refreshTick = 0, onRefres
             </table>
           </div>
         )}
-        <p className="text-xs text-white/40">版本与构建标识优先取健康读口，与系统健康页同源同字段；健康无组件行时才回退版本读口。缺值按缺失显示，不补 0，也不编造版本号。</p>
+        <p className="text-xs text-white/40">版本与构建标识优先取健康数据源，与系统健康页同源同字段；健康无组件行时才回退版本数据源。缺值按缺失显示，不补 0，也不编造版本号。</p>
       </div>
     </div>
   );

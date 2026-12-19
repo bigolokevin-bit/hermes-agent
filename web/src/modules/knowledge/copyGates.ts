@@ -204,7 +204,7 @@ export function faceGates(input: GateInput, act: GateAct): EntryGates {
         ? null
         : {
             text: copy.enabled ? `${input.rows} ${table.unit}` : "—",
-            title: copy.enabled ? undefined : "没有可数条目时给「—」，不写 0 冒充空集。",
+            title: copy.enabled ? undefined : "没有可数条目时给「—」，不写 0 冒充已确认没有。",
           },
   };
 }

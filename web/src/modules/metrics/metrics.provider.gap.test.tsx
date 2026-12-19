@@ -221,9 +221,9 @@ describe('MT-02 — the by-provider group button is an honest gap, not a guess',
     // 禁钮不冒充已选中的分组：按下态只属于 model / employee 两态。
     expect(button?.getAttribute('aria-pressed')).not.toBe('true');
     expect(button?.getAttribute('title')).toBe(
-      `按供应商拆分未接入：本页分摊表单源 /agent-api/api/hermes-usage 的 by_model 不带 provider；/api/analytics/models 带 provider 但成本口径与账本冲突，不做双源混算（${USAGE_GAP}）`,
+      `按供应商拆分平台未提供：本页分摊表单源 /agent-api/api/hermes-usage 的 by_model 不带 provider；/api/analytics/models 带 provider 但成本口径与账本冲突，不做双源混算（${USAGE_GAP}）`,
     );
-    expect(button?.getAttribute('title')).toContain('按供应商拆分未接入');
+    expect(button?.getAttribute('title')).toContain('按供应商拆分平台未提供');
     // 2026-12-04 实测：映射读口存在（/api/analytics/models 行内带 provider），
     // 旧文案「缺模型→供应商映射读口」把人指向一个已经存在的口子，必须钉住它不再出现。
     expect(button?.getAttribute('title')).not.toContain('缺模型→供应商映射读口');

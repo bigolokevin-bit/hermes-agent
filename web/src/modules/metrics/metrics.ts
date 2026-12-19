@@ -743,12 +743,12 @@ export function pricingFailure(
   }
   if (code === 'models.pricing_not_wired' || code === 'console.unknown_route') {
     return {
-      reason: '标价未接：上游价目数据源还没有接入（models.pricing_not_wired）。',
+      reason: '标价未接：平台价目数据源还没有接入（models.pricing_not_wired）。',
       gap: USAGE_GAP,
       requestId,
     };
   }
-  return { reason: '标价未接：上游价目数据源还没有接入。', gap: USAGE_GAP, requestId };
+  return { reason: '标价未接：平台价目数据源还没有接入。', gap: USAGE_GAP, requestId };
 }
 
 // ---- MET6: breakdown views (by employee / by model) -------------------------

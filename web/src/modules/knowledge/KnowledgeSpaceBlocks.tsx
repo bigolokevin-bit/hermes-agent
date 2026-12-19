@@ -45,7 +45,7 @@ const STATUS_LABEL: Record<BlockState["kind"], string> = {
   idle: "未读取",
   loading: "读取中",
   ok: "已接入",
-  empty: "真空集",
+  empty: "已确认没有",
   unwired: "还没有接通",
   denied: "没有权限",
   auth: "需重新登录",
@@ -189,8 +189,8 @@ function bodyOf(state: BlockState, idleNote: string): ReactNode {
     }
     case "empty":
       return state.asOf
-        ? `数据已接通，本次平台返回 0 条——真空集（不是没有接通，也不是故障），数据截至 ${state.asOf}。`
-        : "数据已接通，本次平台返回 0 条——真空集（不是没有接通，也不是故障）。";
+        ? `数据已接通，本次平台返回 0 条——已确认没有（不是没有接通，也不是故障），数据截至 ${state.asOf}。`
+        : "数据已接通，本次平台返回 0 条——已确认没有（不是没有接通，也不是故障）。";
     case "unwired":
       return state.reason;
     case "denied":
@@ -216,7 +216,7 @@ type Check = "match" | "diff" | "unknown";
 
 function tileCheckOf(tile: SpaceTile, docsCounts: Record<string, number> | null): { check: Check; note: string } {
   if (docsCounts === null) return { check: "unknown", note: "库明细还没有读取，暂时无法核对。" };
-  if (tile.libs === null) return { check: "unknown", note: "上游没有给出库数，无法核对。" };
+  if (tile.libs === null) return { check: "unknown", note: "平台没有给出库数，无法核对。" };
   const seen = docsCounts[tile.id];
   if (seen === undefined) return { check: "unknown", note: "库明细里还没有这个知识库的行，无法核对。" };
   return seen === tile.libs

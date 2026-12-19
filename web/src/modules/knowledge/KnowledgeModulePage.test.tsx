@@ -383,17 +383,17 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(text).toContain("同步中");
     // 缺字段原因改走 title（正文只留一个「—」，整卡一处声明在卡底）。
     const docsCells = [...container.querySelectorAll('[data-testid="knw5-space-docs"]')];
-    expect(docsCells.map((n) => n.getAttribute("title"))).toContain("上游没有给出这个知识库有多少文档");
+    expect(docsCells.map((n) => n.getAttribute("title"))).toContain("平台没有给出这个知识库有多少文档");
     expect(text).toContain("分块 320 段");
     const timeCells = [...container.querySelectorAll('[data-testid="knw5-space-time"]')];
-    expect(timeCells.map((n) => n.getAttribute("title")).join(" ")).toContain("上游未返回时间");
+    expect(timeCells.map((n) => n.getAttribute("title")).join(" ")).toContain("平台未返回时间");
     expect(text).toContain("租户知识库");
     // 上游没给状态的行不占位：整卡只在卡底「数据可用性」声明一次，不逐行写「待核实」。
     const spaceDetailCard = container.querySelector('[data-testid="knv-spaces-detail"]');
     expect(must(spaceDetailCard, "文本节点").textContent).toContain("知识库状态");
-    expect(text).toContain("上游没有给出状态的行不占位");
+    expect(text).toContain("平台没有给出状态的行不占位");
     const statusCells = [...container.querySelectorAll('[data-testid="knw5-space-status"]')];
-    expect(statusCells.map((n) => n.getAttribute("title"))).not.toContain("上游没有给出知识库状态");
+    expect(statusCells.map((n) => n.getAttribute("title"))).not.toContain("平台没有给出知识库状态");
     // 缺名字的那一行也不放样例：名称位写 11px「未命名知识库」，不拿标识或样例充名字。
     const namelessRow = [...container.querySelectorAll('[data-testid="knw5-spaces-row"]')][4];
     expect((must(namelessRow, "文本节点").textContent).replace(/\s+/g, " ")).toContain("未命名知识库");
@@ -593,8 +593,8 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(r0).toContain("2.4 MB");
     expect(r0).toContain("2026-11-19 15:10");
     const r2 = rows[2] as Element;
-    expect(r2.querySelector('[data-testid="kn6-search-size"]')?.getAttribute("title")).toBe("上游没有给出文件大小");
-    expect(r2.querySelector('[data-testid="kn6-search-type"]')?.getAttribute("title")).toBe("上游没有给出文档类型");
+    expect(r2.querySelector('[data-testid="kn6-search-size"]')?.getAttribute("title")).toBe("平台没有给出文件大小");
+    expect(r2.querySelector('[data-testid="kn6-search-type"]')?.getAttribute("title")).toBe("平台没有给出文档类型");
     expect(r2.querySelector('[data-testid="kn6-search-space"]')?.getAttribute("title")).toBeNull();
     expect((must(r2.querySelector('[data-testid="kn6-search-space"]'), "文本节点").textContent)).toBe("—");
     // 认不出的类型值不上屏，只在 title；给了时间就正常显示，不写缺失原因
@@ -602,7 +602,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect((must(r1.querySelector('[data-testid="kn6-search-type"]'), "文本节点").textContent)).toBe("表格");
     expect((must(r1.querySelector('[data-testid="kn6-search-updated"]'), "文本节点").textContent)).toContain("2026-11-19 13:30");
     expect(r1.querySelector('[data-testid="kn6-search-updated"]')?.getAttribute("title")).toBe("时间 2026-11-19T05:30:00Z（UTC）"); // R75 统一在场句
-    expect(r2.querySelector('[data-testid="kn6-search-updated"]')?.getAttribute("title")).toBe("上游未返回时间；不用本机时间顶替。"); // R75 统一缺失句
+    expect(r2.querySelector('[data-testid="kn6-search-updated"]')?.getAttribute("title")).toBe("平台未返回时间；不用本机时间顶替。"); // R75 统一缺失句
 
     // 本地筛选：不再请求
     const before = fetchMock.mock.calls.length;
@@ -767,7 +767,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     // 这一份回答没带采集时间：时间那行要如实说未知并给原因。
     const source = must(byTestid("knw5-spaces-source"), "文本节点").textContent;
     expect(source).toContain("数据截至 未知");
-    expect(source).toContain("上游响应没有带采集时间");
+    expect(source).toContain("平台响应没有带采集时间");
   });
 
   it("without a keyword issues no search request, then draws its real hits", async () => {
@@ -817,7 +817,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(text).toContain("打开原文");
     expect(attr("knw5-search-results-open", "href")).toBe("/documents/doc_7");
     // 缺值的行不补造：摘要与来源都写「—」并给原因。
-    expect(text).toContain("上游没有给出来源文档或知识库");
+    expect(text).toContain("平台没有给出来源文档或知识库");
     expect(text).not.toContain("hit_987654321");
   });
 
@@ -871,9 +871,9 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(second).toContain("不是站内地址");
     // 第三条：只有标题，其余逐项说缺，不借上面两条的值
     const third = must(container.querySelectorAll('[data-testid="knw5-search-results-row"]')[2], "文本节点").textContent;
-    expect(third).toContain("上游没有给出这段内容的摘要");
-    expect(third).toContain("上游没有给出来源文档或知识库");
-    expect(third).toContain("上游记录没有给出时间");
+    expect(third).toContain("平台没有给出这段内容的摘要");
+    expect(third).toContain("平台没有给出来源文档或知识库");
+    expect(third).toContain("平台记录没有给出时间");
     const screen = container.textContent ?? "";
     for (const banned of ["hit_full", "hit_ext", "emp_DOC20261119", "https://mirror", "citationId", "/api/", "404"]) {
       expect(screen, banned).not.toContain(banned);
@@ -967,8 +967,8 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await render("/knowledge?tab=spaces&panel=retrieval&q=员工");
     const text = container.textContent ?? "";
     expect(text).toContain("原文不可达");
-    expect(text).toContain("上游给出的原文位置不是站内地址，无法直接打开。");
-    expect(text).toContain("上游没有给出原文位置，无法打开原文。");
+    expect(text).toContain("平台给出的原文位置不是站内地址，无法直接打开。");
+    expect(text).toContain("平台没有给出原文位置，无法打开原文。");
     expect(byTestid("knw5-search-results-open")).toBeNull();
 
     await click("goto-evidence");
@@ -1207,9 +1207,9 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(r0).toContain("2026-11-19 15:20");
     // 裸行：逐项说缺什么，不借第一行的值。
     const r1 = (rows[1]?.textContent ?? "").replace(/\s+/g, " ");
-    expect(r1).toContain("上游没有给出这份文档叫什么");
-    expect(r1).toContain("上游没有给出文档状态");
-    expect(r1).toContain("上游没有给出更新时间");
+    expect(r1).toContain("平台没有给出这份文档叫什么");
+    expect(r1).toContain("平台没有给出文档状态");
+    expect(r1).toContain("平台没有给出更新时间");
 
     // 裸标识与字段名不上屏（文档标识只进 title）。
     const screen = container.textContent ?? "";
@@ -1478,12 +1478,12 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(text).toContain("214 条");
 
     // 近乎空壳的一条：每一缺项各自说明缺什么，不借别行的数字。
-    expect(text).toContain("上游没有给出这个数据源叫什么");
-    expect(text).toContain("上游没有给出来源类型");
-    expect(text).toContain("上游没有给出同步状态");
+    expect(text).toContain("平台没有给出这个数据源叫什么");
+    expect(text).toContain("平台没有给出来源类型");
+    expect(text).toContain("平台没有给出同步状态");
     expect(text).toContain("待核实");
-    expect(text).toContain("上游没有给出这一条有多少条目");
-    expect(text).toContain("上游没有给出时间");
+    expect(text).toContain("平台没有给出这一条有多少条目");
+    expect(text).toContain("平台没有给出时间");
 
     // 原始值不上屏。
     for (const raw of ["src_HR2026AAA", "src_legal", "src_pay", "src_tech", "src_thin"]) expect(text).not.toContain(raw);
@@ -1821,10 +1821,10 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     await clickNth("knw5-session-cites-list-drill", 2);
     const third = must(byTestid("knw5-session-cites-list-detail"), "文本节点").textContent;
     expect(third).toContain("原文不可达");
-    expect(third).toContain("上游没有给出原文位置");
-    expect(third).toContain("上游没有给出这段内容在原文里的位置");
-    expect(third).toContain("上游没有给出被引用的原话");
-    expect(third).toContain("上游没有给出这段内容的摘要");
+    expect(third).toContain("平台没有给出原文位置");
+    expect(third).toContain("平台没有给出这段内容在原文里的位置");
+    expect(third).toContain("平台没有给出被引用的原话");
+    expect(third).toContain("平台没有给出这段内容的摘要");
     expect(third).not.toContain("被引用 0");
     expect(third).not.toContain("共 0");
   });
@@ -1879,7 +1879,7 @@ describe("KnowledgeModulePage — real-data surfaces", () => {
     expect(detail).toContain("当时的提问：远程办公要谁批？");
     expect(detail).toContain("远程办公约定.pdf");
     expect(detail).toContain("原文不可达");
-    expect(detail).toContain("上游没有给出原文位置");
+    expect(detail).toContain("平台没有给出原文位置");
     expect(detail).toContain("2026-11-19 13:56");
 
     await clickNth("knw5-session-cites-list-drill", 1);
