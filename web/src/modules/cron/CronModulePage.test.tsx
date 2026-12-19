@@ -384,6 +384,28 @@ describe("pause and resume through the write gate", () => {
     expect(text()).toContain("没有定时任务");
     expect(rows()).toHaveLength(0);
   });
+
+  it("PC-2/3.4: one read entry per phase and a one-sentence human header", async () => {
+    // 空相：不再有第二个「重新读取」（R-OP-1：默认读入口唯一，重试只在失败相）。
+    await mount([]);
+    expect(document.querySelector("[data-testid='cron5-empty'] [data-testid='cron5-retry']")).toBeNull();
+    expect(document.querySelectorAll("[data-testid='cron5-retry']")).toHaveLength(0);
+    expect(document.querySelector("[data-testid='cron5-refresh']")).toBeTruthy();
+    // 页头一句人话；工程口径收进默认收起的折叠。
+    expect(text()).toContain("查看定时任务的运行时刻、累计次数与最近结果");
+    const details = document.querySelector("[data-testid='cron5-header-details']");
+    expect(details).toBeTruthy();
+    expect(details?.querySelector("summary")?.textContent).toContain("口径说明");
+    expect(details?.textContent).toContain("新建与暂停/启用经写门执行、以服务端回读为准");
+    expect(details?.hasAttribute("open")).toBe(false);
+  });
+
+  it("PC-2/3.4: ready phase keeps the toolbar refresh as the only read entry", async () => {
+    await mount([JOB]);
+    expect(rows()).toHaveLength(1);
+    expect(document.querySelectorAll("[data-testid='cron5-retry']")).toHaveLength(0);
+    expect(document.querySelector("[data-testid='cron5-refresh']")).toBeTruthy();
+  });
 });
 
 describe("errors and access", () => {

@@ -458,9 +458,8 @@ export function CronModulePage(): ReactNode {
             <p className="max-w-prose break-words text-xs text-muted-foreground">
               这不是加载失败，也不展示样例；用上面的「新建任务」创建后，这里会按服务端回读重新读取。
             </p>
-            <Button size="sm" outlined onClick={retry} prefix={<RefreshCw className="h-3.5 w-3.5" />} data-testid="cron5-retry">
-              重新读取
-            </Button>
+            {/* PC-2/3.4（R-OP-1）：空相不再放第二个读取入口——页头工具条的
+                「重新读取」是唯一默认读入口；「重试」只在失败相出现。 */}
           </CardContent>
         </Card>
       );
@@ -491,9 +490,16 @@ export function CronModulePage(): ReactNode {
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
           {/* 标题由外壳 TopBar 唯一给出；模块内不再放第二个 h1。 */}
+          {/* PC-2/3.4：页头只留一句人话摘要；工程口径收进折叠，默认收起。 */}
           <p className="min-w-0 break-words text-xs text-muted-foreground">
-            查看任务调度、运行时刻、累计次数与最近结果（含投递是否送达）；新建与暂停/启用经写门执行、以服务端回读为准，本页不提供立即执行，也不显示任何凭据值。
+            查看定时任务的运行时刻、累计次数与最近结果（含投递是否送达）。
           </p>
+          <details className="min-w-0 text-xs text-muted-foreground" data-testid="cron5-header-details">
+            <summary className="cursor-pointer underline underline-offset-2">口径说明</summary>
+            <p className="mt-1 max-w-prose break-words">
+              新建与暂停/启用经写门执行、以服务端回读为准，本页不提供立即执行，也不显示任何凭据值。
+            </p>
+          </details>
         </div>
         <Button
           size="sm"
