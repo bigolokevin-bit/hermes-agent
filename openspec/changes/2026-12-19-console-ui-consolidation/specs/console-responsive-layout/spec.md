@@ -1,7 +1,8 @@
 # console-responsive-layout Specification
 ## Purpose
-让控制台在 1440×900 与 375×812 两档宽度都可读：元素不互相遮挡、表格字段一一对应、
-窄屏不出现逐字竖排与横向滚动；确需横滚的表必须声明并给出可见提示。
+让控制台**以 PC 大横屏为主**可读：1440×900 与 1920×1080 为验收主档、1366×768 复核，
+元素不互相遮挡、列宽与留白受控、字号层级与 8pt 间距一致、表格对齐、操作可达；移动端
+375×812 排在 PC 之后，要求不出现逐字竖排与横向滚动，确需横滚的表必须声明并给出提示。
 
 ## ADDED Requirements
 ### Requirement: R-1440-1 表格表头与数据行使用同一列定义
@@ -79,3 +80,79 @@ The system SHALL 在 375 宽度下把多项元信息呈现为独立行或标签�
 #### Scenario: 工作台元信息行
 - **WHEN** 使用者在 375 宽度查看工作台卡片头部
 - **THEN** 各项元信息分行或成标签，行首行尾没有孤立分隔符
+
+### Requirement: R-PC-1 1920 宽度内容列受控且留白均分
+The system SHALL 在 1920×1080 下把主内容列限制在 1600px 以内，两侧留白均分；
+表格 SHALL NOT 因容器变宽而出现超过 240px 的空列拉伸；正文段落等效行宽 SHALL 落在
+900–1100px，不铺满整屏。
+
+#### Scenario: 1920 打开宽表
+- **WHEN** 使用者在 1920×1080 打开含宽表的页面
+- **THEN** 内容列不超过 1600px 且居中
+- **AND** 没有为填满容器而拉宽的空列
+
+### Requirement: R-PC-2 PC 首屏可见主内容与主操作
+The system SHALL 在 1440×900 与 1366×768 的首屏高度内呈现主内容与主操作；
+页面级纵向滚动 SHALL 只由数据量触发，不由说明文本堆叠触发。
+
+#### Scenario: 1440 打开列表页
+- **WHEN** 使用者在 1440×900 打开任一可见页签
+- **THEN** 首屏可见主内容（列表、空态或关键读数）与一个主操作
+
+### Requirement: R-PC-3 PC 三档无横向滚动
+The system SHALL 在 1440×900、1920×1080 与 1366×768 三档下让 `scrollWidth` 不超过
+`clientWidth`；确需横向滚动的表 SHALL 采用声明式容器并常驻可见提示与首列冻结。
+
+#### Scenario: 1366 复核
+- **WHEN** 验收者在 1366×768 逐页打开可见页签
+- **THEN** 横向溢出读数为 0，或该页属于已声明横滚表且有提示
+
+### Requirement: R-PC-4 字号层级四档且同级唯一
+The system SHALL 使用四档字号：页标题 20px、区块标题 15px、正文 13px、辅助 12px；
+同一语义级 SHALL NOT 出现两种字号，区块标题 SHALL NOT 与页标题同号。
+
+#### Scenario: 页面标题与区块标题
+- **WHEN** 使用者打开任一页
+- **THEN** 页标题大于区块标题，区块标题大于正文，四级可辨
+
+### Requirement: R-PC-5 间距遵循 8pt 网格
+The system SHALL 使用 8pt 网格间距（8/16/24/32px）；卡内边距 SHALL 为 16–20px、
+卡间距 16px、区块间距 32px；SHALL NOT 出现卡套卡。
+
+#### Scenario: 卡片排布
+- **WHEN** 页面上出现多张卡
+- **THEN** 卡内边距与卡间距落在规定值，卡内不再嵌套卡片
+
+### Requirement: R-PC-6 表格列定义与对齐
+The system SHALL 让表头与数据行共用同一列定义；数值列右对齐、文本列左对齐；
+操作列 SHALL 独立位于最右，不与说明文案同列；单列宽 SHALL 不小于 120px，
+不足时 SHALL 改列内容或转卡片。
+
+#### Scenario: 数值表对齐
+- **WHEN** 表格同时含数值与说明
+- **THEN** 数值右对齐且与表头同列，说明不进入操作列
+
+### Requirement: R-PC-7 操作可达性
+The system SHALL 每屏至多一个实心主按钮；同一区域 SHALL 只有一个刷新入口；
+工具条 SHALL NOT 与页标题或表头重叠；折叠控件展开后 SHALL NOT 遮挡首个数据行。
+
+#### Scenario: 工具条展开
+- **WHEN** 使用者展开某页的筛选或诊断块
+- **THEN** 首个数据行仍完整可见，主操作在视觉与位置上唯一
+
+### Requirement: R-PC-8 请求参数在服务端声明范围内
+The system SHALL 让前端请求参数落在服务端声明范围内（如 `limit` 1–100）；
+越界请求 SHALL 视为缺陷；错误面 SHALL 显示人话，不逐字直出服务端 `message`。
+
+#### Scenario: 员工证据区审批请求
+- **WHEN** 员工详情证据区请求审批列表
+- **THEN** 请求参数不超过服务端上限，页面不出现 `limit must be an integer between 1 and 100`
+
+### Requirement: R-PC-9 登记的深链落到声明视图
+The system SHALL 让 `routes.ts` 登记的每条深链落到其声明视图；
+登记与实现不一致 SHALL 视为缺陷。
+
+#### Scenario: 审计事件异常视图
+- **WHEN** 使用者从登记的 `view=anomaly` 深链进入
+- **THEN** 落到异常视图（异常面），而非普通审计事件页
+- **AND** 无异常分类能力时显示诚实空态，不回落到别的视图
