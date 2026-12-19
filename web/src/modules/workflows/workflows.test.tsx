@@ -182,7 +182,7 @@ describe("workflows read", () => {
     expect(statuses).toEqual(["在线", "7"]);
     expect(statuses[0]).not.toContain("2");
     const header = must(
-      document.querySelector("th[title='上游 status：服务端给出标签时显示标签，否则显示原始码']"),
+      document.querySelector("th[title='平台 status：服务端给出标签时显示标签，否则显示原始码']"),
       "status column header title",
     );
     expect(header.textContent).toBe("状态");
@@ -241,7 +241,7 @@ expect(cells).toEqual(["5", "5"]);
 const tableText = mustText("workflows-table-wrap", document.body);
 for (const label of ["助手", "工作流", "托管"]) expect(tableText).not.toContain(label);
 const header = must(
-document.querySelector("th[title='上游 flow_type：服务端给出标签时显示标签，否则显示原始码']"),
+document.querySelector("th[title='平台 flow_type：服务端给出标签时显示标签，否则显示原始码']"),
 "flow type column header title",
 );
 expect(header.textContent).toBe("类型");
@@ -323,8 +323,8 @@ it("keeps the page and list at fluid width (no fixed-width classes) for 375", as
     await render();
     await waitFor(() => document.querySelector("[data-testid='workflows-loading']") === null, "settled");
     await pickType("托管");
-    expect(mustText("workflows-empty-headline", document.body)).toBe("上游未返回该类型的条目");
-    expect(mustText("workflows-status-line", document.body)).toBe("读取成功，上游未返回该类型的条目");
+    expect(mustText("workflows-empty-headline", document.body)).toBe("平台未返回该类型的条目");
+    expect(mustText("workflows-status-line", document.body)).toBe("读取成功，平台未返回该类型的条目");
     expect(mustText("workflows-empty", document.body)).not.toContain("服务已响应，没有工作流");
     expect(must(document.querySelector("[data-testid='workflows-reload']"), "空态重新读取")).toBeTruthy();
   });

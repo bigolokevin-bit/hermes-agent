@@ -75,12 +75,12 @@ function optCount(value: unknown): number | null {
 
 function readItem(raw: unknown, index: number): SessionRow {
   if (!raw || typeof raw !== "object") {
-    throw new Error(`会话读口返回的第 ${index + 1} 项不是对象，无法判断字段。`);
+    throw new Error(`会话数据源返回的第 ${index + 1} 项不是对象，无法判断字段。`);
   }
   const record = raw as Record<string, unknown>;
   const sessionId = optString(record.sessionId);
   if (!sessionId) {
-    throw new Error(`会话读口返回的第 ${index + 1} 项缺少 sessionId，无法作为会话上屏。`);
+    throw new Error(`会话数据源返回的第 ${index + 1} 项缺少 sessionId，无法作为会话上屏。`);
   }
   return {
     sessionId,
@@ -95,12 +95,12 @@ function readItem(raw: unknown, index: number): SessionRow {
 /** 严格解析读口载荷：items 必须是数组；nextCursor 只有在非空字符串时才算存在。 */
 export function parseSessionsPage(body: unknown): SessionsPage {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    throw new Error("会话读口返回的不是对象载荷，无法识别形状。");
+    throw new Error("会话数据源返回的不是对象载荷，无法识别形状。");
   }
   const record = body as Record<string, unknown>;
   const rawItems = record.items;
   if (!Array.isArray(rawItems)) {
-    throw new Error("会话读口没有返回 items 数组（形状不认识）。");
+    throw new Error("会话数据源没有返回 items 数组（形状不认识）。");
   }
   return {
     items: rawItems.map(readItem),
@@ -220,16 +220,16 @@ function readCitations(raw: unknown): string[] | null {
 
 export function parseSessionDetail(raw: unknown): SessionDetailView {
   if (!raw || typeof raw !== "object") {
-    throw new Error("会话详情读口返回的不是对象载荷，无法识别形状。");
+    throw new Error("会话详情数据源返回的不是对象载荷，无法识别形状。");
   }
   const record = raw as Record<string, unknown>;
   const sessionId = optString(record.sessionId);
   if (!sessionId) {
-    throw new Error("会话详情读口没有回传 sessionId，无法作为详情上屏。");
+    throw new Error("会话详情数据源没有回传 sessionId，无法作为详情上屏。");
   }
   const messagesRaw = record.messages;
   if (messagesRaw !== undefined && !Array.isArray(messagesRaw)) {
-    throw new Error("会话详情读口的 messages 不是数组，形状不认识。");
+    throw new Error("会话详情数据源的 messages 不是数组，形状不认识。");
   }
   const messages: SessionMessageView[] = (messagesRaw ?? []).map((item: unknown) => {
     if (!item || typeof item !== "object") {

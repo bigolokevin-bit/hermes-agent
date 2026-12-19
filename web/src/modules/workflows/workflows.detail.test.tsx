@@ -228,7 +228,7 @@ describe("workflows row detail", () => {
     expect(valueOf("workflows-detail-shared")).toBe("未共享");
     expect(valueOf("workflows-detail-can-share")).toBe("允许共享");
     expect(valueOf("workflows-detail-bindings")).toBe("流程 3 · 工具 1 · 知识库 0");
-    expect(mustText("workflows-detail-bindings-note", document.body)).toBe("上游只给数量，不返回逐项标题");
+    expect(mustText("workflows-detail-bindings-note", document.body)).toBe("平台只给数量，不返回逐项标题");
   });
 
   it("①b every required testid is on the card once the record is ready", async () => {
@@ -270,13 +270,13 @@ describe("workflows row detail", () => {
     await openDetail({ ...DETAIL, description: "" });
     expect(valueOf("workflows-detail-desc")).toBe("无描述");
     await openDetail({ ...DETAIL, description: null });
-    expect(valueOf("workflows-detail-desc")).toBe("上游未返回");
+    expect(valueOf("workflows-detail-desc")).toBe("平台未返回");
     expect(valueOf("workflows-detail-desc")).not.toBe("无描述");
   });
 
   it("④ an empty prompt reads 「未配置（上游空串）」 and renders no empty <pre>", async () => {
     await openDetail({ ...DETAIL, prompt: "", systemPrompt: "" });
-    expect(valueOf("workflows-detail-prompt")).toBe("未配置（上游空串）");
+    expect(valueOf("workflows-detail-prompt")).toBe("未配置（平台空串）");
     expect(document.querySelector("[data-testid='workflows-detail-prompt']")).not.toBeNull();
     expect(document.querySelector("[data-testid='workflows-detail-prompt'] pre")).toBeNull();
     expect(valueOf("workflows-detail-system-prompt")).toBe("未配置");
@@ -304,7 +304,7 @@ describe("workflows row detail", () => {
     const line = valueOf("workflows-detail-bindings");
     expect(line).toBe("流程 未返回 · 工具 1 · 知识库 0");
     expect(line).not.toContain("流程 0");
-    expect(mustText("workflows-detail-bindings-note", document.body)).toBe("上游只给数量，不返回逐项标题");
+    expect(mustText("workflows-detail-bindings-note", document.body)).toBe("平台只给数量，不返回逐项标题");
   });
 
   it("⑥ a 502 names /api/assistant with the request id and renders no field at all", async () => {
@@ -346,16 +346,16 @@ describe("workflows row detail", () => {
     await waitFor(() => found("workflows-loading") === null, "列表落定");
     await clickName(0);
     await waitFor(() => found("workflows-detail-error") !== null, "详情失败态出现");
-    expect(mustText("workflows-detail-error-headline", document.body)).toContain("上游没有这条记录");
+    expect(mustText("workflows-detail-error-headline", document.body)).toContain("平台没有这条记录");
     expect(mustText("workflows-detail-error", document.body)).toContain("/api/assistant");
     expect(leakedFields()).toEqual([]);
   });
 
   it("⑧ null model / temperature / maxToken each read 「上游未返回」, never 0 and never a guess", async () => {
     await openDetail({ ...DETAIL, modelName: null, modelLabel: null, modelLabelSource: "unavailable", temperature: null, maxToken: null });
-    expect(valueOf("workflows-detail-model")).toBe("上游未返回");
-    expect(valueOf("workflows-detail-temperature")).toBe("上游未返回");
-    expect(valueOf("workflows-detail-maxtoken")).toBe("上游未返回");
+    expect(valueOf("workflows-detail-model")).toBe("平台未返回");
+    expect(valueOf("workflows-detail-temperature")).toBe("平台未返回");
+    expect(valueOf("workflows-detail-maxtoken")).toBe("平台未返回");
     const card = mustText("workflows-detail", document.body);
     expect(card).not.toContain("温度 0");
     expect(card).not.toContain("默认");
@@ -365,7 +365,7 @@ describe("workflows row detail", () => {
     await openDetail({ ...DETAIL, status: 7, statusLabel: null });
     expect(valueOf("workflows-detail-status")).toBe("7（服务端未给标签）");
     await openDetail({ ...DETAIL, status: null, statusLabel: null });
-    expect(valueOf("workflows-detail-status")).toBe("上游未返回");
+    expect(valueOf("workflows-detail-status")).toBe("平台未返回");
   });
 
   it("⑰ 开场白有值照实显示；鉴权/共享为 null 时读「上游未返回」而不是 false", async () => {
@@ -378,10 +378,10 @@ describe("workflows row detail", () => {
       canShare: null,
     });
     expect(valueOf("workflows-detail-guide-word")).toBe("你好，我是补证助理。");
-    expect(valueOf("workflows-detail-guide-questions")).toBe("上游未返回");
-    expect(valueOf("workflows-detail-knowledge-auth")).toBe("上游未返回");
+    expect(valueOf("workflows-detail-guide-questions")).toBe("平台未返回");
+    expect(valueOf("workflows-detail-knowledge-auth")).toBe("平台未返回");
     expect(valueOf("workflows-detail-shared")).toBe("已共享");
-    expect(valueOf("workflows-detail-can-share")).toBe("上游未返回");
+    expect(valueOf("workflows-detail-can-share")).toBe("平台未返回");
     // 字段名不许上屏
     const card = mustText("workflows-detail", document.body);
     for (const raw of ["guideWord", "knowledgeAuth", "isShared", "canShare"]) {
@@ -461,8 +461,8 @@ describe("workflows row detail — non-assistant rows", () => {
     expect(found("workflows-detail")).toBeNull();
     expect(found("workflows-detail-error")).toBeNull();
     const note = mustText("workflows-detail-unsupported-note", document.body);
-    expect(note).toContain("只接了助手详情读口");
-    expect(note).toContain("不把缺读口说成记录不存在");
+    expect(note).toContain("只接了助手详情数据源");
+    expect(note).toContain("不把平台未提供说成记录不存在");
     expect(note).not.toContain("没有这条记录（可能已删除）");
   });
 

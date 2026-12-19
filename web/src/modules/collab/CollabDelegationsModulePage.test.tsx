@@ -506,7 +506,7 @@ describe("the delegation chain view", () => {
     const nodes = document.querySelectorAll("[data-testid^='col5-chain-node-']");
     expect(nodes.length).toBeGreaterThanOrEqual(2);
     const gap = document.querySelector("[data-testid='col5-chain-gap']");
-    expect(gap?.textContent).toContain("链未接入");
+    expect(gap?.textContent).toContain("链平台未提供");
     expect(gap?.textContent).toContain("没有给出每条委托的上一手编号");
     expect(gap?.getAttribute("title")).toContain("DELEGATION v1.0");
     expect(text()).not.toMatch(/第 0 层|0 层|层级：0|深度：0/);

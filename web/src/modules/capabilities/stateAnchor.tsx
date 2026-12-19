@@ -54,7 +54,7 @@ export function stateAnchor(input: StateAnchorInput): StateAnchor {
         lead: `正在读取${input.subject}…`,
         detail: "",
         detailTestid: null,
-        title: `原因：${input.subject}读口还没返回。${idText}去处：等读取完成，读完成前这里的空不算没有条目。`,
+        title: `原因：${input.subject}数据源还没返回。${idText}去处：等读取完成，读完成前这里的空不算没有条目。`,
       };
     case "empty":
       return {
@@ -71,7 +71,7 @@ export function stateAnchor(input: StateAnchorInput): StateAnchor {
           ? `${loaded}没有名称包含「${reason}」的条目。`
           : `${loaded}没有匹配的条目。`,
         detailTestid: null,
-        title: `原因：搜索词只在已经加载的行内筛选，筛空不等于读口没有条目。去处：清空搜索词恢复完整列表。`,
+        title: `原因：搜索词只在已经加载的行内筛选，筛空不等于数据源没有条目。去处：清空搜索词恢复完整列表。`,
       };
     }
     case "error":
@@ -79,12 +79,12 @@ export function stateAnchor(input: StateAnchorInput): StateAnchor {
         lead: "读取失败：",
         detail: `${heading || `读取${input.subject}`}${reason ? `。原因：${reasonText}` : ""}（可用下方重试）`,
         detailTestid: null,
-        title: `原因：${heading || "读口没能返回"}。${gapText}${idText}${RETRY_AHEAD}`,
+        title: `原因：${heading || "数据源没能返回"}。${gapText}${idText}${RETRY_AHEAD}`,
       };
     case "denied":
       return {
         lead: "无权读取这条数据。",
-        detail: `${heading || `${input.subject}读口平台未提供`}${reason ? `。原因：${reasonText}` : ""}`,
+        detail: `${heading || `${input.subject}数据源平台未提供`}${reason ? `。原因：${reasonText}` : ""}`,
         detailTestid: null,
         title: `原因：${reasonText || "当前账号拿不到这份数据"}。${gapText}${idText}去处：到审批中心提交开通申请，链接在下方；这里不显示猜测的行，也不补样例。`,
       };

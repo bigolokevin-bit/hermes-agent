@@ -54,9 +54,9 @@ const INITIAL: ListState = {
 const UNWIRED_DETAIL =
   "会话列表这一跳没接上（404/501）：/api/console-sessions 正常时应能读到；这里不展示任何样例数据，重试后仍失败请报管理员。";
 const DETAIL_GONE_DETAIL =
-  "该会话不存在或不可见：上游对「不存在」与「跨租户」回同一 404，本页不推断它到底存不存在。";
-const DETAIL_NOTE_DETAIL = "消息按上游给定顺序全量列出（无分页）；请求编号与引用逐条取上游原值，缺就是缺。";
-const LIST_NOTE_DETAIL = "只读列表 · 排序由上游给定（updatedAt DESC）；上游没有总数，只有「加载更多」。";
+  "该会话不存在或不可见：平台对「不存在」与「跨租户」回同一 404，本页不推断它到底存不存在。";
+const DETAIL_NOTE_DETAIL = "消息按平台给定顺序全量列出（无分页）；请求编号与引用逐条取平台原值，缺就是缺。";
+const LIST_NOTE_DETAIL = "只读列表 · 排序由平台给定（updatedAt DESC）；平台没有总数，只有「加载更多」。";
 const GLOBAL_SCOPE_DETAIL = "未按员工筛选：本页显示全部会话；从员工详情进入时按该员工读取。";
 
 /** 把读口异常翻成三种可分辨的状态：未接 / 需登录 / 无权限 / 一般失败。 */
@@ -279,8 +279,8 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
         <details className="text-xs se6-fg-subtle">
           <summary className="cursor-pointer">详情</summary>
           {globalScope
-            ? "本页未按员工筛选，读的是全部会话；没有行是服务端的真实空集 —— 不是加载失败，也不在这里造会话。"
-            : "请求带了该员工的 employeeId（读口白名单参数），这是服务端的真实空集 —— 不是加载失败，也不在这里造会话。"}
+            ? "本页未按员工筛选，读的是全部会话；没有行是服务端的真实「已确认没有」 —— 不是加载失败，也不在这里造会话。"
+            : "请求带了该员工的 employeeId（数据源白名单参数），这是服务端的真实「已确认没有」 —— 不是加载失败，也不在这里造会话。"}
         </details>
       </div>
     );
@@ -324,13 +324,13 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
           本页筛选：只在已加载的 {state.rows.length} 条里找。
           <details className="mt-1">
             <summary className="cursor-pointer">详情</summary>
-            全局搜索待后端支持（上游需加 q 或 search 端点）。
+            全局搜索待后端支持（平台需加 q 或 search 端点）。
           </details>
         </div>
       </div>
       <div className="se6-sessions__head hidden grid-cols-[minmax(0,1.4fr)_minmax(0,0.7fr)_minmax(0,1fr)] gap-2 px-4 py-2 text-xs md:grid">
         <span title="会话编号短形；悬停看完整编号">会话</span>
-        <span title="该会话累计消息条数；上游没回传时显示「—」，不折成 0">消息数</span>
+        <span title="该会话累计消息条数；平台没回传时显示「—」，不折成 0">消息数</span>
         <span title="口径：updatedAt（Asia/Shanghai 切到分钟）">最近活动</span>
       </div>
       <ul
@@ -363,7 +363,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
               <span
                 className="text-xs se6-fg-muted"
                 data-testid={`se2-sessions-count-${index}`}
-                title={row.messageCount === null ? "上游没有回传该会话的消息数。" : undefined}
+                title={row.messageCount === null ? "平台没有回传该会话的消息数。" : undefined}
               >
                 {formatMessageCount(row.messageCount)}
               </span>
@@ -416,8 +416,8 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
                 {detail.phase === "ready" && detail.view ? (
                   <>
                     <p className="text-xs se6-fg-subtle" data-testid="se4-detail-note">
-                      消息按上游顺序全量列出（无分页）。
-                      {detail.view.messageCount !== null ? ` 上游报消息数 ${detail.view.messageCount}。` : " 上游没有回传消息数。"}
+                      消息按平台顺序全量列出（无分页）。
+                      {detail.view.messageCount !== null ? ` 平台报消息数 ${detail.view.messageCount}。` : " 平台没有回传消息数。"}
                       <details className="mt-1">
                         <summary className="cursor-pointer">详情</summary>
                         {DETAIL_NOTE_DETAIL}
@@ -443,7 +443,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
                             {msg.createdAt ? ` · ${formatSessionTime(msg.createdAt)}` : ""}
                           </p>
                           <p className="mt-1 min-w-0 break-words se6-fg">
-                            {msg.content ?? "（上游没有回传内容）"}
+                            {msg.content ?? "（平台没有回传内容）"}
                           </p>
                           {msg.requestId ? (
                             <p className="mt-1 flex flex-wrap items-center gap-2">
@@ -471,7 +471,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
                             </p>
                           ) : (
                             <p className="mt-1 text-xs se6-fg-faint" data-testid={`se4-msg-norid-${mi}`}>
-                              请求编号 —（上游未回传）
+                              请求编号 —（平台未回传）
                             </p>
                           )}
                           {msg.role === "assistant" ? (
@@ -509,7 +509,7 @@ export function SessionsList({ employeeId, pageSize = DEFAULT_SESSIONS_LIMIT }: 
       ) : null}
       <div className="se6-sessions__actions">
         <p className="text-xs se6-fg-subtle" data-testid="se2-sessions-note" title={LIST_NOTE_DETAIL}>
-          只读列表，排序由上游给定；只有「加载更多」。
+          只读列表，排序由平台给定；只有「加载更多」。
         </p>
         {state.nextCursor ? (
           <button

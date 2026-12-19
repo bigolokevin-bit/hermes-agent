@@ -103,7 +103,7 @@ export function humanError(err: unknown): string {
   // DU-05① 三态不混用：403 是没有权限（失败类），404 是没接这个口（未接入类），
   // 一句只说一件事，不再「权限或尚未接入」二义并列。
   if (status === 403) return "你没有查看这块数据的权限。";
-  if (status === 404) return "这块数据的来源尚未接入。";
+  if (status === 404) return "这块数据的来源平台未提供。";
   if (status === 0) return "当前网络不可达，请检查连接后重试。";
   if (status === 429) return "请求太频繁，请稍后再重试。";
   if (status >= 500) return "数据服务暂时没有响应，请稍后重试。";
@@ -278,7 +278,7 @@ export async function fetchKnowledgeProbe(): Promise<KnowledgeProbe> {
   // responsePolicy 无引用字段）。接线前恒 wired:false ⇒ V3 的 pass 分支不可达。
   const policy = {
     wired: false,
-    reason: "强制引用策略在 BFF 没有读口，「引用被强制执行」这条给不出真读数",
+    reason: "强制引用策略在平台接口没有数据源，「引用被强制执行」这条给不出真读数",
   };
   try {
     const body = await get("/knowledge/citations");

@@ -28,7 +28,7 @@ const manifest: ModuleManifest = {
       group: 'capabilities',
       icon: 'Wrench',
       reuse: () => import('./panes').then((m) => ({ default: m.CapToolsPane })),
-      dataSource: '工具与 MCP 服务（上游原生页面）',
+      dataSource: '工具与 MCP 服务（平台原生页面）',
     },
     {
       id: 'models',
@@ -47,7 +47,7 @@ const manifest: ModuleManifest = {
       kind: 'planned',
       group: 'capabilities',
       icon: 'Radio',
-      dataSource: '平台接入（上游原生页面）',
+      dataSource: '平台接入（平台原生页面）',
     },
   ],
 };

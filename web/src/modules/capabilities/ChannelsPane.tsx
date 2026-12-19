@@ -396,7 +396,7 @@ export function CapChannelsPane() {
                 { label: "列「操作」", reason: "轮换与验证暂不能操作" },
               ]
             : [
-                { label: "列「凭证」", reason: "渠道目录未读到，无法判断凭据是否已设置" },
+                { label: "列「凭证」", reason: "渠道目录没读到，无法判断凭据是否已设置" },
                 { label: "列「模式」" },
                 { label: "列「限流 / 分钟」" },
                 { label: "列「最近调用」", reason: "网关只报全局当日计数，不按平台拆消息数与回调时刻" },

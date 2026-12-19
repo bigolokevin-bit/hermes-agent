@@ -98,14 +98,14 @@ describe("用量三项 4.1：三种沉默分开说", () => {
     expect(cellText("usg4-token-input")).toContain("1,234,567");
     expect(cellText("usg4-token-output")).toContain("45,678");
     expect(cellText("usg4-token-cache")).toContain("90,000");
-    expect(text()).not.toContain("未接入：用量上报");
+    expect(text()).not.toContain("平台未提供：用量上报");
     expect(el("usg4-token-degraded")).toBeNull();
   });
 
   it("degraded(timeout)：三格写「未接入：用量上报超时」，不写 0，同时账本成本照常显示", async () => {
     await mount(routed(DEGRADED));
     for (const id of ["usg4-token-input", "usg4-token-output", "usg4-token-cache"]) {
-      expect(cellText(id)).toContain("未接入：用量上报超时");
+      expect(cellText(id)).toContain("平台未提供：用量上报超时");
       expect(cellText(id)).not.toContain("0");
     }
     expect(el("usg4-token-degraded")?.textContent).toContain("不是没跑过");
@@ -119,7 +119,7 @@ describe("用量三项 4.1：三种沉默分开说", () => {
     const noTokens: Record<string, unknown> = { ...LEDGER };
     delete noTokens.tokens;
     await mount(routed(noTokens));
-    expect(cellText("usg4-token-input")).toContain("未接入");
+    expect(cellText("usg4-token-input")).toContain("平台未提供");
     expect(cellText("usg4-token-input")).not.toContain("超时");
     expect(el("usg4-token-missing")?.textContent).toContain("不写 0");
     expect(el("usg4-token-degraded")).toBeNull();
@@ -141,6 +141,6 @@ describe("用量三项 4.1：三种沉默分开说", () => {
     });
     expect(el("usg4-error")).toBeTruthy();
     expect(el("usg4-token-degraded")).toBeNull();
-    expect(text()).not.toContain("未接入：用量上报超时");
+    expect(text()).not.toContain("平台未提供：用量上报超时");
   });
 });

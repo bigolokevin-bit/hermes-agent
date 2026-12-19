@@ -38,7 +38,7 @@ export function CapabilityRowDetail({ name, nameReason, type, typeReason, enable
     { label: "类型或来源", value: type },
     { label: "启用态", value: enabled },
     { label: "最近更新", value: updatedAt },
-    { label: "读口路径", value: endpoint },
+    { label: "数据源路径", value: endpoint },
     { label: "采集时刻", value: asOf },
   ];
   return (
@@ -48,7 +48,7 @@ export function CapabilityRowDetail({ name, nameReason, type, typeReason, enable
         <Field label="来源" value={type} reason={typeReason ?? "服务端没有返回来源或类型。"} testid="cap7-detail-type" />
         <Field label="启用态" value={enabled} reason={enabledReason ?? "服务端没有返回启用状态。"} title={enabledTitle} testid="cap7-detail-enabled" />
         <Field label="最近更新" value={updatedAt} reason={updatedReason ?? "服务端没有返回最近更新时间。"} testid="cap7-detail-updated" />
-        <Field label="读口路径" value={endpoint} reason="没有记录这次读取的路径。" testid="cap7-detail-endpoint" />
+        <Field label="数据源路径" value={endpoint} reason="没有记录这次读取的路径。" testid="cap7-detail-endpoint" />
         <Field label="采集时刻" value={asOf} reason={asOfReason} title={asOfTitle} testid="cap7-detail-asof" />
       </dl>
       <CapabilityFieldCopy fields={copyFields} />

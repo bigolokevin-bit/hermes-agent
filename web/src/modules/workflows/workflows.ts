@@ -279,7 +279,7 @@ export interface WorkflowsFailure {
 export const ASSISTANT_PATH = "/agent-api/api/assistant";
 
 /** What a field reads when the upstream did not send it at all. */
-export const DETAIL_MISSING = "上游未返回";
+export const DETAIL_MISSING = "平台未返回";
 
 /** Thrown when a 2xx answer is not an assistant record; distinct from a read error. */
 export class AssistantShapeError extends Error {
@@ -412,7 +412,7 @@ export function detailTimeText(value: string | null): string {
   const trimmed = value.trim();
   const hit = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}):\d{2}(?:\.\d+)?\+08:00$/.exec(trimmed);
   if (hit !== null) return `${hit[1]} ${hit[2]}（北京时间）`;
-  return `${trimmed}（上游原文，未带 +08:00 偏移）`;
+  return `${trimmed}（平台原文，未带 +08:00 偏移）`;
 }
 
 /**
@@ -471,7 +471,7 @@ export interface DetailFailure {
 /** 404 says the record is gone; a bad body says the shape drifted; all else is read_failed. */
 export function detailFailure(err: unknown, info: FailureInfo = failureInfo(err)): DetailFailure {
   let headline: string;
-  if (info.status === 404) headline = "上游没有这条记录（可能已删除）。";
+  if (info.status === 404) headline = "平台没有这条记录（可能已删除）。";
   else if (err instanceof AssistantShapeError) headline = failureCopy("bad_shape", { segment: "助手记录", field: "详情" }).headline;
   else headline = failureCopy("read_failed").headline;
   return {
@@ -540,9 +540,9 @@ export function nextStatusTarget(row: Pick<WorkflowRow, "status">): WorkflowStat
  * upstream's own statement), then the type gate, then an unreadable status.
  */
 export function writeBlockedReason(row: Pick<WorkflowRow, "write" | "flowType" | "status">): string | null {
-  if (row.write !== true) return "上游标记这条不可写";
-  if (row.flowType !== 5 && row.flowType !== 10) return "这类记录没有上下线写口";
-  if (nextStatusTarget(row) === null) return "上游没给可用状态码，无法判断切换方向";
+  if (row.write !== true) return "平台标记这条不可写";
+  if (row.flowType !== 5 && row.flowType !== 10) return "这类记录没有上下线写操作";
+  if (nextStatusTarget(row) === null) return "平台没给可用状态码，无法判断切换方向";
   return null;
 }
 
@@ -643,18 +643,18 @@ const WRITE_FAILURE_SENTENCES: Readonly<Record<string, string>> = {
   "console.csrf_origin": "安全校验拦下了这次写入（来源不符），没有改动。",
   "console.csrf_token_mismatch": "安全校验拦下了这次写入（令牌不符），请刷新页面后重试。",
   "workflow.tenant_unresolved": "服务端读不到本次管理租户，这次没有发出写请求。",
-  "workflow.tenant_required": "上游要求先选定管理租户，这次没有改动。",
-  "workflow.tenant_changed": "上游的管理租户与本次不一致（可能刚被切换），这次没有改动，可重试。",
-  "workflow.forbidden": "上游拒绝了这次操作：当前账号没有这条的上下线权限。",
-  "workflow.not_found": "上游没有这条记录（可能已删除），这次没有改动。",
-  "workflow.init_failed": "上游初始化校验没通过，状态没有改动。",
+  "workflow.tenant_required": "平台要求先选定管理租户，这次没有改动。",
+  "workflow.tenant_changed": "平台的管理租户与本次不一致（可能刚被切换），这次没有改动，可重试。",
+  "workflow.forbidden": "平台拒绝了这次操作：当前账号没有这条的上下线权限。",
+  "workflow.not_found": "平台没有这条记录（可能已删除），这次没有改动。",
+  "workflow.init_failed": "平台初始化校验没通过，状态没有改动。",
   "workflow.no_current_version": "这条没有可用版本，无法切换（服务端不猜版本）。",
-  "workflow.status_unsupported": "托管应用没有上下线写口，这次没有改动。",
+  "workflow.status_unsupported": "托管应用没有上下线写操作，这次没有改动。",
   "workflow.bisheng_unauthenticated": "服务端没有可用的 Bisheng 登录态，这次没有发出写请求。",
 };
 
 const WRITE_FAILURE_FALLBACK =
-  "没拿到上游的明确答复，这次是否已生效不确定；请先重新读取列表再判断。";
+  "没拿到平台的明确答复，这次是否已生效不确定；请先重新读取列表再判断。";
 
 function errorBody(err: unknown): Record<string, unknown> | null {
   if (!(err instanceof ApiError)) return null;

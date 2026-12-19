@@ -87,7 +87,7 @@ export function parseSourceLegs(body: unknown): SourceLeg[] {
     const shortCode = rawState === "ok" ? null : reason ? `${rawState}(${reason})` : rawState;
     return {
       rawKey,
-      name: LEG_NAMES[rawKey] ?? "其它读口",
+      name: LEG_NAMES[rawKey] ?? "其它数据源",
       rawState,
       stateWord,
       shortCode,
@@ -103,7 +103,7 @@ export function legOf(legs: SourceLeg[], rawKey: string): SourceLeg | null {
 
 /** 行内正文：`会话统计 degraded(timeout)`；实读腿只写中文读口名与状态词。 */
 export function legShortText(leg: SourceLeg | null): string {
-  if (!leg) return "读口状态未随回答发送";
+  if (!leg) return "数据源状态未随回答发送";
   return leg.shortCode ? `${leg.name} ${leg.shortCode}` : `${leg.name} ${leg.stateWord}`;
 }
 

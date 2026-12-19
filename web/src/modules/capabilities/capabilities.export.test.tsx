@@ -327,7 +327,7 @@ describe("R188 — 缺字段在导出与屏上复制里各自逐字", () => {
     expect(copied).toContain("类型或来源：—");
     expect(copied).toContain("启用态：—");
     expect(copied).toContain("最近更新：—");
-    expect(copied).toContain("读口路径：/agent-api/api/skills");
+    expect(copied).toContain("数据源路径：/agent-api/api/skills");
     expect(copied).toContain("采集时刻：2026-11-19 14:00");
     expect(copied).not.toMatch(/undefined|null|NaN|\[object/);
     expect(calledUrls()).toHaveLength(before);

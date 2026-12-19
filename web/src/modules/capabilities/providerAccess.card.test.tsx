@@ -535,7 +535,7 @@ describe("接入模型供应商 · 第 3 段 选模型并真验证", () => {
       model: "qwen-plus",
       max_tokens: 8,
     });
-    expect(text()).toContain("本环境没有测试对话读口");
+    expect(text()).toContain("本环境没有测试对话数据源");
     expect(text()).toContain("Method Not Allowed");
     expect(text()).toContain("HTTP 405");
     expect(text()).toContain("此刻生效：qwen-plus @ alibaba-cn");

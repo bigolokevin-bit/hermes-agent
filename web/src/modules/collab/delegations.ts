@@ -551,7 +551,7 @@ export function scopeCell(row: DelegationRow): { text: string | null; detail: st
  * it never prints a depth, never invents a root, never shows 0.
  */
 export const CHAIN_LINK_REASON =
-  "服务没有给出这条委托的上一手编号（DELEGATION v1.0 记录里没有这个字段），链的上游接不上";
+  "服务没有给出这条委托的上一手编号（DELEGATION v1.0 记录里没有这个字段），链的上一环接不上";
 
 /** One delegator and the rows that started from them, in answer order. */
 export interface ChainGroup {

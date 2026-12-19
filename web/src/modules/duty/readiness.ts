@@ -76,7 +76,7 @@ export type GateVerdict = "pass" | "fail" | "unknown";
 export const GATE_READ_PORTS = {
   V1: { decidable: true, reason: null },
   V2: { decidable: true, reason: null },
-  V3: { decidable: false, reason: "上游无强制引用策略读口；不影响其它三门交集" },
+  V3: { decidable: false, reason: "平台无强制引用策略数据源；不影响其它三门交集" },
   V6: { decidable: true, reason: null },
 } as const;
 

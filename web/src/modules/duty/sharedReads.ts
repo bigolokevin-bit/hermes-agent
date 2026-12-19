@@ -166,7 +166,7 @@ export function readTodayRunsPage(now: Date = new Date()): Promise<TodayRunsPage
       const body = await fetchJSON<unknown>(`${BFF}/runs?${q.toString()}`);
       const rows = itemsOf(body);
       // 结构不可读＝读口没答，不当成「今日零 run」；抛给调用方走失败态与重试。
-      if (rows === null) throw new Error('今日运行回包没有可读的 items 数组');
+      if (rows === null) throw new Error('今日运行接口返回没有可读的 items 数组');
       for (const row of rows) {
         if (items.length >= TODAY_RUNS_MAX_ITEMS) {
           truncated = true;

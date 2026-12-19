@@ -18,10 +18,10 @@ const fields: CopyField[] = [
   { label: "类型或来源", value: "平台内置" },
   { label: "启用态", value: "正常" },
   { label: "最近更新", value: "2026-11-19 13:30" },
-  { label: "读口路径", value: "/agent-api/api/skills" },
+  { label: "数据源路径", value: "/agent-api/api/skills" },
   { label: "采集时刻", value: null },
 ];
-const expected = "口径名：资料整理\n类型或来源：平台内置\n启用态：正常\n最近更新：2026-11-19 13:30\n读口路径：/agent-api/api/skills\n采集时刻：—";
+const expected = "口径名：资料整理\n类型或来源：平台内置\n启用态：正常\n最近更新：2026-11-19 13:30\n数据源路径：/agent-api/api/skills\n采集时刻：—";
 
 let root: Root | null = null;
 let container: HTMLDivElement;

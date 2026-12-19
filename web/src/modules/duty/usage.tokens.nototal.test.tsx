@@ -96,13 +96,13 @@ describe("5.3 三项未接入不进合计、预估依赖缺失不给数", () => 
     const card = cardText();
     expect(cellText("usg4-token-total")).toContain("不可合计");
     expect(card).toContain("缓存读取");
-    expect(card).toContain("未接入");
+    expect(card).toContain("平台未提供");
     // 卡内不存在任何「合计 <数字>」形制（部分和不允许以合计名义出现）
     expect(card).not.toMatch(TOTAL_WITH_NUMBER);
     expect(card).not.toContain(EXACT_TOTAL);
     // 可用项仍各自显示真值，但不会因此被加成合计
     expect(cellText("usg4-token-input")).toContain("1,234,567");
-    expect(cellText("usg4-token-cache")).toContain("未接入");
+    expect(cellText("usg4-token-cache")).toContain("平台未提供");
 
     // 全页负向：缺失不得写成零
     expect(pageText()).not.toMatch(/0\s*个?\s*token/i);
@@ -144,7 +144,7 @@ describe("5.3 三项未接入不进合计、预估依赖缺失不给数", () => 
 
     const upstream = cellText("usg4-token-upstream-total");
     expect(upstream).toContain("999,999");
-    expect(upstream).toContain("上游给的合计，不是本页相加");
+    expect(upstream).toContain("平台给的合计，不是本页相加");
     expect(upstream).toContain("不能与上方三格对账");
     // 两种来源不许混：卡内不得出现本页相加的**正向句**（上游那句里含「不是本页相加」，
     // 直接判 not.toContain("本页相加") 会被它自己误伤——这是本项目踩过两次的自伤模式）。

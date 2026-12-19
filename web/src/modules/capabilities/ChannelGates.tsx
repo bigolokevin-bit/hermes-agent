@@ -86,7 +86,7 @@ export function sendGateGap(gateway: Record<string, unknown> | null, failure: st
     title: "发送门",
     state: "missing",
     detail: "",
-    port: `${SUMMARY_PORT}没有发送门计数；/api/messaging/gate、/api/gateway 均 404，没有独立的发送门读口。`,
+    port: `${SUMMARY_PORT}没有发送门计数；/api/messaging/gate、/api/gateway 均 404，没有独立的发送门数据源。`,
     needs: "send_gate：passed（放行）、blocked（拦截）、timeout_fallback（超时退回）、admin_override_enabled（管理员代发开关）。",
     rows: [],
   };
@@ -135,7 +135,7 @@ export function breakerGap(gateway: Record<string, unknown> | null, failure: str
     title: "熔断",
     state: "missing",
     detail: "",
-    port: `${SUMMARY_PORT}没有熔断状态；/api/messaging/status、/api/gateway/status 均 404，没有熔断读口。`,
+    port: `${SUMMARY_PORT}没有熔断状态；/api/messaging/status、/api/gateway/status 均 404，没有熔断数据源。`,
     needs: "circuit_breaker：state（状态）、opened_at（触发时刻）、cooldown_seconds（冷却）、triggers[]（触发史）。",
     rows: [],
   };
@@ -187,7 +187,7 @@ export function recentBlocksGap(
     title: "最近拦截明细",
     state: "missing",
     detail: "",
-    port: `${SUMMARY_PORT}没有拦截台账；/api/messaging/events、/api/messaging/queue 均 404，没有拦截事件读口。`,
+    port: `${SUMMARY_PORT}没有拦截台账；/api/messaging/events、/api/messaging/queue 均 404，没有拦截事件数据源。`,
     needs: "recent_blocks[]：at（时刻）、employee（员工）、action（动作）、target（对象）、reason（原因）、result（结果）。",
     rows: [],
   };

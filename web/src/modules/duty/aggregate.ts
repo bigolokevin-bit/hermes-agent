@@ -95,19 +95,19 @@ export function buildReadiness(
   const kb = evidence?.knowledge;
   const kbReady = kb && kb.k === "ready" ? kb.data : null;
   const v3Source = !kbReady
-    ? "知识引用读口未回答 · 引用证据缺失"
+    ? "知识引用数据源未回答 · 引用证据缺失"
     : !kbReady.wired
-      ? "可引用文档读口未接线（回包 not_wired 信封）· 强制引用策略无读口"
+      ? "可引用文档数据源未接线（接口返回 not_wired 信封）· 强制引用策略平台未提供"
       : kbReady.count === 0
         ? "知识目录可引用文档 0 份（真读数）"
-        : `知识目录可引用文档 ${kbReady.count} 份${kbReady.source ? ` · 源 ${kbReady.source}` : ""} · ${kbReady.policy ? kbReady.policy.reason : "强制引用策略无读口"}`;
+        : `知识目录可引用文档 ${kbReady.count} 份${kbReady.source ? ` · 源 ${kbReady.source}` : ""} · ${kbReady.policy ? kbReady.policy.reason : "强制引用策略平台未提供"}`;
   const v3WhyNot = !kbReady
     ? "知识引用腿本轮没有回答，通过与否都无法证明"
     : !kbReady.wired
-      ? "可引用文档读口未接线，强制引用策略没有读口——两条腿都没有证据，引用门给不出真读数"
+      ? "可引用文档数据源未接线，强制引用策略没有数据源——两条腿都没有证据，引用门给不出真读数"
       : kbReady.policy?.wired
         ? null
-        : `可引用文档 ${kbReady.count} 份可读，但强制引用策略没有读口，「引用被强制执行」证明不了，引用门保持待核实`;
+        : `可引用文档 ${kbReady.count} 份可读，但强制引用策略没有数据源，「引用被强制执行」证明不了，引用门保持待核实`;
   const v3Verdicts = denom.map(() => (kbReady ? v3Verdict(kbReady) : null));
   const ap = evidence?.approvals;
   const apRows = ap && ap.k === "ready" ? ap.data : null;
@@ -163,16 +163,16 @@ export function buildReadiness(
     "V1",
     "群@",
     "E_GROUP_WHITELIST",
-    "工位绑定（群 + active）· 渠道事件列表 BFF 未代理，仅工位腿",
+    "工位绑定（群 + active）· 渠道事件列表平台接口未代理，仅工位腿",
     v1Verdicts,
     null,
-    "第二腿（最近一次群内成功应答）当前无只读列表口（列表读口属内部服务面红线），本卡只按工位单腿判定",
+    "第二腿（最近一次群内成功应答）当前无只读列表口（列表数据源属内部服务面红线），本卡只按工位单腿判定",
   );
   const v2 = roll(
     "V2",
     "ReBAC",
     "E_SCOPE_MISS",
-    "有效配置 scopes/grants 投影 · 策略校验未接读口",
+    "有效配置 scopes/grants 投影 · 策略校验未接数据源",
     v2Verdicts,
     v2Resolved.length > 0 ? beijing(v2Resolved[v2Resolved.length - 1]) : null,
     "部分员工的有效配置腿没有回答，无法逐一判定",
@@ -219,7 +219,7 @@ export function buildReadiness(
       key: g.key,
       // 屏幕上只写人话门名；工程码（V3）留给 overview 旁注/title，值班台屏文本不许出现裸码。
       label: g.key === "V3" ? "引用门" : `${g.name}门`,
-      reason: g.excludedReason ?? "该门没有读口，未计入交集",
+      reason: g.excludedReason ?? "该门没有数据源，未计入交集",
     }));
   // 一门都判不出来时才允许「—」：点名的正是「有读口但本轮没回答」的门。
   const undecidedGates =
@@ -277,7 +277,7 @@ export function buildReadiness(
   ).length;
   const excludedTail =
     excludedGates.length > 0
-      ? `；${excludedGates.map((g) => `${g.label}无读口，未计入`).join("、")}`
+      ? `；${excludedGates.map((g) => `${g.label}平台未提供，未计入`).join("、")}`
       : "";
   const netNote = narrowest
     ? unknownDecidable > 0
@@ -286,7 +286,7 @@ export function buildReadiness(
     : unknownDecidable > 0
       ? `还有 ${unknownDecidable} 项可判定检查的数据源没有回答，叠加后的净效果暂不能判定${excludedTail}。`
       : decidableGateCount === 0
-        ? `四门都没有读口，交集无从谈起${excludedTail}。`
+        ? `四门都没有数据源，交集无从谈起${excludedTail}。`
         : `可判定 ${decidableGateCount} 门全部通过才可上岗；当前没有单独卡人的检查${excludedTail}。`;
 
   // Q10 条目5（分母护栏）：员工目录是单页读取（上限 100）。触顶或目录条数低于
@@ -295,7 +295,7 @@ export function buildReadiness(
   // glossary duty.denominator 单源，屏上不再出现第二套措辞。
   const pageCapped = employees !== null && employees.length >= EMPLOYEES_PAGE_LIMIT;
   const denomNote = employees === null
-    ? "比率分母未读到：员工目录没有回答。"
+    ? "比率分母没读到：员工目录没有回答。"
     : pageCapped
       ? `比率分母：本页 ${employees.length} 人＝数据源单页上限 ${EMPLOYEES_PAGE_LIMIT}，非全量。`
       : !complete && total !== null

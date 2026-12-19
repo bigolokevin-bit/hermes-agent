@@ -294,9 +294,9 @@ function ChainView({ rows }: { rows: DelegationRow[] }): ReactNode {
         data-testid="col5-chain-gap"
         title={CHAIN_LINK_REASON}
       >
-        <Badge tone="outline">链未接入</Badge>
+        <Badge tone="outline">链平台未提供</Badge>
         <span className="min-w-0 break-words">
-          服务没有给出每条委托的上一手编号，链的上游接不上；这里只按委托方分组，不推断层级、不补造上游。
+          服务没有给出每条委托的上一手编号，链的上一环接不上；这里只按委托方分组，不推断层级、不补造上一环。
         </span>
       </div>
       <ul className="flex min-w-0 flex-col gap-2">
@@ -429,7 +429,7 @@ export function CollabDelegationsModulePage(): ReactNode {
               outlined={view !== "chain"}
               onClick={() => setView("chain")}
               aria-pressed={view === "chain"}
-              title="按委托方分组看这条链；上游编号服务没有给出，链未接入"
+              title="按委托方分组看这条链；平台编号服务没有给出，链平台未提供"
               data-testid="col5-view-chain"
             >
               委托链

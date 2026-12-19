@@ -89,9 +89,9 @@ function TokenValue({ read, field }: { read: UsageRead; field: "input" | "output
   const dashboard = read.dashboard;
   const degraded = dashboard?.state === "degraded";
   const timeout = degraded && (dashboard?.reason ?? "").toLowerCase().includes("timeout");
-  const label = degraded ? (timeout ? "未接入：用量上报超时" : "未接入：用量上报不全") : "未接入";
+  const label = degraded ? (timeout ? "平台未提供：用量上报超时" : "平台未提供：用量上报不全") : "平台未提供";
   const reason = degraded
-    ? `上游把用量腿标成 degraded${dashboard?.reason ? `（${dashboard.reason}）` : ""}：这是它自己说数据不全，不是没跑过。`
+    ? `平台把用量腿标成 degraded${dashboard?.reason ? `（${dashboard.reason}）` : ""}：这是它自己说数据不全，不是没跑过。`
     : "这次回答没有带这一项：不写 0，也不拿别的窗口顶。";
   return (
     <span className="min-w-0 break-words text-xs text-muted-foreground" title={reason}>
@@ -492,7 +492,7 @@ function nearDayReads(data: NearDayPanel): {
   attribution: ReactNode;
 } {
   const today = data.cost ? (
-    <span className="flex min-w-0 flex-col gap-0.5" title="读口：近 24 小时账本块">
+    <span className="flex min-w-0 flex-col gap-0.5" title="数据源：近 24 小时账本块">
       <span className="console-mono">
         <MoneyText cell={data.cost.cell} testId="usg4-today-total" besideReason={false} />
         {data.cost.entries !== null ? <span className="ml-1 text-[length:var(--font-size-ls-0)] usg4-text-subtle">· {data.cost.entries.toLocaleString("en-US")} 条</span> : null}
@@ -506,7 +506,7 @@ function nearDayReads(data: NearDayPanel): {
   const legs = data.sources.length ? (
     data.sources.map((leg) => <SourceLegRow key={leg.rawKey} leg={leg} />)
   ) : (
-    <p className="console-sub">读口状态未随这份回答发送，这里不假装都好。</p>
+    <p className="console-sub">数据源状态未随这份回答发送，这里不假装都好。</p>
   );
 
   const attribution = data.attribution && data.attribution.anyValue ? (
@@ -656,13 +656,13 @@ export function UsagePage() {
                       </>
                     ) : (
                       <span className="text-[length:var(--font-size-ls-0)] text-muted-foreground">
-                        {`不可合计：${missing.map((cell) => cell.name).join("、")}未接入。三格没有全部拿到真值，本页就不给合计，也不把可用项加总后叫它合计。`}
+                        {`不可合计：${missing.map((cell) => cell.name).join("、")}平台未提供。三格没有全部拿到真值，本页就不给合计，也不把可用项加总后叫它合计。`}
                       </span>
                     )}
                   </p>
                   {read.upstreamTotal !== null ? (
                     <p className="min-w-0 break-words text-[length:var(--font-size-ls-0)] text-muted-foreground" data-testid="usg4-token-upstream-total">
-                      {`上游给的合计 ${read.upstreamTotal.toLocaleString("en-US")} tokens（上游给的合计，不是本页相加${total !== null ? "：与上方相加结果对照，两者不一致时以各自来源为准" : "；它还包含本页未接入的项，故不能与上方三格对账"}）。`}
+                      {`平台给的合计 ${read.upstreamTotal.toLocaleString("en-US")} tokens（平台给的合计，不是本页相加${total !== null ? "：与上方相加结果对照，两者不一致时以各自来源为准" : "；它还包含本页平台未提供的项，故不能与上方三格对账"}）。`}
                     </p>
                   ) : null}
                 </>
@@ -670,11 +670,11 @@ export function UsagePage() {
             })()}
             {read.dashboard?.state === "degraded" ? (
               <p className="min-w-0 break-words text-[length:var(--font-size-ls-0)] text-muted-foreground" data-testid="usg4-token-degraded">
-                {`上游报了 degraded（用量上报${(read.dashboard.reason ?? "").toLowerCase().includes("timeout") ? "超时" : "不全"}），不是没跑过：三格按未接入显示，不写 0。`}
+                {`平台报了 degraded（用量上报${(read.dashboard.reason ?? "").toLowerCase().includes("timeout") ? "超时" : "不全"}），不是没跑过：三格按平台未提供显示，不写 0。`}
               </p>
             ) : tokenMissing.length > 0 ? (
               <p className="min-w-0 break-words text-[length:var(--font-size-ls-0)] text-muted-foreground" data-testid="usg4-token-missing">
-                {`回包里没有这几项：${tokenMissing.join("、")}。按未接入显示，不写 0。`}
+                {`接口返回里没有这几项：${tokenMissing.join("、")}。按平台未提供显示，不写 0。`}
               </p>
             ) : null}
             <div className="console-divider" />
@@ -701,8 +701,8 @@ export function UsagePage() {
             action={<Link to="/capabilities?tab=models" className="console-card__action">模型与单价 →</Link>}
             note={<span title={cost?.source ?? undefined}>账本是唯一金额源；含估算与非账本来源都不作实扣呈现</span>}
             availability={[
-              { label: "预计月底（预估）", reason: "本页不做均值×天数的推算，也没有预估读口" },
-              { label: "浪费（失败与重试计价）", reason: "失败运行没有计价读口" },
+              { label: "预计月底（预估）", reason: "本页不做均值×天数的推算，也没有预估数据源" },
+              { label: "浪费（失败与重试计价）", reason: "失败运行没有计价数据源" },
             ]}
           >
             <div className="grid min-w-0 gap-3 usg4-cards-cost" data-testid="usg4-cost">
@@ -727,14 +727,14 @@ export function UsagePage() {
                       ? nearReady.today
                       : null
                 }
-                sub="读口为近 24 小时的账本块，与窗口选择无关"
+                sub="数据源为近 24 小时的账本块，与窗口选择无关"
               />
               <KpiTile label="预计月底" value={<Dashed reason="本页不做估算" />} sub="预估 · 见卡底数据可用性" />
-              <KpiTile label="浪费" value={<Dashed reason="失败运行没有计价读口" />} sub="预估 · 见卡底数据可用性" />
+              <KpiTile label="浪费" value={<Dashed reason="失败运行没有计价数据源" />} sub="预估 · 见卡底数据可用性" />
             </div>
 
             <p className="min-w-0 break-words text-[length:var(--font-size-ls-0)] text-muted-foreground" data-testid="usg4-no-forecast">
-              月底预估：上游没有推算读口，本卡不做预估，也不拿日花费 × 天数外推；本窗口实际实扣见本卡第一格。
+              月底预估：平台没有推算数据源，本卡不做预估，也不拿日花费 × 天数外推；本窗口实际实扣见本卡第一格。
             </p>
 
             <div className="console-divider" />
@@ -795,13 +795,13 @@ export function UsagePage() {
 
         {/* 卡四：投影去向与读口状态 */}
         <ConsoleCard
-          label="投影去向 · 读口状态"
+          label="投影去向 · 数据源状态"
           action={<span>总览只读，写与明细在资源域</span>}
-          note={<span title={panels.nearDay.url}>读口状态来自近 24 小时的用量回答；端点原值只进悬停</span>}
+          note={<span title={panels.nearDay.url}>数据源状态来自近 24 小时的用量回答；端点原值只进悬停</span>}
         >
           <div className="flex min-w-0 flex-col gap-1">
             {panels.nearDay.phase !== "ready" ? (
-              <LegFallback panel={panels.nearDay} loadingText="正在读取读口状态。" testId="usg4-sources-fallback" />
+              <LegFallback panel={panels.nearDay} loadingText="正在读取数据源状态。" testId="usg4-sources-fallback" />
             ) : (
               nearReady?.legs
             )}

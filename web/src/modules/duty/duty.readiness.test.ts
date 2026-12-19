@@ -260,7 +260,7 @@ describe("三分态与分母披露（DU-01）", () => {
     const view = buildReadiness(employees, stats, evidence, "s", NOW);
     const v3 = view.gates.find((g) => g.key === "V3");
     expect(v3?.state).toBe("unknown");
-    expect(v3?.whyNot).toContain("可引用文档读口未接线");
+    expect(v3?.whyNot).toContain("可引用文档数据源未接线");
     expect(v3?.whyNot).toContain("强制引用策略");
     expect(v3?.source).not.toContain("取数失败");
   });

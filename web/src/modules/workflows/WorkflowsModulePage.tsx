@@ -79,10 +79,10 @@ interface WriteOutcome {
 }
 
 /** Honest empty under a filter: it says what the filtered read returned. */
-const EMPTY_FILTERED_LINE = "上游未返回该类型的条目";
+const EMPTY_FILTERED_LINE = "平台未返回该类型的条目";
 
 /** The one sentence the binding line always rides with: counts only, no titles. */
-const BINDING_NOTE = "上游只给数量，不返回逐项标题";
+const BINDING_NOTE = "平台只给数量，不返回逐项标题";
 
 /** 行内动作的当前形态：确认中/提交中；两者互斥，页面只持一份。 */
 interface RowActionState {
@@ -118,7 +118,7 @@ function Row({
           type="button"
           onClick={() => onToggle(row)}
           aria-expanded={open}
-          title="展开这条的只读详情；只有助手类型有详情读口，其它类型会如实说明未接入"
+          title="展开这条的只读详情；只有助手类型有详情数据源，其它类型会如实说明平台未提供"
           className="inline-block max-w-full break-words text-left underline decoration-border underline-offset-2 hover:text-midground"
           data-testid="workflows-row-name"
         >
@@ -283,7 +283,7 @@ function AssistantDetailCard({
     };
   }, [assistantId, attempt]);
 
-  const title = phase === "ready" && detail !== null ? detailText(detail.name, "上游给了空名称") : rowName;
+  const title = phase === "ready" && detail !== null ? detailText(detail.name, "平台给了空名称") : rowName;
 
   return (
     <ConsoleCard
@@ -322,7 +322,7 @@ function AssistantDetailCard({
               </span>
             </div>
             <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="workflows-detail-error-port">
-              {`读口：${ASSISTANT_PATH}`}
+              {`数据源：${ASSISTANT_PATH}`}
             </p>
             {failure?.requestId ? (
               <p className="min-w-0 break-all text-xs text-muted-foreground">{`请求编号：${failure.requestId}`}</p>
@@ -363,7 +363,7 @@ function AssistantDetailCard({
             <DetailPrompt
               testid="workflows-detail-prompt"
               label="提示词"
-              body={detailPrompt(detail.prompt, "未配置（上游空串）")}
+              body={detailPrompt(detail.prompt, "未配置（平台空串）")}
             />
             <DetailPrompt
               testid="workflows-detail-system-prompt"
@@ -423,8 +423,8 @@ function UnsupportedDetailCard({ rowName, onClose }: { rowName: string; onClose:
           {`详情 · ${rowName}`}
         </p>
         <p className="min-w-0 break-words text-sm" data-testid="workflows-detail-unsupported-note">
-          这条没有可读的详情：控制台目前只接了助手详情读口，工作流与托管类型还没有接入。
-          这里不拿别的读口去猜，也不把缺读口说成记录不存在。
+          这条没有可读的详情：控制台目前只接了助手详情数据源，工作流与托管类型还没有接入。
+          这里不拿别的数据源去猜，也不把平台未提供说成记录不存在。
         </p>
       </div>
     </ConsoleCard>
@@ -583,7 +583,7 @@ export function WorkflowsModulePage() {
             </span>
           </div>
           <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="workflows-error-port">
-            {`读口：${WORKFLOWS_PATH}`}
+            {`数据源：${WORKFLOWS_PATH}`}
           </p>
           {failure?.requestId ? (
             <p className="min-w-0 break-all text-xs text-muted-foreground">
@@ -610,13 +610,13 @@ export function WorkflowsModulePage() {
             {flowType === null ? "服务已响应，没有工作流" : EMPTY_FILTERED_LINE}
           </p>
           <p className="max-w-prose break-words text-xs text-muted-foreground">
-            {flowType === null ? "这不是读取出错。" : "这不是读取出错，也不代表上游没有工作流。"}
+            {flowType === null ? "这不是读取出错。" : "这不是读取出错，也不代表平台没有工作流。"}
           </p>
           <details className="max-w-prose break-words text-xs text-muted-foreground">
             <summary className="cursor-pointer">详情</summary>
             <p className="mt-1">
               {flowType === null
-                ? "上游清单为空时这里不展示样例行。"
+                ? "平台清单为空时这里不展示样例行。"
                 : `${EMPTY_FILTERED_LINE}，换回「全部类型」可看未筛选的清单。`}
             </p>
           </details>
@@ -645,13 +645,13 @@ export function WorkflowsModulePage() {
               <th scope="col" className="px-4 py-2 font-normal">
                 flowId
               </th>
-              <th scope="col" className="px-4 py-2 font-normal" title="上游 status：服务端给出标签时显示标签，否则显示原始码">
+              <th scope="col" className="px-4 py-2 font-normal" title="平台 status：服务端给出标签时显示标签，否则显示原始码">
                 状态
               </th>
               <th
                 scope="col"
                 className="px-4 py-2 font-normal"
-                title="上游 flow_type：服务端给出标签时显示标签，否则显示原始码"
+                title="平台 flow_type：服务端给出标签时显示标签，否则显示原始码"
               >
                 类型
               </th>
@@ -699,7 +699,7 @@ export function WorkflowsModulePage() {
     >
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <p className="min-w-0 break-words text-xs text-muted-foreground">
-          查看 Bisheng 工作流与助手清单；上游同一张表混装助手与工作流，类型列按上游原样显示（服务端标签，缺标签则是原始码），筛选由服务执行。唯一的写操作是上下线：只在上游标记可写、类型为助手或工作流、且状态码可判的行上出现，需二次确认；提交后服务端会回读一次，页面再重读清单，结果如实上屏。不运行工作流，也不改任何配置。点击行名可在表格下方展开该条的只读详情（另走 /api/assistant），再点一次或点「收起」关闭。
+          查看 Bisheng 工作流与助手清单；平台同一张表混装助手与工作流，类型列按平台原样显示（服务端标签，缺标签则是原始码），筛选由服务执行。唯一的写操作是上下线：只在平台标记可写、类型为助手或工作流、且状态码可判的行上出现，需二次确认；提交后服务端会回读一次，页面再重读清单，结果如实上屏。不运行工作流，也不改任何配置。点击行名可在表格下方展开该条的只读详情（另走 /api/assistant），再点一次或点「收起」关闭。
         </p>
         <button
           type="button"
@@ -726,7 +726,7 @@ export function WorkflowsModulePage() {
             value={flowType ?? ""}
             aria-label="按类型筛选"
             disabled={phase === "loading"}
-            title="切换类型会带着 flowType 重新向服务要一次数据；本页不做前端过滤，也不猜上游类型码。"
+            title="切换类型会带着 flowType 重新向服务要一次数据；本页不做前端过滤，也不猜平台类型码。"
             options={[{ value: "", label: "全部类型" }, ...WORKFLOW_TYPE_FILTERS]}
             onChange={(next) => setFlowType(parseTypeFilter(next))}
           />
@@ -759,7 +759,7 @@ export function WorkflowsModulePage() {
               {[
                 writeNote.failure.code === null ? null : `code=${writeNote.failure.code}`,
                 writeNote.failure.requestId === null ? null : `请求编号=${writeNote.failure.requestId}`,
-                writeNote.failure.upstream === null ? null : `上游=${writeNote.failure.upstream}`,
+                writeNote.failure.upstream === null ? null : `平台=${writeNote.failure.upstream}`,
                 writeNote.failure.status > 0 ? `HTTP ${writeNote.failure.status}` : null,
               ]
                 .filter((part): part is string => part !== null)
@@ -803,7 +803,7 @@ export function WorkflowsModulePage() {
               className="min-w-0 break-words text-xs text-muted-foreground"
               data-testid="workflows-more-no-cursor"
             >
-              上游说还有更多，但没有给出下一页的游标；本页只显示已经读到的这些，不重复请求第一页。
+              平台说还有更多，但没有给出下一页的游标；本页只显示已经读到的这些，不重复请求第一页。
             </p>
           ) : null}
         </div>

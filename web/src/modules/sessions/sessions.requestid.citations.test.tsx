@@ -121,7 +121,7 @@ describe("SE-04 详情展开与 requestId", () => {
     });
     await mount();
     await expand();
-    expect(q("[data-testid='se4-msg-norid-0']")?.textContent).toContain("上游未回传");
+    expect(q("[data-testid='se4-msg-norid-0']")?.textContent).toContain("平台未回传");
     expect(q("[data-testid='se4-msg-rid-copy-0']")).toBeNull();
   });
 

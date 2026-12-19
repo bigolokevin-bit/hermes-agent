@@ -223,14 +223,14 @@ describe("workflows write", () => {
     arm({}, [ITEM({ write: false })]);
     await render();
     expect(row().querySelector("[data-testid='workflows-write-ask']")).toBeNull();
-    expect(mustText("workflows-write-blocked", row())).toBe("上游标记这条不可写");
+    expect(mustText("workflows-write-blocked", row())).toBe("平台标记这条不可写");
   });
 
   it("refuses hosted rows: no write port, no button", async () => {
     arm({}, [ITEM({ flowType: 35, flowTypeLabel: "托管", write: true })]);
     await render();
     expect(row().querySelector("[data-testid='workflows-write-ask']")).toBeNull();
-    expect(mustText("workflows-write-blocked", row())).toBe("这类记录没有上下线写口");
+    expect(mustText("workflows-write-blocked", row())).toBe("这类记录没有上下线写操作");
   });
 
   it("refuses rows whose status code cannot be read (no direction to guess)", async () => {

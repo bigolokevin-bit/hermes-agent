@@ -95,7 +95,7 @@ describe("用量合计 4.2：只加真值，缺一项就不给合计", () => {
     const total = cellText("usg4-token-total");
     expect(total).toContain("不可合计");
     expect(total).toContain("缓存读取");
-    expect(total).toContain("未接入");
+    expect(total).toContain("平台未提供");
     expect(total).toContain("也不把可用项加总后叫它合计");
     // 页面任何位置都不出现合计数字（部分和不允许以「合计」名义出现）
     expect(text()).not.toContain(EXACT_TOTAL);
@@ -123,7 +123,7 @@ describe("用量合计 4.2：只加真值，缺一项就不给合计", () => {
     });
     const upstream = cellText("usg4-token-upstream-total");
     expect(upstream).toContain("999,999");
-    expect(upstream).toContain("上游给的合计，不是本页相加");
+    expect(upstream).toContain("平台给的合计，不是本页相加");
     expect(upstream).toContain("不能与上方三格对账");
     // 两种合计来源不许混成一种：本页合计位仍是「不可合计」
     expect(cellText("usg4-token-total")).toContain("不可合计");

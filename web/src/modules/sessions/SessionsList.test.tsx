@@ -259,7 +259,7 @@ describe("SessionsList 真行列表", () => {
     await render("");
     expect(q("se2-sessions-empty")).toBeTruthy();
     expect(container.textContent).toContain("当前没有可查会话");
-    expect(container.textContent).toContain("真实空集");
+    expect(container.textContent).toContain("真实「已确认没有」");
     expect(q("se2-sessions-error")).toBeNull();
   });
 });
@@ -298,7 +298,7 @@ describe("SE-06 本页筛选（不是全局搜索）", () => {
     const note = must(q("se6-sessions-scope-note"), "文本节点").textContent;
     expect(note).toContain("本页筛选");
     expect(note).toContain("在已加载的 2 条里");
-    expect(note).toContain("上游需加 q 或 search 端点");
+    expect(note).toContain("平台需加 q 或 search 端点");
     // 不许出现「搜索全部」类暗示
     expect(note).not.toContain("搜索全部");
     expect(note).not.toContain("全部会话");

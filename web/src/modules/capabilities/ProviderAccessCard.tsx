@@ -363,16 +363,16 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
     }
     setTestNote({
       tone: "bad",
-      text: `${head}本环境没有测试对话读口：最小对话请求原样回 ${upstreamError(chat, typed)}`,
+      text: `${head}本环境没有测试对话数据源：最小对话请求原样回 ${upstreamError(chat, typed)}`,
     });
   }
 
   const availability = [
     ...(env.read.k === "missing" || env.read.k === "error"
-      ? [{ label: "供应商目录", reason: failureCopy("not_wired", { port: "供应商目录读口" }).headline }]
+      ? [{ label: "供应商目录", reason: failureCopy("not_wired", { port: "供应商目录数据源" }).headline }]
       : []),
     ...(endpoints.read.k === "missing" || endpoints.read.k === "error"
-      ? [{ label: "自定义端点清单", reason: failureCopy("not_wired", { port: "自定义端点清单读口" }).headline }]
+      ? [{ label: "自定义端点清单", reason: failureCopy("not_wired", { port: "自定义端点清单数据源" }).headline }]
       : []),
     ...(info.read.k === "missing" || info.read.k === "error"
       ? [{ label: "正在生效的模型", reason: "服务端没有可用的生效读数" }]
@@ -541,7 +541,7 @@ export function ProviderAccessCard({ env, pool, onPoolReload }: ProviderAccessCa
               ) : (
                 <p className="cap-prov-desc">
                   {customRows === null
-                    ? failureCopy("not_wired", { port: "自定义端点清单读口" }).headline
+                    ? failureCopy("not_wired", { port: "自定义端点清单数据源" }).headline
                     : "还没有建过自定义端点。"}
                 </p>
               )}
