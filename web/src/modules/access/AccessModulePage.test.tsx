@@ -104,12 +104,12 @@ describe("AccessModulePage roles", () => {
     await render();
     const row = container.querySelector('[data-testid="ac3-row"]');
     expect(row?.textContent).toContain("待核实");
-    expect(row?.textContent).toContain("上游未提供角色名");
+    expect(row?.textContent).toContain("平台未提供角色名");
     expect(row?.textContent).toContain("—");
-    expect(row?.textContent).toContain("上游未提供成员数");
-    expect(row?.textContent).toContain("上游未提供关键权限");
-    expect(row?.textContent).toContain("上游未提供来源");
-    expect(row?.textContent).toContain("上游未提供更新时间");
+    expect(row?.textContent).toContain("平台未提供成员数");
+    expect(row?.textContent).toContain("平台未提供关键权限");
+    expect(row?.textContent).toContain("平台未提供来源");
+    expect(row?.textContent).toContain("平台未提供更新时间");
   });
 
   it("shows 平台未提供 with the GAP only in the title and a real application route", async () => {
@@ -268,10 +268,10 @@ describe("AccessModulePage admins and high-risk operations", () => {
     const row = container.querySelector('[data-testid="adm5-admin-row"]');
     expect(row?.textContent).toContain("陈可 · 90ABCDEF");
     expect(row?.textContent).toContain("—");
-    expect(row?.textContent).toContain("上游未提供角色");
-    expect(row?.textContent).toContain("上游未提供最近登录");
-    expect(row?.textContent).toContain("上游未提供最近高危操作");
-    expect(row?.textContent).toContain("上游未提供账号状态");
+    expect(row?.textContent).toContain("平台未提供角色");
+    expect(row?.textContent).toContain("平台未提供最近登录");
+    expect(row?.textContent).toContain("平台未提供最近高危操作");
+    expect(row?.textContent).toContain("平台未提供账号状态");
     for (const button of container.querySelectorAll("button")) {
       expect(button.textContent?.trim()).not.toMatch(/新建|创建|编辑|删除|授权|撤销|新增/);
     }

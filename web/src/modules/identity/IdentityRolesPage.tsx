@@ -374,7 +374,7 @@ export function IdentityRolesPage() {
                 flush
                 note={
                   rolesReady
-                    ? "角色清单与权限矩阵同源，取平台角色读口；读口没有回传成员名单时留破折号。"
+                    ? "角色清单与权限矩阵同源，取平台角色信息；没有回传成员名单时留破折号。"
                     : "角色清单取成员台账里写明的角色。"
                 }
                 availability={
@@ -428,7 +428,7 @@ export function IdentityRolesPage() {
                                     ) : null}
                                   </span>
                                 ) : (
-                                  <span title="平台角色读口没有回传成员名单。">{DASH}</span>
+                                  <span title="平台没有回传成员名单。">{DASH}</span>
                                 )}
                               </td>
                               <td className="id-right id-mono">{role.count ?? DASH}</td>

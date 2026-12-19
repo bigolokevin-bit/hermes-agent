@@ -97,7 +97,7 @@ function statusOf(row: Rec): { label: string; reason: string | null } {
   }
   const enabled = row.enabled ?? row.is_enabled ?? row.active;
   if (typeof enabled === "boolean") return { label: enabled ? "正常" : "停用", reason: null };
-  return { label: "待核实", reason: "上游未提供账号状态" };
+  return { label: "待核实", reason: "平台未提供账号状态" };
 }
 
 export function adminView(row: Rec): AdminRow {
@@ -111,11 +111,11 @@ export function adminView(row: Rec): AdminRow {
     name: pickString(row.realname, row.name, row.nick_name, row.nickname, row.user_name, row.username) ?? "未指派",
     code: shortCode(row),
     role: role ?? "—",
-    roleReason: role ? null : "上游未提供角色",
+    roleReason: role ? null : "平台未提供角色",
     lastLogin,
-    lastLoginReason: lastLogin ? null : lastLoginRaw ? "最近登录时间无法解析" : "上游未提供最近登录",
+    lastLoginReason: lastLogin ? null : lastLoginRaw ? "最近登录时间无法解析" : "平台未提供最近登录",
     lastRisk,
-    lastRiskReason: lastRisk ? null : lastRiskRaw ? "最近高危操作时间无法解析" : "上游未提供最近高危操作",
+    lastRiskReason: lastRisk ? null : lastRiskRaw ? "最近高危操作时间无法解析" : "平台未提供最近高危操作",
     status: status.label,
     statusReason: status.reason,
     rawId: rawId(row) || null,
@@ -131,11 +131,11 @@ function actorWords(event: Rec): { actor: string; reason: string | null } {
     const named = actor ? pickString(actor.name, actor.display_name, actor.displayName) : null;
     if (named) return { actor: named, reason: null };
     if (id) return { actor: shortCode({ id } as Rec), reason: null };
-    return { actor: "操作者待核实", reason: "上游未提供操作者" };
+    return { actor: "操作者待核实", reason: "平台未提供操作者" };
   }
   const human = pickString(event.responsibleHumanId, event.responsible_human_id);
   if (human) return { actor: shortCode({ id: human } as Rec), reason: null };
-  return { actor: "操作者待核实", reason: "上游未提供操作者" };
+  return { actor: "操作者待核实", reason: "平台未提供操作者" };
 }
 
 function objectWords(event: Rec): { object: string; reason: string | null } {
@@ -144,8 +144,8 @@ function objectWords(event: Rec): { object: string; reason: string | null } {
   const id = resource ? pickString(resource.id) : null;
   if (type && id) return { object: `${type} · ${shortCode({ id } as Rec)}`, reason: null };
   if (id) return { object: shortCode({ id } as Rec), reason: null };
-  if (type) return { object: type, reason: "上游未提供对象编号" };
-  return { object: "—", reason: "上游未提供操作对象" };
+  if (type) return { object: type, reason: "平台未提供对象编号" };
+  return { object: "—", reason: "平台未提供操作对象" };
 }
 
 function actionMeta(raw: string) {
@@ -170,7 +170,7 @@ function eventOf(raw: Rec): HighRiskRow | null {
     actor: actor.actor,
     actorReason: actor.reason,
     at,
-    atReason: at ? "" : atRaw ? "操作时间无法解析" : "上游未提供操作时间",
+    atReason: at ? "" : atRaw ? "操作时间无法解析" : "平台未提供操作时间",
     requestId: pickString(raw.correlationId, raw.correlation_id, raw.requestId, raw.request_id) ?? eventId,
     rawAction,
   };

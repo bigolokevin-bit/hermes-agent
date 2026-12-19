@@ -194,12 +194,12 @@ export function permissionLabel(raw: string): string {
 function permissionsOf(row: Rec): { words: string[]; raw: string[]; reason: string | null } {
   const value = row.permissions ?? row.permission_keys ?? row.permissionKeys ?? row.actions ?? row.action_keys;
   if (!Array.isArray(value)) {
-    return { words: [], raw: [], reason: '上游未提供关键权限' };
+    return { words: [], raw: [], reason: '平台未提供关键权限' };
   }
   const raw = value
     .map((item) => (typeof item === 'string' ? item.trim() : isRecord(item) ? pickString(item.key, item.code, item.name, item.action) : null))
     .filter((item): item is string => Boolean(item));
-  if (raw.length === 0) return { words: [], raw: [], reason: '上游未提供关键权限' };
+  if (raw.length === 0) return { words: [], raw: [], reason: '平台未提供关键权限' };
   return { words: raw.map(permissionLabel), raw, reason: null };
 }
 
@@ -211,13 +211,13 @@ function roleSource(row: Rec): { label: string; reason: string | null; raw: stri
   if (['builtin', 'system', 'default', 'platform'].includes(key)) return { label: '内置', reason: null, raw };
   if (['custom', 'user', 'tenant'].includes(key)) return { label: '自定义', reason: null, raw };
   if (raw) return { label: '—', reason: '来源值暂无法归类', raw };
-  return { label: '—', reason: '上游未提供来源', raw: null };
+  return { label: '—', reason: '平台未提供来源', raw: null };
 }
 
 function membersOf(row: Rec): { members: RoleMember[]; reason: string | null } {
   const value = row.members ?? row.users ?? row.member_list ?? row.memberList;
   if (!Array.isArray(value)) {
-    return { members: [], reason: '上游未提供成员明细' };
+    return { members: [], reason: '平台未提供成员明细' };
   }
   const members = value.map((item) => {
     if (typeof item === 'string') {
@@ -228,7 +228,7 @@ function membersOf(row: Rec): { members: RoleMember[]; reason: string | null } {
     }
     return { name: '未指派', code: '未指派', rawId: null };
   });
-  return { members, reason: members.length === 0 ? '上游返回空成员列表' : null };
+  return { members, reason: members.length === 0 ? '平台返回空成员列表' : null };
 }
 
 function numberOf(...values: unknown[]): number | null {
@@ -269,9 +269,9 @@ export function roleView(row: Rec): RoleView {
   const members = membersOf(row);
   return {
     name: name ?? '待核实',
-    nameReason: name ? null : '上游未提供角色名',
+    nameReason: name ? null : '平台未提供角色名',
     memberCount,
-    memberReason: memberCount === null ? '上游未提供成员数' : null,
+    memberReason: memberCount === null ? '平台未提供成员数' : null,
     permissions: permissions.words,
     permissionsRaw: permissions.raw,
     permissionsReason: permissions.reason,
@@ -281,7 +281,7 @@ export function roleView(row: Rec): RoleView {
     members: members.members,
     membersReason: members.reason,
     updatedAt,
-    updatedReason: updatedAt ? null : updatedRaw ? '更新时间无法解析' : '上游未提供更新时间',
+    updatedReason: updatedAt ? null : updatedRaw ? '更新时间无法解析' : '平台未提供更新时间',
     rawId: pickString(row.role_id, row.roleId, row.id, row.role_code, row.roleCode),
   };
 }

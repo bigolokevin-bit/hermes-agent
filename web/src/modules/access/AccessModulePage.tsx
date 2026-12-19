@@ -198,7 +198,7 @@ function RoleRow({
                 ))}
               </ul>
             ) : (
-              <span className="acc4-meta">{view.membersReason ?? "上游未提供成员明细"}</span>
+              <span className="acc4-meta">{view.membersReason ?? "平台未提供成员明细"}</span>
             )}
           </td>
         </tr>
@@ -320,7 +320,7 @@ function AdminTable({ rows }: { rows: Rec[] }) {
                 <td data-label="账号" data-testid="adm5-admin-account">
                   {view.name}
                   {view.code !== "未指派" ? ` · ${view.code}` : ""}
-                  {view.name === "未指派" ? <span className="acc4-meta">上游未提供姓名</span> : null}
+                  {view.name === "未指派" ? <span className="acc4-meta">平台未提供姓名</span> : null}
                 </td>
                 <td data-label="角色" data-testid="adm5-admin-role">
                   {view.role}
