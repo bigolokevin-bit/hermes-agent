@@ -24,7 +24,7 @@ import { fetchJSON } from "@/lib/api";
 const CONFIG_URL = "/api/config";
 const NO_TAIL = "上游不返回密钥尾号";
 const NO_FIELD = "上游无此字段";
-const NO_WRITE = "上游无密钥写口";
+const NO_WRITE = "平台未提供密钥写入口";
 
 export interface ProviderRow {
   name: string;

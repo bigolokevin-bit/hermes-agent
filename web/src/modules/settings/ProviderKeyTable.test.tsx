@@ -104,7 +104,7 @@ describe("Provider 密钥表 2.1", () => {
       expect(button.disabled).toBe(true);
       expect(button.getAttribute("aria-disabled")).toBe("true");
       expect(button.getAttribute("data-available")).toBe("0");
-      expect(button.getAttribute("title")).toContain("上游无密钥写口");
+      expect(button.getAttribute("title")).toContain("平台未提供密钥写入口");
     }
     await act(async () => {
       rotate.dispatchEvent(new MouseEvent("click", { bubbles: true }));
