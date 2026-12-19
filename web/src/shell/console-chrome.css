@@ -180,3 +180,14 @@ main[class*="overflow-y-auto"] {
     animation: none;
   }
 }
+/* ── PC-4/R-PC-1：1920 内容列受控（2026-12-19）─────────────────────────────
+ * design.md §9 R-PC-1：1920×1080 下主内容列 ≤1600px、两侧留白均分。
+ * 侧栏 208px + 内容区 ≈1712px 超限；.pane 与 .console-module-frame 是壳层
+ * 仅有的两个承载盒（见上方两层面契约块），此处加 max-width 上限并居中。
+ * 本块只约束宽度与居中，不改「透明/无框/无圆角」承载盒契约；1440/1366 档
+ * 内容区窄于 1600 不受影响。判据：R-PC-1 运行时探针（内容列 ≤1600 且居中）。 */
+.pane,
+.console-module-frame {
+  max-width: var(--content-max-w);
+  margin-inline: auto;
+}

@@ -113,6 +113,9 @@
   --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,"Segoe UI",sans-serif;
   --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Songti SC","Noto Serif SC",Georgia,serif;
   --side:208px;
+  /* PC-4/R-PC-1：主内容列上限（design.md §9，1920×1080 ≤1600px 居中）；
+   * console-chrome.css 消费本令牌，令牌本体不写散落在组件样式里。 */
+  --content-max-w:1600px;
   --bar:27px;
 }
 
