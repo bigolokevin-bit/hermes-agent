@@ -113,6 +113,15 @@ function pageOwnName(
   return entry.demo === true ? entry.label : meta.label;
 }
 
+/** PC-4b 项6：壳层 tab 标题覆盖表（`path:tabId` → 本页真名）。routes.ts 的
+ * label 保持账上原值——「运行记录」已被 /operations 的账行占用（routeContract：
+ * 可见 label 唯一/同名同路由），:179 的 label「运行」不能改；顶栏 h1 按
+ * (path, tab) 出真名：/work?tab=runs → 「运行记录」（与其 dataSource 措辞同源）。
+ * 本表只影响顶栏标题，不动面包屑/返回钮/导航计数，也不改路由表。 */
+const TAB_PAGE_TITLES: Readonly<Record<string, string>> = {
+  "/work:runs": "运行记录",
+};
+
 /** 分组段的可点目标（推导自路由表）。目标等于当前地址时不给链接：不链自己。 */
 function groupCrumb(module: ConsoleModule, meta: ConsoleModuleMeta, current: string): Crumb {
   const home = groupHomeHref(module);
@@ -163,7 +172,9 @@ export function consoleSurface(
   // 本页名归 h1 独占——末段与 h1 同字即「自指面包屑」，2026-12-18 裁定全站去重，
   // 不只 /overview：每个模块落地页都会把页面名念两遍（Oracle B1/C9）。
   if (hit.entry.kind !== "detail-zone") {
-    const name = pageOwnName(hit.entry, meta, pathname);
+    // PC-4b 项6：tab 级标题覆盖优先于模块名（见 TAB_PAGE_TITLES）。
+    const tabName = TAB_PAGE_TITLES[`${hit.entry.path}:${hit.entry.tabId}`];
+    const name = tabName ?? pageOwnName(hit.entry, meta, pathname);
     return withBack([groupCrumb(hit.entry.module, meta, current)], name, current);
   }
 

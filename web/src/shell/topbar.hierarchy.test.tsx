@@ -164,6 +164,20 @@ describe("层级 · 模块页/别名页面包屑（/metrics 实测缺陷的回�
     expect(mustText("url-probe")).toBe(must(segs[0].href, "第一段 href"));
   });
 
+  it("PC-4b 项6：/work?tab=runs 顶栏标题出「运行记录」（壳层 tab 覆盖，routes.ts label 不动）", () => {
+    renderTopBar("/work?tab=runs");
+    expect(topbarTitle()).toBe("运行记录");
+    // 账行 label 保持原值「运行」（routeContract 可见 label 唯一/同名同路由契约），
+    // 覆盖只发生在顶栏标题这一层。
+    const hit = must(findRoute("/work?tab=runs"), "runs 账行");
+    expect(hit.entry.label).toBe("运行");
+  });
+
+  it("PC-4b 项6：/work（任务 tab）标题不受覆盖表影响", () => {
+    renderTopBar("/work");
+    expect(topbarTitle()).not.toBe("运行记录");
+  });
+
   it("模块列表页 /employees：只有分组一段（运营），首段回分组首页，标题是本页名", () => {
     // 覆盖规格 Scenario: 停留在模块列表页
     renderTopBar("/employees");
