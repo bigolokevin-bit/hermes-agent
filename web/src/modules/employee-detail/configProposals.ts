@@ -159,7 +159,7 @@ export function fetchProposalPage(
 ): Promise<ProposalPage> {
   return fetchJSON<unknown>(proposalListUrl(empId, filter, cursor, limit)).then((body) => {
     const page = readProposalPage(body);
-    if (!page) throw new Error("提案列表回包里没有 items 这一段，这一页读不到。");
+    if (!page) throw new Error("提案列表的返回里没有 items 这一段，这一页读不到。");
     return page;
   });
 }
@@ -171,7 +171,7 @@ export function proposalDetailUrl(empId: string, proposalId: string): string {
 
 export function fetchProposalDetail(empId: string, proposalId: string): Promise<Rec> {
   return fetchJSON<unknown>(proposalDetailUrl(empId, proposalId)).then((body) => {
-    if (!isRecord(body)) throw new Error("提案详情回包不是对象，这一条读不到。");
+    if (!isRecord(body)) throw new Error("提案详情的返回不是对象，这一条读不到。");
     return body;
   });
 }

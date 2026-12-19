@@ -127,7 +127,7 @@ export interface BridgeStateFacts {
  * `0 adapter(s) connected`。所以这里只能说「已配置 · 连接未确认」。
  */
 export const CONNECTION_UNVERIFIED_TITLE =
-  "上游只回报配置态（enabled/configured），不回报适配器是否真的连上；以 gateway.log 的 adapter(s) connected 为准。";
+  "服务端只回报配置态（enabled/configured），不回报适配器是否真的连上；以 gateway.log 的 adapter(s) connected 为准。";
 
 function factsTitle(facts: BridgeStateFacts): string {
   const flag = (value: boolean | null | undefined) =>
@@ -149,13 +149,13 @@ export function bridgeStateLabel(facts: BridgeStateFacts | null): {
   const f: BridgeStateFacts = facts ?? { stateRaw: null };
   const title = factsTitle(f);
   if (f.errorCode) {
-    return { text: `上游报错 · ${f.errorCode}`, tone: "bad", title: `上游回报 error_code=${f.errorCode}。${title}` };
+    return { text: `服务端报错 · ${f.errorCode}`, tone: "bad", title: `服务端回报 error_code=${f.errorCode}。${title}` };
   }
   if (f.gatewayRunning === false) {
     return {
       text: "网关未运行",
       tone: "warn",
-      title: `上游回报 gateway_running=false：网关进程没在跑，凭据再全也收不到消息。${title}`,
+      title: `服务端回报 gateway_running=false：网关进程没在跑，凭据再全也收不到消息。${title}`,
     };
   }
   if (f.configured === true && f.enabled === false) {
@@ -171,27 +171,27 @@ export function bridgeStateLabel(facts: BridgeStateFacts | null): {
         ? {
             text: "未配置",
             tone: "mut",
-            title: `上游同时回报 state=connected 与 configured=false，按配置态判为未配置。${title}`,
+            title: `服务端同时回报 state=connected 与 configured=false，按配置态判为未配置。${title}`,
           }
         : { text: "已配置 · 连接未确认", tone: "warn", title: `${CONNECTION_UNVERIFIED_TITLE}${title}` };
     case "not_configured":
-      return { text: "缺凭据", tone: "warn", title: `上游回报 not_configured：必填凭据没配齐。${title}` };
+      return { text: "缺凭据", tone: "warn", title: `服务端回报 not_configured：必填凭据没配齐。${title}` };
     case "disabled":
       return f.configured === false
-        ? { text: "未配置", tone: "mut", title: `上游回报 disabled 且 configured=false。${title}` }
-        : { text: "未启用", tone: "mut", title: `上游回报 disabled：配置在，但渠道没有启用。${title}` };
+        ? { text: "未配置", tone: "mut", title: `服务端回报 disabled 且 configured=false。${title}` }
+        : { text: "未启用", tone: "mut", title: `服务端回报 disabled：配置在，但渠道没有启用。${title}` };
     case "pending_restart":
-      return { text: "待重启", tone: "warn", title: `上游回报 pending_restart：改动要等网关重启才生效。${title}` };
+      return { text: "待重启", tone: "warn", title: `服务端回报 pending_restart：改动要等网关重启才生效。${title}` };
     case "startup_failed":
-      return { text: "启动失败", tone: "bad", title: `上游回报 startup_failed。${title}` };
+      return { text: "启动失败", tone: "bad", title: `服务端回报 startup_failed。${title}` };
     case "gateway_stopped":
-      return { text: "网关未运行", tone: "warn", title: `上游回报 gateway_stopped。${title}` };
+      return { text: "网关未运行", tone: "warn", title: `服务端回报 gateway_stopped。${title}` };
     case "fatal":
-      return { text: "致命错误", tone: "bad", title: `上游回报 fatal。${title}` };
+      return { text: "致命错误", tone: "bad", title: `服务端回报 fatal。${title}` };
     case null:
-      return { text: "状态未上报", tone: "mut", title: `上游没有回报这个平台的状态。${title}` };
+      return { text: "状态未上报", tone: "mut", title: `服务端没有返回这个平台的状态。${title}` };
     default:
-      return { text: `状态未识别：${f.stateRaw}`, tone: "mut", title: `上游回报了未识别的 state=${f.stateRaw}。${title}` };
+      return { text: `状态未识别：${f.stateRaw}`, tone: "mut", title: `服务端回报了未识别的 state=${f.stateRaw}。${title}` };
   }
 }
 

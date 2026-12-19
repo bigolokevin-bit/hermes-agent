@@ -173,7 +173,7 @@ function num(value: unknown): number | null {
 
 function reasonOf(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  return message.trim() || "读口不可达";
+  return message.trim() || "数据不可达";
 }
 
 function useHeaderStats(employeeId: string): HeaderStats {
@@ -204,12 +204,12 @@ function useHeaderStats(employeeId: string): HeaderStats {
         const failed = num(rec.failed);
         const runsPhase: StatPhase =
           runs === null
-            ? { phase: "missing", reason: "回包缺 totals.runs" }
+            ? { phase: "missing", reason: "返回数据缺 totals.runs" }
             : { phase: "ok", value: String(runs) };
         const denom = (succeeded ?? 0) + (failed ?? 0);
         const successPhase: StatPhase =
           succeeded === null || failed === null
-            ? { phase: "missing", reason: "回包缺 totals.succeeded / totals.failed" }
+            ? { phase: "missing", reason: "返回数据缺 totals.succeeded / totals.failed" }
             : denom === 0
               ? {
                   phase: "ok",
@@ -264,7 +264,7 @@ function useHeaderStats(employeeId: string): HeaderStats {
       .then((body): StatPhase => {
         const rec = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
         const items = Array.isArray(rec.items) ? rec.items : null;
-        if (!items) return { phase: "missing", reason: "回包无 items 数组" };
+        if (!items) return { phase: "missing", reason: "返回数据无 items 数组" };
         const open = items.filter((item) => {
           const row = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
           const status = typeof row.status === "string" ? row.status : "";
@@ -604,7 +604,7 @@ function BudgetLines({ budget }: { budget: HeaderBudget }) {
           );
         })}
         <p data-testid="ed5-budget-footnote">
-          今日无美元上限：上游只回 dailyTokens（token 预算，不折算成钱），本页不编今日金额上限。
+          今日无美元上限：服务端只回 dailyTokens（token 预算，不折算成钱），本页不编今日金额上限。
         </p>
       </details>
     </div>
@@ -647,9 +647,9 @@ const GATE_STATE_COPY: Record<GateChipVerdict, string> = {
 };
 
 const GATE_PENDING: HeaderGates = {
-  V1: { verdict: "unknown", source: "工位读口读取中…", pending: true },
+  V1: { verdict: "unknown", source: "工位信息读取中…", pending: true },
   V2: { verdict: "unknown", source: "有效配置读取中…", pending: true },
-  V3: { verdict: "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略无读口", pending: true },
+  V3: { verdict: "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略未接入", pending: true },
   V6: { verdict: "unknown", source: "发送审批证据读取中…", pending: true },
 };
 
@@ -684,9 +684,9 @@ function useHeaderGates(employeeId: string): HeaderGates {
             stations.status === "fulfilled"
               ? {
                   verdict: v1Verdict(stations.value),
-                  source: `工位读口 ${stations.value.length} 条；单腿＝群绑定 + active`,
+                  source: `工位信息 ${stations.value.length} 条；单腿＝群绑定 + active`,
                 }
-              : { verdict: "unknown", source: `工位读口不可用：${reasonOf(stations.reason)}` },
+              : { verdict: "unknown", source: `工位信息不可用：${reasonOf(stations.reason)}` },
           V2:
             config.status === "fulfilled"
               ? {
@@ -694,7 +694,7 @@ function useHeaderGates(employeeId: string): HeaderGates {
                   source: `有效配置：知识分区 ${config.value.scopes.length} 个 · 授权 ${config.value.grants.length} 条`,
                 }
               : { verdict: "unknown", source: `有效配置不可用：${reasonOf(config.reason)}` },
-          V3: { verdict: "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略无读口" },
+          V3: { verdict: "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略未接入" },
           V6:
             approvals.status === "fulfilled"
               ? {

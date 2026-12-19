@@ -180,7 +180,7 @@ export async function saveEmployeeIdentity(
     body: JSON.stringify(patch),
   });
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    throw new Error("后台说保存成功，但回包不是员工档案；请刷新页面核对。");
+    throw new Error("后台说保存成功，但返回的不是员工档案；请刷新页面核对。");
   }
   return body as Rec;
 }
@@ -509,7 +509,7 @@ export async function saveEmployeeAccessMode(
     body: JSON.stringify({ accessMode: mode }),
   });
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    throw new Error("后台说保存成功，但回包不是员工档案；请刷新页面核对。");
+    throw new Error("后台说保存成功，但返回的不是员工档案；请刷新页面核对。");
   }
   return body as Rec;
 }
@@ -1019,7 +1019,7 @@ export async function publishVersion(
     body: JSON.stringify(body),
   });
   if (!res || typeof res !== "object" || Array.isArray(res)) {
-    throw new Error("后台说发布成功，但回包不是版本对象；请刷新版本列表核对。");
+    throw new Error("后台说发布成功，但返回的不是版本对象；请刷新版本列表核对。");
   }
   return readPublishedVersion(res);
 }
@@ -1054,7 +1054,7 @@ export function versionFailure(err: unknown, latestLabel: string | null): Versio
   } else if (conflict) {
     text = `生效时间必须晚于上一版${latestLabel ? `（${latestLabel}）` : ""}。`;
   } else if (readOnly) {
-    text = `写口未接，已降级为只读。${failureLine(f)}`;
+    text = `写操作未接入，已降级为只读。${failureLine(f)}`;
   } else {
     text = `发布没有成功：${failureLine(f)}`;
   }
@@ -1163,7 +1163,7 @@ async function patchEmployeeProfile(empId: string, revision: number, patch: Rec)
     body: JSON.stringify(patch),
   });
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    throw new Error("后台说保存成功，但回包不是员工档案；请刷新页面核对。");
+    throw new Error("后台说保存成功，但返回的不是员工档案；请刷新页面核对。");
   }
   return body as Rec;
 }
@@ -1241,7 +1241,7 @@ function completeVersionBody(empId: string, versionRow: Rec | null): BudgetVersi
   if (!versionRow) {
     return {
       ok: false,
-      reason: "读不到当前生效版本（回包没有版本行），拼不出完整版本体；本条没有提交。",
+      reason: "读不到当前生效版本（返回里没有版本行），拼不出完整版本体；本条没有提交。",
     };
   }
   const missing = VERSION_PRESENT_FIELDS.filter((field) => !(field in versionRow));
@@ -1311,7 +1311,7 @@ export async function postEmployeeVersion(
     body: JSON.stringify(body),
   });
   if (!res || typeof res !== "object" || Array.isArray(res)) {
-    throw new Error("后台说版本已创建，但回包不是版本对象；请刷新版本列表核对。");
+    throw new Error("后台说版本已创建，但返回的不是版本对象；请刷新版本列表核对。");
   }
   return readPublishedVersion(res);
 }
@@ -1355,7 +1355,7 @@ export async function rollbackEmployeeVersion(
     body: JSON.stringify(body),
   });
   if (!res || typeof res !== "object" || Array.isArray(res)) {
-    throw new Error("后台说回滚已创建版本，但回包不是版本对象；请刷新版本列表核对。");
+    throw new Error("后台说回滚已创建版本，但返回的不是版本对象；请刷新版本列表核对。");
   }
   return readPublishedVersion(res);
 }
@@ -1417,7 +1417,7 @@ export function rollbackFailure(err: unknown, targetLabel: string | null): Rollb
   if (f.readOnly) {
     return {
       kind: "other",
-      text: `回滚写口未接，已降级为只读。${failureLine(f)}`,
+      text: `回滚写操作未接入，已降级为只读。${failureLine(f)}`,
       code: f.code,
       status: f.status,
       requestId: f.requestId,

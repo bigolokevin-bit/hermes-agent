@@ -376,8 +376,10 @@ describe("通信桥 7：实际生效凭据（本员工 vs 默认 profile 继承�
       container.querySelector("[data-testid='edcfg-bridge-effective']"),
       "实际生效凭据行",
     ).getAttribute("title");
-    expect(title).toContain(`profile=${SLUG}`);
-    expect(title).toContain("enabled");
+    // PC-2/3.2：可见串（屏上文案与 title）不带工程词；配置标识（slug）只进 title 供核对。
+    expect(title).toContain(SLUG);
+    expect(title).toContain("已启用并完成配置");
+    expect(title).not.toContain("profile");
   });
 
   it("本员工无配置、系统默认有 ⇒ 说默认配置已启用（含北京时间）、运行用默认凭据", async () => {
@@ -423,11 +425,11 @@ describe("通信桥 7：实际生效凭据（本员工 vs 默认 profile 继承�
       container.querySelector("[data-testid='edcfg-bridge-effective']"),
       "实际生效凭据行",
     ).getAttribute("title");
-    // 工程语言只进 title：profile 名与「profile 级继承」都在这里。
-    expect(title).toContain(`profile=${SLUG}`);
-    expect(title).toContain("profile=default");
-    expect(title).toContain("profile 级继承");
+    // PC-2/3.2：title 去工程词：slug 进括号；「沿用系统默认」替代 profile 级继承说法。
+    expect(title).toContain(SLUG);
+    expect(title).toContain("沿用系统默认");
     expect(title).toContain("不是本员工的绑定");
+    expect(title).not.toContain("profile");
   });
 
   it("本员工与系统默认都没有配置 ⇒ 如实说两边都没有", async () => {

@@ -212,7 +212,7 @@ export function verifyBridgeReadback(
   for (const key of intent.clear_env) {
     if (row.setKeys.includes(key)) issues.push(`${fieldLabel(spec, key)} 读回仍有值`);
   }
-  if (intent.enabled && row.stateRaw === "disabled") issues.push("上游仍把该平台报为未启用");
+  if (intent.enabled && row.stateRaw === "disabled") issues.push("服务端仍把该平台报为未启用");
   return issues;
 }
 

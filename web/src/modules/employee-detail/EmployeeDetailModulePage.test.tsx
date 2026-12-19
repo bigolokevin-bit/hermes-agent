@@ -257,11 +257,11 @@ describe("EmployeeDetailModulePage — 能力与技能节（配置竖栏 · reus
     expect(card).toBeTruthy();
     // 缺 skillCount → 「—」，不回退成 0（缺失与真 0 必须可区分）。
     expect(qid("edcfg-cap-field-count")?.textContent).toBe("—");
-    expect(qid("edcfg-cap-field-refs")?.textContent).toBe("0 项挂载（真 0）");
+    expect(qid("edcfg-cap-field-refs")?.textContent).toBe("0 项挂载（确实是 0）");
     expect(qid("edcfg-cap-field-refs")?.getAttribute("title")).toContain("skillRefs 为空集");
     expect(card?.textContent).not.toMatch(/技能数\s*0 项/);
     // 矩阵读口没有按员工过滤的能力：本页前端筛选，口径常驻。
-    expect(qid("edcfg-cap-note")?.textContent).toContain("矩阵读口不支持按员工过滤，本页为前端筛选");
+    expect(qid("edcfg-cap-note")?.textContent).toContain("能力矩阵不支持按员工过滤，本页为前端筛选");
   });
 
   it("a matrix row for another employee is never borrowed (honest empty row state)", async () => {
@@ -514,7 +514,7 @@ describe("EmployeeDetailModulePage — sessions zone R52", () => {
     expect(qid("ed9-sessions-time-0")?.textContent).toBe("2026-11-19 10:30");
     // 缺渠道=「—」+原因；缺计数=「—」+原因；无时间=「—」。
     expect(qid("ed9-sessions-channel-1")?.textContent).toBe("—");
-    expect(qid("ed9-sessions-channel-1")?.getAttribute("title")).toContain("没有回传");
+    expect(qid("ed9-sessions-channel-1")?.getAttribute("title")).toContain("没有返回");
     expect(qid("ed9-sessions-count-1")?.textContent).toBe("—");
     expect(qid("ed9-sessions-time-1")?.textContent).toBe("—");
     expect(container.textContent).not.toContain("cs_AAAA1111BBBB2222CCCC");
@@ -1461,6 +1461,23 @@ describe("EmployeeDetailModulePage — 配置写口（身份 / 生命周期 / �
     expect(qid("edcfg-id-status")?.textContent).toContain("已写入档案（版本 6）");
     expect(qid("edcfg-id-revision")?.textContent).toBe("版本 6");
     expect((qid("edcfg-id-input-title") as HTMLInputElement).value).toBe("资深产品助理");
+  });
+
+  it("PC-2/3.2: 责任账号优先显示服务端回传的人名，原始编号只进 title", async () => {
+    serveCalls(() => Promise.resolve({ ...EMPLOYEE, ownerUserId: "1", ownerName: "张三" }));
+    await renderAt(page, at("config"));
+    const ownerDd = qid("edcfg-id-field-owner");
+    expect(ownerDd?.textContent).toBe("张三");
+    expect(ownerDd?.getAttribute("title")).toContain("原始值：1");
+  });
+
+  it("PC-2/3.2: 未回传人名的责任账号退到可识别短形（human: → 真人操作），裸编号不进屏", async () => {
+    serveCalls(() => Promise.resolve({ ...EMPLOYEE, ownerUserId: "human:kevin" }));
+    await renderAt(page, at("config"));
+    const ownerDd = qid("edcfg-id-field-owner");
+    expect(ownerDd?.textContent).toBe("真人操作");
+    expect(ownerDd?.textContent).not.toContain("human:kevin");
+    expect(ownerDd?.getAttribute("title")).toContain("原始值：human:kevin");
   });
 
   it("身份：改部门走同一条 PATCH，体里带 department；声明同时说明不会生成新版本", async () => {
@@ -2846,7 +2863,7 @@ describe("EmployeeDetailModulePage — 工具与 MCP 的读口地址", () => {
       return Promise.resolve({});
     });
 
-    expect(qid("edcfg-mcp-failed")?.textContent).toContain("未接线");
+    expect(qid("edcfg-mcp-failed")?.textContent).toContain("尚未接入");
     expect(qid("edcfg-mcp-list")).toBeNull();
     expect(qid("edcfg-mcp-empty")).toBeNull();
   });

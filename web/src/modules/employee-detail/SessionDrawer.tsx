@@ -14,7 +14,7 @@
  *
  * 契约（CONSOLE-SESSIONS-SHAPE.md §3，2026-11-22 现网 BFF 实测原文见
  * worktree evidence/raw-sessions-detail-real.json）：
- *  - 详情读口一次全量返回 messages[]（按 seq ASC，无服务端分页）；前端对
+ *  - 详情一次全量返回 messages[]（按 seq ASC，无服务端分页）；前端对
  *    长会话只做「渲染切片」，切片注记必须如实报总数，禁截断后谎称全量；
  *  - citations「有才出现」：仅 assistant 行、且 citations 键存在并是非空
  *    数组时渲染引用区；缺键 / 空数组 / 非数组一律无引用区（后端契约保证
@@ -244,7 +244,7 @@ export default function SessionDrawer({ sessionId, onClose }: { sessionId: strin
       setDraft("");
       setSendNote(
         userSeq !== null && assistantSeq !== null
-          ? `服务端已落库并回执 seq：user #${userSeq}、assistant #${assistantSeq}。详情读口已重取，上屏行以服务端回传为准。`
+          ? `服务端已落库并回执 seq：user #${userSeq}、assistant #${assistantSeq}。详情已重取，上屏行以服务端回传为准。`
           : "服务端回执这一轮已落库，但载荷里没带可解析的 seq；屏上不猜，以重取的详情为准。",
       );
       setNonce((n) => n + 1);
@@ -315,7 +315,7 @@ export default function SessionDrawer({ sessionId, onClose }: { sessionId: strin
                 会话详情 · {shortCode(sessionId)}
               </h2>
               <p data-testid="sd-scope" className="mt-0.5 text-xs text-white/45">
-                消息流只读上屏 · 详情读口一次全量返回（无服务端分页）· 续跑走 /messages 写口
+                消息流只读上屏 · 详情一次全量返回（无服务端分页）· 续跑走 /messages 提交
               </p>
             </div>
             <button
@@ -392,9 +392,9 @@ export default function SessionDrawer({ sessionId, onClose }: { sessionId: strin
                 <Inbox className="h-6 w-6 text-white/40" />
                 <p className="text-sm">这个会话还没有消息。</p>
                 <p className="text-xs text-white/50">
-                  详情读口全量返回了 0 条消息（服务端真实空集，不是加载失败）。
+                  详情全量返回了 0 条消息（服务端真实空集，不是加载失败）。
                   {state.detail.declaredCount !== null && state.detail.declaredCount !== 0 ? (
-                    <> 读口同时声明 messageCount={state.detail.declaredCount}，两个数都如实上屏，以实际回传为准。</>
+                    <> 服务端同时声明 messageCount={state.detail.declaredCount}，两个数都如实上屏，以实际回传为准。</>
                   ) : null}
                 </p>
               </div>
@@ -439,7 +439,7 @@ export default function SessionDrawer({ sessionId, onClose }: { sessionId: strin
                               —
                             </span>
                           ) : row.content === "" ? (
-                            <span className="text-white/45" title="上游回传了空字符串内容。">
+                            <span className="text-white/45" title="服务端回传了空字符串内容。">
                               （空内容）
                             </span>
                           ) : (

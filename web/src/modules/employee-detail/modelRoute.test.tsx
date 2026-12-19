@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/api", () => ({ fetchJSON: vi.fn() }));
 import { fetchJSON } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
+import { failureCopy } from "@/components/console/failureCopy";
 import {
   MODEL_ROUTE_EMPTY,
   MODEL_ROUTE_UNMAPPED,
@@ -107,7 +108,8 @@ describe("useModelRoute — 侧栏卡读同一读口", () => {
     act(() => root.render(<Probe employeeId="emp_86A81CE8FF6F42E187BCF2B540" />));
     await settle();
     expect(container.textContent).toContain("failed|");
-    expect(container.textContent).toContain("读口失败：404 · profile not found");
+    expect(container.textContent).toContain(failureCopy("read_failed").headline);
+    expect(container.textContent).toContain("404 · profile not found");
   });
 
   it("回包没有模型：empty + 固定原因，不发第二个请求", async () => {

@@ -149,7 +149,7 @@ function beijingMinute(value: string | null): string {
   return `${t.getUTCFullYear()}-${p(t.getUTCMonth() + 1)}-${p(t.getUTCDate())} ${p(t.getUTCHours())}:${p(t.getUTCMinutes())}`;
 }
 
-/** 工程语言（profile 名、接口路径）只进 `title`；屏上文案只说事实。 */
+/** PC-2/3.2：可见串（屏上文案与 title）不带工程词；配置标识（slug）只进 title 供核对。 */
 function effectiveCredentialCopy(
   facts: EffectiveCredentialFacts,
   slug: string,
@@ -157,19 +157,19 @@ function effectiveCredentialCopy(
   if (facts.k === "own") {
     return {
       text: "本员工已单独绑定，运行使用本员工凭据",
-      title: `本员工 profile=${slug} 的 ${facts.platformNames.join(" / ")} 已 enabled 且 configured；运行时使用本员工 profile 的凭据。`,
+      title: `本员工的 ${facts.platformNames.join(" / ")} 通信桥配置（${slug}）已启用并完成配置；运行时使用本员工自己的凭据。`,
     };
   }
   if (facts.k === "inherited") {
     return {
       text: `本员工未单独绑定；系统默认配置已启用（更新于 ${beijingMinute(facts.defaultUpdatedAt)}），运行时会使用默认凭据`,
-      // 「继承」不是「绑定」：title 里点明这是 profile 级继承。
-      title: `本员工 profile=${slug} 自身没有 enabled 且 configured 的通信桥配置；运行时使用系统默认 profile（profile=default）的 ${facts.platformNames.join(" / ")} 配置。这是 profile 级继承，不是本员工的绑定。`,
+      // 「继承」不是「绑定」：title 里点明这是沿用系统默认。
+      title: `本员工自身没有已启用且已配置的通信桥配置（${slug}）；运行时使用系统默认的 ${facts.platformNames.join(" / ")} 配置。这是沿用系统默认，不是本员工的绑定。`,
     };
   }
   return {
     text: "本员工与系统默认都没有配置通信桥",
-    title: `本员工 profile=${slug} 与系统默认 profile 都没有 enabled 且 configured 的通信桥配置。`,
+    title: `本员工的通信桥配置（${slug}）与系统默认都没有已启用且已配置的配置。`,
   };
 }
 
@@ -273,7 +273,7 @@ function readbackLine(
   row: BridgeRow | null,
 ): { text: string; title: string } {
   if (!row) {
-    return { text: "读回里没有这个平台", title: `平台 ${spec.id} 未出现在重读回包里。` };
+    return { text: "读回里没有这个平台", title: `平台 ${spec.id} 未出现在重读结果里。` };
   }
   const label = bridgeStateLabel(row);
   const setLabels = row.setKeys.map((key) => fieldLabel(spec, key));
@@ -1115,7 +1115,7 @@ export function CommBridgeSection({ empId }: { empId: string }) {
         )}
 
         <p className="px-4 py-2 text-[11px] text-white/35" data-testid="edcfg-bridge-foot">
-          来源：/api/messaging/platforms?profile={slug ?? "—"}（键名在各自行内，值不上屏；保存时档案名随请求正文提交）
+          来源：本员工的通信桥配置（键名在各自行内，值不上屏；保存时随请求提交）
         </p>
       </CardContent>
     </Card>

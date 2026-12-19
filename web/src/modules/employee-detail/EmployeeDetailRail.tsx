@@ -627,7 +627,7 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
         </>,
         {
           availability: [
-            { label: "门禁判定 V1/V2/V3/V6", reason: "无独立判定读口；上方四行是审计可观测的门位事件，不等于判定结论" },
+            { label: "门禁判定 V1/V2/V3/V6", reason: "无独立判定来源；上方四行是审计可观测的门位事件，不等于判定结论" },
           ],
         },
       )}
@@ -688,9 +688,9 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
           availability: [
             ...(fail("tools") ? [{ label: "工具登记", reason: fail("tools") }] : []),
             ...(fail("mcp") ? [{ label: "MCP 服务器", reason: fail("mcp") }] : []),
-            ...(d.skills === null ? [{ label: "技能目录", reason: fail("skills") ?? "未回包" }] : []),
+            ...(d.skills === null ? [{ label: "技能目录", reason: fail("skills") ?? "未返回" }] : []),
           ],
-          note: !skillRefs.length ? "当前版本 skillRefs 为空集：0 项挂载是真 0，不是加载失败" : undefined,
+          note: !skillRefs.length ? "当前版本 skillRefs 为空集：0 项挂载确实是 0，不是加载失败" : undefined,
         },
       )}
 
@@ -741,13 +741,13 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
         {
           note:
             route.phase === "ready" || route.phase === "loading"
-              ? "主模型与上下文窗口读自该档 config.yaml（与配置页「模型与提示词」同一读口）；备用模型、温度、最大输出 token、单次超时、失败重试没有读写口。"
-              : "主模型没取到，就不再往下猜；其余五项本来就没有读写口。",
+              ? "主模型与上下文窗口读自该员工模型配置（与配置页「模型与提示词」同一来源）；备用模型、温度、最大输出 token、单次超时、失败重试没有对应配置项。"
+              : "主模型没取到，就不再往下猜；其余五项本来就没有对应配置项。",
           availability: [
             route.phase === "ready"
               ? {
                   label: "其余模型字段",
-                  reason: "config.yaml 只回传主模型与上下文窗口，温度/超时/重试没有读口",
+                  reason: "模型配置只返回主模型与上下文窗口，温度/超时/重试没有对应配置项",
                 }
               : {
                   label: "模型路由字段",
@@ -798,7 +798,7 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
           />
         </>,
         {
-          note: "分区页暂无承载：responsePolicy（triggers/mode/loopGuard/fallback）在配置页零读口",
+          note: "分区页暂无承载：responsePolicy（triggers/mode/loopGuard/fallback）在配置页没有对应配置项",
           availability: [
             ...(!policy ? [{ label: "响应策略", reason: "当前版本未回传 responsePolicy" }] : []),
             ...(fail("sessions") ? [{ label: "控制台会话", reason: fail("sessions") }] : []),
@@ -827,7 +827,7 @@ export function EmployeeDetailRail({ employeeId, hidden }: EmployeeDetailRailPro
         </>,
         {
           note: "人设取当前版本岗位说明（jobDescription 原文）；分区页暂无承载：配置页身份正文是 SOUL.md，与 jobDescription 不同源",
-          availability: [{ label: "语气 / 长度 / 禁止项", reason: "版本读口只有 jobDescription，无独立性格字段" }],
+          availability: [{ label: "语气 / 长度 / 禁止项", reason: "版本只有 jobDescription，无独立性格字段" }],
         },
       )}
 

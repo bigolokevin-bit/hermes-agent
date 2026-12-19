@@ -127,7 +127,7 @@ export function sendFailureCopy(err: unknown): SendFailureCopy {
       case 502:
       case 503:
         return {
-          sentence: "上游这一轮没有答上来。按契约，失败的一轮一行消息都不落库；稍后可用同一请求号重试。",
+          sentence: "服务端这一轮没有答上来。按契约，失败的一轮一行消息都不落库；稍后可用同一请求号重试。",
           unknown: false,
         };
       case 0:

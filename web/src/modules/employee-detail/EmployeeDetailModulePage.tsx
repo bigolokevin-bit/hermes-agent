@@ -582,7 +582,7 @@ function readSessions(body: unknown): ChatRow[] {
 
 /** R52: 渠道人话；未知值「待核实」，缺值「—」+原因，绝不猜。 */
 function channelLabel(raw: string | null | undefined): { text: string; title?: string } {
-  if (!raw) return { text: "—", title: "上游没有回传该会话的渠道信息。" };
+  if (!raw) return { text: "—", title: "服务端没有返回该会话的渠道信息。" };
   const c = raw.trim().toLowerCase();
   if (c === "feishu" || c === "lark") return { text: "飞书" };
   if (c === "wecom" || c === "wechatwork") return { text: "企业微信" };
@@ -594,7 +594,7 @@ function channelLabel(raw: string | null | undefined): { text: string; title?: s
 
 /** 会话状态人话：已知取值给字，未知「待核实」+ 原值 title，缺值「—」。 */
 function sessionStatusLabel(raw: string | null): { text: string; title?: string } {
-  if (!raw) return { text: "—", title: "上游没有回传该会话的状态。" };
+  if (!raw) return { text: "—", title: "服务端没有返回该会话的状态。" };
   switch (raw.trim().toLowerCase()) {
     case "active":
     case "open":
@@ -1268,7 +1268,13 @@ function IdentityEditor({
               title: pickString(d.lifecycleState) ? `原始值：${pickString(d.lifecycleState)}` : FIELD_MISSING_TITLE,
             },
             { id: "version", label: "当前版本", value: version ? shortCode(version) : FIELD_MISSING, title: version ?? FIELD_MISSING_TITLE },
-            { id: "owner", label: "责任账号", value: owner ?? FIELD_MISSING, title: owner ? undefined : FIELD_MISSING_TITLE },
+            {
+              id: "owner",
+              label: "责任账号",
+              // PC-2/3.2：优先服务端回传的人名，退而求可识别短形；原始编号只进 title 供核对。
+              value: pickString(d.ownerName, d.owner_name, d.owner) ?? (owner ? actorLabel(owner) : null) ?? FIELD_MISSING,
+              title: owner ? `原始值：${owner}` : FIELD_MISSING_TITLE,
+            },
             { id: "created", label: "创建时间", num: true, value: pickString(d.createdAt) ? beijing(pickString(d.createdAt)) : FIELD_MISSING, title: pickString(d.createdAt) ? "北京时间，精确到分" : FIELD_MISSING_TITLE },
             { id: "updated", label: "更新时间", num: true, value: pickString(d.updatedAt) ? beijing(pickString(d.updatedAt)) : FIELD_MISSING, title: pickString(d.updatedAt) ? "北京时间，精确到分" : FIELD_MISSING_TITLE },
           ]}
@@ -1323,7 +1329,7 @@ function linksFailure(err: unknown): Extract<LinksState, { k: "not_wired" | "fai
  // 404 + console.unknown_route：这条读口在当前环境还没接上（SB2 未同步期），
  // 不是「没有绑定」也不是权限问题——必须与真空集区分开。
  if (api?.status === 404 && code === "console.unknown_route") {
- return { k: "not_wired", message: failureCopy("not_wired", { port: "身份绑定读口" }).headline };
+ return { k: "not_wired", message: failureCopy("not_wired", { port: "身份绑定" }).headline };
  }
  const r = toResourceError(err);
  const text = r.code ? `${r.message}（${r.code}）` : r.message;
@@ -1621,7 +1627,7 @@ function TransitionConfirm({
                   data-testid="edcfg-life-handover-input"
                   value={handover}
                   onChange={(e) => setHandover(e.target.value)}
-                  placeholder="员工读口不可用时可填交接人工号"
+                  placeholder="员工信息读不到时可填交接人工号"
                   disabled={saving}
                 />
               )}
@@ -1703,9 +1709,9 @@ function PermissionSection({ empId }: { empId: string }) {
         const gates: Array<{ key: string; name: string; verdict: GateVerdict | "policy"; source: string }> = [
           // 门名逐字取 1.1 全站口径（V1 群@ / V2 ReBAC / V3 引用 / V6 审批），
           // 不再另起第二套称呼（workbench-ia 2.5）。
-          { key: "V1", name: "群@", verdict: v1, source: stations.phase === "failed" ? `工位读口不可用：${stations.message}` : stations.phase === "ready" ? `工位读口 items=${stations.data.length}（单腿判定）` : "工位读口读取中…" },
+          { key: "V1", name: "群@", verdict: v1, source: stations.phase === "failed" ? `工位信息不可用：${stations.message}` : stations.phase === "ready" ? `工位信息 items=${stations.data.length}（单腿判定）` : "工位信息读取中…" },
           { key: "V2", name: "ReBAC", verdict: v2, source: `有效配置 ${grants.length} 条授予 · 知识分区 ${configViewFrom(cfg).scopes.length} 个` },
-          { key: "V3", name: "引用", verdict: GATE_READ_PORTS.V3.decidable ? v3Gate() : "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略无读口" },
+          { key: "V3", name: "引用", verdict: GATE_READ_PORTS.V3.decidable ? v3Gate() : "policy", source: GATE_READ_PORTS.V3.reason ?? "强制引用策略未接入" },
           { key: "V6", name: "审批", verdict: v6, source: evidence.phase === "failed" ? `审批证据不可用：${evidence.message}` : evidence.phase === "ready" ? `决策证据 ${evidence.data.length} 条` : "审批证据读取中…" },
         ];
         return (
@@ -2104,7 +2110,7 @@ function AccessEditor({
           </p>
         ) : null}
         <p className="edw-write-note" data-testid="edcfg-access-members-note">
-          名单来自服务端读口：人数与成员以最近一次读取为准，增删后会自动重读。
+          名单来自服务端：人数与成员以最近一次读取为准，增删后会自动重读。
         </p>
       </div>
 
@@ -2516,7 +2522,7 @@ function CapabilitySection({ empId }: { empId: string }) {
               <ZoneEmpty
                 testid="edcfg-cap"
                 title="矩阵里没有这位员工的行"
-                hint="矩阵读口返回全量行，本页按 employeeId 前端匹配；匹配不到就是没有该员工的能力行，不拿别人的行冒充。"
+                hint="能力矩阵返回全量行，本页按员工在前端匹配；匹配不到就是没有该员工的能力行，不拿别人的行冒充。"
               />
             );
           }
@@ -2531,13 +2537,13 @@ function CapabilitySection({ empId }: { empId: string }) {
                 <SectionKv
                   prefix="edcfg-cap-field"
                   rows={[
-                    { id: "count", label: "技能数", num: true, value: count === null ? "—" : `${count} 项`, title: count === 0 ? "真 0：矩阵行 skillCount=0，不是加载失败" : undefined },
-                    { id: "refs", label: "挂载引用", value: refs.length ? refs.join(" · ") : "0 项挂载（真 0）", title: refs.length ? undefined : "当前矩阵行 skillRefs 为空集" },
+                    { id: "count", label: "技能数", num: true, value: count === null ? "—" : `${count} 项`, title: count === 0 ? "确实是 0：能力矩阵行 skillCount=0，不是加载失败" : undefined },
+                    { id: "refs", label: "挂载引用", value: refs.length ? refs.join(" · ") : "0 项挂载（确实是 0）", title: refs.length ? undefined : "当前矩阵行 skillRefs 为空集" },
                   ]}
                 />
                 <SourceLine source="能力矩阵" at={at} testid="edcfg-source-capability" />
                 <p className="px-4 py-2 text-[11px] text-white/45" data-testid="edcfg-cap-note">
-                  矩阵读口不支持按员工过滤，本页为前端筛选。
+                  能力矩阵不支持按员工过滤，本页为前端筛选。
                 </p>
               </CardContent>
             </Card>
@@ -2555,7 +2561,7 @@ function CapabilitySection({ empId }: { empId: string }) {
           ) : skills.phase === "denied" || skills.phase === "error" ? (
             <p className="px-4 py-3 text-xs text-white/55" data-testid="edcfg-skills-failed">
               {skills.message}
-              {skills.code ? `（上游 code=${skills.code}）` : ""}
+              {skills.code ? `（服务端 code=${skills.code}）` : ""}
               <button type="button" onClick={skillsRetry} className="ml-2 underline underline-offset-2">重试</button>
             </p>
           ) : skills.phase === "empty" ? (
@@ -2694,13 +2700,13 @@ body: JSON.stringify({ enabled, profile: profileName, all_channels: true }),
             <p className="px-4 py-3 text-xs text-white/50">读取中…</p>
           ) : tools.phase === "denied" || tools.phase === "error" ? (
             <p className="px-4 py-3 text-xs text-white/55" data-testid="edcfg-tools-failed">
-              工具清单上游暂不可用。
-              {tools.code ? `（上游 code=${tools.code}）` : ""}
+              工具清单服务端暂不可用。
+              {tools.code ? `（服务端 code=${tools.code}）` : ""}
               <button type="button" onClick={toolsRetry} className="ml-2 underline underline-offset-2">重试</button>
             </p>
           ) : tools.phase === "empty" ? (
             <p className="px-4 py-3 text-xs text-white/55" data-testid="edcfg-tools-empty">
-              工具读口返回空集（真 0，不是加载失败）。
+              工具清单返回空集（确实是 0，不是加载失败）。
             </p>
           ) : (
             <ul className="divide-y divide-white/5" data-testid="edcfg-tools-groups">
@@ -2764,13 +2770,13 @@ body: JSON.stringify({ enabled, profile: profileName, all_channels: true }),
             <p className="px-4 py-3 text-xs text-white/50">读取中…</p>
           ) : mcp.phase === "denied" || mcp.phase === "error" ? (
             <p className="px-4 py-3 text-xs text-white/55" data-testid="edcfg-mcp-failed">
-              MCP 服务器读口未接线。
-              {mcp.code ? `（上游 code=${mcp.code}）` : ""}
+              MCP 服务器尚未接入。
+              {mcp.code ? `（服务端 code=${mcp.code}）` : ""}
               <button type="button" onClick={mcpRetry} className="ml-2 underline underline-offset-2">重试</button>
             </p>
           ) : mcp.phase === "empty" ? (
             <p className="px-4 py-3 text-xs text-white/55" data-testid="edcfg-mcp-empty">
-              本租户尚未配置 MCP 服务器（服务端返回空集，是真 0）。
+              本租户尚未配置 MCP 服务器（服务端返回空集，确实是 0）。
             </p>
           ) : (
             <ul className="divide-y divide-white/5" data-testid="edcfg-mcp-list">
@@ -3233,7 +3239,7 @@ function VersionsSection({ empId }: { empId: string }) {
   if (versions.phase === "denied") return <ZoneDenied title="历史版本与对比" message={versions.message} requestId={versions.requestId} onRetry={retry} testid="edcfg-vers-denied" />;
   if (versions.phase === "error") return <ZoneError title="历史版本与对比" message={versions.message} requestId={versions.requestId} onRetry={retry} testid="edcfg-vers-error" />;
   if (versions.phase === "empty") {
-    return <ZoneEmpty testid="edcfg-vers-empty" title="该员工暂无版本记录" hint="版本读口按员工 id 查询，空集是服务端的真实回答；配置改动本身不需要版本，改动记录在「证据 → 审计」。" />;
+    return <ZoneEmpty testid="edcfg-vers-empty" title="该员工暂无版本记录" hint="版本按员工查询，空集是服务端的真实回答；配置改动本身不需要版本，改动记录在「证据 → 审计」。" />;
   }
   const effectiveIndex = effectiveVersionIndex(versions.data);
   const effective = effectiveIndex === null ? null : versions.data[effectiveIndex] ?? null;
@@ -3660,7 +3666,7 @@ function KnowledgeScopesCard({
             )}
             {spaces.phase === "denied" || spaces.phase === "error" ? (
               <p className="edw-write-note" data-testid="edcfg-knowledge-spaces-error">
-                分区读口不可用，无法新增可选分区：{spaces.message}
+                分区信息不可用，无法新增可选分区：{spaces.message}
                 <button type="button" className="ml-2 underline underline-offset-2" onClick={spacesRetry}>重试</button>
               </p>
             ) : null}
@@ -3732,7 +3738,7 @@ function KnowledgeSection({ empId }: { empId: string }) {
         prefix="edcfg-spaces"
         render={(rows) =>
           rows.length === 0 ? (
-            <ZoneEmpty testid="edcfg-spaces" title="本租户暂无知识分区" hint="分区读口返回空集是服务端的真实回答，不是加载失败。" />
+            <ZoneEmpty testid="edcfg-spaces" title="本租户暂无知识分区" hint="分区列表返回空集是服务端的真实回答，不是加载失败。" />
           ) : (
             <Card data-testid="edcfg-spaces">
               <CardContent className="p-0">
@@ -3772,7 +3778,7 @@ function KnowledgeSection({ empId }: { empId: string }) {
               </div>
               {page.rows.length === 0 ? (
                 <p className="px-4 py-3 text-xs text-white/55" data-testid="edcfg-docs-empty">
-                  文档读口返回空集（真 0，不是加载失败）。
+                  文档列表返回空集（确实是 0，不是加载失败）。
                 </p>
               ) : (
                 <ul className="divide-y divide-white/5" data-testid="edcfg-docs-list">
@@ -3869,7 +3875,7 @@ function ModelSection({ empId }: { empId: string }) {
           <p className="text-xs text-white/55" data-testid="edcfg-model-note">
             这位员工的编号无法映射到运行时档案名（需要至少一位数字或字母），因此本页不展示模型与人设。
           </p>
-          <SourceLine source="无读口" at={null} testid="edcfg-source-model" />
+          <SourceLine source="暂无来源" at={null} testid="edcfg-source-model" />
         </CardContent>
       </Card>
     );
@@ -3889,7 +3895,7 @@ function ModelSection({ empId }: { empId: string }) {
         ) : profiles.phase === "error" || soul.phase === "error" ? (
           <p className="px-4 py-3 text-xs text-white/60" data-testid="edcfg-model-error">
             运行时档案读不到（{profiles.phase === "error" ? profiles.message : soul.phase === "error" ? soul.message : ""}），
-            此处不猜值；恢复后重开本节即可。
+            此处不编造数值；恢复后重开本节即可。
           </p>
         ) : rec === null ? (
           <p className="px-4 py-3 text-xs text-white/55" data-testid="edcfg-model-absent">
@@ -4091,7 +4097,7 @@ function TasksZone({ empId }: { empId: string }) {
 
 /** 耗时人话：只有起止都真才计算；缺任何一段都是「—」+原因，不估。 */
 function runDuration(startedAt: string | null, endedAt: string | null): { text: string; title?: string } {
-  if (!startedAt || !endedAt) return { text: "—", title: endedAt ? "上游没有回传开始时间" : "运行还没有结束（或未回传结束时间）" };
+  if (!startedAt || !endedAt) return { text: "—", title: endedAt ? "服务端没有返回开始时间" : "运行还没有结束（或未回传结束时间）" };
   const a = Date.parse(startedAt);
   const b = Date.parse(endedAt);
   if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return { text: "—", title: "起止时间无法计算耗时" };
@@ -4146,7 +4152,7 @@ function RunsZone({ empId }: { empId: string }) {
       <ZoneEmpty
         testid="ed5-runs-empty"
         title="该员工暂无运行记录"
-        hint="这是按员工筛选后的真实结果（运行读口按 employeeId 过滤），不是加载失败；没有拿别人的运行凑数。"
+        hint="这是按员工筛选后的真实结果（运行记录按员工过滤），不是加载失败；没有拿别人的运行凑数。"
       />
     );
   }
@@ -4384,7 +4390,7 @@ function UsageZone({ empId, onRetry }: { empId: string; onRetry?: () => void }) 
         <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,0.7fr)_minmax(0,0.9fr)_minmax(0,1.1fr)] gap-2 border-b border-border px-4 py-2 text-xs text-muted-foreground sm:grid">
           <span>周期</span>
           <span title="运行数取 /api/run-stats（employeeId 白名单参数，实测真过滤）。">运行数</span>
-          <span title="实扣成本只认真实扣费账本 /api/budget-usage 的 costUsd：真 0 写 $0.00，缺行写「—」。">实扣成本 USD</span>
+          <span title="实扣成本只认真实扣费账本：确实是 0 写 $0.00，缺行写「—」。">实扣成本 USD</span>
           <span title="采集时刻只取 payload 顶层 ISO asOf，绝不取本机时钟；asOfSource 见悬停。">采集时刻</span>
         </div>
         <ul className="divide-y divide-border">
@@ -4522,14 +4528,14 @@ function ApprovalsZone({ empId }: { empId: string }) {
             <p className="text-sm">{all.length === 0 ? APPROVAL_EMPTY_SENTENCE : "当前聚合页没有匹配记录"}</p>
             <p className="text-xs text-white/50">
               {all.length === 0
-                ? "审批读口聚合为空集：不是加载失败，也不是把缺失当 0。"
+                ? "审批聚合为空集：不是加载失败，也不是把缺失当 0。"
                 : `服务端返回聚合 ${all.length} 条，本页按申请人前端筛选后为 0 条；仅代表当前聚合页没有匹配记录，不宣称该员工全局没有审批，也不放宽口径凑数。`}
             </p>
             {/* 口径常驻：无论有行还是空集，审批读口都不是按员工过滤的。 */}
             <p
               className="px-4 pb-3 pt-1 text-[11px] text-white/45"
               data-testid="ed8-appr-note"
-              title="实测（本代次）：requestedBy/employeeId/assignee 参数都不改变返回集合（聚合 16 行含他人行）；本页按 requestedBy 的 id 前端筛选，该员工 9 条口径由回包派生。"
+              title="实测（本代次）：requestedBy/employeeId/assignee 参数都不改变返回集合（聚合 16 行含他人行）；本页按 requestedBy 的 id 前端筛选，该员工 9 条口径由返回数据派生。"
             >
               服务端未按员工过滤，本页为前端筛选（聚合 {all.length} 条中该员工 0 条）。
             </p>
@@ -4546,7 +4552,7 @@ function ApprovalsZone({ empId }: { empId: string }) {
           <p
             className="px-4 pt-3 text-[11px] text-white/45"
             data-testid="ed8-appr-note"
-            title="实测（本代次）：requestedBy/employeeId/assignee 参数都不改变返回集合（聚合 16 行含他人行）；本页按 requestedBy 的 id 前端筛选，该员工 9 条口径由回包派生。"
+            title="实测（本代次）：requestedBy/employeeId/assignee 参数都不改变返回集合（聚合 16 行含他人行）；本页按 requestedBy 的 id 前端筛选，该员工 9 条口径由返回数据派生。"
           >
             服务端未按员工过滤，本页为前端筛选（聚合 {all.length} 条中该员工 {mine.length} 条）。
           </p>
@@ -4675,7 +4681,7 @@ function AuditZone({ empId }: { empId: string }) {
           ))}
         </ul>
         <p className="px-4 py-2 text-[11px] text-white/45" data-testid="ed5-zone-audit-scope">
-          口径：审计读口按 resourceId=该员工工号做服务端过滤（实测不同工号返回不同集合），与审批区的前端筛选不是一回事。
+          口径：审计按该员工工号做服务端过滤（实测不同工号返回不同集合），与审批区的前端筛选不是一回事。
         </p>
       </CardContent>
     </Card>
@@ -4704,7 +4710,7 @@ function SessionsZone({ empId }: { empId: string }) {
           <Inbox className="h-6 w-6 text-white/40" />
           <p className="text-sm">该员工暂无可查会话。</p>
           <p className="text-xs text-white/50">
-            请求带了该员工的 employeeId（读口白名单参数），这是服务端的真实空集；不是加载失败，也不在这里造会话。
+            请求带了该员工的工号（服务端允许的过滤参数），这是服务端的真实空集；不是加载失败，也不在这里造会话。
           </p>
         </CardContent>
       </Card>
@@ -4758,7 +4764,7 @@ function SessionsZone({ empId }: { empId: string }) {
                   <span
                     className="text-xs text-white/55"
                     data-testid={`ed9-sessions-count-${i}`}
-                    title={row.messages === null ? "上游没有回传该会话的消息数或轮次。" : undefined}
+                    title={row.messages === null ? "服务端没有返回该会话的消息数或轮次。" : undefined}
                   >
                     {row.messages === null ? "—" : `${row.messages} 条`}
                   </span>

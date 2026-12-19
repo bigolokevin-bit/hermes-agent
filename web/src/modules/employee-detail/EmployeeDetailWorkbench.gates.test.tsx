@@ -122,7 +122,7 @@ describe("EmployeeDetailWorkbench 四门 chips（2.3）", () => {
     expect(verdict("V1")).toBe("unknown");
     expect(chip("V1")).toContain("待核实");
     const title = must(container.querySelector('[data-testid="ed5-gate-V1"]'), "节点").getAttribute("title") ?? "";
-    expect(title).toContain("工位读口不可用");
+    expect(title).toContain("工位信息不可用");
     expect(title).toContain("401");
     // V2 腿成功但判据不满足 → 真实 fail（区别于读口失败）
     expect(verdict("V2")).toBe("fail");

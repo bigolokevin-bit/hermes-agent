@@ -12,6 +12,7 @@
 import { useEffect, useState } from "react";
 import { fetchJSON } from "@/lib/api";
 import { ApiError } from "@/lib/api-error";
+import { failureCopy } from "@/components/console/failureCopy";
 import { employeeProfileName } from "@/modules/chat/employeeProfile";
 import { modelInfoUrl } from "./modelChoice";
 
@@ -29,8 +30,8 @@ export type ModelRoute =
     };
 
 export const MODEL_ROUTE_UNMAPPED = "员工编号无法映射到运行时档案名，本卡不猜当前模型。";
-export const MODEL_ROUTE_EMPTY = "该档 config.yaml 没有写主模型，接口也没有回传 model。";
-export const MODEL_ROUTE_LOADING = "正在读该档 config.yaml。";
+export const MODEL_ROUTE_EMPTY = "该员工档案没有配置主模型，接口也没有返回模型。";
+export const MODEL_ROUTE_LOADING = "正在读取该员工的模型配置。";
 export const MODEL_ROUTE_NO_CONTEXT = "该档没有回传上下文窗口，不按默认值填。";
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -94,7 +95,8 @@ export function useModelRoute(employeeId: string): ModelRoute {
         if (!cancelled) setState(modelRouteOf(body));
       })
       .catch((err: unknown) => {
-        if (!cancelled) setState({ phase: "failed", reason: `读口失败：${readMessage(err)}` });
+        // PC-2/3.2：失败态话术走公共表（read_failed），原始码只作补充。
+    if (!cancelled) setState({ phase: "failed", reason: `${failureCopy("read_failed").headline}（${readMessage(err)}）` });
       });
     return () => {
       cancelled = true;
