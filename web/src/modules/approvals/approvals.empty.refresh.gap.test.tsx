@@ -257,7 +257,7 @@ describe("R308b approvals empty refresh guards", () => {
     expect(exp.disabled, "export disabled at the empty station").toBe(true);
     const title = exp.getAttribute("title") ?? "";
     expect(title).toContain("不能导出");
-    expect(title).toContain("读口返回的是真实空集");
+    expect(title).toContain("数据源已确认没有数据");
     // 强点分文不花：零 Blob 零 createObjectURL 零请求。
     const { blobs, urlCalls } = await forcedExportTrap();
     expect(blobs.length, "forced click builds zero Blob").toBe(0);

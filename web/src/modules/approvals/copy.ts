@@ -184,7 +184,7 @@ export const RECORDS_IDLE_SENTENCE = "处理记录未读取";
 /** 读取中的过程句（不摆空列表、不摆骨架行）。 */
 export const RECORDS_LOADING_SENTENCE = "处理记录读取中。";
 /** 真读回 0 行——「没有记录」与「读不到」是两句话，不许互相冒充。 */
-export const RECORDS_EMPTY_SENTENCE = "这条单没有带回处理记录（审计读口本次答 0 行）。";
+export const RECORDS_EMPTY_SENTENCE = "这条单没有带回处理记录（审计数据源本次答 0 行）。";
 /** 403/401/404/5xx/网络失败共用的首句。 */
 export const RECORDS_UNAVAILABLE_SENTENCE = "处理记录暂不可用";
 /** 无权限档（403/404 同体）的正文句。 */
@@ -195,12 +195,12 @@ export const RECORDS_DENIED_SENTENCE = "审计台账对这条单没有开放，�
  * 请求编号另由可复制载体给出，缺号时明说「未记录编号」。
  */
 export function recordsFailureSentence(status: number): string {
-  if (status === 0) return "连不上审计读口，请确认服务已启动后重新读取。";
+  if (status === 0) return "连不上审计数据源，请确认服务已启动后重新读取。";
   if (status === 401) return "登录状态没有带上这条读取，请重新登录后再读取一次。";
   if (isDenied(status)) return RECORDS_DENIED_SENTENCE;
-  if (status === 400) return "这条读取没被审计读口接受（它要求至少一个过滤条件），请重新读取一次。";
+  if (status === 400) return "这条读取没被审计数据源接受（它要求至少一个过滤条件），请重新读取一次。";
   if (status >= 500) return "审计服务在处理这条读取时出了错，请稍后重新读取。";
-  return "审计读口这次没有答成，处理记录保持未读取。";
+  return "审计数据源这次没有答成，处理记录保持未读取。";
 }
 
 /* ------------------------------------------------------------------ *

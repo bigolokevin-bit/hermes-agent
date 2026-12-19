@@ -1177,7 +1177,7 @@ describe("R70 queue state consistency (apv-state-*)", () => {
     expect(qa("apv-state-empty-text")?.textContent).toContain("该条件下无审批");
     // 汇总条计数位不显 0 冒充空集
     expect(qa("apv6-summary-pending")?.textContent).toContain("—");
-    expect(qa("apv6-summary-pending")?.getAttribute("title")).toContain("真实空集");
+    expect(qa("apv6-summary-pending")?.getAttribute("title")).toContain("已确认没有数据");
     const clear = qa("apv-state-clear") as HTMLButtonElement | null;
     expect(clear, "clear exit for filtered empty").toBeTruthy();
     await act(async () => {
@@ -1346,7 +1346,7 @@ describe("R72 action availability matrix (apv-gates-*)", () => {
     );
     await waitFor(() => !!qa("apv-state-empty"), "empty panel");
     expect(dis("apv7-export")).toBe(true);
-    expect(ttl("apv7-export")).toContain("真实空集");
+    expect(ttl("apv7-export")).toContain("已确认没有数据");
     expect(dis("apv-sort-title"), "sort remains usable in a true empty set").toBe(false);
     expect(qa("apr5-retry"), "retry belongs to error only").toBeNull();
     expect(qa("apv-state-retry")).toBeNull();

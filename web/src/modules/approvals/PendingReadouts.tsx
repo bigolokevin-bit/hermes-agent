@@ -79,7 +79,7 @@ export function WaitCell({ iso, testid }: { iso: string | null; testid: string }
   const now = useNowOnce();
   if (ms === null || now === null) {
     return (
-      <span data-testid={testid} title="读口没有给出提交时间，等待时长计算不了。">
+      <span data-testid={testid} title="数据源没有给出提交时间，等待时长计算不了。">
         —
       </span>
     );
@@ -178,7 +178,7 @@ export function ApprovalMetricBand({
         testid="apr5-band-pending"
         label="待批"
         value={String(pending)}
-        title="来自审批统计读口的待处理数；与下方待办队列同租户。"
+        title="来自审批统计数据源的待处理数；与下方待办队列同租户。"
         tone={pending > 0 ? "warn" : undefined}
       />,
     );
@@ -213,7 +213,7 @@ export function ApprovalMetricBand({
         testid="apr5-band-approved"
         label="近 7 天通过"
         value={String(approved)}
-        title="按无状态列表里 7 天内处理完成的通过单计；读口不给总数，这不等于 7 天全量。"
+        title="按无状态列表里 7 天内处理完成的通过单计；数据源不给总数，这不等于 7 天全量。"
       />,
     );
   }
@@ -224,7 +224,7 @@ export function ApprovalMetricBand({
         testid="apr5-band-rejected"
         label="驳回"
         value={String(rejected)}
-        title="按无状态列表里 7 天内处理完成的驳回单计；读口不给总数，这不等于 7 天全量。"
+        title="按无状态列表里 7 天内处理完成的驳回单计；数据源不给总数，这不等于 7 天全量。"
       />,
     );
   }

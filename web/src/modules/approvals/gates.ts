@@ -45,7 +45,7 @@ export function gateReason(phase: Phase): string {
     case "denied":
       return "没有读取权限（或该面尚未开放）";
     case "empty":
-      return "读口返回的是真实空集";
+      return "数据源已确认没有数据";
     default:
       return "";
   }
@@ -97,7 +97,7 @@ export function actionGates(phase: Phase, rowCount: number): ApprovalsGates {
       toggle: deny("行内展开"),
       detail: deny("打开详情"),
       summary: deny("点选状态桶"),
-      retry: go("重试读取：再向读口要一次。"),
+      retry: go("重试读取：再向数据源要一次。"),
     };
   }
   if (phase === "denied") {
@@ -114,11 +114,11 @@ export function actionGates(phase: Phase, rowCount: number): ApprovalsGates {
     return {
       export: { enabled: false, title: `不能导出：${reason}，没有可导出的行；恢复列表后自动可用。` },
       // 真实空集不锁排序控件：排序态保留，刷新出数据后即刻可用。
-      sort: go(`按当前已加载 ${rowCount} 条本地排序（空集下排序态保留，恢复数据后即可用）。`),
+      sort: go(`按当前已加载 ${rowCount} 条本地排序（已确认没有数据时排序态保留，恢复数据后即可用）。`),
       toggle: { enabled: false, title: `不能行内展开：${reason}，没有可展开的行。` },
       detail: { enabled: false, title: `不能打开详情：${reason}，没有可打开的记录。` },
       summary: go("点击＝把该状态写进既有的 ?status= 筛选（刷新与分享可复现）。"),
-      retry: go("重新向读口取一次（真实空集也值得刷新确认；这不是失败重试入口）。"),
+      retry: go("重新向数据源取一次（已确认没有数据也值得刷新确认；这不是失败重试入口）。"),
     };
   }
   return {
@@ -130,6 +130,6 @@ export function actionGates(phase: Phase, rowCount: number): ApprovalsGates {
     toggle: go("就地展开预览（不跳转、不产生新请求；Esc 或再点收起）。"),
     detail: go("点开行主体打开详情（URL 写入 ?id=，粘贴链接可复现）。"),
     summary: go("点击＝把该状态写进既有的 ?status= 筛选（刷新与分享可复现）。"),
-    retry: go("刷新列表：再向读口要一次。"),
+    retry: go("刷新列表：再向数据源要一次。"),
   };
 }

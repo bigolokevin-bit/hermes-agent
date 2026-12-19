@@ -120,7 +120,7 @@ describe("console-release-surface 2.4：上线回滚 blocked + 版本内容回�
   it("对外上线回滚写明不可回滚与原因，且不给按钮", async () => {
     await render();
     expect(text("apr5-release-rollback-launch-state")).toContain("当前不可回滚");
-    expect(text("apr5-release-rollback-launch-reason")).toContain("没有对外上线（发布）的回滚写口");
+    expect(text("apr5-release-rollback-launch-reason")).toContain("没有对外上线（发布）的回滚写操作");
     expect(q("apr5-release-rollback-launch")?.querySelector("button")).toBeNull();
     expect(text("apr5-release-rollback-config-note")).toContain("回滚=用这个版本的内容新建一个版本");
   });

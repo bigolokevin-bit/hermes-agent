@@ -70,15 +70,15 @@ describe("console-release-surface 3.0：?view=release 渲染服务端权威上�
     await render("/approvals?tab=pending&view=release", <ApprovalsPendingModulePage />);
     for (const key of ["lifecycle", "access", "live-config", "decision"]) {
       expect(q(`apr5-release-action-${key}`)).not.toBeNull();
-      expect(text(`apr5-release-port-${key}`)).toContain("写口已实测");
+      expect(text(`apr5-release-port-${key}`)).toContain("写操作已实测");
     }
     // 3.0：发布记录已有服务端读口（overview.releases），不再是缺口；
     // 生效目标已可观察（active 工位），渠道只剩写口缺。
     expect(q("apr5-release-gap-history")).toBeNull();
     const gaps = ["rollback", "channel"].map((key) => text(`apr5-release-gap-${key}`));
     for (const gap of gaps) expect(gap).not.toBe("");
-    expect(gaps[0]).toContain("缺写口");
-    expect(gaps[1]).toContain("读口已接、写口仍缺");
+    expect(gaps[0]).toContain("缺写操作");
+    expect(gaps[1]).toContain("数据源已接、保存能力仍未提供");
     expect(text("apr5-release-no-fixtures")).toContain("不写示例行");
     expect(text("apr5-release-no-fixtures")).toContain("配置已保存");
     // 已有的「配置发布审批」骨架卡仍只声明缺读口，不摆示例行。

@@ -472,9 +472,9 @@ useEffect(() => {
             data-testid="apr5-history-count"
             title={
               list.rows.some((row) => row.rawId === null)
-                ? "已加载条数：读口没有给总数的字段，这里只报已加载；含可能重复——有行没带稳定单据标识，无法跨页判重。计数随筛选窗口变化。"
+                ? "已加载条数：数据源没有给总数的字段，这里只报已加载；含可能重复——有行没带稳定单据标识，无法跨页判重。计数随筛选窗口变化。"
 
-                : "已加载条数：读口没有给总数的字段，这里只报已加载；计数随筛选窗口变化。"
+                : "已加载条数：数据源没有给总数的字段，这里只报已加载；计数随筛选窗口变化。"
             }
           >
           {list.phase === "loading"
@@ -568,7 +568,7 @@ useEffect(() => {
               value={kind}
               onChange={(value) => setKind(value)}
               className="apr5-select"
-              title="类型＝当前已加载行内的变更类型过滤（读口不支持 kind 参数，本地筛选不产生新请求）。"
+              title="类型＝当前已加载行内的变更类型过滤（数据源不支持 kind 参数，本地筛选不产生新请求）。"
               options={kindOptions}
             />
             <span className="apr5-filterbar__grow" />
@@ -699,7 +699,7 @@ useEffect(() => {
                   className="min-w-0 break-words text-xs text-muted-foreground"
                   data-testid="apv8-scope-note"
                   data-apv8-scope-note="local-search"
-                  title="实测：本页读口带 q/keyword/title 任一参数都与不带时返回同一全量（同集合），后台不做关键字过滤；为避免「假服务端搜索」，这里只做前端本地过滤。"
+                  title="实测：本页数据源带 q/keyword/title 任一参数都与不带时返回同一全量（同集合），后台不做关键字过滤；为避免「假服务端搜索」，这里只做前端本地过滤。"
                 >
                   仅在当前已加载 {list.rows.length} 条内搜索；关键字是前端本地过滤，不产生新请求（实测后台 q/keyword/title 参数被忽略）。
                   {hasMore ? (
@@ -872,7 +872,7 @@ useEffect(() => {
                         ? "带服务端游标续取下一页（追加时按单号去重，重复行不上屏）。"
                         : aggregated
                           ? "聚合视图按 8 个状态扇出取齐，跨状态没有续页游标：这里已到末页，但合并结果按单页上限截断，服务端并不承诺这就是全量。切到单一状态可按游标续取。"
-                          : "服务端没有给出下一页游标：已到末页。读口不给总数，这不等于服务端承诺屏上这些就是全量。"
+                          : "服务端没有给出下一页游标：已到末页。数据源不给总数，这不等于服务端承诺屏上这些就是全量。"
                     }
                     prefix={list.loadingMore ? <Spinner className="h-3.5 w-3.5" /> : <RefreshCw className="h-3.5 w-3.5" />}
                   >

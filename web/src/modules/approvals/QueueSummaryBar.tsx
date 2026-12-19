@@ -54,7 +54,7 @@ export function denominatorReadout(facts: DenominatorFacts): {
   if (total !== null) {
     return {
       text: `共 ${total} 条 / 已加载 ${loaded} 条`,
-      reason: "总数来自读口顶层的 total 键（契约升级腿，现网实测未出现）；「已加载」是已累计的行数。",
+      reason: "总数来自数据源顶层的 total 键（契约升级腿，现网实测未出现）；「已加载」是已累计的行数。",
       note: "",
     };
   }
@@ -63,15 +63,15 @@ export function denominatorReadout(facts: DenominatorFacts): {
     return {
       text,
       reason:
-        "读口顶层没有 total 键（实测 keys=[items,nextCursor]），服务端还给了下一页游标：屏上这些不是全部，按已加载条数推算总数会撒谎，故不推算、不报总数。",
-      note: "读口不给总数：这里只报已加载条数，点「加载更多」按服务端游标继续取。",
+        "数据源顶层没有 total 键（实测 keys=[items,nextCursor]），服务端还给了下一页游标：屏上这些不是全部，按已加载条数推算总数会撒谎，故不推算、不报总数。",
+      note: "数据源不给总数：这里只报已加载条数，点「加载更多」按服务端游标继续取。",
     };
   }
   if (aggregated) {
     return {
       text,
       reason:
-        "读口顶层没有 total 键（实测 keys=[items,nextCursor]）；「全部」由服务端逐状态扇出合并，跨状态游标恒为 None、合并后按单页上限截断：没有游标既不能证明这是全量，也不能证明已到末页，故不报总数。",
+        "数据源顶层没有 total 键（实测 keys=[items,nextCursor]）；「全部」由服务端逐状态扇出合并，跨状态游标恒为 None、合并后按单页上限截断：没有游标既不能证明这是全量，也不能证明已到末页，故不报总数。",
       note:
         "「全部」是服务端按 8 个状态扇出合并、再截断到单页上限的结果：没有下一页游标不等于这是全量，所以只报已加载条数（非全量），不报总数。",
     };
@@ -79,8 +79,8 @@ export function denominatorReadout(facts: DenominatorFacts): {
   return {
     text,
     reason:
-      "读口顶层没有 total 键（实测 keys=[items]），服务端也没有下一页游标：屏上这些是本次取回的全部记录，但总数仍未由读口给出，故不报总数、只报已加载条数。",
-    note: "读口不给总数，也没有下一页游标：上面是本次取回的全部记录（服务端未承诺这是全量），总数不推算。",
+      "数据源顶层没有 total 键（实测 keys=[items]），服务端也没有下一页游标：屏上这些是本次取回的全部记录，但总数仍未由数据源给出，故不报总数、只报已加载条数。",
+    note: "数据源不给总数，也没有下一页游标：上面是本次取回的全部记录（服务端未承诺这是全量），总数不推算。",
   };
 }
 
@@ -137,7 +137,7 @@ export function QueueSummaryBar({
     <div
       className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs"
       role="group"
-      aria-label="队列汇总（按同一请求已加载的行计，读口不给总数）"
+      aria-label="队列汇总（按同一请求已加载的行计，数据源不给总数）"
       data-testid="apv6-summary"
     >
       <span className="text-muted-foreground">
@@ -192,7 +192,7 @@ export function QueueSummaryBar({
             data-testid={`apv6-summary-risk-${bucket.value}`}
             title={
               down ??
-              `当前列表范围内的风险分布（同一份服务端返回的行算出）。风险档读口不支持按参数筛选，故为只读展示。${countScope}`
+              `当前列表范围内的风险分布（同一份服务端返回的行算出）。风险档数据源不支持按参数筛选，故为只读展示。${countScope}`
             }
             className="text-muted-foreground"
           >

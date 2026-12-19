@@ -243,7 +243,7 @@ export function readReleaseOverview(payload: unknown): ReleaseOverview | null {
     };
   } else {
     // 没有可用的 releases 段：按「读不到」展示，不拿空列表冒充「没有记录」。
-    releases = { state: "unavailable", items: [], detail: "回包里没有可用的 releases 段。" };
+    releases = { state: "unavailable", items: [], detail: "接口返回里没有可用的 releases 段。" };
   }
 
   return { employees, releases, asOf: str(body.asOf) };
@@ -263,7 +263,7 @@ function useReleaseOverview(): { state: Load<ReleaseOverview>; reload: () => voi
           setState({
             phase: "fail",
             kind: "error",
-            reason: "回包里没有可解析的发布面数据；不拿空列表冒充。",
+            reason: "接口返回里没有可解析的发布面数据；不拿空列表冒充。",
           });
           return;
         }
@@ -426,28 +426,28 @@ const ACTION_ROWS: ActionRow[] = [
     key: "lifecycle",
     label: "切换 lifecycle（上岗 / 停用）",
     to: "/employees",
-    port: "写口已实测：员工生命周期切换",
+    port: "写操作已实测：员工生命周期切换",
     where: "进员工详情 → 配置 → 生命周期",
   },
   {
     key: "access",
     label: "调访问三态（仅负责人 / 白名单 / 不限制）",
     to: "/employees",
-    port: "写口已实测：员工访问设置",
+    port: "写操作已实测：员工访问设置",
     where: "进员工详情 → 配置 → 权限与授权",
   },
   {
     key: "live-config",
     label: "改实时配置（身份、模型与提示词）",
     to: "/employees",
-    port: "写口已实测：员工实时配置六字段",
+    port: "写操作已实测：员工实时配置六字段",
     where: "进员工详情 → 配置 → 身份与组织 / 模型与提示词",
   },
   {
     key: "decision",
     label: "做审批决定（通过 / 驳回）",
     to: "/approvals?tab=pending",
-    port: "写口已实测：审批决策",
+    port: "写操作已实测：审批决策",
     where: "在待处理队列里对单张票做决定",
   },
 ];
@@ -578,7 +578,7 @@ function PublishOutcomeBlock({ employeeId, outcome }: { employeeId: string; outc
             </p>
           ) : null}
           {outcome.upstreamStatus !== null ? (
-            <p className="text-muted-foreground">上游状态 {outcome.upstreamStatus}。</p>
+            <p className="text-muted-foreground">平台状态 {outcome.upstreamStatus}。</p>
           ) : null}
           <FailureIds code={outcome.code} requestId={outcome.requestId} />
         </div>
@@ -907,7 +907,7 @@ function RollbackPanel({ employeeId, data, onApplied }: RollbackProps): ReactNod
           </span>
         </div>
         <p className="mt-1 text-xs text-muted-foreground" data-testid="apr5-release-rollback-launch-reason">
-          原因：没有对外上线（发布）的回滚写口，也没有「上一上线版本」指针（契约已逐项取证）。
+          原因：没有对外上线（发布）的回滚写操作，也没有「上一上线版本」指针（契约已逐项取证）。
           下面能回滚的是员工版本内容，不是对外上线记录；两者不混为一谈。
         </p>
       </div>
@@ -933,7 +933,7 @@ function RollbackPanel({ employeeId, data, onApplied }: RollbackProps): ReactNod
           <>
             {data.value.versions.length === 0 ? (
               <p className="mt-2 text-xs" data-testid="apr5-release-rb-nohistory">
-                版本读口没有回传历史行：不清楚有哪些版本，不猜。
+                版本数据源没有回传历史行：不清楚有哪些版本，不猜。
               </p>
             ) : (
               <ul className="mt-2 min-w-0 space-y-1" data-testid="apr5-release-rb-versions">
@@ -1200,7 +1200,7 @@ export function ReleaseSurface(): ReactNode {
           {overviewState.kind === "login"
             ? "需重新登录："
             : overviewState.kind === "unwired"
-              ? "读口未接通："
+              ? "数据源未接通："
               : "这次没能读到："}
           {overviewState.reason}
         </p>
@@ -1243,7 +1243,7 @@ export function ReleaseSurface(): ReactNode {
       <section className="min-w-0 space-y-2" data-testid="apr5-release-actions" aria-label="可执行的上线动作">
         <h3 className="text-sm font-medium">可执行的上线动作</h3>
         <p className="text-xs text-muted-foreground" data-testid="apr5-release-actions-note">
-          发布上线在本页直接走服务端写口（上方员工卡）；下面这些写口仍在员工配置 / 待处理队列里做。
+          发布上线在本页直接走服务端写操作（上方员工卡）；下面这些写操作仍在员工配置 / 待处理队列里做。
         </p>
         <ul className="min-w-0 space-y-2">
           {ACTION_ROWS.map((row) => (
@@ -1269,8 +1269,8 @@ export function ReleaseSurface(): ReactNode {
 
       <ReleaseGateCard />
 
-      <section className="min-w-0 space-y-2" data-testid="apr5-release-gaps" aria-label="暂无写口的上线环节">
-        <h3 className="text-sm font-medium">暂无写口的上线环节</h3>
+      <section className="min-w-0 space-y-2" data-testid="apr5-release-gaps" aria-label="暂无写操作的上线环节">
+        <h3 className="text-sm font-medium">暂无写操作的上线环节</h3>
         <ul className="min-w-0 space-y-2">
           <li
             className="min-w-0 rounded border border-dashed border-border p-3 text-xs"
@@ -1278,7 +1278,7 @@ export function ReleaseSurface(): ReactNode {
           >
             <b className="mr-2">发布回滚</b>
             <span className="text-muted-foreground">
-              缺写口：没有对外上线（发布）的回滚写口，也没有「上一上线版本」指针可回；本页不给发布回滚按钮，
+              缺写操作：没有对外上线（发布）的回滚写操作，也没有「上一上线版本」指针可回；本页不给发布回滚按钮，
               避免点了没反应。上方回滚面板里的版本内容回滚是另一件事，两者不混为一谈。
             </span>
           </li>
@@ -1288,13 +1288,13 @@ export function ReleaseSurface(): ReactNode {
           >
             <b className="mr-2">渠道绑定</b>
             <span className="text-muted-foreground">
-              读口已接、写口仍缺：生效目标现在可观察（发布面读口返回 active 工位，渠道可达性也是五项必过检查之一）；
-              渠道绑定的写口还没有，本页不给绑定编辑入口。
+              数据源已接、保存能力仍未提供：生效目标现在可观察（发布面数据源返回 active 工位，渠道可达性也是五项必过检查之一）；
+              渠道绑定的写操作还没有，本页不给绑定编辑入口。
             </span>
           </li>
         </ul>
         <p className="text-xs text-muted-foreground" data-testid="apr5-release-no-fixtures">
-          本页不写示例行；「已上线」只认服务端的 published 与发布写口回读，一次「配置已保存」不会被说成「已上线」。
+          本页不写示例行；「已上线」只认服务端的 published 与发布写操作回读，一次「配置已保存」不会被说成「已上线」。
         </p>
       </section>
 
@@ -1305,7 +1305,7 @@ export function ReleaseSurface(): ReactNode {
         >
           <b className="mr-2">回滚基线（上一生效版本）</b>
           <span className="text-muted-foreground">
-            不可观察：版本读口只有当前版本与历史列表，没有「上一生效版本」指针；也没有对外上线的回滚写口。
+            不可观察：版本数据源只有当前版本与历史列表，没有「上一生效版本」指针；也没有对外上线的回滚写操作。
           </span>
         </li>
       </ul>

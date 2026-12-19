@@ -110,7 +110,7 @@ describe("AP-01 ① 队列里没有按已加载条数推算的总量", () => {
   it("an empty read says the read port gives no total instead of 「共 0 条」", async () => {
     await mount(() => ({ items: [] }), "/approvals");
     expect(text()).not.toContain("共 0 条");
-    expect(qa("apv6-summary-detail")?.textContent).toContain("读口不给总数");
+    expect(qa("apv6-summary-detail")?.textContent).toContain("数据源不给总数");
     // 空态不假造数字：分母句随可见行一起退场（分页条本就不出）。
     expect(qa("apv-page")).toBeNull();
   });

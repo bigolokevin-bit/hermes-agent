@@ -212,7 +212,7 @@ describe("3.0 服务端权威检查", () => {
     });
     await render();
     expect(q("apr5-release-overview-fail")).not.toBeNull();
-    expect(text("apr5-release-overview-fail")).toContain("回包里没有可解析的发布面数据");
+    expect(text("apr5-release-overview-fail")).toContain("接口返回里没有可解析的发布面数据");
     expect(q("apr5-release-overview-empty")).toBeNull();
   });
 

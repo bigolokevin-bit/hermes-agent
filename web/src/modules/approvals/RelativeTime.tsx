@@ -72,7 +72,7 @@ export function plainMinute(ms: number): string {
 }
 
 export const TIME_MISSING = "该字段未返回";
-const TIME_MISSING_TITLE = "读口没有回传这个时间字段，或它不是合法时间；这里不补当前时间。";
+const TIME_MISSING_TITLE = "数据源没有回传这个时间字段，或它不是合法时间；这里不补当前时间。";
 
 export function RelativeTime({ iso, testid }: { iso: string | null | undefined; testid?: string }) {
   const ms = epochOf(iso);

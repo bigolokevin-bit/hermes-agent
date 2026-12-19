@@ -292,7 +292,7 @@ describe("3.0 发布结局如实渲染", () => {
     expect(text(`apr5-release-publish-partial-line-${EMP}`)).toContain("待上岗");
     expect(text(`apr5-release-publish-partial-line-${EMP}`)).toContain("没有上线");
     expect(text(`apr5-release-publish-partial-msg-${EMP}`)).toBe("上游发布失败");
-    expect(text(`apr5-release-publish-partial-${EMP}`)).toContain("上游状态 502");
+    expect(text(`apr5-release-publish-partial-${EMP}`)).toContain("平台状态 502");
     expect(q(`apr5-release-publish-success-${EMP}`)).toBeNull();
     expect(overviewCalls()).toBe(before + 1);
   });

@@ -29,7 +29,7 @@ export interface TrailDef {
 
 /** 未接通维度的统一 title（总控 1.2 口径，逐字）。 */
 export const TRAIL_UNAVAILABLE_TITLE =
-  "上游 list_approvals 无 requestedBy/类型过滤参数，接线前不可筛";
+  "平台接口 list_approvals 无 requestedBy/类型过滤参数，接线前不可筛";
 
 export const TRAIL_DEFS: TrailDef[] = [
   {

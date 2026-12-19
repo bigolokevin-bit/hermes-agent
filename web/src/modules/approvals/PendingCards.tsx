@@ -132,7 +132,7 @@ function legSentence(leg: OverviewLeg, what: string): string {
     const ticket = leg.failure?.requestId ? `（请求编号 ${leg.failure.requestId}）` : "";
     return `${what}这次读取失败${reason}${ticket}。`;
   }
-  if (leg.state === "absent") return `缺读口：${what}没有接上，这一项不报。`;
+  if (leg.state === "absent") return `平台未提供：${what}，这一项不报。`;
   return "";
 }
 
@@ -140,7 +140,7 @@ function legSentence(leg: OverviewLeg, what: string): string {
 function legBadge(leg: OverviewLeg): string {
   if (leg.state === "loading") return "读取中";
   if (leg.state === "error") return failureCopy("label").headline;
-  if (leg.state === "absent") return "缺读口";
+  if (leg.state === "absent") return "平台未提供";
   if (leg.state === "idle") return "未查询";
   return "";
 }
@@ -215,7 +215,7 @@ export function TodayDoneCard({
         </>
       ) : null}
       <CardFoot testId="apr5-today-foot">
-        来源：审批无状态列表（单页，不追游标）· 窗口：北京日今日。这里是<strong>本页已加载行内</strong>的计数，不是全量；处理时间由读口给出才计入，平均耗时只对有起止时间的行求均值。
+        来源：审批无状态列表（单页，不追游标）· 窗口：北京日今日。这里是<strong>本页已加载行内</strong>的计数，不是全量；处理时间由数据源给出才计入，平均耗时只对有起止时间的行求均值。
         {phase === "ready" && leg.state === "ok" && done.length === 0 ? " 今天还没有办结任何申请。" : null}
         {legSentence(leg, "今日办结") ? ` ${legSentence(leg, "今日办结")}` : null}
       </CardFoot>
@@ -274,7 +274,7 @@ export function RecentRequestsCard({
         </>
       ) : null}
       <CardFoot testId="apr5-mine-foot">
-        范围：近 7 天提交的申请（含已过期与已消费），来源是同一条单页无状态列表，不追游标。当前审批节点没有读口，该列不渲染；本租户的控制台身份与申请发起人之间也没有绑定，所以不写「我」。
+        范围：近 7 天提交的申请（含已过期与已消费），来源是同一条单页无状态列表，不追游标。当前审批节点没有数据源，该列不渲染；本租户的控制台身份与申请发起人之间也没有绑定，所以不写「我」。
         {phase === "ready" && leg.state === "ok" && requests.length === 0 ? " 近 7 天没有读到申请；最多列最近 6 条。" : null}
         {legSentence(leg, "近 7 天申请") ? ` ${legSentence(leg, "近 7 天申请")}` : null}
       </CardFoot>
@@ -372,14 +372,14 @@ export function LoadCard({
         {statsLeg.state === "idle"
           ? "范围：待办队列有条目时这一卡不再另读统计口，待批数按缺项不报；超时按 2 小时阈值从本页已加载的待办行计。"
           : statsLeg.state === "error"
-            ? `范围：待批数只来自审批统计读口，${legSentence(statsLeg, "审批统计读口")}本卡不报待批总数（不拿队列页行数顶替）；超时按 2 小时阈值从本页已加载的待办行计。`
+            ? `范围：待批数只来自审批统计数据源，${legSentence(statsLeg, "审批统计数据源")}本卡不报待批总数（不拿队列页行数顶替）；超时按 2 小时阈值从本页已加载的待办行计。`
             : statsLeg.state === "absent"
-              ? "范围：审批统计读口未接入，本卡不报待批总数（不拿队列页行数顶替）；超时按 2 小时阈值从本页已加载的待办行计。"
+              ? "范围：平台未提供审批统计数据源，本卡不报待批总数（不拿队列页行数顶替）；超时按 2 小时阈值从本页已加载的待办行计。"
               : statsLeg.state === "loading"
-                ? "范围：审批统计读口还在读，待批数先不报。"
+                ? "范围：审批统计数据源还在读，待批数先不报。"
                 : stats?.pending === null
-                  ? "范围：审批统计读口这次没有给出待批数，本卡不报总数。"
-                  : "范围：待批数来自审批统计读口；超时按 2 小时阈值从本页已加载的待办行计。"}
+                  ? "范围：审批统计数据源这次没有给出待批数，本卡不报总数。"
+                  : "范围：待批数来自审批统计数据源；超时按 2 小时阈值从本页已加载的待办行计。"}
         {" "}近 7 天通过与驳回按无状态列表（单页，不追游标）里已决的单计。
         {rowsLeg.state !== "ok" ? ` ${legSentence(rowsLeg, "全部申请清单")}` : ""}
       </CardFoot>
@@ -446,7 +446,7 @@ export function ReleaseGateCard(): ReactNode {
   return (
     <SkelCard
       label="配置发布审批"
-      action={<span className="apr5-minilink is-plain">缺读口</span>}
+      action={<span className="apr5-minilink is-plain">平台未提供</span>}
       data-testid="apr5-release-card"
     >
       {/* 缺读口卡没有数据腿：不摆表头/骨架行冒充「即将有数据」，
@@ -473,7 +473,7 @@ export function ReleaseChainCard(): ReactNode {
         <dt>失败回退</dt>
         <dd>校验失败即终止，不产生发布</dd>
       </dl>
-      <CardFoot>缺读口：本租户没有发布流水读口，这一卡只写发布链约定，不是本租户读数；发布动作也不在本页发起。</CardFoot>
+      <CardFoot>平台未提供：本租户没有发布流水数据源，这一卡只写发布链约定，不是本租户读数；发布动作也不在本页发起。</CardFoot>
     </SkelCard>
   );
 }
@@ -491,7 +491,7 @@ export function ReleaseChecksCard(): ReactNode {
           </div>
         ))}
       </div>
-      <CardFoot testId="apr5-checks-missing">缺读口：校验结果没有读口，这里只列校验项，不写通过或失败；接上读口后才会出现结果。</CardFoot>
+      <CardFoot testId="apr5-checks-missing">平台未提供：校验结果没有数据源，这里只列校验项，不写通过或失败；接上数据源后才会出现结果。</CardFoot>
     </SkelCard>
   );
 }

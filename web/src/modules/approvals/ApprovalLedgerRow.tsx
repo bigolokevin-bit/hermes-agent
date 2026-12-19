@@ -59,7 +59,7 @@ function durationOf(row: ApprovalRow): { text: string; title: string } {
   const from = epochOf(row.submittedAt);
   const to = epochOf(row.clockAt);
   if (from === null || to === null) {
-    return { text: "—", title: "读口没有同时给出提交时间与处理时间，计算不了耗时。" };
+    return { text: "—", title: "数据源没有同时给出提交时间与处理时间，计算不了耗时。" };
   }
   const seconds = Math.max(0, Math.round((to - from) / 1000));
   if (seconds < 60) return { text: `${seconds}s`, title: `提交到处理用时 ${seconds} 秒` };
@@ -129,7 +129,7 @@ function LedgerAuditRef({ row, index }: { row: ApprovalRow; index: AuditIndex })
   if (index.state === "error") {
     return (
       <span className="apr5-muted" title={index.reason ?? "审计数据源这次没有答上来"}>
-        审计侧读取失败：{index.reason ?? "读口没有答上来"}
+        审计侧读取失败：{index.reason ?? "数据源没有答上来"}
       </span>
     );
   }
@@ -325,7 +325,7 @@ export function ApprovalLedgerRow({
         <span
           className="apr5-lrow__kind"
           data-testid={`apr5-row-kind-${row.key}`}
-          title={row.changeKind.raw ?? "读口没有回传变更类型（changeKind/binding.changeKind）；屏上不推断。"}
+          title={row.changeKind.raw ?? "数据源没有回传变更类型（changeKind/binding.changeKind）；屏上不推断。"}
         >
           {row.changeKind.label}
         </span>
@@ -350,11 +350,11 @@ export function ApprovalLedgerRow({
           <LedgerAuditRef row={row} index={auditIndex} />
         </span>
       ) : (
-        <span className="apr5-lrow__ref" title={row.requestId ?? "读口未提供请求编号"}>
+        <span className="apr5-lrow__ref" title={row.requestId ?? "数据源未提供请求编号"}>
           {refCode}
         </span>
       )}
-      <span className="apr5-lrow__note" title={row.lastNote ?? "读口未提供这条审批的备注"}>
+      <span className="apr5-lrow__note" title={row.lastNote ?? "数据源未提供这条审批的备注"}>
         {noteClean ?? "—"}
       </span>
       <span

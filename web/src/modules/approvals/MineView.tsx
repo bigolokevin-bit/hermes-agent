@@ -18,14 +18,14 @@ export function MineClosedView() {
         我发起的
       </h2>
       <p className="apr5-mine__reason" data-testid="apr5-mine-reason">
-        上游 list_approvals 无 requestedBy 参数，本视图暂未开放。
+        平台接口 list_approvals 无 requestedBy 参数，本视图暂未开放。
       </p>
       <p className="apr5-mine__hint" data-testid="apr5-mine-hint">
         在
         <Link className="apr5-minilink" to="/approvals?tab=pending" data-testid="apr5-mine-back">
           全部待办
         </Link>
-        里按提审人列自行识别，或等上游补过滤参数后自动启用。
+        里按提审人列自行识别，或等平台补过滤参数后自动启用。
       </p>
     </section>
   );

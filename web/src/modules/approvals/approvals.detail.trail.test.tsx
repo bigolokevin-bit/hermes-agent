@@ -457,7 +457,7 @@ describe("AP-03 ② 内联处理记录", () => {
     expect(link, "响应带 eventId ⇒ 定位链是真的").toBeTruthy();
     expect(link!.getAttribute("href") ?? "").toContain("/audit?event=ev_53DF6B6D6BA74FF9B9BA4E6A1A");
     expect(text("apd12-count"), "读数与 total 各自说清").toContain("本次读回 3 行");
-    expect(text("apd12-count")).toContain("读口称共 3 条");
+    expect(text("apd12-count")).toContain("数据源称共 3 条");
   });
 
   it("响应不带 eventId ⇒ 不给 ?event= 链，只明说没有标识（禁编造）", async () => {

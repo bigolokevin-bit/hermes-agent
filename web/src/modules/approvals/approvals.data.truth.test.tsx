@@ -105,7 +105,7 @@ describe("审批负载卡：读口失败不得用页长顶总数（C-05）", () 
     expect(pendingNumber()).toBeNull();
     expect(foot).toContain("读取失败");
     expect(foot).toContain("本卡不报待批总数");
-    expect(foot).not.toContain("待批数来自审批统计读口");
+    expect(foot).not.toContain("待批数来自审批统计数据源");
   });
 
   it("读口未接入（答了但没这份数）与读取失败不同句", async () => {
@@ -115,7 +115,7 @@ describe("审批负载卡：读口失败不得用页长顶总数（C-05）", () 
     });
     const foot = mustText("apr5-load-foot");
     expect(pendingNumber()).toBeNull();
-    expect(foot).toContain("未接入");
+    expect(foot).toContain("平台未提供");
     expect(foot).not.toContain("读取失败");
   });
 
@@ -125,7 +125,7 @@ describe("审批负载卡：读口失败不得用页长顶总数（C-05）", () 
       all: { kind: "ok", body: { items: [] } },
     });
     expect(mustText("apr5-load-pending")).toBe("0");
-    expect(mustText("apr5-load-foot")).toContain("待批数来自审批统计读口");
+    expect(mustText("apr5-load-foot")).toContain("待批数来自审批统计数据源");
   });
 });
 

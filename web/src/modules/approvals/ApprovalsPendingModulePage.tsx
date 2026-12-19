@@ -505,7 +505,7 @@ const [bulkOpen, setBulkOpen] = useState(false);
     list.phase === "loading"
       ? "正在读取待处理审批…"
       : list.phase === "empty"
-        ? "本次读取没有返回待处理审批（读口不给总数）"
+        ? "本次读取没有返回待处理审批（数据源不给总数）"
         : list.phase === "denied"
           ? "审批申请暂不可用"
           : list.phase === "error"
@@ -1025,7 +1025,7 @@ const [bulkOpen, setBulkOpen] = useState(false);
         {list.phase === "error" || list.phase === "denied" ? (
           <p className="apr5-trail__note" data-testid="apr5-trail-fail">
             {list.phase === "error"
-              ? "队列读口这次没读成功：分组入口保留，失败原因与「刷新列表」在下面的队列区。"
+              ? "队列数据源这次没读成功：分组入口保留，失败原因与「刷新列表」在下面的队列区。"
               : "审批申请接口这次没有授权：分组入口保留，原因与重试在下面的队列区。"}
           </p>
         ) : null}
@@ -1048,7 +1048,7 @@ const [bulkOpen, setBulkOpen] = useState(false);
           flush
           label={QUEUE_CARD_LABEL}
           action={
-            <Link className="apr5-minilink" to="/approvals?tab=history" title="历史决策＝同一读口的八种结果视图，计数与列表同源。">
+            <Link className="apr5-minilink" to="/approvals?tab=history" title="历史决策＝同一数据源的八种结果视图，计数与列表同源。">
               看历史决策 →
             </Link>
           }
@@ -1269,7 +1269,7 @@ const [bulkOpen, setBulkOpen] = useState(false);
                     title={
                       list.next
                         ? "带服务端游标续取下一页（追加时按单号去重，重复行不上屏）。"
-                        : "服务端没有给出下一页游标：已到末页。读口不给总数，这不等于服务端承诺屏上就是全量。"
+                        : "服务端没有给出下一页游标：已到末页。数据源不给总数，这不等于服务端承诺屏上就是全量。"
                     }
                     prefix={list.loadingMore ? <Spinner className="h-3.5 w-3.5" /> : <RefreshCw className="h-3.5 w-3.5" />}
                   >

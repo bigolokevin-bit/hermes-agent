@@ -770,12 +770,12 @@ export function ProcessingRecords({ detail }: { detail: ApprovalDetail }): React
   const rows = fresh?.phase === "ready" ? sortRecordsByTime(fresh.page.rows) : [];
   const loaded = fresh !== null && fresh.phase !== "loading";
   const buttonTitle = id === null
-    ? "读口要求按审批单号过滤（实测只带 limit 会 400），这条单没带回单号，处理记录读不了——不编造 id。"
+    ? "数据源要求按审批单号过滤（实测只带 limit 会 400），这条单没带回单号，处理记录读不了——不编造 id。"
     : fresh?.phase === "loading"
       ? "这一轮读完成前重复点没有意义。"
       : loaded
-        ? "再向审计读口读一次这条单的处理记录（单次 GET，不轮询）。"
-        : "按这条单的审批单号向审计读口读一次处理记录；这是唯一读口的真数据，打开详情不会自动多发请求。";
+        ? "再向审计数据源读一次这条单的处理记录（单次 GET，不轮询）。"
+        : "按这条单的审批单号向审计数据源读一次处理记录；这是唯一数据源的真数据，打开详情不会自动多发请求。";
 
   return (
     <section className="ui-c-section" data-testid="apd12-records" aria-label="处理记录（审计事件·只读）">
@@ -797,12 +797,12 @@ export function ProcessingRecords({ detail }: { detail: ApprovalDetail }): React
       </div>
 
       {id === null ? (
-        <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="apd12-no-id" title="审计读口的过滤条件里，审批侧只有 resourceId 这一条腿；单据号没回传就没有合法输入，这里不猜一个号去查。">
-          {RECORDS_UNAVAILABLE_SENTENCE}——这条单没带回审批单号，读口没有可过滤的输入。
+        <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="apd12-no-id" title="审计数据源的过滤条件里，审批侧只有 resourceId 这一条腿；单据号没回传就没有合法输入，这里不猜一个号去查。">
+          {RECORDS_UNAVAILABLE_SENTENCE}——这条单没带回审批单号，数据源没有可过滤的输入。
         </p>
       ) : fresh === null ? (
-        <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="apd12-idle" title="审批状态没有单独的事件读口（GAP-APR-11），这一段保持手动读取：点上面的钮按本单号真读一次，不轮询、不自动叠加请求。">
-          {RECORDS_IDLE_SENTENCE}——点「读取处理记录」按本单号向审计读口读一次（手动，不轮询）。
+        <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="apd12-idle" title="审批状态没有单独的事件数据源（GAP-APR-11），这一段保持手动读取：点上面的钮按本单号真读一次，不轮询、不自动叠加请求。">
+          {RECORDS_IDLE_SENTENCE}——点「读取处理记录」按本单号向审计数据源读一次（手动，不轮询）。
         </p>
       ) : fresh.phase === "loading" ? (
         <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="apd12-loading">
@@ -810,7 +810,7 @@ export function ProcessingRecords({ detail }: { detail: ApprovalDetail }): React
         </p>
       ) : fresh.phase === "failed" ? (
         <div className="flex min-w-0 flex-col gap-1 text-xs" data-testid="apd12-failed">
-          <p className="min-w-0 break-words" title={`审计读口这一条的返回码：${fresh.status === -1 ? "响应形制不是列表" : `HTTP ${fresh.status}`}。审批主链路的读数不受影响，本段只说这一条腿。`}>
+          <p className="min-w-0 break-words" title={`审计数据源这一条的返回码：${fresh.status === -1 ? "响应形制不是列表" : `HTTP ${fresh.status}`}。审批主链路的读数不受影响，本段只说这一条腿。`}>
             <span className="text-warning">{RECORDS_UNAVAILABLE_SENTENCE}</span>——{fresh.sentence}
           </p>
           <p className="min-w-0 break-words">
@@ -823,8 +823,8 @@ export function ProcessingRecords({ detail }: { detail: ApprovalDetail }): React
           data-testid="apd12-empty"
           title={
             fresh.page.total === null
-              ? "读口这一条答 200，且没有带回事件列表以外的总数说明；这是「本次没有记录」，不是「读不到」。"
-              : `读口这一条答 200 并称共 ${fresh.page.total} 条；本单没有带回处理记录行。`
+              ? "数据源这一条答 200，且没有带回事件列表以外的总数说明；这是「本次没有记录」，不是「读不到」。"
+              : `数据源这一条答 200 并称共 ${fresh.page.total} 条；本单没有带回处理记录行。`
           }
         >
           {RECORDS_EMPTY_SENTENCE}
@@ -866,7 +866,7 @@ export function ProcessingRecords({ detail }: { detail: ApprovalDetail }): React
           </ul>
           <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="apd12-count">
             本次读回 {rows.length} 行
-            {fresh.page.total === null ? "（读口没给总数）" : `，读口称共 ${fresh.page.total} 条`}
+            {fresh.page.total === null ? "（数据源没给总数）" : `，数据源称共 ${fresh.page.total} 条`}
             {fresh.page.unreadable > 0 ? `；另有 ${fresh.page.unreadable} 行没能读成记录` : ""}
             {fresh.page.next ? "；还有下一页（本段只贴这一页，翻页请到审计台账）" : ""}。
           </p>
@@ -938,7 +938,7 @@ function VersionChainLine({ detail }: { detail: ApprovalDetail }): ReactNode {
       <p
         className="min-w-0 break-words text-xs text-muted-foreground"
         data-testid="apd10-chain-no-anchor"
-        title="相邻版本核对需要单据带回的员工号（binding.subjectId / resource.employee_id 一族）；这条单没有带回，读口没有输入，故链上位置不判定。"
+        title="相邻版本核对需要单据带回的员工号（binding.subjectId / resource.employee_id 一族）；这条单没有带回，数据源没有输入，故链上位置不判定。"
       >
         版本链未判定——这条单没有带回可读的员工号。
       </p>
@@ -951,9 +951,9 @@ function VersionChainLine({ detail }: { detail: ApprovalDetail }): ReactNode {
       <p
         className="min-w-0 break-words text-xs text-muted-foreground"
         data-testid="apd10-chain-failed"
-        title="相邻版本核对走 BFF 既有读口 GET /api/employee-versions?id=；这一次没有读回（网络失败或无权）。字段级差异仍只以这条单据自己的响应为准。"
+        title="相邻版本核对走平台接口既有数据源 GET /api/employee-versions?id=；这一次没有读回（网络失败或无权）。字段级差异仍只以这条单据自己的响应为准。"
       >
-        版本链未读回——相邻版本读口这一次没答成，链上位置不判定。
+        版本链未读回——相邻版本数据源这一次没答成，链上位置不判定。
       </p>
     );
   }
@@ -963,9 +963,9 @@ function VersionChainLine({ detail }: { detail: ApprovalDetail }): ReactNode {
       <p
         className="min-w-0 break-words text-xs text-muted-foreground"
         data-testid="apd10-chain-unreadable"
-        title="相邻版本读口（GET /api/employee-versions?id=）这一条答回来的不是版本列表——无权、降级或形制不符都算这一档。链上位置不判定，字段级差异仍只以这条单据自己的响应为准。"
+        title="相邻版本数据源（GET /api/employee-versions?id=）这一条答回来的不是版本列表——无权、降级或形制不符都算这一档。链上位置不判定，字段级差异仍只以这条单据自己的响应为准。"
       >
-        版本链未读回——相邻版本读口这一条没答成版本列表，链上位置不判定。
+        版本链未读回——相邻版本数据源这一条没答成版本列表，链上位置不判定。
       </p>
     );
   }
@@ -980,7 +980,7 @@ function VersionChainLine({ detail }: { detail: ApprovalDetail }): ReactNode {
     <p
       className="min-w-0 break-words text-xs text-muted-foreground"
       data-testid="apd10-chain-note"
-      title={`相邻版本核对只读 GET /api/employee-versions?id=（BFF 既有端点，不新增）。前值原码=${anchor?.fromVersionId ?? "未带回"}；后版号=${anchor?.toVersionNo ?? "未带回"}；链上读回 ${note.chainSize ?? "—"} 版（真读数）。读不出的段落写「未对上/未带回」，不补造。`}
+      title={`相邻版本核对只读 GET /api/employee-versions?id=（平台接口既有端点，不新增）。前值原码=${anchor?.fromVersionId ?? "未带回"}；后版号=${anchor?.toVersionNo ?? "未带回"}；链上读回 ${note.chainSize ?? "—"} 版（真读数）。读不出的段落写「未对上/未带回」，不补造。`}
     >
       版本链核对：{from} → {target}；链上读回 {note.chainSize ?? "—"} 版。
     </p>

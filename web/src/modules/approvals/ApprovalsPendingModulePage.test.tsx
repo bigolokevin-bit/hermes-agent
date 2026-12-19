@@ -646,7 +646,7 @@ describe("R70 pending queue state consistency (apv-state-*)", () => {
     expect(qa("apv6-summary-pending")?.textContent, "summary never fakes 0").toContain("—");
     const btn = qa("apv7-export") as HTMLButtonElement;
     expect(btn.disabled).toBe(true);
-    expect(btn.title).toContain("真实空集");
+    expect(btn.title).toContain("已确认没有数据");
   });
 
   it("error gates export and offers a copyable rid with retry", async () => {

@@ -115,7 +115,7 @@ export function RiskQuickFilter({
         title={
           serverSide
             ? "风险档由服务端过滤（risk=low|medium|high|none，未标注=none）；切换风险档会从第一页重新读取列表。严重风险（critical）没有独立档位。"
-            : "实测本页读口带 risk=high 与不带时返回完全相同的行集（同 id 序；risk/window/since 三键同判）——后台不做风险档过滤。为避免假筛选，这里只对已加载的行做前端本地过滤，切换不产生新请求；严重风险（critical）没有独立档位，在「全部」下照常显示。"
+            : "实测本页数据源带 risk=high 与不带时返回完全相同的行集（同 id 序；risk/window/since 三键同判）——后台不做风险档过滤。为避免假筛选，这里只对已加载的行做前端本地过滤，切换不产生新请求；严重风险（critical）没有独立档位，在「全部」下照常显示。"
         }
       >
         {serverSide

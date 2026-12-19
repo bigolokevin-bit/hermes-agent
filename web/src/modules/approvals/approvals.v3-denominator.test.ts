@@ -81,14 +81,14 @@ describe("4.1 引用门不进分母（回归保护）", () => {
     // 三门之外的那门被点名排除，且理由写的是「没有读口」，不是「通过」
     expect(readings.map((v) => v.excludedGates.map((g) => g.key))).toEqual([["V3"], ["V3"], ["V3"]]);
     for (const view of readings) {
-      expect(view.excludedGates[0].reason).toContain("读口");
+      expect(view.excludedGates[0].reason).toContain("数据源");
       expect(view.gates.find((g) => g.key === "V3")?.decidable).toBe(false);
     }
   });
 
   it("V3 行在任何证据下都不可判定（decidable=false ⇒ 屏上只能写「未接策略」）", () => {
     expect(GATE_READ_PORTS.V3.decidable).toBe(false);
-    expect(GATE_READ_PORTS.V3.reason ?? "").toContain("读口");
+    expect(GATE_READ_PORTS.V3.reason ?? "").toContain("数据源");
     for (const k of [V3_UNWIRED, V3_FAIL, V3_PASS]) {
       const row = buildReadiness(employees, stats, evidenceWithV3(k), "s", NOW).gates.find(
         (g) => g.key === "V3",
@@ -96,7 +96,7 @@ describe("4.1 引用门不进分母（回归保护）", () => {
       // decidable=false 是「屏上写未接策略、且不进交集」的唯一开关：状态列即便有原始读数，
       // 也不参与可上岗的分子/分母（上面两条用例已逐字证明）。
       expect(row?.decidable).toBe(false);
-      expect(row?.excludedReason ?? GATE_READ_PORTS.V3.reason ?? "").toContain("读口");
+      expect(row?.excludedReason ?? GATE_READ_PORTS.V3.reason ?? "").toContain("数据源");
     }
     // 未接线这一档（现网唯一真实形态）连原始读数都没有，只能写「未接策略」
     const unwiredRow = buildReadiness(employees, stats, evidenceWithV3(V3_UNWIRED), "s", NOW).gates.find(

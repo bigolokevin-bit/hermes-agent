@@ -97,7 +97,7 @@ describe("console-approvals-trail 1.1/1.2：分组 chips 只放可筛维度", ()
       expect(el?.disabled).toBe(true);
       expect(attr(`apr5-trail-${key}`, "aria-disabled")).toBe("true");
       expect(attr(`apr5-trail-${key}`, "data-available")).toBe("0");
-      expect(el?.title).toBe("上游 list_approvals 无 requestedBy/类型过滤参数，接线前不可筛");
+      expect(el?.title).toBe("平台接口 list_approvals 无 requestedBy/类型过滤参数，接线前不可筛");
     }
 
     // 说明行常显（默认态也在）
@@ -152,7 +152,7 @@ describe("console-approvals-trail 1.3：队列读口报错时分组入口保留"
     await open("/approvals?tab=pending");
     expect(q("apr5-trail-chips")).not.toBeNull();
     expect(q("apr5-trail-fail")).not.toBeNull();
-    expect(text("apr5-trail-fail")).toContain("队列读口这次没读成功");
+    expect(text("apr5-trail-fail")).toContain("队列数据源这次没读成功");
     expect(text("apr5-trail-fail")).toContain("刷新列表");
     // 重试入口在队列区（既有 ErrorPanel），不因报错消失
     expect(q("apr5-retry")).not.toBeNull();
@@ -164,7 +164,7 @@ describe("console-approvals-trail 1.3：队列读口报错时分组入口保留"
     expect(q("apr5-board")).toBeNull();
     expect(q("apr5-page-pending")).toBeNull();
     expect(text("apr5-mine-title")).toBe("我发起的");
-    expect(text("apr5-mine-reason")).toContain("上游 list_approvals 无 requestedBy 参数，本视图暂未开放。");
+    expect(text("apr5-mine-reason")).toContain("平台接口 list_approvals 无 requestedBy 参数，本视图暂未开放。");
     expect(text("apr5-mine-hint")).toContain("按提审人列自行识别");
     const back = q("apr5-mine-back") as HTMLAnchorElement | null;
     expect(back?.getAttribute("href") ?? "").toContain("/approvals?tab=pending");
