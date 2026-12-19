@@ -193,7 +193,7 @@ export function SecurityModulePage(): ReactNode {
       ) : view.phase === "gap" ? (
         <div className="sec5-error" data-testid="sec5-gap" title={SEC_GAP}>
           <b>安全配置未接入</b>
-          <p>上游配置读取尚未对控制台开放；下面按未知显示，不猜成已配置或未配置。</p>
+          <p>平台侧配置读取尚未对控制台开放；下面按未知显示，不猜成已配置或未配置。</p>
           <RequestId id={view.requestId} testid="sec5-gap-request-id" />
         </div>
       ) : view.phase === "error" ? (
