@@ -10,6 +10,7 @@ import {
   itemLabel,
   loadRisk,
   readSecurity,
+  type RiskRow,
   type RiskState,
   type SecurityItem,
 } from "./security";
@@ -75,6 +76,33 @@ function Section({ title, testid, children }: { title: string; testid: string; c
   );
 }
 
+/** PC-4b/R-PC-6：表头与数据行共用同一列定义——thead 的 th 与 tbody 的 td 都由
+ * RISK_COLUMNS 同源生成，列序/文案只改一处。操作列独立位于最右（PC-4 裁定）。
+ * cardLabel 是 375 block 布局（security.css 的 data-label 形制）用的短标签。 */
+const RISK_COLUMNS: ReadonlyArray<{
+  key: string;
+  label: string;
+  cardLabel: string;
+  render: (row: RiskRow) => ReactNode;
+}> = [
+  {
+    key: "object",
+    label: "对象",
+    cardLabel: "对象",
+    render: (row) => (
+      <>{row.object}{row.objectReason ? <span className="sec5-note">{row.objectReason}</span> : null}</>
+    ),
+  },
+  { key: "at", label: "时间（北京时间）", cardLabel: "时间", render: (row) => row.at ?? "—" },
+  {
+    key: "requestId",
+    label: "请求编号",
+    cardLabel: "请求编号",
+    render: (row) => <RequestId id={row.requestId} testid="sec5-risk-request-id" />,
+  },
+  { key: "action", label: "操作", cardLabel: "操作", render: (row) => row.action },
+];
+
 function RiskList({ state, onRetry }: { state: RiskState; onRetry: () => void }): ReactNode {
   if (state.phase === "loading") return <p className="sec5-note" data-testid="sec5-risk-loading">正在读取高危操作…</p>;
   if (state.phase === "gap") {
@@ -101,15 +129,16 @@ function RiskList({ state, onRetry }: { state: RiskState; onRetry: () => void })
   return (
     <div className="sec5-table-wrap">
       <table className="sec5-table" data-testid="sec5-risk-table">
-        {/* PC-4/R-PC-6：操作列独立位于最右，不随内容拉宽 */}
-        <thead><tr><th>对象</th><th>时间（北京时间）</th><th>请求编号</th><th>操作</th></tr></thead>
+        {/* PC-4b/R-PC-6：表头与数据行同源 RISK_COLUMNS，操作列独立最右 */}
+        <thead>
+          <tr>{RISK_COLUMNS.map((col) => <th key={col.key}>{col.label}</th>)}</tr>
+        </thead>
         <tbody>
           {state.rows.map((row) => (
             <tr key={row.id} data-testid="sec5-risk-row" title={row.action}>
-              <td data-label="对象">{row.object}{row.objectReason ? <span className="sec5-note">{row.objectReason}</span> : null}</td>
-              <td data-label="时间">{row.at ?? "—"}</td>
-              <td data-label="请求编号"><RequestId id={row.requestId} testid="sec5-risk-request-id" /></td>
-              <td data-label="操作">{row.action}</td>
+              {RISK_COLUMNS.map((col) => (
+                <td key={col.key} data-label={col.cardLabel}>{col.render(row)}</td>
+              ))}
             </tr>
           ))}
         </tbody>
