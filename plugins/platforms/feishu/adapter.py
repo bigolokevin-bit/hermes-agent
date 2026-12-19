@@ -1318,6 +1318,7 @@ class FeishuAdapter(FeishuChoiceCardsMixin, BasePlatformAdapter):
         self._ws_client = self._ws_future = self._ws_supervisor = self._ws_thread_loop = None
         self._ws_restart_backoff = 5.0
         self._loop: Optional[asyncio.AbstractEventLoop] = None
+        self._inbox_push_task: Optional[asyncio.Task] = None
         self._webhook_runner = self._webhook_site = self._event_handler = None
         self._seen_message_ids: dict[str, float] = {}  # message_id → seen_at (time.time())
         self._seen_message_order: list[str] = []
@@ -1547,6 +1548,9 @@ class FeishuAdapter(FeishuChoiceCardsMixin, BasePlatformAdapter):
                 # The WS thread can die without any external signal; keep a watcher alive.
                 self._ws_supervisor = asyncio.ensure_future(self._supervise_websocket_thread())
             self._mark_connected()
+            # B5b：出站待办推送。与入站 @ 提及门（_require_mention_for）解耦；
+            # 开关未设时 load_config 返回 None，不产生任何任务（行为逐字不变）。
+            self._inbox_push_task = asyncio.ensure_future(self._run_inbox_push())
             logger.info("[Feishu] Connected in %s mode (%s)", self._connection_mode, self._domain_name)
             # Plugin-registered native handlers (lark_oapi client).
             self._wire_plugin_handlers(self._client)
@@ -1558,9 +1562,21 @@ class FeishuAdapter(FeishuChoiceCardsMixin, BasePlatformAdapter):
             logger.error("[Feishu] Failed to connect: %s", exc, exc_info=True)
             return False
 
+    async def _run_inbox_push(self) -> None:
+        """B5b 出站推送循环；未启用时立即返回（不拉上游、不发消息）。"""
+        from . import feishu_inbox_push as _inbox
+
+        config = _inbox.load_config()
+        if config is None:
+            return
+        await _inbox.poll_forever(config, send=self.send)
+
     async def disconnect(self) -> None:
         """Disconnect from Feishu/Lark."""
         self._running = False
+        if self._inbox_push_task is not None:
+            self._inbox_push_task.cancel()
+            self._inbox_push_task = None
         if self._ws_supervisor is not None:
             self._ws_supervisor.cancel()
             self._ws_supervisor = None
