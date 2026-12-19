@@ -285,3 +285,17 @@ html[dir="rtl"] {
   font-size: max(var(--font-size-1), 0.75rem);
 }
 
+/* PC-6 外部 DS 亚 12px 全站中和（2026-12-19 裁定）：@nous-research/ui 的
+ * Button size="sm" 自带 text-[0.7rem]（0.7rem×15px 根=10.5px）、BottomSheet
+ * 标签 text-[0.65rem]（9.75px）、CommandBlock 内容 text-[0.6875rem]（10.3px），
+ * 均低于 R-A11Y-3 的 12px 地板；组件在本仓写域外，不改依赖源码，用子串选择器
+ * 全局提回 0 档令牌。不包 @layer 压过 Tailwind 分层 utilities；值含 var()，
+ * font-scale 门判令牌不占棘轮名额。health.css 的 .hlt5-page 先例规则被本条
+ * 覆盖（保留为页级锚，不冲突）。只改 font-size，外观层级（sm 仍小于正文）不变。 */
+button[class*="text-[0.7rem]"],
+button[class*="text-[0.75rem]"],
+[class*="text-[0.65rem]"],
+[class*="text-[0.6875rem]"] {
+  font-size: var(--font-size-0);
+}
+
