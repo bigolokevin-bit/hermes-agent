@@ -477,7 +477,7 @@ describe("row detail", () => {
     expect(details[0]!.textContent).toContain("网页搜索");
     expect(details[0]!.textContent).toContain("/api/tools/toolsets");
     expect(document.querySelector("[data-testid='cap7-detail-asof']")?.textContent).toContain("—");
-    expect(document.querySelector("[data-testid='cap7-detail-asof']")?.getAttribute("title")).toContain("上游没带采集时刻，不用本机时间顶替");
+    expect(document.querySelector("[data-testid='cap7-detail-asof']")?.getAttribute("title")).toContain("平台没带采集时刻，不用本机时间顶替");
     expect(document.querySelector("[data-testid='cap7-detail-updated']")?.textContent).toContain("—");
 
     await act(async () => toggles[5]!.click());
@@ -517,7 +517,7 @@ describe("row detail", () => {
     expect(document.querySelector("[data-testid='cap7-detail-updated']")?.textContent).toBe("—");
     expect(document.querySelector("[data-testid='cap7-detail-updated']")?.getAttribute("title")).toContain("没有提供最近更新时间");
     expect(document.querySelector("[data-testid='cap7-detail-asof']")?.textContent).toBe("—");
-    expect(document.querySelector("[data-testid='cap7-detail-asof']")?.getAttribute("title")).toContain("上游没带采集时刻，不用本机时间顶替");
+    expect(document.querySelector("[data-testid='cap7-detail-asof']")?.getAttribute("title")).toContain("平台没带采集时刻，不用本机时间顶替");
     expect(document.querySelector("[data-testid='cap7-detail-endpoint']")?.textContent).toBe("/api/tools/toolsets");
 
     const beforeCopy = api.fetchJsonStrict.mock.calls.length;
