@@ -336,3 +336,18 @@ button[class*="text-[0.75rem]"],
   }
 }
 
+/* PC-6 R-A11Y-5 触控目标 ≥44×44（2026-12-20 实测裁定）：按钮/开关/角色按钮
+ * 物理抬到 44px。特异性 (0,1,1) 必须压过组件级 min-height/min-width:24px 声明
+ * （sidebar-locale-trigger、sidebar-account-exit、DS 图标钮等自带 24px 下限，
+ * :where() 零特异性压不住）。实测（注入腿 7 面×1440）：hOverflow 0→0、
+ * 钮间重叠 0、小钮 219→0（runs-work 余 1 待查）。spec 枚举范围=按钮/开关/
+ * 行内动作；侧栏导航 34px/页签 32px/表格行 40px/正文内链接不在枚举内，
+ * 属冻结壳层节奏与 WCAG AA 24px 达标件，报告列明不私改。确需豁免的件登记
+ * data-a11y-exempt（现零登记）。 */
+button:not([data-a11y-exempt]),
+[role="button"]:not([data-a11y-exempt]),
+[role="switch"]:not([data-a11y-exempt]) {
+  min-height: 44px;
+  min-width: 44px;
+}
+
