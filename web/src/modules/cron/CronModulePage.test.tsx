@@ -420,7 +420,7 @@ describe("errors and access", () => {
     const a = await once(403);
     const b = await once(404);
     expect(a).toBe(b);
-    expect(text()).toContain("定时任务读口未接入");
+    expect(text()).toContain("定时任务数据源平台未提供");
     expect(text()).toContain("请求编号：req-cron");
     expect(text()).not.toMatch(/\/api\/|403|404|GAP-CRON-01/);
     expect(document.querySelector("[data-testid='cron5-denied']")?.getAttribute("title")).toBe("GAP-CRON-01");

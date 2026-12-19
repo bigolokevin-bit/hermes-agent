@@ -93,7 +93,7 @@ export function runAsideFailureOf(err: unknown): RunAsideFailure {
     }
   }
   if (code === "console.unknown_route") {
-    return { text: "运行详情的读口在这个环境尚未接入，这张卡不出结论也不重试。", requestId };
+    return { text: "运行详情的数据源在这个环境平台未提供，这张卡不出结论也不重试。", requestId };
   }
   if (code === "console.unauthenticated" || status === 401) {
     return { text: "登录状态没有带到这一问。刷新页面重新登录后再看这一条运行。", requestId };

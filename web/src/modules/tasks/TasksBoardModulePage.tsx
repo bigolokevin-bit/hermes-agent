@@ -795,7 +795,7 @@ export function TasksBoardModulePage() {
         phase: "denied",
         rows: [],
         status: 403,
-        message: "没有查看任务看板的权限，或该数据源尚未接入。",
+        message: "没有查看任务看板的权限，或该数据源平台未提供。",
         requestId: forceRid ?? null,
         nameMap: {},
       });
@@ -840,7 +840,7 @@ export function TasksBoardModulePage() {
         status: forced === "denied" ? 403 : forced === "empty" ? 404 : 502,
         message:
           forced === "denied"
-            ? "没有查看这条任务的权限，或该数据源尚未接入。"
+            ? "没有查看这条任务的权限，或该数据源平台未提供。"
             : forced === "empty"
               ? "这条任务没有可展示的内容：后台返回为空，不是加载失败。"
               : "任务详情没能加载出来：接口暂时不可达。",
@@ -990,7 +990,7 @@ export function TasksBoardModulePage() {
         <details className="tsk4-plan-gap__detail" data-testid="tsk4-plan-gap-detail">
           <summary>详情</summary>
           <p>
-            任务读口现有字段：标题、指派对象、来源、状态、优先级、截止时间、计划开始时间、进度备注；没有候选人、预算与排期时刻，所以这一栏不画建议人选。
+            任务数据源现有字段：标题、指派对象、来源、状态、优先级、截止时间、计划开始时间、进度备注；没有候选人、预算与排期时刻，所以这一栏不画建议人选。
           </p>
         </details>
         {/* 周期诉求的出口：这里建不了，点名去定时任务页。 */}
@@ -1456,11 +1456,11 @@ export function TasksBoardModulePage() {
             {
               label: "频率 / 下次触发",
               reason:
-                "任务读口只回标题、负责人、来源与状态，不回调度计划；这两列保留表头与行结构，格内留空，不拿别的字段顶替",
+                "任务数据源只回标题、负责人、来源与状态，不回调度计划；这两列保留表头与行结构，格内留空，不拿别的字段顶替",
             },
             {
               label: "近 7 天 / 上次",
-              reason: "没有按任务聚合的成功率与上次执行读口；要核这几列请到运行面按任务筛选看真实记录",
+              reason: "没有按任务聚合的成功率与上次执行数据源；要核这几列请到运行面按任务筛选看真实记录",
             },
           ]}
         >
@@ -1544,8 +1544,8 @@ export function TasksBoardModulePage() {
                   label: "任务成本",
                   reason: `${costCoverage.missing} 条没有回传成本；缺的不按 0 计，也不在卡面摆占位符`,
                 }
-              : { label: "任务成本", reason: "任务读口这次没有回传成本；有回传的行会自动恢复显示，缺的不按 0 计" },
-            { label: "今日目标数", reason: "没有读口返回每日完成目标；这里不再列没有来源的目标对比" },
+              : { label: "任务成本", reason: "任务数据源这次没有回传成本；有回传的行会自动恢复显示，缺的不按 0 计" },
+            { label: "今日目标数", reason: "没有数据源返回每日完成目标；这里不再列没有来源的目标对比" },
           ]}
         >
           <div className="console-toolbar console-sub" data-testid="tsk4-board-foot">

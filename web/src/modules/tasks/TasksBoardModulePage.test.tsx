@@ -508,7 +508,7 @@ describe("TasksBoardModulePage", () => {
       return Promise.resolve({ ...body, source: null });
     });
     await render("/tasks/tsk_open_1");
-    const field = Array.from(container.querySelectorAll("dd")).find((dd) => dd.textContent?.includes("未接入"));
+    const field = Array.from(container.querySelectorAll("dd")).find((dd) => dd.textContent?.includes("平台未提供"));
     expect(field).toBeTruthy();
     expect(field?.querySelector("span")?.getAttribute("title")).toContain("后台没有回传这条任务的来源信息");
   });

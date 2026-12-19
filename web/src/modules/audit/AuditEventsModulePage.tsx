@@ -733,7 +733,7 @@ function AuditSortBar({
       <div
         className="min-w-0 break-words text-xs text-muted-foreground"
         data-testid="aud-sort-scope-note"
-        title="为什么只做本地排序：本轮朝活体读口试过排序参数，服务端没有给出可以核对的生效回答（拿不到排序前后台账顺序变化的证据），所以这里只重排已经读到的行。原始探码记在交付文档的 audN 一节，不搬上屏——屏上出现路径或状态码会让人以为在读日志"
+        title="为什么只做本地排序：本轮朝活体数据源试过排序参数，服务端没有给出可以核对的生效回答（拿不到排序前后台账顺序变化的证据），所以这里只重排已经读到的行。原始探码记在交付文档的 audN 一节，不搬上屏——屏上出现路径或状态码会让人以为在读日志"
       >
         仅在当前已加载的 {count} 条内排序。
         <details className="min-w-0 break-words">
@@ -1789,7 +1789,7 @@ function AuditEventsSurface(): ReactNode {
           to={`/audit?anomaly=1&window=${windowChoice === "custom" ? DEFAULT_WINDOW : windowChoice}`}
           className="h-8 min-w-0 rounded-md border border-border px-2 text-xs leading-8 text-muted-foreground hover:bg-muted/40"
           data-testid="aud01-anomaly-chip"
-          title="只看异常：按 outcome 派生的 denied + failure，上游没有异常分类字段"
+          title="只看异常：按 outcome 派生的 denied + failure，平台没有异常分类字段"
         >
           异常
         </Link>
@@ -1900,8 +1900,8 @@ function AuditEventsSurface(): ReactNode {
         label="链完整性"
         action={<span className="text-xs text-muted-foreground">SHA-256 逐条串联 · 本段窗口</span>}
         availability={[
-          { label: "留存策略", reason: "没有读口，不声明到期清理已生效" },
-          { label: "外部锚定", reason: "没有读口，不声明每日锚定已生效" },
+          { label: "留存策略", reason: "没有数据源，不声明到期清理已生效" },
+          { label: "外部锚定", reason: "没有数据源，不声明每日锚定已生效" },
         ]}
         note="口径：校验结果只覆盖这一段窗口。"
       >
@@ -2022,7 +2022,7 @@ function AuditEventsSurface(): ReactNode {
         <ConsoleCard
           label="审计事件"
           action={<span className="text-xs text-muted-foreground">只追加写入 · 时间为北京时间</span>}
-          availability={[{ label: "留存策略与归档", reason: "没有读口，不显示到期时间与清理计划；账本只追加，不做物理删" }]}
+          availability={[{ label: "留存策略与归档", reason: "没有数据源，不显示到期时间与清理计划；账本只追加，不做物理删" }]}
           flush
         >
         <section className="flex min-w-0 flex-col gap-2" aria-label="审计事件列表">

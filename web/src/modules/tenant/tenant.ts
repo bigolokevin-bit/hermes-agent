@@ -46,11 +46,11 @@ function sourceTime(body: Record<string, unknown> | null): {
 } {
   const raw = stamp(body?.asOf) ?? stamp(body?.as_of) ?? stamp(body?.generatedAt) ?? stamp(body?.generated_at);
   if (!raw) {
-    return { asOf: null, asOfReason: '上游响应没有带采集时间，不能用浏览器时间代替；数据截至时间未知。' };
+    return { asOf: null, asOfReason: '平台响应没有带采集时间，不能用浏览器时间代替；数据截至时间未知。' };
   }
   const shown = formatBeijing(raw);
   if (shown === '—') {
-    return { asOf: null, asOfReason: '上游采集时间无法解析；数据截至时间未知。' };
+    return { asOf: null, asOfReason: '平台采集时间无法解析；数据截至时间未知。' };
   }
   return { asOf: shown, asOfReason: null };
 }
@@ -234,7 +234,7 @@ function tenantProfile(value: unknown): TenantProfileRead | null {
 export function platformProblem(kind: string | null): string | null {
   if (!kind) return null;
   if (kind === 'unauthorized') return '平台登录态已失效，暂时读不到这部分数据；刷新知识库登录后重试。';
-  if (kind === 'empty') return '平台读口有回应，但没有返回可展示的数据。';
+  if (kind === 'empty') return '平台数据源有回应，但没有返回可展示的数据。';
   return '平台服务暂时没有回应，这部分数据先空着。';
 }
 

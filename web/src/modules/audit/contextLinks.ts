@@ -77,7 +77,7 @@ export function actorChainOf(actor: Person): AuditChain {
       kind: "link",
       href: `/employees/${encodeURIComponent(id)}`,
       label: actor.label,
-      title: `到员工详情看这个主体（编号 ${id}）；App.tsx:1376 的路径段读口`,
+      title: `到员工详情看这个主体（编号 ${id}）；App.tsx:1376 的路径段数据源`,
     };
   }
   if (MEMBER_KINDS.has(kind)) {
@@ -136,7 +136,7 @@ export function decisionChainOf(links: readonly AuditLink[]): AuditChain {
     label: link.label,
     title:
       `这次动作挂在判定 ${link.raw} 上，但判定详情在本控制台没有页面` +
-      "（域侧读口 P4 存在、是否上屏待裁定），所以报编号不给链接",
+      "（域侧数据源 P4 存在、是否上屏待裁定），所以报编号不给链接",
   };
 }
 

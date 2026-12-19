@@ -351,8 +351,8 @@ export function ModelsModulePage() {
                 />
               ) : catalog?.phase === 'unavailable' ? (
                 <Missing
-                  title="模型目录未接入"
-                  body="上游还没有提供模型清单读取口。这里不摆示例模型，也不显示「0 个模型」。"
+                  title="模型目录平台未提供"
+                  body="平台还没有提供模型清单数据源。这里不摆示例模型，也不显示「0 个模型」。"
                   testId="mdl4-catalog-unavailable"
                   gap={MODELS_GAP}
                 />
@@ -423,8 +423,8 @@ export function ModelsModulePage() {
                 />
               ) : prices?.phase === 'unavailable' ? (
                 <Missing
-                  title="单价表未接入"
-                  body="上游还没有提供价目表。这里不显示 0 元，也不拿目录里的名字冒充价格。"
+                  title="单价表平台未提供"
+                  body="平台还没有提供价目表。这里不显示 0 元，也不拿目录里的名字冒充价格。"
                   testId="mdl4-prices-unavailable"
                   gap={MODELS_GAP}
                 />
@@ -479,8 +479,8 @@ export function ModelsModulePage() {
                 />
               ) : ledger?.phase === 'unavailable' ? (
                 <Missing
-                  title="扣费账本未接入"
-                  body="上游还没有提供账本读取口。这里不显示零金额，也不按单价乘用量算一个数。"
+                  title="扣费账本平台未提供"
+                  body="平台还没有提供账本数据源。这里不显示零金额，也不按单价乘用量算一个数。"
                   testId="mdl4-ledger-unavailable"
                   gap={MODELS_GAP}
                 />
@@ -565,7 +565,7 @@ export function ModelsModulePage() {
                 </div>
               ) : prices?.phase === 'unavailable' ? (
                 <Missing
-                  title={`单价未接入（${MODELS_GAP}）`}
+                  title={`单价平台未提供（${MODELS_GAP}）`}
                   body="价格表没有接入，估算与差额都显示「—」；不空算一个参考值。"
                   testId="mdl4-check-unavailable"
                 />

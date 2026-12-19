@@ -278,7 +278,7 @@ export function TaskCreateForm({
               value={plannedAt}
               onChange={(e) => setPlannedAt(e.target.value)}
               data-testid="tsk4-create-planned"
-              title="计划开始时间＝最早可以开始的时间，不是截止时间（写口键名 plannedAt，UTC ISO）"
+              title="计划开始时间＝最早可以开始的时间，不是截止时间（写操作键名 plannedAt，UTC ISO）"
             />
             <span className="text-muted-foreground" data-testid="tsk4-create-planned-hint">
               填了它，任务要等到这个时间点才会被认领；留空则不安排具体时间。

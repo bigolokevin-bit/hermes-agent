@@ -824,7 +824,7 @@ export function AuditTypeSummary({
           title={
             selected
               ? "已经按这一类筛选：这一份分布只有这一个桶，它数的是服务端在这一窗里回给本页的记录，不是整窗各类的原样分布"
-              : "服务端没有按类型的聚合读口，也没有带回整窗总数；这一块数的是本页已加载的记录，放宽时间窗或翻页后按同一口径重算"
+              : "服务端没有按类型的聚合数据源，也没有带回整窗总数；这一块数的是本页已加载的记录，放宽时间窗或翻页后按同一口径重算"
           }
         >
           按已加载的 {total} 条统计
@@ -960,7 +960,7 @@ function RunAsideSection({ detail }: { detail: AuditDetail }): ReactNode {
         <dd data-testid="aud3-run-cost">{runCostWord(api.aside.costUsd)}</dd>
       </dl>
       <p className="min-w-0 break-words text-xs text-muted-foreground">
-        这些是运行读口的原值（北京时间到秒）；本页不拿事件字段替运行补数。
+        这些是运行数据源的原值（北京时间到秒）；本页不拿事件字段替运行补数。
       </p>
       {chain && chain.kind === "link" ? (
         <p className="min-w-0 break-words text-xs" data-testid="aud3-run-open">

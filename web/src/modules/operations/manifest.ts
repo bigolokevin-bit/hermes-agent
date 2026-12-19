@@ -27,7 +27,7 @@ const manifest: ModuleManifest = {
       group: 'work',
       icon: 'BarChart3',
       reuse: () => import('../metrics/MetricsModulePage').then((m) => ({ default: m.MetricsModulePage })),
-      dataSource: '运行统计与用量/成本账本（沿用 metrics 读口）',
+      dataSource: '运行统计与用量/成本账本（沿用 metrics 数据源）',
     },
     {
       id: 'releases',
@@ -37,7 +37,7 @@ const manifest: ModuleManifest = {
       group: 'work',
       icon: 'Rocket',
       reuse: () => import('../approvals/ReleaseSurface').then((m) => ({ default: m.ReleaseSurface })),
-      dataSource: '发布候选/生效/上一有效版本与回滚证据（沿用发布面读口，未接项照实标）',
+      dataSource: '发布候选/生效/上一有效版本与回滚证据（沿用发布面数据源，未接项照实标）',
     },
   ],
 };

@@ -46,7 +46,7 @@ function ForcedBlock({ state, onRetry }: { state: string; onRetry: () => void })
     return (
       <div className="acc4-empty" role="status" aria-label="访问控制记录为空">
         <b>当前没有访问控制记录</b>
-        <span>接口已返回空集，这不代表任何账号权限为零。</span>
+        <span>接口已确认没有返回数据，这不代表任何账号权限为零。</span>
       </div>
     );
   }

@@ -122,7 +122,7 @@ describe("异常视图 1.1：outcome 派生", () => {
     expect(text("cg1-count-anomalies")).toBe("异常 0 条");
     expect(text("cg1-count-skipped")).toContain("outcome 为其它取值 1 条");
     expect(text("cg1-count-skipped")).toContain("unknown");
-    expect(text("cg1-empty")).toContain("真零");
+    expect(text("cg1-empty")).toContain("确认为 0");
   });
 
   it("读失败不出现计数条，只给原因与重试", async () => {

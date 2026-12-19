@@ -45,17 +45,17 @@ export const UNWIRED_AREAS: readonly { key: string; label: string; reason: strin
   {
     key: "runs",
     label: "运行记录",
-    reason: "服务只提供审计域的保留策略与归档，运行记录没有保留读口，这一块按未接入记，不填默认值。",
+    reason: "服务只提供审计域的保留策略与归档，运行记录没有保留数据源，这一块按平台未提供记，不填默认值。",
   },
   {
     key: "sessions",
     label: "会话日志",
-    reason: "服务只提供审计域的保留策略与归档，会话日志没有保留读口，这一块按未接入记，不填默认值。",
+    reason: "服务只提供审计域的保留策略与归档，会话日志没有保留数据源，这一块按平台未提供记，不填默认值。",
   },
   {
     key: "uploads",
     label: "上传物",
-    reason: "服务只提供审计域的保留策略与归档，上传物没有保留读口，这一块按未接入记，不填默认值。",
+    reason: "服务只提供审计域的保留策略与归档，上传物没有保留数据源，这一块按平台未提供记，不填默认值。",
   },
 ];
 
@@ -210,7 +210,7 @@ export function writeFailureSentence(outcome: WriteOutcome): string {
     case "no_session":
       return "需要登录后才能提交：这次没有保存任何修改。";
     case "readonly":
-      return "本环境的写口未开放（控制台处于只读模式），这次修改没有保存。";
+      return "本环境的写操作未开放（控制台处于只读模式），这次修改没有保存。";
     case "forbidden":
       return "你没有执行这次修改的权限，这次没有保存任何修改；需要时请联系工作区管理员。";
     case "conflict":

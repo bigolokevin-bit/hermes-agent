@@ -15,7 +15,7 @@ import { fetchJSON } from "@/lib/api";
  */
 
 const CONFIG_URL = "/api/config";
-const NO_FIELD = "上游无此字段";
+const NO_FIELD = "平台无此字段";
 
 type Phase =
   | { kind: "loading" }
@@ -74,7 +74,7 @@ export function CheckpointTable() {
         if (!alive) return;
         const rows = readCheckpointRows(body);
         if (rows === null) {
-          setPhase({ kind: "failed", reason: "配置读口的平台返回形状读不出检查点策略" });
+          setPhase({ kind: "failed", reason: "配置数据源的平台返回形状读不出检查点策略" });
           return;
         }
         if (rows === "absent") {
@@ -84,7 +84,7 @@ export function CheckpointTable() {
         setPhase({ kind: "ready", policies: rows });
       } catch (cause) {
         if (!alive) return;
-        const reason = cause instanceof Error && cause.message ? cause.message : "配置读口这次没有答上来";
+        const reason = cause instanceof Error && cause.message ? cause.message : "配置数据源这次没有答上来";
         setPhase({ kind: "failed", reason });
       }
     })();
@@ -112,7 +112,7 @@ export function CheckpointTable() {
 
       {phase.kind === "absent" ? (
         <p className="set5-ctable-note" data-testid="set5-checkpoint-absent">
-          平台未提供：配置读口 /api/config 里没有 checkpoints 这一段（{phase.reason}）。这不是「没有检查点策略」。
+          平台未提供：配置数据源 /api/config 里没有 checkpoints 这一段（{phase.reason}）。这不是「没有检查点策略」。
         </p>
       ) : null}
 
@@ -149,7 +149,7 @@ export function CheckpointTable() {
             </table>
           </div>
           <p className="set5-ctable-foot set5-micro" data-testid="set5-checkpoint-foot">
-            快照列表（每条快照的时刻与大小）平台未提供，本表只呈现策略值；「无」只会出现在上游真的给了空集合的列。
+            快照列表（每条快照的时刻与大小）平台未提供，本表只呈现策略值；「无」只会出现在平台确实返回了空数据的列。
           </p>
         </>
       ) : null}

@@ -251,7 +251,7 @@ export function AnomalyView() {
             {phase.rows.length === 0 ? (
               <p className="mt-2 text-xs" data-testid="cg1-empty">
                 本次窗口内没有异常（denied / failure）事件。
-                {phase.stats.read > 0 ? `本次共读取 ${phase.stats.read} 条事件——这是真零，不是读不到。` : ""}
+                {phase.stats.read > 0 ? `本次共读取 ${phase.stats.read} 条事件——这是确认为 0，不是读不到。` : ""}
               </p>
             ) : (
               // 375 档：列不许折行（时间列曾折 3 行、一屏只看 5 行），一律 nowrap，

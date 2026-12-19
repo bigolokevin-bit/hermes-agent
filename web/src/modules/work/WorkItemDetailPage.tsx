@@ -170,7 +170,7 @@ export function WorkItemDetailPage() {
       ) : detail.k === "error" ? (
         <div className="rounded border border-[var(--color-border-subtle-ls)] p-4 text-sm" data-testid="wi-error">
           <p>{readFailed.headline}</p>
-          <p className="mt-1 text-xs text-[var(--color-text-muted-ls)]">回包说明：{detail.message}</p>
+          <p className="mt-1 text-xs text-[var(--color-text-muted-ls)]">接口返回说明：{detail.message}</p>
           {detail.rid ? <p className="mt-1 text-xs text-[var(--color-text-muted-ls)]">请求编号：{detail.rid}</p> : null}
           {detail.status === 404 ? (
             <p className="mt-1 text-xs text-[var(--color-text-muted-ls)]">

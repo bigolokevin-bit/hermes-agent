@@ -244,7 +244,7 @@ export function readFailure(err: unknown, info: FailureInfo): FailureCopy {
   let sentence: string;
   if (status === 0 || status === -1) sentence = "连不上定时任务服务，请确认它已经启动，然后重试。";
   else if (status === 401) sentence = "登录状态已经失效，请刷新页面重新登录后再看定时任务。";
-  else if (status === 403 || status === 404) sentence = "这块内容要么尚未接入本控制台，要么当前账号无权查看；这里不显示猜测的任务。";
+  else if (status === 403 || status === 404) sentence = "这块内容要么平台未提供，要么当前账号无权查看；这里不显示猜测的任务。";
   else if (status === 429) sentence = "请求太频繁了，请稍等一会儿再试。";
   else if (status >= 500) sentence = "定时任务服务在处理时出了错，请稍后重试。";
   else sentence = errorMessage(err) ?? "读取定时任务时出了问题，请稍后重试。";

@@ -214,7 +214,7 @@ function failureOf(rec: Record<string, unknown>): { failure: string | null; reas
   const raw = pick(rec, ["last_error", "lastError", "error", "failure", "last_failure", "lastFailure"]);
   if (!raw) return { failure: null, reason: null };
   if (/^[{[]/.test(raw) || /^[a-z][a-z0-9_.:-]{6,}$/i.test(raw)) {
-    return { failure: "最近一次调用失败，上游只给了错误代号，没有可读说明。", reason: null };
+    return { failure: "最近一次调用失败，平台只给了错误代号，没有可读说明。", reason: null };
   }
   return { failure: raw.length > 240 ? `${raw.slice(0, 240)}…` : raw, reason: null };
 }

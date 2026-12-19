@@ -140,7 +140,7 @@ describe('ModelsModulePage', () => {
       if (url.includes('/models')) return Promise.resolve(CATALOG);
       return Promise.resolve(USAGE);
     });
-    expect(text()).toContain('单价表未接入');
+    expect(text()).toContain('单价表平台未提供');
     expect(document.querySelector('[data-testid="mdl4-prices-unavailable"]')?.getAttribute('title')).toBe('GAP-07');
     expect(text()).toContain('DeepSeek V4.1 Flash');
     expect(text()).toContain('$12.48');
@@ -172,10 +172,10 @@ describe('ModelsModulePage', () => {
 
   it('shows honest not-connected blocks when all three endpoints are missing', async () => {
     await mount((url) => Promise.reject(new ApiError('missing', { status: 404, body: '', url })));
-    expect(text()).toContain('模型目录未接入');
-    expect(text()).toContain('单价表未接入');
+    expect(text()).toContain('模型目录平台未提供');
+    expect(text()).toContain('单价表平台未提供');
     expect(document.querySelector('[data-testid="mdl4-prices-unavailable"]')?.getAttribute('title')).toBe('GAP-07');
-    expect(text()).toContain('扣费账本未接入');
+    expect(text()).toContain('扣费账本平台未提供');
     expect(document.querySelector('[data-testid="mdl4-catalog-unavailable"]')?.getAttribute('title')).toBe('GAP-07');
     expect(document.querySelector('[data-testid="mdl4-ledger-unavailable"]')?.getAttribute('title')).toBe('GAP-07');
     expect(text()).not.toContain('示例数据');
@@ -219,9 +219,9 @@ describe('ModelsModulePage', () => {
   it('uses the same neutral unavailable blocks for 403 and 404', async () => {
     await mount((url) => Promise.reject(new ApiError('forbidden', { status: 403, body: '', url })));
     const t = text();
-    expect(t).toContain('模型目录未接入');
-    expect(t).toContain('单价表未接入');
-    expect(t).toContain('扣费账本未接入');
+    expect(t).toContain('模型目录平台未提供');
+    expect(t).toContain('单价表平台未提供');
+    expect(t).toContain('扣费账本平台未提供');
     expect(t).not.toContain('没有权限查看');
     expect(t).not.toContain('/api/');
   });

@@ -234,7 +234,7 @@ function FailurePanel({
   const login = kind === "login";
   const heading = denied ? "工具读口平台未提供" : login ? "需要重新登录" : "工具与 MCP 清单没能加载出来";
   const sentence = denied
-    ? failure?.sentence ?? "这块内容要么尚未接入本控制台，要么当前账号无权查看；这里不显示猜测的行，也不展示样例。"
+    ? failure?.sentence ?? "这块内容要么平台未提供，要么当前账号无权查看；这里不显示猜测的行，也不展示样例。"
     : login
       ? "登录状态已经失效，请刷新页面重新登录后再看这份清单。"
       : failure?.sentence ?? "读取工具与 MCP 清单时出了问题，请稍后重试。";
@@ -371,7 +371,7 @@ export function ToolsPage(): ReactNode {
     ? q
       ? `当前搜索词「${q}」把这个条目隐藏了，或它已不在清单里。`
       : phase === "empty"
-        ? "读口已接入，本次返回 0 条；没有可定位的条目。"
+        ? "数据源已接入，本次返回 0 条；没有可定位的条目。"
         : "当前清单里没有这个条目；它可能已被删除或改名。"
     : "";
   const gatePhase: GatePhase =
@@ -396,7 +396,7 @@ export function ToolsPage(): ReactNode {
     rowsVisible: visibleRows.length,
     hasQuery: Boolean(q),
     partialCounts: phase === "ready" && tools.issues.length > 0
-      ? `${tools.issues.length} 个来源未接入，无法给出完整计数。`
+      ? `${tools.issues.length} 个来源平台未提供，无法给出完整计数。`
       : null,
   });
   const activeToolKey =
@@ -676,9 +676,9 @@ export function ToolsPage(): ReactNode {
     loading: phase === "loading",
     unavailableReason:
       phase === "denied" || phase === "login" || phase === "error"
-        ? tools.failure?.sentence ?? "这个读口当前不可用。"
+        ? tools.failure?.sentence ?? "这个数据源当前不可用。"
         : tools.issues.length > 0
-          ? `${tools.issues.length} 个来源未接入，无法判断总数。`
+          ? `${tools.issues.length} 个来源平台未提供，无法判断总数。`
           : null,
   });
 

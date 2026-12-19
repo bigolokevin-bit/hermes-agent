@@ -13,7 +13,7 @@ describe("audF - one state table for three surfaces", () => {
     const labels = phases.map((phase) => STATE_LABEL[phase]);
     expect(new Set(labels).size).toBe(labels.length);
     expect(STATE_LABEL.empty).toBe("该条件下无事件");
-    expect(STATE_LABEL.unwired).toBe("这个读口在本环境未接入");
+    expect(STATE_LABEL.unwired).toBe("这个数据源在本环境平台未提供");
     expect(STATE_LABEL.error).toBe("读取没有完成");
     expect(STATE_LABEL.denied).toBe("暂时无法查看审计事件");
     expect(STATE_LABEL.loading).toBe("正在读取");
@@ -27,8 +27,8 @@ describe("audF - one state table for three surfaces", () => {
   });
 
   it("calls a route 未接入 only when the answer says the route is missing", () => {
-    expect(unwiredReasonFor(404, '{"code":"console.unknown_route"}')).toContain("读口未接入");
-    expect(unwiredReasonFor(404, "static asset not found")).toContain("读口未接入");
+    expect(unwiredReasonFor(404, '{"code":"console.unknown_route"}')).toContain("数据源平台未提供");
+    expect(unwiredReasonFor(404, "static asset not found")).toContain("数据源平台未提供");
     // 403 is a closed door, not a missing one; a record-level 404 is neither
     expect(unwiredReasonFor(403, '{"code":"console.forbidden"}')).toBeNull();
     expect(unwiredReasonFor(404, '{"code":"audit.event_not_found"}')).toBeNull();
@@ -38,7 +38,7 @@ describe("audF - one state table for three surfaces", () => {
 
   it("the two empties are two different statements", () => {
     expect(STATE_LABEL.empty).not.toBe(STATE_LABEL.unwired);
-    expect(STATE_LABEL.unwired).toContain("未接入");
+    expect(STATE_LABEL.unwired).toContain("平台未提供");
     expect(STATE_LABEL.empty).toContain("无事件");
   });
 });

@@ -198,7 +198,7 @@ export function snapshotGap(config: Record<string, unknown>): Gap {
     title: "检查点快照清单",
     port:
       "/api/config 的 checkpoints 段目前只有策略级字段（保留数量、保留天数、占用上限等），" +
-      "没有 snapshots[]；需要一个逐快照的列表读口。",
+      "没有 snapshots[]；需要一个逐快照的列表数据源。",
     needs: "快照数组，每项 id / created_at / size_mb；或一个 GET 快照列表的端点。",
   };
   const hasCheckpoints = Object.prototype.hasOwnProperty.call(config, "checkpoints");

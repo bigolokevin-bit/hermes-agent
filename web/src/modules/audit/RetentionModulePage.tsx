@@ -236,7 +236,7 @@ function ArchivesCard({
           <div role="alert" className="flex min-w-0 flex-col gap-1" data-testid={`ret4-archives-${read.status}`}>
             <p className="m-0 max-w-prose break-words text-xs text-muted-foreground">
               {read.status === "unwired"
-                ? "这个环境没有归档目录的读口，归档信息按未接入记，不拿 0 条顶替。"
+                ? "这个环境没有归档目录的数据源，归档信息按平台未提供记，不拿 0 条顶替。"
                 : read.status === "denied"
                 ? "归档目录暂时看不到：要么尚未对你开放，要么当前环境还没有提供它。"
                 : failureSentence(read.failure?.status ?? -1)}
@@ -485,12 +485,12 @@ function ErrorPanel({
 
 function UnwiredAreas({ includeAudit }: { includeAudit: boolean }): ReactNode {
   const areas = includeAudit
-    ? [{ key: "audit", label: "审计事件", reason: "这个环境没有可读的保留策略源（路由未接入），这一块按未接入记，不填默认值。" }, ...UNWIRED_AREAS]
+    ? [{ key: "audit", label: "审计事件", reason: "这个环境没有可读的保留策略源（该路由平台未提供），这一块按平台未提供记，不填默认值。" }, ...UNWIRED_AREAS]
     : UNWIRED_AREAS;
   return (
     <Card className="border-border bg-card" data-testid="ret4-unwired-areas">
       <CardContent className="flex min-w-0 flex-col gap-2 px-4 py-4">
-        <h2 className={`m-0 min-w-0 break-words text-sm font-semibold ${themedBody}`}>未接入的区块</h2>
+        <h2 className={`m-0 min-w-0 break-words text-sm font-semibold ${themedBody}`}>平台未提供的区块</h2>
         <ul className="m-0 flex min-w-0 list-none flex-col gap-2 p-0">
           {areas.map((area) => (
             <li key={area.key} className="flex min-w-0 flex-col gap-0.5" data-testid={`ret4-unwired-${area.key}`}>
@@ -500,7 +500,7 @@ function UnwiredAreas({ includeAudit }: { includeAudit: boolean }): ReactNode {
                   className="shrink-0 rounded-sm border border-border px-1.5 py-0.5 text-xs text-muted-foreground"
                   title={`${GAP}：${area.reason}`}
                 >
-                  未接入
+                  平台未提供
                 </span>
               </span>
               <span className="m-0 max-w-prose break-words text-xs text-muted-foreground">{area.reason}</span>
@@ -721,7 +721,7 @@ export function RetentionModulePage(): ReactNode {
         ? "审计保留策略已接入（服务默认值，尚未配置）；归档目录见下。"
         : `审计保留策略已接入；归档 ${archivesRead.status === "ready" ? archivesRead.rows.length : "—"} 条。`
       : phase === "unwired"
-      ? "审计保留策略未接入：这个环境没有可读的保留策略源；运行记录、会话日志、上传物本来就没有保留读口。"
+      ? "审计保留策略平台未提供：这个环境没有可读的保留策略源；运行记录、会话日志、上传物本来就没有保留数据源。"
       : null;
 
   return (
@@ -733,7 +733,7 @@ export function RetentionModulePage(): ReactNode {
       <header className="flex min-w-0 flex-col gap-1">
         <h1 className={`m-0 min-w-0 break-words text-xl font-semibold ${themedBody}`}>数据保留与清理</h1>
         <p className="m-0 max-w-prose break-words text-xs text-muted-foreground">
-          这一页读审计域的保留策略与归档目录：服务没给的项记 `—`，没接通的区记未接入，缺值不拿零顶替；
+          这一页读审计域的保留策略与归档目录：服务没给的项记 `—`，没接通的区记平台未提供，缺值不拿零顶替；
           写入口未开放时表单会诚实禁用，不会报告假的保存成功。
         </p>
       </header>
@@ -792,7 +792,7 @@ export function RetentionModulePage(): ReactNode {
               <CardContent className="flex min-w-0 items-start gap-2 px-4 py-3">
                 <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <p className="m-0 max-w-prose break-words text-xs text-muted-foreground">
-                  本环境的写口未开放（控制台处于只读模式）：表单已禁用，不会提交，也不会报告成功。
+                  本环境的写操作未开放（控制台处于只读模式）：表单已禁用，不会提交，也不会报告成功。
                 </p>
               </CardContent>
             </Card>
@@ -809,7 +809,7 @@ export function RetentionModulePage(): ReactNode {
           `策略路径：${policyRead.probe}`,
           `归档路径：${archivesRead.probe}`,
           `缺口：${GAP}`,
-          `未接入区块：${UNWIRED_AREAS.map((area) => area.label).join("、")}`,
+          `平台未提供区块：${UNWIRED_AREAS.map((area) => area.label).join("、")}`,
         ]}
         testId="ret4-tech-details"
       />

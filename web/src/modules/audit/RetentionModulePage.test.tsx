@@ -193,7 +193,7 @@ describe("RetentionModulePage — 双读状态面", () => {
     expect(q("ret4-unwired-sessions")).not.toBeNull();
     expect(q("ret4-unwired-uploads")).not.toBeNull();
     expect(countAll("ret4-unwired-")).toBeGreaterThanOrEqual(4);
-    expect(text()).toContain("审计保留策略未接入：这个环境没有可读的保留策略源");
+    expect(text()).toContain("审计保留策略平台未提供：这个环境没有可读的保留策略源");
     expect(q("ret4-policy")).toBeNull();
   });
 
@@ -229,7 +229,7 @@ describe("RetentionModulePage — 双读状态面", () => {
     await waitFor(() => q("ret4-archives-unwired") !== null, "archives unwired");
     expect(q("ret4-policy")).not.toBeNull();
     expect(q("ret4-archives-empty")).toBeNull();
-    expect(text()).toContain("这个环境没有归档目录的读口");
+    expect(text()).toContain("这个环境没有归档目录的数据源");
   });
 
   it("强制预览腿：state=loading 与 state=unwired 不发请求", async () => {
@@ -279,7 +279,7 @@ describe("RetentionModulePage — 受门控写", () => {
     expect(q("ret4-write-status")?.getAttribute("data-kind")).toBe("readonly");
     expect((q("ret4-policy-save") as HTMLButtonElement | null)?.disabled).toBe(true);
     expect((q("ret4-archive-save") as HTMLButtonElement | null)?.disabled).toBe(true);
-    expect(text()).toContain("本环境的写口未开放");
+    expect(text()).toContain("本环境的写操作未开放");
   });
 
   it("403 → forbidden 诚实文案 + 服务原文", async () => {

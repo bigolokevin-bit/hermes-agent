@@ -520,7 +520,7 @@ describe("audF - the same states on the detail screen", () => {
     expect(document.querySelector("[data-testid='aud02-detail-denied']")!.textContent).toContain("rid-deny-f");
     // only a route that is not here is called 未接入, in the title
     expect(document.querySelector("[data-testid='audF-state-detail-unwired']")).not.toBeNull();
-    expect(document.querySelector("[data-testid='aud02-detail-denied']")!.getAttribute("title")).toContain("读口未接入");
+    expect(document.querySelector("[data-testid='aud02-detail-denied']")!.getAttribute("title")).toContain("数据源平台未提供");
   });
 
   it("the loading leg carries the same label while the answer is outstanding", async () => {

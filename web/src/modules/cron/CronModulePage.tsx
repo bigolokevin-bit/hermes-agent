@@ -175,7 +175,7 @@ function createFailure(err: unknown, info: FailureInfo): FailureCopy {
   if (status === 0 || status === -1) sentence = "连不上定时任务服务，这次没有创建任务。";
   else if (status === 401) sentence = "登录状态已经失效，先刷新页面重新登录，再试一次。";
   else if (status === 403) sentence = "当前账号无权创建定时任务。";
-  else if (status === 404) sentence = "定时任务写口没有接入，这次没有创建任务。";
+  else if (status === 404) sentence = "定时任务写操作没有接入，这次没有创建任务。";
   else if (status === 429) sentence = "请求太频繁了，请稍等一会儿再试。";
   else if (status === 502 && unverified) sentence = "任务可能已经创建，但写门回读在清单里找不到它，这次没有确认建成，请重新读取后再决定是否重试。";
   else if (status === 502) sentence = "写门连不上定时任务服务，这次没有创建任务。";
@@ -203,7 +203,7 @@ function CreateForm({ disabled, onCreated }: { disabled: boolean; onCreated: (na
     const trimmedPrompt = prompt.trim();
     const repeatRaw = repeat.trim();
     if (!trimmedName || !trimmedSchedule || !trimmedPrompt) {
-      setNotice({ sentence: "名称、调度表达式、任务内容都要填；缺一项上游会拒绝，这里先不提交。", requestId: null, technical: null });
+      setNotice({ sentence: "名称、调度表达式、任务内容都要填；缺一项平台会拒绝，这里先不提交。", requestId: null, technical: null });
       return;
     }
     let repeatValue: number | undefined;
@@ -426,7 +426,7 @@ export function CronModulePage(): ReactNode {
             <div className="flex min-w-0 items-center gap-2 text-sm">
               {denied ? <ShieldAlert className="h-4 w-4" aria-hidden /> : <TriangleAlert className="h-4 w-4" aria-hidden />}
               <span className="min-w-0 break-words">
-                {denied ? "定时任务读口未接入" : login ? "需要重新登录" : "定时任务没能加载出来"}
+                {denied ? "定时任务数据源平台未提供" : login ? "需要重新登录" : "定时任务没能加载出来"}
               </span>
             </div>
             <p className="max-w-prose break-words text-xs text-muted-foreground">

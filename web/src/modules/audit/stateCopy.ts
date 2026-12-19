@@ -23,7 +23,7 @@ export type StatePhase = "loading" | "empty" | "unwired" | "error" | "denied";
 export const STATE_LABEL: Record<StatePhase, string> = {
   loading: "正在读取",
   empty: "该条件下无事件",
-  unwired: "这个读口在本环境未接入",
+  unwired: "这个数据源在本环境平台未提供",
   error: "读取没有完成",
   denied: "暂时无法查看审计事件",
 };
@@ -58,5 +58,5 @@ export function unwiredReasonFor(status: number | null | undefined, technical: s
   // (`audit.event_not_found`) stays a plain read of one event, and 403 stays a
   // closed door: the two codes must keep ONE body on screen.
   if (!raw.includes("unknown_route") && !raw.includes("static asset not found")) return null;
-  return "这个地址在当前环境里没有提供（读口未接入）。";
+  return "这个地址在当前环境里没有提供（数据源平台未提供）。";
 }

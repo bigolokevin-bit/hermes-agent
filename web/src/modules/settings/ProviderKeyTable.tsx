@@ -22,8 +22,8 @@ import { fetchJSON } from "@/lib/api";
  */
 
 const CONFIG_URL = "/api/config";
-const NO_TAIL = "上游不返回密钥尾号";
-const NO_FIELD = "上游无此字段";
+const NO_TAIL = "平台不返回密钥尾号";
+const NO_FIELD = "平台无此字段";
 const NO_WRITE = "平台未提供密钥写入口";
 
 export interface ProviderRow {
@@ -133,13 +133,13 @@ export function ProviderKeyTable() {
         if (!alive) return;
         const rows = readProviderRows(body);
         if (rows === null) {
-          setPhase({ kind: "failed", reason: "配置读口的平台返回里没有可识别的 provider 表" });
+          setPhase({ kind: "failed", reason: "配置数据源的平台返回里没有可识别的 provider 表" });
           return;
         }
         setPhase({ kind: "ready", rows });
       } catch (cause) {
         if (!alive) return;
-        const reason = cause instanceof Error && cause.message ? cause.message : "配置读口这次没有答上来";
+        const reason = cause instanceof Error && cause.message ? cause.message : "配置数据源这次没有答上来";
         setPhase({ kind: "failed", reason });
       }
     })();
@@ -169,7 +169,7 @@ export function ProviderKeyTable() {
 
       {phase.kind === "failed" ? (
         <p className="set5-provkeys-note" data-testid="set5-provkeys-failed">
-          读取失败：配置读口 /api/config 这次没读到（{phase.reason}）。这不是「没有配置任何 provider」，也不是「平台未提供」。
+          读取失败：配置数据源 /api/config 这次没读到（{phase.reason}）。这不是「没有配置任何 provider」，也不是「平台未提供」。
         </p>
       ) : null}
 
@@ -222,7 +222,7 @@ export function ProviderKeyTable() {
             </table>
           </div>
           <p className="set5-provkeys-foot set5-micro" data-testid="set5-provkeys-foot">
-            密钥值本身不上屏（也不给占位符）：上游只写不读。轮换与删除没有写口，按钮保持可见但点不动。
+            密钥值本身不上屏（也不给占位符）：平台只写不读。轮换与删除没有写操作，按钮保持可见但点不动。
           </p>
         </>
       ) : null}

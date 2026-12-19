@@ -70,10 +70,10 @@ describe("检查点策略表 + 最近轮换声明 2.2", () => {
   });
 
   it("读口失败写原因，不写无检查点、不补 0", async () => {
-    fetchJSON.mockRejectedValue(new Error("配置读口 503"));
+    fetchJSON.mockRejectedValue(new Error("配置数据源 503"));
     await render(<CheckpointTable />);
     expect(q("set5-checkpoint")?.getAttribute("data-phase")).toBe("failed");
-    expect(text("set5-checkpoint-failed")).toContain("配置读口 503");
+    expect(text("set5-checkpoint-failed")).toContain("配置数据源 503");
     expect(text("set5-checkpoint-failed")).toContain("不写「无检查点」");
     expect(q("set5-checkpoint-table")).toBeNull();
   });
@@ -81,8 +81,8 @@ describe("检查点策略表 + 最近轮换声明 2.2", () => {
   it("字段缺值时单元格写「上游无此字段」，不写 0 也不留空", async () => {
     fetchJSON.mockResolvedValue({ checkpoints: { max_snapshots: 20 } });
     await render(<CheckpointTable />);
-    expect(text("set5-checkpoint-value-checkpoints.enabled")).toBe("上游无此字段");
-    expect(text("set5-checkpoint-value-checkpoints.retention_days")).toBe("上游无此字段");
+    expect(text("set5-checkpoint-value-checkpoints.enabled")).toBe("平台无此字段");
+    expect(text("set5-checkpoint-value-checkpoints.retention_days")).toBe("平台无此字段");
   });
 
 

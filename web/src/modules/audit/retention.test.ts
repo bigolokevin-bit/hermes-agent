@@ -186,7 +186,7 @@ describe("writeFailureSentence", () => {
 
   it("405 is an honest 写口未开放, never a retry hint", () => {
     const sentence = writeFailureSentence(outcome("readonly"));
-    expect(sentence).toContain("写口未开放");
+    expect(sentence).toContain("写操作未开放");
     expect(sentence).toContain("没有保存");
   });
 

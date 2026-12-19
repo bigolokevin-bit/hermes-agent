@@ -152,7 +152,7 @@ export function LearningModulePage() {
             </span>
           </div>
           <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="edlearn-error-port">
-            {`读口：${LEARNING_GRAPH_PATH}`}
+            {`数据源：${LEARNING_GRAPH_PATH}`}
           </p>
           {failure?.requestId ? (
             <p className="min-w-0 break-all text-xs text-muted-foreground">
@@ -213,7 +213,7 @@ export function LearningModulePage() {
               <th scope="col" className="px-4 py-2 font-normal">
                 名称
               </th>
-              <th scope="col" className="px-4 py-2 font-normal" title="上游 kind：skill=技能、memory=记忆，未知码原样显示">
+              <th scope="col" className="px-4 py-2 font-normal" title="平台 kind：skill=技能、memory=记忆，未知码原样显示">
                 类型
               </th>
               <th scope="col" className="px-4 py-2 font-normal">
@@ -251,7 +251,7 @@ export function LearningModulePage() {
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <p className="min-w-0 break-words text-xs text-muted-foreground">
           只读页面：数据来自仪表盘 <code className="console-mono">{LEARNING_GRAPH_PATH}</code>。
-          统计的是有学习信号的非内置技能与记忆片段及其关联；技能的增删改不在此页——上游端点存在，但本页没有接入，也不提供写操作。
+          统计的是有学习信号的非内置技能与记忆片段及其关联；技能的增删改不在此页——平台端点存在，但本页没有接入，也不提供写操作。
         </p>
         <button
           type="button"
@@ -284,7 +284,7 @@ export function LearningModulePage() {
         <ConsoleCard flush label="集群" data-testid="edlearn-clusters-card">
           {clusters.length === 0 ? (
             <p className="min-w-0 break-words px-4 py-3 text-xs text-muted-foreground" data-testid="edlearn-clusters-empty">
-              上游没有返回集群条目。
+              平台没有返回集群条目。
             </p>
           ) : (
             <ul className="flex min-w-0 flex-col px-4 py-2" data-testid="edlearn-clusters">

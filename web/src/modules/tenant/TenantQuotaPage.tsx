@@ -149,7 +149,7 @@ function TenantProfile({ quota }: { quota: QuotaState }): ReactNode {
       <CardContent className="ten4-card-body">
         <div className="ten4-card-head">
           <h2>租户基本信息</h2>
-          <span className="ten4-gap-pill" title={problem ?? '来自平台租户资料读口'}>
+          <span className="ten4-gap-pill" title={problem ?? '来自平台租户资料数据源'}>
             {quota.kind === 'loading' ? '读取中' : tenant ? '平台实时' : '待核实'}
           </span>
         </div>
@@ -216,7 +216,7 @@ function PlatformQuota({ quota }: { quota: QuotaState }): ReactNode {
   return (
     <div className="ten4-platform" data-testid="ten4-platform-quota">
       <h3>平台资源配额</h3>
-      <p className="ten4-quota-source">来自平台配额读口 · 数据截至 {quota.asOf ?? '时间未知'}</p>
+      <p className="ten4-quota-source">来自平台配额数据源 · 数据截至 {quota.asOf ?? '时间未知'}</p>
       {known.map((row) => {
         const meta = QUOTA_RESOURCES[row.resourceType];
         return (
@@ -279,16 +279,16 @@ function QuotaCard({ employee, runs, quota }: { employee: RowState; runs: RowSta
           id="concurrency"
           label="并发"
           hint="并发执行上限与当前占用"
-          row={{ kind: 'ready', usage: { value: null, reason: '并发上限与当前占用接口未接入，不显示 0。', asOf: null, asOfReason: '并发用量没有可读的采集时间。', requestId: null } }}
-          source="并发用量 · 未接入"
+          row={{ kind: 'ready', usage: { value: null, reason: '并发上限与当前占用平台未提供，不显示 0。', asOf: null, asOfReason: '并发用量没有可读的采集时间。', requestId: null } }}
+          source="并发用量 · 平台未提供"
           unit="个"
         />
         <UsageRow
           id="budget"
           label="月度预算"
           hint="真实扣费账本；不用单价乘次数推算"
-          row={{ kind: 'ready', usage: { value: null, reason: '月度预算账本未接入，不显示金额或推算值。', asOf: null, asOfReason: '预算账本没有可读的采集时间。', requestId: null } }}
-          source="预算账本 · 未接入"
+          row={{ kind: 'ready', usage: { value: null, reason: '月度预算账本平台未提供，不显示金额或推算值。', asOf: null, asOfReason: '预算账本没有可读的采集时间。', requestId: null } }}
+          source="预算账本 · 平台未提供"
           unit="美元"
         />
         <div className="ten4-quota-row" data-testid="ten4-quota-storage">
@@ -467,8 +467,8 @@ export function TenantQuotaPage() {
         </div>
       </header>
 
-      <p className="ten4-gap" data-testid="ten4-gap" title="租户资料与配额上限来自平台实时读口；缺失的数字显示「—」并说明原因">
-        租户资料与配额上限取自平台实时读口，控制台统计另行读取。任一数字缺失时显示「—」并说明原因，不补 0；「不限」「禁用」按平台语义原样呈现。
+      <p className="ten4-gap" data-testid="ten4-gap" title="租户资料与配额上限来自平台实时数据源；缺失的数字显示「—」并说明原因">
+        租户资料与配额上限取自平台实时数据源，控制台统计另行读取。任一数字缺失时显示「—」并说明原因，不补 0；「不限」「禁用」按平台语义原样呈现。
       </p>
 
       {state.kind === 'loading' ? (
@@ -503,7 +503,7 @@ export function TenantQuotaPage() {
       ) : null}
 
       <p className="ten4-foot">
-        配额与租户资料来自平台实时读口；需要调整额度请
+        配额与租户资料来自平台实时数据源；需要调整额度请
         <a href="/approvals">前往审批中心提交申请</a>。
       </p>
     </div>

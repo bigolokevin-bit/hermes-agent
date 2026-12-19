@@ -53,12 +53,12 @@ describe("Provider 密钥表 2.1", () => {
   });
 
   it("读口失败写读取失败并点名 /api/config（不写成没有配置、也不写成平台未提供）", async () => {
-    fetchJSON.mockRejectedValue(new Error("配置读口超时"));
+    fetchJSON.mockRejectedValue(new Error("配置数据源超时"));
     await render();
     expect(q("set5-provkeys")?.getAttribute("data-phase")).toBe("failed");
     expect(text("set5-provkeys-failed")).toContain("读取失败");
     expect(text("set5-provkeys-failed")).toContain("/api/config");
-    expect(text("set5-provkeys-failed")).toContain("配置读口超时");
+    expect(text("set5-provkeys-failed")).toContain("配置数据源超时");
     expect(text("set5-provkeys-failed")).toContain("不是「没有配置任何 provider」");
     expect(q("set5-provkeys-zero")).toBeNull();
   });
@@ -71,7 +71,7 @@ describe("Provider 密钥表 2.1", () => {
     });
     await render();
     expect(text("set5-provkeys-last4-openai")).toBe("…1a2b");
-    expect(container.textContent ?? "").not.toContain("上游不返回密钥尾号");
+    expect(container.textContent ?? "").not.toContain("平台不返回密钥尾号");
     expect(text("set5-provkeys-configured-openai")).toBe("已配置");
     expect(text("set5-provkeys-default-openai")).toBe("当前默认");
     expect(text("set5-provkeys-rotated-openai")).toBe("2026-11-20T08:00:00Z");
@@ -86,16 +86,16 @@ describe("Provider 密钥表 2.1", () => {
     fetchJSON.mockReset();
     fetchJSON.mockResolvedValue({ providers: { anthropic: { configured: true } } });
     await render();
-    expect(text("set5-provkeys-last4-anthropic")).toBe("上游不返回密钥尾号");
-    expect(container.textContent ?? "").toContain("上游不返回密钥尾号");
+    expect(text("set5-provkeys-last4-anthropic")).toBe("平台不返回密钥尾号");
+    expect(container.textContent ?? "").toContain("平台不返回密钥尾号");
   });
 
   it("只写上游真字段：缺字段写「上游无此字段」，轮换/删除禁用且点不动", async () => {
     fetchJSON.mockResolvedValue({ providers: { moonshot: {}, zhipu: { last4: "77bd" } } });
     await render();
-    expect(text("set5-provkeys-configured-moonshot")).toBe("上游无此字段");
-    expect(text("set5-provkeys-default-moonshot")).toBe("上游无此字段");
-    expect(text("set5-provkeys-rotated-moonshot")).toBe("上游无此字段");
+    expect(text("set5-provkeys-configured-moonshot")).toBe("平台无此字段");
+    expect(text("set5-provkeys-default-moonshot")).toBe("平台无此字段");
+    expect(text("set5-provkeys-rotated-moonshot")).toBe("平台无此字段");
     expect(text("set5-provkeys-last4-zhipu")).toBe("…77bd");
 
     const rotate = q("set5-provkey-rotate-moonshot") as HTMLButtonElement;

@@ -2631,9 +2631,9 @@ describe("audF - the four states say the same thing everywhere", () => {
     expect(missing).toBe(closed);
     // and only the route that is not here is called 未接入, in the title
     expect(document.querySelector("[data-testid='audF-state-list-unwired']")!.getAttribute("data-audf-label")).toBe(
-      "这个读口在本环境未接入",
+      "这个数据源在本环境平台未提供",
     );
-    expect(document.querySelector("[data-testid='aud01-denied']")!.getAttribute("title")).toContain("读口未接入");
+    expect(document.querySelector("[data-testid='aud01-denied']")!.getAttribute("title")).toContain("数据源平台未提供");
     // never dressed up as zero records
     expect(document.querySelector("[data-testid='aud01-empty']")).toBeNull();
     expect(missing).not.toContain("无事件");
@@ -2674,7 +2674,7 @@ describe("audF - the four states say the same thing everywhere", () => {
       document.querySelector<HTMLButtonElement>("[data-testid='aud01-verify']")?.click();
     });
     await waitFor(() => document.querySelector("[data-testid='aud01-verify-not-enabled']") !== null, "check could not run");
-    expect(mark("verify", "unwired")).toBe("这个读口在本环境未接入");
+    expect(mark("verify", "unwired")).toBe("这个数据源在本环境平台未提供");
     expect(sentence("aud01-verify-not-enabled")).toContain("没有提供完整性校验");
     expect(document.querySelector("[data-testid='aud01-verify-not-enabled-request-id']")!.textContent).toContain("rid-v");
   });
@@ -3240,7 +3240,7 @@ describe("audI - the distribution and the export answer for one set", () => {
     await expand();
     const note = document.querySelector("[data-testid='audI-scope-note']")!;
     expect(note.textContent).toContain("按已加载的 3 条统计");
-    expect(note.getAttribute("title")).toContain("服务端没有按类型的聚合读口");
+    expect(note.getAttribute("title")).toContain("服务端没有按类型的聚合数据源");
     expect(document.querySelector("[data-testid='aud2-page']")!.textContent).toContain("第 2 页");
   });
 

@@ -147,7 +147,7 @@ describe("AU-07 pure legs", () => {
     expect(f403.text).toContain("不存在或你无权访问");
     expect(f403.requestId).toBe("req-aside-1");
     const fUnknown = runAsideFailureOf(e(404, "console.unknown_route"));
-    expect(fUnknown.text).toContain("尚未接入");
+    expect(fUnknown.text).toContain("平台未提供");
     expect(fUnknown.text).not.toContain("可以重试"); // 不承诺重试（「也不重试」的否定式合法）
     expect(runAsideFailureOf(e(500)).text).toContain("HTTP 500");
   });
