@@ -3123,7 +3123,13 @@ class FeishuAdapter(FeishuChoiceCardsMixin, BasePlatformAdapter):
                 enabled=True,
                 base_url=getattr(self, "_w11_intake_base_url", ""),
                 internal_token=getattr(self, "_w11_intake_internal_token", ""),
-                tenant_id=getattr(self, "_w11_intake_tenant_id", "default") or "default",
+                # V1/V2 租户注入：SEAKOI_INTAKE_TENANT 优先（进程级覆盖，便于验收与多租户试点），
+                # 其次 profile 配置 SEAKOI_BFF_TENANT_ID，最后 default。
+                tenant_id=(
+                    os.environ.get("SEAKOI_INTAKE_TENANT", "").strip()
+                    or getattr(self, "_w11_intake_tenant_id", "").strip()
+                    or "default"
+                ),
             )
             requested_by = (
                 event.user_id
