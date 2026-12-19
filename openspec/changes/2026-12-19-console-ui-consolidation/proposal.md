@@ -35,11 +35,16 @@
 P2-11、P2-12、P2-15；仍复现：P2-10 cron）。61 条路由逐页 `实测 / 历史 / 待核` 三态见
 `design.md` §8；当前 1920 与 1366 均无实测截图，由 PC-0 批补。
 
-B0 取证（`TMP/ui-b0-proof-20261219.md`）新增两项，纳入本 change：
-1) 员工详情证据区请求 `limit=200` 超出服务端上限 100，触发 `400 request.invalid_query`
-且错误卡逐字显示 `limit must be an integer between 1 and 100`；
-2) `#/system?tab=events&view=anomaly` 登记了深链但落到普通审计事件页，实现只认
-`?anomaly=1`。两项只在前端参数/映射与文案层收口，归属未证实前不定责。
+B0 取证（`TMP/ui-b0-proof-20261219.md` 首次，`TMP/ui-pc-b0-20261219.md` PC 全站复核）
+确认两项，构成**首个可验收的 PC 修复批 PC-1**（tasks 0.3a–0.3d）：
+1) 员工审批请求 `limit=200` 超出服务端上限 100，触发 `400 request.invalid_query`，在员工
+工作台区与证据区各于 1440/1920 命中（共 4 处），证据区并把
+`limit must be an integer between 1 and 100` 逐字显示。处置：两处调用点（`ApprovalsZone`
+与 `fetchApprovalsEvidence` 的 200 入参）上限均 ≤100；`EmployeeDetailModulePage.tsx:4556/:4558`
+「单页上限 200 条」文案改准；错误转人话，读取失败不得落成 0/空集。
+2) `#/system?tab=events&view=anomaly` 登记了深链却落普通审计事件页，实现只认 `?anomaly=1`。
+处置：把 `view=anomaly` 映射到 `anomaly=1` 并保留旧深链；不新增路由，自检 61 不变。
+两项只在前端参数/映射与文案层收口，不改后端/API；归属未证实前不定责。
 
 ## 本 change 只做一件事
 

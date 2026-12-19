@@ -149,7 +149,7 @@ overview-usage、system-events、work-runs、workflows。
 已有该视口截图并判读过；**历史**＝只有早于当前代次的截图（b6 之前或 `screens`），
 结论不可当现状；**待核**＝无该视口截图，或存在但未判读。
 
-**1920×1080 与 1366×768 当前 0 张实测截图 ⇒ 全表两列均为「待核」，由 tasks PC-0 批补。**
+**1920×1080 与 1366×768 当前 0 张实测截图 ⇒ 全表两列均为「待核」，由 tasks PC-0 批补，B0 首修见 PC-1。**
 下表「1440」列即 1440×900 现状。
 
 ### 8.1 可见页签 / 详情区 / 深链 / 未接线（26 + 5 + 5 + 3 = 39）
@@ -251,12 +251,50 @@ overview-usage、system-events、work-runs、workflows。
 9. **深链落点**（R-PC-9）：`routes.ts` 登记的每条深链必须落到其声明视图；登记与实现
    不一致即缺陷（`view=anomaly` 案例）。
 
-## 10. B0 取证引入的两项缺陷（归属未证实）
+## 10. B0 首修（PC-1）：已确认问题的第一修复批
 
-| 项 | 现读 | 影响 | 规范要求 |
+依据两轮取证：`TMP/ui-b0-proof-20261219.md`（首次）与 `TMP/ui-pc-b0-20261219.md`
+（PC 全站复核，`TMP/ui-pc-b0/readings.json` 92 条 + 81 PNG）。两轮读数一致。
+
+### 10.1 员工审批 `limit` 越界（两处调用点 + 文案）
+
+现读：`GET /agent-api/api/approvals?status=all&limit=200` →
+`400 {"code":"request.invalid_query","message":"limit must be an integer between 1 and 100"}`。
+命中位置：**员工工作台区 ×2 视口**（1440/1920）与**员工证据区 ×2 视口**，共 4 处 4xx；
+证据区另把该英文串逐字显示在正文。
+
+两处调用点：
+
+| # | 位置 | 现参数 | 处置 |
 |---|---|---|---|
-| 员工证据区 400 | 页面 `limit=200`，服务端上限 100 ⇒ `request.invalid_query`，错误卡逐字显示 `limit must be an integer between 1 and 100` | 该 zone 读口不可用 + 英文串上屏 | R-PC-8（参数合法）+ R-COPY-3（不直出原始串） |
-| 异常视图深链 | `view=anomaly` 落 `audit`；真入口 `?anomaly=1` 为空态「没有异常分类能力」 | 深链失效 + 异常面不可用 | R-PC-9（深链落点） |
+| 1 | `EmployeeDetailModulePage.tsx:4447` `ApprovalsZone` 的 `useOne('/agent-api/api/approvals?status=all&limit=200')` | 200 | 改 ≤100（与 `matrix.ts:196` 的 `limit=100` 同口径） |
+| 2 | `EmployeeDetailModulePage.tsx:1683` 与 `EmployeeDetailWorkbench.tsx:677` 的 `fetchApprovalsEvidence(200)`（helper 默认 100，`duty/api.ts:240`） | 200 | 改 ≤100，并在 helper 处统一常量 |
 
-两项均**只在前端参数/映射与文案层收口**，不改 BFF 读口与后端能力；归属（调用方 vs
-服务端校验）未证实前不定责。异常面空态是否预期，留产品口径为准。
+文案：`EmployeeDetailModulePage.tsx:4556` 与 `:4558` 声称「本页单页上限按请求口径为 200 条」⇒
+改与实际口径一致（≤100，超出去审批队列查看）。
+
+约束：不改后端/API 上限；读取失败显示人话，**不得**落成 0、空集或「已确认没有」。
+
+### 10.2 异常视图深链脱节
+
+`routes.ts:281` 登记 `#/system?tab=events&view=anomaly`，但 `AuditEventsModulePage.tsx:752-759`
+只认 `anomaly=1`（组件 chip 亦发 `/audit?anomaly=1`）⇒ `view=anomaly` 落 `data-page="audit"`
+（h1 系统与审计、15 条审计事件）。
+
+接受方案：把 `view=anomaly` 映射到 `anomaly=1`，**保留**旧 `?anomaly=1` 深链；
+不新增路由条目，路由总数与自检 61 不变。
+
+注意：B0/PC-B0 的 readings 中**没有 anomaly 专属 tag**（首轮只记到落到 `audit` 页面）。
+故本项实现验收以源码映射 + 现网登录态实拍为准，见 10.3。
+
+### 10.3 验收与测试要求（PC-1）
+
+- 单测：两处审批请求 `limit` ≤100；`view=anomaly` 与 `anomaly=1` 均渲染异常视图
+  （`data-page="audit-anomaly"`）；错误面断言不含 `limit must be an integer` 原文。
+- 现网（`/auth/whoami=200` 前置，登录态）：1440×900 + 1920×1080 打开员工工作台与证据区，
+  4xx 计数 0；两种异常深链均落异常视图；1366×768 抽查一次。
+- 若运行证据与源码预期不一致（例 `view=cron` 疑似同类脱节，B0 观察未确证），
+  证据里记「不确定/待复核」，**不做假验收**。
+
+两项均只在前端参数/映射与文案层收口；归属（调用方 vs 服务端校验）不影响本批处置，
+但不在本 change 定责。异常面「没有分类能力」是否预期，留产品口径。
