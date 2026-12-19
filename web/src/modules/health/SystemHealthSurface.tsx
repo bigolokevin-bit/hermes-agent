@@ -126,7 +126,7 @@ const HEALTH_SHAPE_COPY = failureCopy("bad_shape", { segment: "服务清单", fi
 export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, onRefreshResult, hideRefresh = false }: { preview?: Preview; onRetry?: () => void; refreshTick?: number; onRefreshResult?: (failure: RefreshFailure | null) => void; hideRefresh?: boolean }) {
   const [state, setState] = useState<State>(() => {
     if (preview === "loading") return { k: "loading" };
-    if (preview === "empty") return { k: "empty", read: { rows: [], asOf: null, asOfReason: "预览空态没有采集时刻。", asOfTitle: "上游没带采集时刻，不用本机时间顶替", overall: "待核实", overallReason: "预览空态没有整体状态。", sources: 0 } };
+    if (preview === "empty") return { k: "empty", read: { rows: [], asOf: null, asOfReason: "预览空态没有采集时刻。", asOfTitle: "平台没带采集时刻，不用本机时间顶替", overall: "待核实", overallReason: "预览空态没有整体状态。", sources: 0 } };
     if (preview === "error") return { k: "error", message: `预览：${failureCopy("read_failed").headline}`, requestId: null };
     return { k: "loading" };
   });
@@ -343,7 +343,7 @@ export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, 
     : searchRows;
 
   const linkReason =
-    state.k === "gap" ? `健康读口未接入，无法把「${svc ?? ""}」定位到服务行。`
+    state.k === "gap" ? `健康数据源未接入，无法把「${svc ?? ""}」定位到服务行。`
       : state.k === "login" ? `需要登录后才能把「${svc ?? ""}」定位到服务行。`
         : state.k === "error" ? `${failureCopy("read_failed").headline}无法定位「${svc ?? ""}」。`
           : state.k === "empty" ? `健康接口返回了空清单，无法定位「${svc ?? ""}」。`
@@ -485,7 +485,7 @@ export function SystemHealthSurface({ preview = null, onRetry, refreshTick = 0, 
           <div data-testid="sys3-gap" title={SYS3_GAP}>
             <SystemStatePanel
               kind="denied"
-              title="健康读口未接入"
+              title="健康数据源未接入"
               reason={state.message}
               requestId={state.requestId}
               legacyRidTestId="sys3-request-id"

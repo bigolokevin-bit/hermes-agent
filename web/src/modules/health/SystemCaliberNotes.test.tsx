@@ -44,9 +44,9 @@ describe("SystemCaliberNotes", () => {
       const row = container.querySelector(`[data-testid='sys-note-${key}']`)!;
       expect(row.textContent).toContain(CALIBER_MISSING_POLICY);
       expect(row.textContent).toContain("缺值显示—，不当 0");
-      expect(row.textContent).toContain("采集时刻只取上游顶层 ISO，缺失显示—，不拿本机时间顶替");
+      expect(row.textContent).toContain("采集时刻只取平台接口顶层 ISO，缺失显示—，不拿本机时间顶替");
     }
-    expect(container.textContent).toContain("服务列表回答“服务健康状态”，读源矩阵回答“本页各读口是否可达”");
+    expect(container.textContent).toContain("服务列表回答“服务健康状态”，读源矩阵回答“本页各数据源是否可达”");
     expect(fetch).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * R210 — /system 多个读口同时失败/同时恢复时互不污染（纯测试，零产品码改动）。
+ * R210 — /system 多个数据源同时失败/同时恢复时互不污染（纯测试，零产品码改动）。
  *
  * 先现查既有用例（派工单纪律，逐条回证据不写重复）：
  * - `sys-evt-copy-*` / 事件表在本代不存在（第 11 条道确认）：`git grep -n
@@ -16,7 +16,7 @@
  *   撤自己那格的采集时刻、`sys3-table` 保留旧批）、R148 ②（`sys6-summary` 如实计数）、
  *   R112 ④（单探针失败不外溢行数与时刻）。本文件不重写这一条。
  * - ③④ 的「同时」这一维没人钉过：R145 ①② / R148 ②④ / R112 ②④ / R151 ②④ 全部是
- *   一次只坏一个读口、或一次只恢复一个读口。两读口同批失败、同批恢复是本文件的缺口。
+ *   一次只坏一个数据源、或一次只恢复一个数据源。两读口同批失败、同批恢复是本文件的缺口。
  *
  * 零破集：`sys3-*` / `sys4-detail-*` / `sys5-*` / `sys6-*` / `sys8-*` / `sys15-*` /
  * `sys-refresh` 一族 / `sys-row-copy-*`（R92）/ `hlt5-*` 全部只读不写。
@@ -180,7 +180,7 @@ function dataStamps(): Record<string, string | null> {
 
 const REFRESH = () => node<HTMLButtonElement>("sys-refresh");
 
-describe("R210 — 两个读口同批失败 / 同批恢复互不污染", () => {
+describe("R210 — 两个数据源同批失败 / 同批恢复互不污染", () => {
   it("③ a list read and a probe read failing in the same batch keep their own anchors and empty nothing", async () => {
     let phase: "init" | "both-fail" = "init";
     const counts: Record<string, number> = { health: 0, console: 0, runtime: 0, domain: 0 };
@@ -196,7 +196,7 @@ describe("R210 — 两个读口同批失败 / 同批恢复互不污染", () => {
     const before = rowSnapshot();
     const stampsBefore = dataStamps();
     const rowsBefore = { sys3: rowCount("[data-testid^='sys3-row-']"), hlt5: rowCount("[data-testid^='hlt5-row-']"), sys6: rowCount("[data-testid^='sys6-row-']") };
-    expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 4 · 失败 0 · 读口未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0");
     expect(node("sys-refresh-error")).toBeNull();
     expect(node("sys-updated-at")).toBeNull();
 
@@ -248,7 +248,7 @@ describe("R210 — 两个读口同批失败 / 同批恢复互不污染", () => {
     for (const id of ["sys6-asof-console", "sys8-asof-console", "hlt5-asof-console", "sys6-asof-domain", "sys8-asof-domain", "hlt5-asof-domain", "sys3-asof"]) {
       expect(textOf(id)).toBe(stampsBefore[id]);
     }
-    expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 2 · 失败 2 · 读口未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 2 · 失败 2 · 数据源未接入 0");
     expect(node("sys-updated-at")).toBeNull();
     expect(counts).toEqual({ health: 2, console: 2, runtime: 2, domain: 2 });
   });
@@ -273,12 +273,12 @@ describe("R210 — 两个读口同批失败 / 同批恢复互不污染", () => {
     REFRESH()!.click();
     await settle();
     await waitFor(() => !!node("sys-refresh-error"), "the same-batch failure landed in the refresh error block");
-    expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 2 · 失败 2 · 读口未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 2 · 失败 2 · 数据源未接入 0");
 
     phase = "recover";
     REFRESH()!.click();
     await settle();
-    await waitFor(() => textOf("sys6-summary") === "4 个读口 · 成功 4 · 失败 0 · 读口未接入 0", "both reads came back green in one batch");
+    await waitFor(() => textOf("sys6-summary") === "4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0", "both reads came back green in one batch");
 
     // 两处同时回绿：错误锚全撤，两枚 rid 消失，摘要数满。
     expect(node("sys-refresh-error")).toBeNull();
@@ -286,7 +286,7 @@ describe("R210 — 两个读口同批失败 / 同批恢复互不污染", () => {
     expect(node("sys6-rid-runtime")).toBeNull();
     expect(node("sys6-row-health")?.getAttribute("data-status")).toBe("ok");
     expect(node("sys6-row-runtime")?.getAttribute("data-status")).toBe("ok");
-    expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 4 · 失败 0 · 读口未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0");
     expect(must(node("hlt5-row-runtime"), "文本节点").textContent).not.toContain("异常");
 
     // 表体跟随新一代而不是回到旧一代：清单多出一项，行键唯一无重复。

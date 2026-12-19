@@ -68,7 +68,7 @@ export function useDecidedAuditIndex(): AuditIndex {
         if (!alive) return;
         // 只上屏人话原因：原始 TypeError 往往带着整条 URL 与 limit=200 这类工程读数，不能进页面。
         const raw = err instanceof Error ? err.message : "";
-        const reason = /^审计读口返回 \d{3}$/.test(raw) ? `审计读口返回 ${raw.slice(-3)}，这次没有取到事件` : "审计读口这次没有答上来";
+        const reason = /^审计数据源返回 \d{3}$/.test(raw) ? `审计数据源返回 ${raw.slice(-3)}，这次没有取到事件` : "审计数据源这次没有答上来";
         setIndex({
           state: "error",
           map: new Map(),

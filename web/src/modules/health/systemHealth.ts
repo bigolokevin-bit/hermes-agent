@@ -13,7 +13,7 @@ export const ASOF_KEYS = [
   "generated_at",
 ] as const;
 
-export const ASOF_MISSING_TITLE = "上游没带采集时刻，不用本机时间顶替";
+export const ASOF_MISSING_TITLE = "平台没带采集时刻，不用本机时间顶替";
 
 export interface TopAsOf {
   shown: string | null;
@@ -238,7 +238,7 @@ export function sys3Failure(error: unknown): { text: string; status: number; req
   if (error instanceof ApiError) {
     if (error.status === 401) return { text: "登录状态已失效，请重新登录后再看健康状况。", status: 401, requestId: error.requestId ?? null };
     if (error.status === 403 || error.status === 404) {
-      return { text: "健康读口未接入：上游健康接口还没有接入本控制台，或当前账号无权查看。", status: error.status, requestId: error.requestId ?? null };
+      return { text: "健康数据源未接入：平台健康接口还没有接入本控制台，或当前账号无权查看。", status: error.status, requestId: error.requestId ?? null };
     }
     if (error.status === 0) return { text: "当前网络不可达，健康清单没有读出来。", status: 0, requestId: error.requestId ?? null };
     return { text: error.message || "健康清单暂时读不出来，请稍后重试。", status: error.status, requestId: error.requestId ?? null };

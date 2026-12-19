@@ -100,10 +100,10 @@ export function SourceMatrix() {
     return out;
   }, {});
   const summary = [
-    q ? `搜索命中 ${searchedRows.length} / ${rows.length} 个读口` : `${searchedRows.length} 个读口`,
+    q ? `搜索命中 ${searchedRows.length} / ${rows.length} 个数据源` : `${searchedRows.length} 个数据源`,
     `成功 ${counts.ok ?? 0}`,
     `失败 ${counts.failed ?? 0}`,
-    `读口未接入 ${counts.unwired ?? 0}`,
+    `数据源未接入 ${counts.unwired ?? 0}`,
   ].join(" · ");
 
   const exportRows = csvRows(sortedRows);
@@ -121,7 +121,7 @@ export function SourceMatrix() {
   const matrixText = toMatrixText(sortedRows);
   const copyDisabled = searchedRows.length === 0 || matrixBlocked;
   const matrixBlockTitle = matrixBlocked
-    ? "当前没有可导出/复制的可用读口行：读口未接入或读取失败。"
+    ? "当前没有可导出/复制的可用数据源行：数据源未接入或读取失败。"
     : null;
 
   async function copyMatrix() {
@@ -175,7 +175,7 @@ export function SourceMatrix() {
             className="sys7-export"
             data-testid="sys7-export"
             disabled={exportDisabled}
-            title={exportDisabled ? matrixBlockTitle ?? "当前没有可导出的读口行" : "导出当前矩阵；不会再发请求"}
+            title={exportDisabled ? matrixBlockTitle ?? "当前没有可导出的数据源行" : "导出当前矩阵；不会再发请求"}
             onClick={() => { downloadCsv(exportFilename(), toCsv(exportRows)); }}
           >
             导出 CSV
@@ -185,7 +185,7 @@ export function SourceMatrix() {
             className="sys7-export sys10-copy"
             data-testid="sys10-copy"
             disabled={copyDisabled}
-            title={withCopyScope(copyDisabled ? matrixBlockTitle ?? "当前没有可复制的读口行" : "复制当前矩阵为纯文本；不会再发请求")}
+            title={withCopyScope(copyDisabled ? matrixBlockTitle ?? "当前没有可复制的数据源行" : "复制当前矩阵为纯文本；不会再发请求")}
             onClick={() => { void copyMatrix(); }}
           >
             复制矩阵
@@ -198,7 +198,7 @@ export function SourceMatrix() {
             className="sys7-export"
             data-testid="sys-matrix-copy"
             disabled={copyDisabled}
-            title={withCopyScope(copyDisabled ? matrixBlockTitle ?? "当前没有可复制的读口行" : "复制当前矩阵表格为制表符分隔文本；不会再发请求")}
+            title={withCopyScope(copyDisabled ? matrixBlockTitle ?? "当前没有可复制的数据源行" : "复制当前矩阵表格为制表符分隔文本；不会再发请求")}
             onClick={() => { void copyMatrixTable(); }}
           >
             复制本表
@@ -235,7 +235,7 @@ export function SourceMatrix() {
         </p>
         {q && searchedRows.length === 0 ? (
           <div className="sys-search-empty" data-testid="sys-search-source-empty" hidden={!expanded}>
-            <p>当前搜索下没有匹配的读口</p>
+            <p>当前搜索下没有匹配的数据源</p>
             <button type="button" className="sys-search-clear" data-testid="sys-search-clear" onClick={() => { setQ(""); writeServiceQuery(null); }}>
               清空搜索
             </button>
@@ -293,7 +293,7 @@ export function SourceMatrix() {
                               data-testid={`sys9-src-nolink-${row.id}`}
                               title="这个探针只在本页内运行，没有独立页面可跳转；不造死链。"
                             >
-                              该读口无对应页面
+                              该数据源无对应页面
                             </span>
                           )}
                           <button

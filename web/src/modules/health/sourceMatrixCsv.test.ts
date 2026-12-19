@@ -30,7 +30,7 @@ describe("source matrix CSV", () => {
     const lines = text.trimEnd().split("\n");
     expect(lines[0]).toBe(SYS10_HEADER.join(" | "));
     expect(lines[1]).toBe("系统健康清单 | /agent-api/api/health | 成功 | 42 ms | 2026-11-19 23:17");
-    expect(lines[2]).toBe("域服务探针 | /agent-api/api/skills | 读口未接入 | — | —");
+    expect(lines[2]).toBe("域服务探针 | /agent-api/api/skills | 数据源未接入 | — | —");
     expect(text.endsWith("\n")).toBe(true);
   });
   it("uses the fixed header and keeps missing values empty", () => {
@@ -41,7 +41,7 @@ describe("source matrix CSV", () => {
     const lines = csv.split("\r\n");
     expect(lines[0]).toBe(SYS7_HEADER.join(","));
     expect(lines[1]).toBe("系统健康清单,/agent-api/api/health,成功,42,2026-11-19T15:17:09Z");
-    expect(lines[2]).toBe("域服务探针,/agent-api/api/skills,读口未接入,,");
+    expect(lines[2]).toBe("域服务探针,/agent-api/api/skills,数据源未接入,,");
     expect(lines[3]).toBe("");
   });
 
@@ -71,7 +71,7 @@ describe("source matrix table copy", () => {
     const lines = text.trimEnd().split("\n");
     expect(lines[0]).toBe(SYS10_HEADER.join("\t"));
     expect(lines[1]).toBe("系统健康清单\t/agent-api/api/health\t成功\t42 ms\t2026-11-19 23:17");
-    expect(lines[2]).toBe("域服务探针\t/agent-api/api/skills\t读口未接入\t—\t—");
+    expect(lines[2]).toBe("域服务探针\t/agent-api/api/skills\t数据源未接入\t—\t—");
     expect(text.endsWith("\n")).toBe(true);
   });
 });

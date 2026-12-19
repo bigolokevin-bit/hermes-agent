@@ -38,7 +38,7 @@ const MAINTENANCE_ACTIONS = [
   { label: "重启网关", tone: "danger" as const, note: "规划中：后端写接口未就绪" },
   { label: "重建知识索引", tone: "plain" as const, note: "接口已存在，待适配租户/版本/审批后开放" },
   { label: "创建检查点", tone: "plain" as const, note: "接口已存在，待适配租户/版本/审批后开放" },
-  { label: "检查更新", tone: "plain" as const, note: "规划中：版本与可更新标记有读口（/api/status），触发更新的写接口还没接入" },
+  { label: "检查更新", tone: "plain" as const, note: "规划中：版本与可更新标记已有数据源，触发更新的写接口还没接入" },
   { label: "清理归档数据", tone: "danger" as const, note: "规划中：后端写接口未就绪" },
 ];
 
@@ -389,7 +389,7 @@ export function HealthPage() {
         action={<span className="hlt5-card-action">{state.k === "ready" ? "手点探测" : "手点刷新"}</span>}
         availability={[{
           label: "单服务延迟",
-          reason: "健康读口只回状态与端口，不回每次握手耗时；行内「—」即此处开口",
+          reason: "健康数据源只回状态与端口，不回每次握手耗时；行内「—」即此处开口",
         }]}
         flush
       >
@@ -422,7 +422,7 @@ export function HealthPage() {
           action={<span className="hlt5-card-action">{RUNTIME_HOOKS.length} 个</span>}
           availability={[{
             label: "钩子启停状态",
-            reason: "注册表读口已接线（/api/ops/hooks，本机注册表为空）；卡上四项是内置钩子，不是注册表里的行",
+            reason: "注册表数据源已接线（本机注册表为空）；卡上四项是内置钩子，不是注册表里的行",
           }]}
         >
           <ul className="hlt5-hooks">

@@ -114,14 +114,14 @@ describe("source matrix", () => {
     expect(q("sys9-src-link-runtime")?.getAttribute("href")).toBe("#/capabilities?tab=channels");
     expect(q("sys9-src-link-domain")?.getAttribute("href")).toBe("#/capabilities?tab=skills");
     expect(q("sys9-src-link-console")).toBeNull();
-    expect(q("sys9-src-nolink-console")?.textContent).toBe("该读口无对应页面");
+    expect(q("sys9-src-nolink-console")?.textContent).toBe("该数据源无对应页面");
     expect(q("sys9-src-nolink-console")?.getAttribute("title")).toContain("不造死链");
     expect(q("sys6-path-health")?.textContent).toBe("/agent-api/api/health");
     expect(q("sys6-status-health")?.textContent).toContain("成功");
     expect(q("sys6-asof-health")?.textContent).toBe("2026-11-19 23:17");
     expect(q("sys6-duration-health")?.textContent).toMatch(/^\d+ ms$/);
 
-    expect(q("sys6-status-console")?.textContent).toContain("读口未接入");
+    expect(q("sys6-status-console")?.textContent).toContain("数据源未接入");
     expect(q("sys6-status-console")?.textContent).toContain("去申请开通");
     expect(q("sys6-apply-console")?.getAttribute("href")).toBe("#/approvals");
     expect(q("sys6-status-console")?.getAttribute("title")).toBe("GAP-SYS6-01");
@@ -183,7 +183,7 @@ describe("source matrix", () => {
     expect(healthLine).toContain("系统健康清单 | /agent-api/api/health | 成功 | ");
     expect(healthLine).toMatch(/\| \d+ ms \| 2026-11-19 23:17$/);
     const consoleLine = lines.find((line) => line.includes("控制台服务探针"));
-    expect(consoleLine).toContain("| 读口未接入 |");
+    expect(consoleLine).toContain("| 数据源未接入 |");
     expect(consoleLine?.endsWith("| —")).toBe(true);
     expect(api.fetchJSON).toHaveBeenCalledTimes(4);
     expect(q("sys10-fallback")).toBeNull();
@@ -215,7 +215,7 @@ describe("source matrix", () => {
     await waitFor(() => q("sys6-status-health")?.textContent?.includes("成功") ?? false, "health row");
     expect(q("sys6-asof-health")?.textContent).toBe("—");
     expect(q("sys3-checked")?.textContent).toBe("—");
-    expect(q("sys6-asof-health")?.getAttribute("title")).toContain("上游没带采集时刻");
+    expect(q("sys6-asof-health")?.getAttribute("title")).toContain("平台没带采集时刻");
     expect(q("sys6-asof-health")?.getAttribute("title")).toContain("判据：只取 payload 顶层 ISO");
     expect(q("sys9-src-link-health")?.getAttribute("href")).toBe("#/system?tab=health");
     expect(q("sys6-asof-console")?.textContent).toBe("—");
@@ -422,7 +422,7 @@ describe("local source search", () => {
     await act(async () => (q("sys6-toggle") as HTMLButtonElement).click());
     await waitFor(() => !!q("sys6-table"), "matrix table");
     expect(rowIds()).toEqual(["runtime"]);
-    expect(q("sys6-summary")?.textContent).toContain("搜索命中 1 / 4 个读口");
+    expect(q("sys6-summary")?.textContent).toContain("搜索命中 1 / 4 个数据源");
     const calls = api.fetchJSON.mock.calls.length;
     await act(async () => (q("sys10-copy") as HTMLButtonElement).click());
     expect(api.fetchJSON).toHaveBeenCalledTimes(calls);
@@ -434,7 +434,7 @@ describe("local source search", () => {
     await waitFor(() => !!q("sys6-toggle"), "matrix toggle");
     await act(async () => (q("sys6-toggle") as HTMLButtonElement).click());
     await waitFor(() => !!q("sys-search-source-empty"), "source search empty");
-    expect(q("sys-search-source-empty")?.textContent).toContain("没有匹配的读口");
+    expect(q("sys-search-source-empty")?.textContent).toContain("没有匹配的数据源");
     await act(async () => (q("sys-search-source-empty")?.querySelector("[data-testid='sys-search-clear']") as HTMLButtonElement).click());
     await waitFor(() => rowIds().length === 4, "four rows after clear");
     expect(window.location.hash).not.toContain("q=");

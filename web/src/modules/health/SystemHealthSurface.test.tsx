@@ -98,14 +98,14 @@ describe("SystemHealthSurface", () => {
       const gap = container.querySelector("[data-testid='sys3-gap']")!;
       bodies.push(gap.textContent ?? "");
       expect(gap.getAttribute("title")).toBe("GAP-SYS3-01");
-      expect(gap.textContent).toContain("健康读口未接入");
+      expect(gap.textContent).toContain("健康数据源未接入");
       expect(gap.textContent).toContain(rid);
       expect(gap.textContent).not.toContain("403");
       expect(gap.textContent).not.toContain("404");
       for (const key of ["normal", "degraded", "unreachable", "unknown"]) {
         const count = container.querySelector(`[data-testid='sys5-count-${key}']`)!;
         expect(count.textContent).toContain("—");
-        expect(count.getAttribute("title")).toContain("读口未接入");
+        expect(count.getAttribute("title")).toContain("数据源未接入");
       }
       expect(container.querySelector("[data-testid='sys3-apply']")?.getAttribute("href")).toBe("#/approvals");
     }
@@ -176,7 +176,7 @@ describe("SystemHealthSurface", () => {
     await waitFor(() => !!container.querySelector("[data-testid='sys3-table']"), "table");
     const checked = container.querySelector("[data-testid='sys3-checked']")!;
     expect(checked.textContent).toBe("—");
-    expect(checked.getAttribute("title")).toContain("上游没带采集时刻，不用本机时间顶替");
+    expect(checked.getAttribute("title")).toContain("平台没带采集时刻，不用本机时间顶替");
     expect(text()).not.toMatch(/2026-\d\d-\d\d \d\d:\d\d/);
   });
 
@@ -389,7 +389,7 @@ describe("SystemHealthSurface svc deep link", () => {
     await waitFor(() => !!container.querySelector("[data-testid='sys3-gap']"), "gap");
     const notice = container.querySelector("[data-testid='sys14-link-missing']")!;
     expect(notice.textContent).toContain("该服务不在当前清单里");
-    expect(notice.textContent).toContain("健康读口未接入");
+    expect(notice.textContent).toContain("健康数据源未接入");
     expect(notice.textContent).toContain("console");
     expect(notice.getAttribute("title")).toBe("GAP-SYS14-01");
     expect(api.fetchJSON).toHaveBeenCalledTimes(1);
@@ -420,7 +420,7 @@ describe("system state anchors", () => {
       const denied = container.querySelector("[data-testid='sys-state-denied']")!;
       bodies.push(denied.textContent ?? "");
       expect(container.querySelector("[data-testid='sys-state-state']")?.getAttribute("data-state")).toBe("denied");
-      expect(denied.textContent).toContain("健康读口未接入");
+      expect(denied.textContent).toContain("健康数据源未接入");
       expect(denied.textContent).toContain("req-state-denied");
       expect(container.querySelector("[data-testid='sys-state-rid-copy']")).toBeTruthy();
       expect(container.querySelector("[data-testid='sys-state-retry']")).toBeNull();
@@ -513,7 +513,7 @@ describe("local service search", () => {
     await waitFor(() => !!container.querySelector("[data-testid='sys3-gap']"), "gap");
     const input = container.querySelector<HTMLInputElement>("[data-testid='sys-search']")!;
     expect(input.disabled).toBe(true);
-    expect(input.getAttribute("title")).toContain("读口未接入");
+    expect(input.getAttribute("title")).toContain("数据源未接入");
     expect(container.querySelector("[data-testid='sys-search-scope-note']")?.textContent).toContain("仅在当前已加载 0 行内搜索");
   });
 });

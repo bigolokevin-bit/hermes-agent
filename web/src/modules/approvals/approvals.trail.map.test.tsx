@@ -102,7 +102,7 @@ describe("console-approvals-trail 2.2 关系链", () => {
     // 一次查询建索引：不做逐行 N+1
     expect(fetchMock).toHaveBeenCalledTimes(1);
     // 只有一个 live 之外的普通节点，不画推出来的边
-    expect(text("apr5-trailmap-note")).toContain("上游无此关系字段");
+    expect(text("apr5-trailmap-note")).toContain("平台没有提供这个关系字段");
   });
 
   it("审计侧查无该事件：写「审计侧无此事件」，不拿别的事件顶；decisions 空 ⇒ 真 0 文案", async () => {
@@ -114,7 +114,7 @@ describe("console-approvals-trail 2.2 关系链", () => {
 
     expect(text("apr5-trailmap-audit-missing")).toBe("审计侧无此事件");
     expect(q("apr5-trailmap-audit-link")).toBeNull();
-    expect(text("apr5-trailmap-decisions-empty")).toContain("尚无决策记录（真 0）");
+    expect(text("apr5-trailmap-decisions-empty")).toContain("尚无决策记录（确认为 0）");
     expect(q("apr5-trailmap-decision-list")).toBeNull();
   });
 

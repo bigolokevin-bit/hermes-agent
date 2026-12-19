@@ -23,7 +23,7 @@
  * 本文件补的真实缺口（全在 health 写域内）：
  * ① 空清单页级面：可读句、无表体无行复制、不给绿色结论（sys3-summary 整条撤走）、
  *    无 undefined/NaN 泄漏、页级锚（hlt5-page / 矩阵四行）仍在；
- * ② 全读口未接入：矩阵三钮 disabled + 同一原因句，强点导出 createObjectURL 未被调用、
+ * ② 全数据源未接入：矩阵三钮 disabled + 同一原因句，强点导出 createObjectURL 未被调用、
  *    强点复制 navigator 未被调用、零新增请求；
  * ③ 错误锚与空锚互斥（错误时无空态句，空态时无 rid 节点），且错误 rid 复制逐字全 id。
  */
@@ -206,7 +206,7 @@ describe("R212 — /system 空态、未接入与错误锚互斥", () => {
     expect(q("hlt5-page")).not.toBeNull();
     expect(all("sys6-row-")).toHaveLength(4);
     expect(q("sys6-row-health")?.getAttribute("data-status")).toBe("ok");
-    expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 4 · 失败 0 · 读口未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0");
     // No refresh has run, so no read stamp exists yet.
     expect(q("sys-updated-at")).toBeNull();
     expect(api.fetchJSON.mock.calls.filter((c) => c[0] !== undefined)).toHaveLength(4);
@@ -229,9 +229,9 @@ describe("R212 — /system 空态、未接入与错误锚互斥", () => {
     // three controls.
     for (const id of ["health", "console", "runtime", "domain"]) {
       expect(q(`sys6-row-${id}`)?.getAttribute("data-status")).toBe("unwired");
-      expect(textOf(`sys15-trunc-status-${id}`)).toBe("读口未接入");
+      expect(textOf(`sys15-trunc-status-${id}`)).toBe("数据源未接入");
     }
-    expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 0 · 失败 0 · 读口未接入 4");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 0 · 失败 0 · 数据源未接入 4");
     const exportButton = q<HTMLButtonElement>("sys7-export")!;
     const pipeButton = q<HTMLButtonElement>("sys10-copy")!;
     const tabButton = q<HTMLButtonElement>("sys-matrix-copy")!;
@@ -239,8 +239,8 @@ describe("R212 — /system 空态、未接入与错误锚互斥", () => {
     expect(pipeButton.disabled).toBe(true);
     expect(tabButton.disabled).toBe(true);
     expect(exportButton.title).toContain("没有可导出");
-    expect(pipeButton.title).toContain("当前没有可导出/复制的可用读口行：读口未接入或读取失败");
-    expect(tabButton.title).toContain("当前没有可导出/复制的可用读口行：读口未接入或读取失败");
+    expect(pipeButton.title).toContain("当前没有可导出/复制的可用数据源行：数据源未接入或读取失败");
+    expect(tabButton.title).toContain("当前没有可导出/复制的可用数据源行：数据源未接入或读取失败");
     expect(textOf("sys7-export-count")).toBe("—");
     expect(container.textContent).not.toMatch(/undefined|null|NaN|\[object/);
 

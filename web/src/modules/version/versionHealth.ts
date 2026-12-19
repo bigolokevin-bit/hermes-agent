@@ -164,7 +164,7 @@ export function versionMessage(error: unknown): { text: string; requestId: strin
 
 export function healthMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.status === 403 || error.status === 404) return "健康读口未接入，不影响上方版本表。";
+    if (error.status === 403 || error.status === 404) return "健康数据源未接入，不影响上方版本表。";
     if (error.status === 401) return "登录状态已失效，健康状态无法读取。";
     if (error.status === 0) return "当前网络不可达，健康状态无法读取。";
     return "健康接口暂时不可读，不影响上方版本表。";

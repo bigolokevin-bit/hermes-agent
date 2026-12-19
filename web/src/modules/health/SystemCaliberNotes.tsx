@@ -4,7 +4,7 @@ import { HEALTH_API_PATH } from "../version/versionHealth";
 import { sourceDefinitions } from "./sourceReads";
 
 export const CALIBER_MISSING_POLICY =
-  "缺值显示—，不当 0；采集时刻只取上游顶层 ISO，缺失显示—，不拿本机时间顶替。";
+  "缺值显示—，不当 0；采集时刻只取平台接口顶层 ISO，缺失显示—，不拿本机时间顶替。";
 
 const PRICING_API_PATH = "/agent-api/api/models/pricing";
 
@@ -61,7 +61,7 @@ export function SystemCaliberNotes(): ReactNode {
       {open ? (
         <div className="mt-3 min-w-0 space-y-2" id="sys-notes-body" data-testid="sys-notes-body">
           <p className="min-w-0 break-words text-muted-foreground">
-            服务列表回答“服务健康状态”，读源矩阵回答“本页各读口是否可达”；两者即使读取同一路径，也不互相替代。
+            服务列表回答“服务健康状态”，读源矩阵回答“本页各数据源是否可达”；两者即使读取同一路径，也不互相替代。
           </p>
           <ul className="min-w-0 space-y-2">
             {items.map((item) => (

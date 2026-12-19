@@ -332,7 +332,7 @@ describe("R229 — 两表失败各自独立：锚、rid 复制、屏上矩阵面
     expect(textOf("aud01-error-request-id-value")).toContain("已复制");
     expect(totalReads(), "复制一次不花任何请求").toBe(readsAtFailure);
 
-    // 互不污染：health 的四个读口在审计失败期间零流量，矩阵存储面一字不动。
+    // 互不污染：health 的四个数据源在审计失败期间零流量，矩阵存储面一字不动。
     expect(healthReads()).toHaveLength(healthBefore);
     expect(probeFaces()).toEqual(faces);
     // 屏上的 health 族锚此刻不存在（live 槽互斥，health 面被卸载）——常驻证人是存储面。
@@ -368,7 +368,7 @@ describe("R229 — 两表失败各自独立：锚、rid 复制、屏上矩阵面
     }
     // 仅该行变红 + rid，兄弟行状态一位不动（行面本身由 R148 例 2/例 3 钉死，这里按现状复述形状）。
     expect(rowStatuses()).toEqual({ console: "ok", domain: "ok", health: "failed", runtime: "ok" });
-    expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 3 · 失败 1 · 读口未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 3 · 失败 1 · 数据源未接入 0");
     expect(q("sys6-rid-health")?.getAttribute("title"), "完整 rid 只在 title").toBe(RID_HEALTH);
     expect(textOf("sys6-asof-health")).toBe("—");
     expect(q("sys3-error")).toBeTruthy();
@@ -443,7 +443,7 @@ describe("R229 — 两表失败各自独立：锚、rid 复制、屏上矩阵面
     expect(q("sys3-error")).toBeNull();
     expect(q("sys6-rid-health")).toBeNull();
     expect(rowStatuses()).toEqual({ console: "ok", domain: "ok", health: "ok", runtime: "ok" });
-    expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 4 · 失败 0 · 读口未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0");
     expect(probeFaces()["probe-health"]).toBe("ok|2026-11-19 23:17|");
     expect(totalReads(), "重试只发这一笔").toBe(readsAtRetry + 1);
 

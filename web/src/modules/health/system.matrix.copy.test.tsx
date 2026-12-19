@@ -44,7 +44,7 @@ import { resetSourceMatrix } from "./sourceReads";
 import { must } from "@/test/must";
 
 const HEADER = ["口径名", "路径", "状态", "耗时", "采集时刻"];
-const BLOCKED_TITLE = "当前没有可导出/复制的可用读口行：读口未接入或读取失败";
+const BLOCKED_TITLE = "当前没有可导出/复制的可用数据源行：数据源未接入或读取失败";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -313,7 +313,7 @@ describe("R159 — /system 读源矩阵复制与四态同源", () => {
       expect(text).not.toContain("0 项");
     }
     const cells = domCells("console");
-    expect(cells[2]).toBe("读口未接入");
+    expect(cells[2]).toBe("数据源未接入");
     expect(cells[4]).toBe("—");
     // A real measured duration, not a invented 0 and not a dash pretending to be unknown.
     expect(cells[3]).toMatch(/^\d+ ms$/);
@@ -388,7 +388,7 @@ describe("R159 — /system 读源矩阵复制与四态同源", () => {
     for (const id of rowIds()) {
       expect(q(`sys6-row-${id}`)?.getAttribute("data-status")).toBe("failed");
     }
-    expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 0 · 失败 4 · 读口未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 0 · 失败 4 · 数据源未接入 0");
     expect(q("sys6-row-runtime")?.textContent).not.toContain("req-blocked-500");
     expect(q("sys6-rid-runtime")?.getAttribute("title")).toBe("req-blocked-500");
     expect(reads()).toBe(before);

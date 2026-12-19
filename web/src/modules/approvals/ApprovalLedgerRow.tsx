@@ -128,7 +128,7 @@ function LedgerAuditRef({ row, index }: { row: ApprovalRow; index: AuditIndex })
   }
   if (index.state === "error") {
     return (
-      <span className="apr5-muted" title={index.reason ?? "审计读口这次没有答上来"}>
+      <span className="apr5-muted" title={index.reason ?? "审计数据源这次没有答上来"}>
         审计侧读取失败：{index.reason ?? "读口没有答上来"}
       </span>
     );

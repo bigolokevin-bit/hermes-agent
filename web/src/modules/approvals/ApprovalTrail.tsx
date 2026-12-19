@@ -13,7 +13,7 @@ import { Link } from "react-router";
  * - 节点只允许「员工 / 审批单 / 审计事件」三类，边只允许「提审」「决策」两种；不发明「影响」「关联配置」这类推出来的边。
  * - 取不到的关系（转交、抄送等）不画线，统一写「上游无此关系字段」。
  * - 一次查询建索引，命中才连线；未命中标「审计侧无此事件」；不做逐行 N+1。
- * - 空关系与读失败分开：decisions 为空写「尚无决策记录（真 0）」；审计读口失败写「关系链读取失败 + 原因」，不画空图冒充。
+ * - 空关系与读失败分开：decisions 为空写「尚无决策记录（确认为 0）」；审计读口失败写「关系链读取失败 + 原因」，不画空图冒充。
  */
 
 const AUDIT_WINDOW_DAYS = 30;
@@ -72,7 +72,7 @@ export async function fetchDecidedAuditIndex(now: Date = new Date()): Promise<Au
   const usedCursors = new Set<string>();
   for (;;) {
     const res = await fetch(auditIndexUrl(now, cursor), { credentials: "include" });
-    if (!res.ok) throw new Error(`审计读口返回 ${res.status}`);
+    if (!res.ok) throw new Error(`审计数据源返回 ${res.status}`);
     const body = (await res.json()) as unknown;
     pagesRead += 1;
     const events = Array.isArray(obj(body)?.events) ? ((obj(body)!.events as unknown[]) ?? []) : [];
@@ -128,7 +128,7 @@ type AuditState =
 
 function reasonOf(error: unknown): string {
   if (error instanceof Error && error.message.trim() !== "") return error.message.trim();
-  return "审计读口这次没有答上来";
+  return "审计数据源这次没有答上来";
 }
 
 export function ApprovalTrail({ detail }: { detail: TrailInput }) {
@@ -207,7 +207,7 @@ export function ApprovalTrail({ detail }: { detail: TrailInput }) {
       <div className="apr5-trailmap__decisions" data-testid="apr5-trailmap-decisions">
         {detail.decisions.length === 0 ? (
           <p className="apr5-trailmap__muted" data-testid="apr5-trailmap-decisions-empty">
-            尚无决策记录（真 0）：这张单还没有人给出结论。
+            尚无决策记录（确认为 0）：这张单还没有人给出结论。
           </p>
         ) : (
           <ul className="apr5-trailmap__list" data-testid="apr5-trailmap-decision-list">
@@ -223,7 +223,7 @@ export function ApprovalTrail({ detail }: { detail: TrailInput }) {
       </div>
 
       <p className="apr5-trailmap__note" data-testid="apr5-trailmap-note">
-        转交、抄送这类关系：上游无此关系字段，本节不画线。
+        转交、抄送这类关系：平台没有提供这个关系字段，本节不画线。
       </p>
     </section>
   );

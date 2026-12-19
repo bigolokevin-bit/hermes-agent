@@ -77,7 +77,7 @@ describe("HealthPage", () => {
     await render();
     const row = container.querySelector('[data-testid="hlt5-row-runtime"]');
     expect(row?.textContent).toContain("异常");
-    expect(container.textContent).toContain("上游返回异常，请看接入说明。");
+    expect(container.textContent).toContain("平台接口返回异常，请看接入说明。");
     expect(container.textContent).not.toContain("500");
     expect(row?.querySelector('[data-testid="hlt5-last-failure-runtime"]')?.textContent).not.toBe("—");
   });

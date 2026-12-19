@@ -33,7 +33,7 @@ const STREAK_KEYS = ["consecutiveSuccesses", "consecutive_successes", "successSt
 
 export const PILOT_ROW: ProbeRow = {
   id: "bisheng",
-  name: "上游业务平台",
+  name: "业务平台",
   status: "unknown",
   reason: "探针未接入，请看接入说明。",
   requestId: null,
@@ -120,11 +120,11 @@ function emptyRow(id: string, name: string, status: ProbeStatus, reason: string,
   return {
     id, name, status, reason, requestId, detail,
     lastSuccessAt: null,
-    lastSuccessReason: "上游未回显上次成功时间。",
+    lastSuccessReason: "平台未回显上次成功时间。",
     lastFailureAt: null,
     lastFailureReason: "上游未回显上次失败时间。",
     consecutiveSuccesses: null,
-    consecutiveReason: "上游未回显连续成功次数。",
+    consecutiveReason: "平台未回显连续成功次数。",
     asOf: null,
     asOfReason: "上游未回显采集时间，不能用浏览器时间代替。",
   };
@@ -138,11 +138,11 @@ export function probeResult(id: string, result: PromiseSettledResult<unknown>, r
     const status = statusFromPayload(payload) ?? "healthy";
     const row = emptyRow(id, name, status, status === "error" ? "上游自报异常，请看接入说明。" : "", null, null);
     row.lastSuccessAt = payloadTime(payload, LAST_SUCCESS_KEYS) ?? (status === "healthy" ? responseTime : null);
-    row.lastSuccessReason = row.lastSuccessAt ? null : "上游未回显上次成功时间；本次探测也不是成功状态。";
+    row.lastSuccessReason = row.lastSuccessAt ? null : "平台未回显上次成功时间；本次探测也不是成功状态。";
     row.lastFailureAt = payloadTime(payload, LAST_FAILURE_KEYS) ?? (status === "error" ? responseTime : null);
     row.lastFailureReason = row.lastFailureAt ? null : "上游未回显上次失败时间；本次探测没有失败。";
     row.consecutiveSuccesses = pickNumber(payload, STREAK_KEYS);
-    row.consecutiveReason = row.consecutiveSuccesses === null ? "上游未回显连续成功次数。" : null;
+    row.consecutiveReason = row.consecutiveSuccesses === null ? "平台未回显连续成功次数。" : null;
     row.asOf = payloadTime(payload, AS_OF_KEYS);
     row.asOfReason = row.asOf ? null : "上游未回显采集时间，不能用浏览器时间代替。";
     return row;
@@ -185,11 +185,11 @@ export function probeResult(id: string, result: PromiseSettledResult<unknown>, r
     return row;
   }
 
-  const row = emptyRow(id, name, "error", "上游返回异常，请看接入说明。", requestId, `HTTP ${apiError.status}`);
+  const row = emptyRow(id, name, "error", "平台接口返回异常，请看接入说明。", requestId, `HTTP ${apiError.status}`);
   row.lastFailureAt = responseTime;
   row.lastFailureReason = null;
   row.lastSuccessReason = "本次没有成功，也没有上游记录可读。";
-  row.asOfReason = "上游返回异常，没有可读取的采集时间。";
+  row.asOfReason = "平台接口返回异常，没有可读取的采集时间。";
   return row;
 }
 

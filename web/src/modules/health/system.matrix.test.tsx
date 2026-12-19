@@ -212,7 +212,7 @@ describe("R148 — 读源矩阵与页面锚", () => {
       expect(q(`sys6-row-${id}`)?.getAttribute("data-status")).toBe("ok");
     }
     // Zeros are always spelled out — a 0 here is a real count, not a placeholder.
-    expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 3 · 失败 1 · 读口未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 3 · 失败 1 · 数据源未接入 0");
     // The failure withdraws only its own stamp; siblings keep theirs verbatim.
     expect(textOf("sys6-asof-runtime")).toBe("—");
     expect(textOf("hlt5-asof-runtime")).toBe("—");
@@ -286,7 +286,7 @@ describe("R148 — 读源矩阵与页面锚", () => {
       console: textOf("sys6-asof-console"),
       domain: textOf("sys6-asof-domain"),
     };
-    expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 3 · 失败 1 · 读口未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 3 · 失败 1 · 数据源未接入 0");
 
     // The read口 recovers with a payload stamped AFTER the failed attempt.
     api.fetchJSON.mockImplementation(async (url: unknown) => {
@@ -308,7 +308,7 @@ describe("R148 — 读源矩阵与页面锚", () => {
     expect(q("sys6-rid-runtime")).toBeNull();
     // 5.5：没有截断说明时这个节点根本不存在。原写法读空串恒真，改为断言缺席。
     expect(q("sys15-trunc-reason-runtime")).toBeNull();
-    expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 4 · 失败 0 · 读口未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0");
 
     // Siblings: stamps byte-identical and every other row verbatim unchanged.
     expect(siblingStamps.health).toBe("2026-11-19 23:17");

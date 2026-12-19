@@ -146,10 +146,10 @@ describe("异常视图 1.1：outcome 派生", () => {
   it("最近拦截恒声明缺读口；窗口 chip 与过滤缺失说明在", async () => {
     fetchJSON.mockResolvedValue({ events: [] });
     await open("/audit?anomaly=1&window=30d");
-    expect(text("cg1-recent-missing")).toContain("缺读口");
+    expect(text("cg1-recent-missing")).toContain("缺数据源");
     expect(text("cg1-recent-missing")).toContain("不写 0 拦截");
     expect(q("cg1-window-30d")?.getAttribute("aria-current")).toBe("true");
-    expect(text("cg1-filters-missing")).toContain("员工与能力两个过滤维度没有读口");
+    expect(text("cg1-filters-missing")).toContain("员工与能力两个过滤维度没有数据源");
     expect(q("cg1-classification")?.getAttribute("data-classification")).toBe("missing");
     expect(text("cg1-declaration")).toBe("本环境没有异常分类能力");
     expect(fetchJSON.mock.calls[0]?.[0]).toContain("/agent-api/api/audit?");
@@ -179,9 +179,9 @@ describe("异常视图 1.3：分类能力缺失写成块级结论，并跟着回
 
     // 「上游没这个字段」与「有字段但这次为空」必须分开说，不糊成一句。
     const diff = text("cg1-classification-diff");
-    expect(diff).toContain("上游没有这个字段");
-    expect(diff).toContain("真空集");
-    expect(diff).toContain("真 0");
+    expect(diff).toContain("平台没有提供这个字段");
+    expect(diff).toContain("取到空值");
+    expect(diff).toContain("按确认为 0 处理");
     expect(q("cg1-classification-found")).toBeNull();
   });
 
@@ -193,12 +193,12 @@ describe("异常视图 1.3：分类能力缺失写成块级结论，并跟着回
     expect(q("cg1-classification")).toBeNull();
     const found = q("cg1-classification-found");
     expect(found?.getAttribute("data-classification")).toBe("provided");
-    expect(text("cg1-declaration")).toContain("上游已提供分类字段");
+    expect(text("cg1-declaration")).toContain("平台已提供分类字段");
     expect(text("cg1-declaration")).toContain("severity");
     expect(text("cg1-classification-next")).toContain("另开 change 接入");
     // 只撤声明，不实现分类 UI。
     expect(text("cg1-classification-next")).toContain("仍只按 outcome 派生");
-    expect(text("cg1-classification-diff")).toContain("不是「上游没有这个字段」");
+    expect(text("cg1-classification-diff")).toContain("不是「平台没有提供这个字段」");
   });
 
   it("字段存在但这次取值为空串，也按「有这个字段」处理（不是真空集声明）", async () => {

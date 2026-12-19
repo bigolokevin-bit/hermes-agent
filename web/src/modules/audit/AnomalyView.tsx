@@ -86,7 +86,7 @@ export function AnomalyView() {
         const parsed = anomalyParsedOf(body);
         if (parsed === null) {
           // 形状读不懂 ≠ 零条异常。
-          setPhase({ kind: "error", status: -1, requestId: null, reason: "审计读口回包不是事件列表（读不懂这份回答）" });
+          setPhase({ kind: "error", status: -1, requestId: null, reason: "审计数据源返回的不是事件列表（读不懂这份回答）" });
           return;
         }
         setPhase({
@@ -107,10 +107,10 @@ export function AnomalyView() {
         }
         const reason =
           info.status === -1
-            ? "审计读口这次没有答上来（网络或服务不可达）"
+            ? "审计数据源这次没有答上来（网络或服务不可达）"
             : info.status === 0
               ? "请求没有到达服务端（断网或网关不通）"
-              : `审计读口返回 ${info.status}`;
+              : `审计数据源返回 ${info.status}`;
         setPhase({ kind: "error", status: info.status, requestId: info.requestId, reason });
       });
     return () => {
@@ -142,27 +142,27 @@ export function AnomalyView() {
             </h3>
             <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-4 text-xs text-muted-foreground">
               <li data-testid="cg1-evidence-fields">
-                上游审计事件的实际字段：{phase.eventFields.length > 0 ? phase.eventFields.join("、") : "本次回包没有事件，字段名无从核对"}
+                平台审计事件的实际字段：{phase.eventFields.length > 0 ? phase.eventFields.join("、") : "本次接口返回没有事件，字段名无从核对"}
                 ；其中没有 category / severity 这类分类字段。
               </li>
               <li data-testid="cg1-evidence-derivation">本视图只按 outcome 派生（denied + failure），不推断分类。</li>
               <li data-testid="cg1-evidence-unavailable">分类维度的过滤与统计整块不提供——这不是「即将上线」。</li>
             </ul>
             <p className="mt-1 min-w-0 break-words text-xs text-muted-foreground" data-testid="cg1-classification-diff">
-              这句只断言「上游没有这个字段」；若字段存在而本窗口没有取值，那是真空集，按真 0 处理，不会写成这句。
+              这句只断言「平台没有提供这个字段」；若字段存在而本窗口没有取值，那是取到空值、按确认为 0 处理，不会写成这句。
             </p>
           </section>
         ) : (
           <section className="rounded-md border border-border p-3" data-testid="cg1-classification-found" data-classification="provided">
             <h3 className="text-sm font-medium" data-testid="cg1-declaration">
-              上游已提供分类字段：{phase.classificationFields.join("、")}
+              平台已提供分类字段：{phase.classificationFields.join("、")}
             </h3>
             <p className="mt-1 min-w-0 break-words text-xs text-muted-foreground" data-testid="cg1-classification-next">
-              上游已提供分类字段，请另开 change 接入分类视图；在此之前本视图仍只按 outcome 派生，不做分类，
+              平台已提供分类字段，请另开 change 接入分类视图；在此之前本视图仍只按 outcome 派生，不做分类，
               也不在分类维度上提供过滤或统计。
             </p>
             <p className="mt-1 min-w-0 break-words text-xs text-muted-foreground" data-testid="cg1-classification-diff">
-              字段存在而某条取值为空，那是这一条没有分类，不是「上游没有这个字段」——两种情形本页分开说。
+              字段存在而某条取值为空，那是这一条没有分类，不是「平台没有提供这个字段」——两种情形本页分开说。
             </p>
           </section>
         )
@@ -184,7 +184,7 @@ export function AnomalyView() {
           </Link>
         ))}
         <span className="min-w-0 break-words text-xs text-muted-foreground" data-testid="cg1-filters-missing">
-          员工与能力两个过滤维度没有读口，这排不画筛选控件；窗口读的是 {windowLabelOf(windowKey)}。
+          员工与能力两个过滤维度没有数据源，这排不画筛选控件；窗口读的是 {windowLabelOf(windowKey)}。
         </span>
       </div>
 
@@ -196,7 +196,7 @@ export function AnomalyView() {
 
       {phase.kind === "denied" ? (
         <div className="rounded-md border border-border p-3 text-xs" role="alert" data-testid="cg1-denied">
-          <b>审计读口对你没有开放（{phase.status}）</b>
+          <b>审计数据源对你没有开放（{phase.status}）</b>
           <p>异常计数与清单都读不到；这里不写 0，也不拿样例顶替。</p>
           {phase.requestId ? <p>请求编号：{phase.requestId}</p> : null}
         </div>
@@ -301,8 +301,8 @@ export function AnomalyView() {
       <section className="rounded-md border border-dashed border-border p-3" data-testid="cg1-recent-blocks" aria-label="最近拦截">
         <h3 className="text-xs font-medium">最近拦截</h3>
         <p className="mt-1 min-w-0 break-words text-xs text-muted-foreground" data-testid="cg1-recent-missing">
-          缺读口：发送门 / 熔断 / 队列都没有可读端点（messaging 的 gate、queue、events 三个子路径 404；
-          messaging platforms 只回平台配置）。网关拦截只落在 gateway.log 原文，日志读口能翻到但不按事件归一。
+          缺数据源：发送门 / 熔断 / 队列都没有可用的数据源。
+          网关拦截只落在网关日志原文，能翻到但不按事件归一。
           这一块不写 0 拦截，也不拿「全部放行」冒充绿灯。
         </p>
       </section>

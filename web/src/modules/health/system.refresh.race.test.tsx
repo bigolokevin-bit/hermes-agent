@@ -7,7 +7,7 @@
  * ①「连点只发一批」已由 R112 `system.refresh.test.tsx` 例③ 钉住（三击只发一批、
  *    每读口计数 {2,2,2,2}、`sys-busy-note` 一枚、按钮 busy 期 disabled）。但它两批喂的是
  *    同一份 payload，也没有比过屏上内容 ⇒「落屏只保留最后一批」是本代缺口：本文件把 busy
- *    门与一次换代（GEN1 → GEN2，四个读口的 asOf 与 sources 集合全部不同）叠在一起，
+ *    门与一次换代（GEN1 → GEN2，四个数据源的 asOf 与 sources 集合全部不同）叠在一起，
  *    断言只发一批且屏上（服务表行集 / 矩阵行文本 / 汇总句 / 存储面 / 两种复制文本）
  *    只有新一代，上一代时间戳零残留。R171 例④ 证的是单击换代的残留，不是 busy 门。
  *
@@ -82,7 +82,7 @@ const HEALTH_URL = "/agent-api/api/health";
 const HEALTH_PATHS = [HEALTH_URL, "/agent-api/api/__health-probe__", "/agent-api/api/hermes-summary", "/agent-api/api/skills"];
 const IDS = ["console", "domain", "health", "runtime"] as const;
 
-/** 新一代：四个读口的顶层时刻全部挪动，服务清单多一行 —— 残留检测因此非空洞。 */
+/** 新一代：四个数据源的顶层时刻全部挪动，服务清单多一行 —— 残留检测因此非空洞。 */
 const GEN1 = {
   health: {
     ok: true,
@@ -336,10 +336,10 @@ describe("R230 — 刷新并发、失败保留与两边独立", () => {
     await mount();
     await settleHealthReady();
     await expandMatrix();
-    expect(Object.keys(probeFaces()).sort(), "存储面正好四个读口").toEqual(["probe-console", "probe-domain", "probe-health", "probe-runtime"]);
+    expect(Object.keys(probeFaces()).sort(), "存储面正好四个数据源").toEqual(["probe-console", "probe-domain", "probe-health", "probe-runtime"]);
     expect(healthReads(), "首载一整批").toBe(4);
     const afterInit = HEALTH_PATHS.map((path) => readsFor(path));
-    expect(textOf("sys6-summary"), "首代汇总是四成功").toBe("4 个读口 · 成功 4 · 失败 0 · 读口未接入 0");
+    expect(textOf("sys6-summary"), "首代汇总是四成功").toBe("4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0");
     expect(Object.keys(serviceRows()).sort(), "首代服务表两行").toEqual(["sys3-row-svc-a", "sys3-row-svc-b"]);
 
     // 换代 + 把这一批扣住：三次点击只有第一次能发出，后两次落在 busy 门上。
@@ -358,7 +358,7 @@ describe("R230 — 刷新并发、失败保留与两边独立", () => {
 
     hold = false;
     releaseAll();
-    await waitFor(() => textOf("sys6-summary") === "4 个读口 · 成功 4 · 失败 0 · 读口未接入 0" && Object.keys(serviceRows()).length === 3, "新一代落屏");
+    await waitFor(() => textOf("sys6-summary") === "4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0" && Object.keys(serviceRows()).length === 3, "新一代落屏");
     expect(HEALTH_PATHS.map((path) => readsFor(path)), "释放后仍只有一批").toEqual(afterInit.map((n) => n + 1));
 
     // 只保留最后一批：服务表换代到三行，矩阵四格走进一代。
@@ -436,8 +436,8 @@ describe("R230 — 刷新并发、失败保留与两边独立", () => {
     expect(after["sys6-row-health"], "health 行如实转失败并撤回自己的时刻").not.toBe(rowsBefore["sys6-row-health"]);
     expect(q("sys6-row-health")?.getAttribute("data-status"), "health 行状态是 failed").toBe("failed");
     expect(textOf("sys6-asof-health"), "缺值用「—」，不编时间也不填 0").toBe("—");
-    expect(textOf("sys6-summary"), "汇总句如实数出一失败").toBe("4 个读口 · 成功 3 · 失败 1 · 读口未接入 0");
-    expect(summaryBefore, "对照：失败前汇总是四成功").toBe("4 个读口 · 成功 4 · 失败 0 · 读口未接入 0");
+    expect(textOf("sys6-summary"), "汇总句如实数出一失败").toBe("4 个数据源 · 成功 3 · 失败 1 · 数据源未接入 0");
+    expect(summaryBefore, "对照：失败前汇总是四成功").toBe("4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0");
 
     // 从未被点过的那条腿：点 `sys-refresh-copy`，剪贴板收到完整请求编号，按钮转「已复制」，零额外请求。
     clipboard.copyTextToClipboard.mockClear();

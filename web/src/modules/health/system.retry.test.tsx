@@ -3,7 +3,7 @@
 //
 // 现查（先 git grep）后的缺口地图 —— 既有覆盖只引用不重复：
 //  · SystemHealthSurface.test.tsx :110-121 已点过 `sys3-retry` 并等到表格出现，
-//    但它单独挂载 surface、没有三条探针，所以「只重发这一个读口」从未被计量；
+//    但它单独挂载 surface、没有三条探针，所以「只重发这一个数据源」从未被计量；
 //    :395-408 已钉 error 面板的可读句 + `sys-state-rid` + 复制按钮存在性 +
 //    `sys3-refresh` 在非 ready 态 disabled；:410-425 已钉 denied 无重试。
 //  · R112 system.refresh.test.tsx :179 与 R145 system.state.isolation.test.tsx
@@ -338,7 +338,7 @@ describe("R151 — /system 单源重试的幂等", () => {
     expect(container.querySelectorAll("[data-testid^='sys3-row-']").length).toBe(rows);
     expect(textOf("sys6-asof-health")).toBe(stamp);
     expect(matrixRowCount()).toBe(4);
-    expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 4 · 失败 0 · 读口未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 4 · 失败 0 · 数据源未接入 0");
     expect(q("sys6-rid-health")).toBeNull();
     // The refresh writes its own read stamp, and it is not the data stamp.
     const updatedAt = textOf("sys-updated-at");
@@ -369,7 +369,7 @@ describe("R151 — /system 单源重试的幂等", () => {
     expect(container.querySelectorAll("[data-testid='sys3-error']")).toHaveLength(1);
     expect(matrixRowCount()).toBe(4);
     expect(container.querySelectorAll("[data-testid^='sys3-row-']")).toHaveLength(0);
-    expect(textOf("sys6-summary")).toBe("4 个读口 · 成功 3 · 失败 1 · 读口未接入 0");
+    expect(textOf("sys6-summary")).toBe("4 个数据源 · 成功 3 · 失败 1 · 数据源未接入 0");
     expect(ridBefore).not.toContain("req-second-500");
     expect(textOf("sys-state-rid")).not.toContain("req-first-500");
     expect(q("sys6-rid-health")).toBeTruthy();
