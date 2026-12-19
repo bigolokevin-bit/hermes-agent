@@ -26,7 +26,7 @@ describe("stateAnchor", () => {
 
   it("uses the ordered literals for the states that carry no upstream detail", () => {
     expect(stateAnchor(INPUTS.loading).lead).toBe("正在读取技能…");
-    expect(stateAnchor(INPUTS.empty).lead).toBe("这个读口已接入，但目前没有条目。");
+    expect(stateAnchor(INPUTS.empty).lead).toBe("这个数据源已接入，但目前没有条目。");
     expect(stateAnchor(INPUTS["filter-empty"]).lead).toBe("当前条件下没有匹配项。");
     expect(stateAnchor(INPUTS.denied).lead).toBe("无权读取这条数据。");
     expect(stateAnchor(INPUTS.error).lead).toBe("读取失败：");

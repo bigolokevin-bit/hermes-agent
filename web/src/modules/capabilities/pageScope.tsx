@@ -54,7 +54,7 @@ export function derivePageScope({
       shown,
       total,
       nextCursor,
-      text: `本页按读口单页上限显示 ${shown} 项，总数以读口回传为准`,
+      text: `本页按数据源单页上限显示 ${shown} 项，总数以数据源回传为准`,
       detail: total === null ? "总数不可用：数据源带分页信号但没有回传 total。" : totalLine,
       title:
         total === null
@@ -87,8 +87,8 @@ export function exportScopeNote(scope: PageScopeView): string {
   }
   if (scope.mode === "capped") {
     return scope.total === null
-      ? `本次导出为当前已加载 ${scope.shown} 项，读口未回传总数，不是全量`
-      : `本次导出为当前已加载 ${scope.shown} 项，读口回传总数 ${scope.total} 项，不是全量`;
+      ? `本次导出为当前已加载 ${scope.shown} 项，数据源未回传总数，不是全量`
+      : `本次导出为当前已加载 ${scope.shown} 项，数据源回传总数 ${scope.total} 项，不是全量`;
   }
   return `本次导出为表内全量，共 ${scope.shown} 项`;
 }

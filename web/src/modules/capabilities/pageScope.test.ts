@@ -13,7 +13,7 @@ describe("capability page scope", () => {
   it("shows the read-port page cap and upstream total without inferring", () => {
     const scope = derivePageScope({ shown: 20, total: 57, nextCursor: "cursor-2" });
     expect(scope.mode).toBe("capped");
-    expect(scope.text).toBe("本页按读口单页上限显示 20 项，总数以读口回传为准");
+    expect(scope.text).toBe("本页按数据源单页上限显示 20 项，总数以数据源回传为准");
     expect(scope.detail).toBe("共 57 项 / 已显示 20 项");
     expect(scope.title).toContain("不按已加载条数推算");
   });
@@ -44,13 +44,13 @@ describe("export scope note", () => {
 
   it("says 已加载 and 不是全量 when the read port caps the page", () => {
     const note = exportScopeNote(derivePageScope({ shown: 20, total: 57, nextCursor: "cursor-2" }));
-    expect(note).toBe("本次导出为当前已加载 20 项，读口回传总数 57 项，不是全量");
+    expect(note).toBe("本次导出为当前已加载 20 项，数据源回传总数 57 项，不是全量");
     expect(note).not.toContain("全量，共");
   });
 
   it("keeps the capped wording honest when paging exists without a total", () => {
     const note = exportScopeNote(derivePageScope({ shown: 20, nextCursor: "cursor-2" }));
-    expect(note).toBe("本次导出为当前已加载 20 项，读口未回传总数，不是全量");
+    expect(note).toBe("本次导出为当前已加载 20 项，数据源未回传总数，不是全量");
   });
 
   it("refuses to claim a total for an unreadable port or a loading list", () => {

@@ -207,8 +207,8 @@ describe("SkillsPage", () => {
     expect(container.querySelector('[data-testid="skl4-empty"]')).toBeTruthy();
     expect(container.querySelector('[data-testid="cap9-state-empty"]')).toBeTruthy();
     expect(container.querySelector('[data-testid="capF-state-empty"]')).toBeTruthy();
-    expect(container.querySelector('[data-testid="capF-state-empty"]')?.textContent).toContain("读口已接入，本次返回 0 条");
-    expect(container.querySelector('[data-testid="capF-state-empty-text"]')?.textContent).toBe("读口已接入，本次返回 0 条；技能没有返回任何条目，这里不补样例行。");
+    expect(container.querySelector('[data-testid="capF-state-empty"]')?.textContent).toContain("数据源已接入，本次返回 0 条");
+    expect(container.querySelector('[data-testid="capF-state-empty-text"]')?.textContent).toBe("数据源已接入，本次返回 0 条；技能没有返回任何条目，这里不补样例行。");
     expect(container.querySelector('[data-testid="skl4-page"]')?.getAttribute("data-cap-state")).toBe("empty");
     expect(container.querySelector('[data-testid="skl4-error"]')).toBeNull();
     const count = container.querySelector('[data-testid="cap4-count-skills"]')!;
@@ -234,7 +234,7 @@ describe("SkillsPage", () => {
   it("puts the GAP id only in the title when the endpoint is missing", async () => {
     fetchJsonStrict.mockRejectedValue(new ApiError("missing", { status: 404, body: "", url: "/agent-api/api/skills" }));
     await render();
-    expect(text()).toContain("技能读口平台未提供");
+    expect(text()).toContain("技能数据源平台未提供");
     expect(document.querySelector('[data-testid="capF-state-unavailable"]')?.getAttribute("title")).toContain("GAP-SKL4-01");
     expect(text()).not.toContain("GAP-");
     expect(textNoFileName()).not.toContain("404");
@@ -244,7 +244,7 @@ describe("SkillsPage", () => {
     expect(container.querySelector('[data-testid="cap9-state-unavailable"]')).toBeTruthy();
     expect(container.querySelector('[data-testid="cap9-state-denied"]')).toBeNull();
     expect(container.querySelector('[data-testid="capF-state-unavailable"]')).toBeTruthy();
-    expect(container.querySelector('[data-testid="capF-state-unavailable"]')?.textContent).toContain("技能读口平台未提供");
+    expect(container.querySelector('[data-testid="capF-state-unavailable"]')?.textContent).toContain("技能数据源平台未提供");
     expect(container.querySelector('[data-testid="skl4-page"]')?.getAttribute("data-cap-state")).toBe("unavailable");
     expect(container.querySelector<HTMLInputElement>('[data-testid="cap5-search"]')?.disabled).toBe(true);
     expect(container.querySelector('[data-testid="cap-gates-counts"]')?.getAttribute("data-enabled")).toBe("false");
@@ -259,17 +259,17 @@ describe("SkillsPage", () => {
     expect(copy.disabled).toBe(true);
     expect(csv.disabled).toBe(true);
     expect(container.querySelectorAll("tr[data-testid^='skl4-row-'][tabindex]")).toHaveLength(0);
-    expect(copy.title).toContain("读口平台未提供");
+    expect(copy.title).toContain("数据源平台未提供");
     expect(copy.title).toContain("审批中心");
     expect(copy.title).toContain("GAP-SKL4-01");
-    expect(csv.title).toContain("读口平台未提供");
+    expect(csv.title).toContain("数据源平台未提供");
     expect(container.querySelector('[data-testid="cap6-export-count"]')?.textContent).toBe("—");
   });
 
   it("renders 403 and 404 with the same neutral body and no status code", async () => {
     fetchJsonStrict.mockRejectedValue(new ApiError("denied", { status: 403, body: "", url: "/agent-api/api/skills" }));
     await render();
-    expect(text()).toContain("技能读口平台未提供");
+    expect(text()).toContain("技能数据源平台未提供");
     expect(text()).toContain("当前账号无权查看");
     expect(textNoFileName()).not.toContain("403");
     expect(document.querySelector('[data-testid="capF-state-unavailable"]')?.getAttribute("title")).toContain("GAP-SKL4-01");
@@ -277,7 +277,7 @@ describe("SkillsPage", () => {
     expect(container.querySelector('[data-testid="cap9-state-denied"]')).toBeTruthy();
     expect(container.querySelector('[data-testid="cap9-state-unavailable"]')).toBeNull();
     expect(container.querySelector('[data-testid="capF-state-unavailable"]')).toBeTruthy();
-    expect(container.querySelector('[data-testid="capF-state-unavailable"]')?.textContent).toContain("技能读口平台未提供");
+    expect(container.querySelector('[data-testid="capF-state-unavailable"]')?.textContent).toContain("技能数据源平台未提供");
     const count = container.querySelector('[data-testid="cap4-count-skills"]')!;
     expect(count.textContent).toContain("—");
     expect(count.textContent).not.toContain("0");
@@ -286,10 +286,10 @@ describe("SkillsPage", () => {
     const csv = container.querySelector<HTMLButtonElement>('[data-testid="cap6-export"]')!;
     expect(copy.disabled).toBe(true);
     expect(csv.disabled).toBe(true);
-    expect(copy.title).toContain("读口平台未提供");
+    expect(copy.title).toContain("数据源平台未提供");
     expect(copy.title).toContain("审批中心");
     expect(copy.title).toContain("GAP-SKL4-01");
-    expect(csv.title).toContain("读口平台未提供");
+    expect(csv.title).toContain("数据源平台未提供");
     expect(container.querySelector('[data-testid="cap6-export-count"]')?.textContent).toBe("—");
   });
 
@@ -402,13 +402,13 @@ describe("SkillsPage", () => {
     const note = container.querySelector("[data-testid='cap-export-scope-note']");
     expect(note?.getAttribute("data-mode")).toBe("capped");
     expect(note?.getAttribute("data-shown")).toBe("2");
-    expect(note?.textContent?.trim()).toBe("本次导出为当前已加载 2 项，读口回传总数 57 项，不是全量");
-    expect(container.querySelector("[data-testid='cap-page-scope']")?.textContent).toContain("本页按读口单页上限显示 2 项");
+    expect(note?.textContent?.trim()).toBe("本次导出为当前已加载 2 项，数据源回传总数 57 项，不是全量");
+    expect(container.querySelector("[data-testid='cap-page-scope']")?.textContent).toContain("本页按数据源单页上限显示 2 项");
     expect(container.querySelector("[data-testid='cap6-export']")?.getAttribute("title")).toContain("不是全量");
 
     const csv = await exportCsv();
     const lines = csv.trim().split("\r\n");
-    expect(lines[lines.length - 1]).toBe("#本次导出为当前已加载 2 项，读口回传总数 57 项，不是全量");
+    expect(lines[lines.length - 1]).toBe("#本次导出为当前已加载 2 项，数据源回传总数 57 项，不是全量");
     expect(lines.filter((line) => !line.startsWith("#"))).toHaveLength(3);
     expect(container.querySelectorAll("[data-testid^='skl4-row-']")).toHaveLength(2);
     expect(text()).not.toContain("表内全量渲染");
@@ -803,7 +803,7 @@ describe("capability page size scope", () => {
     await render();
     const scope = container.querySelector("[data-testid='cap-page-scope']");
     expect(scope?.getAttribute("data-mode")).toBe("capped");
-    expect(scope?.textContent).toContain("本页按读口单页上限显示 1 项，总数以读口回传为准");
+    expect(scope?.textContent).toContain("本页按数据源单页上限显示 1 项，总数以数据源回传为准");
     expect(container.querySelector("[data-testid='cap-page-scope-detail']")?.textContent).toBe("共 57 项 / 已显示 1 项");
     expect(scope?.getAttribute("title")).toContain("不按已加载条数推算");
   });

@@ -58,10 +58,10 @@ export function stateAnchor(input: StateAnchorInput): StateAnchor {
       };
     case "empty":
       return {
-        lead: "这个读口已接入，但目前没有条目。",
-        detail: `读口已接入，本次返回 0 条；${input.subject}没有返回任何条目，这里不补样例行。`,
+        lead: "这个数据源已接入，但目前没有条目。",
+        detail: `数据源已接入，本次返回 0 条；${input.subject}没有返回任何条目，这里不补样例行。`,
         detailTestid: "capF-state-empty-text",
-        title: `原因：读口通了、返回 0 条，不是读取失败。${idText}去处：在原生侧登记后点下方重新读取。`,
+        title: `原因：数据源通了、返回 0 条，不是读取失败。${idText}去处：在原生侧登记后点下方重新读取。`,
       };
     case "filter-empty": {
       const loaded = typeof input.loaded === "number" ? `已加载的 ${input.loaded} 项里` : "当前列表里";

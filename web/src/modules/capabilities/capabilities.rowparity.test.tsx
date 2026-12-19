@@ -217,9 +217,9 @@ describe("count and scope parity: cap-page-scope vs table body vs export", () =>
     fetchJsonStrict.mockResolvedValue({ ...fixture, total: 57, nextCursor: "cur_2" });
     await render();
     const scopeText = must(q("cap-page-scope"), "文本节点").textContent;
-    expect(scopeText).toContain("本页按读口单页上限显示 2 项");
+    expect(scopeText).toContain("本页按数据源单页上限显示 2 项");
     const note = q("cap-export-scope-note")?.textContent?.trim();
-    expect(note).toBe("本次导出为当前已加载 2 项，读口回传总数 57 项，不是全量");
+    expect(note).toBe("本次导出为当前已加载 2 项，数据源回传总数 57 项，不是全量");
     const csv = await exportedCsv();
     const lines = csv.trim().split("\r\n");
     expect(lines[lines.length - 1]).toBe(`#${note}`);

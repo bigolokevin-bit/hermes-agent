@@ -249,7 +249,7 @@ describe("R246 - the retention pane beside the events pane on one /system addres
     expect(address()).toBe("/system?tab=retention&window=7d");
     // 计数面用产品真有的两枚对撞（sys-evt-count 不存在——第 35 站，只在 DOM 断言整族缺席）：
     expect(textOf("ret4-summary")).toBe(
-      "审计保留策略未接入：这个环境没有可读的保留策略源；运行记录、会话日志、上传物本来就没有保留读口。",
+      "审计保留策略平台未提供：这个环境没有可读的保留策略源；运行记录、会话日志、上传物本来就没有保留数据源。",
     );
     // 容器卡自身 testid 也是 ret4-unwired- 前缀（ret4-unwired-areas），计数时排除它：
     // 汇总说的 4 个区块 = 4 张区块行卡，不含容器。
@@ -321,7 +321,7 @@ describe("R246 - the retention pane beside the events pane on one /system addres
     );
     expect(q("ret4-page"), "页级锚在").not.toBeNull();
     expect(textOf("ret4-summary")).toBe(
-      "审计保留策略未接入：这个环境没有可读的保留策略源；运行记录、会话日志、上传物本来就没有保留读口。",
+      "审计保留策略平台未提供：这个环境没有可读的保留策略源；运行记录、会话日志、上传物本来就没有保留数据源。",
     );
     expect(pageText(), "可读空态：句子不是裸 0").not.toContain("0 条");
     expect(pageText(), "非法令牌不进任何面文").not.toContain("__nope__");
