@@ -299,3 +299,40 @@ button[class*="text-[0.75rem]"],
   font-size: var(--font-size-0);
 }
 
+/* PC-6 R-A11Y-1 焦点环全站兜底（2026-12-20）：壳层 :where() 规则（console-chrome.css）
+ * 只盖 topbar/sidebar/tab 条，DS Button 等模块内交互件此前只吃 UA 默认环。
+ * 此处以 :where() 零特异性补全站空缺——自带环的规则（特异性更高）照旧赢，
+ * 全表仍不设 outline:none（tokens.css 契约）。令牌与壳层一致。 */
+:where(
+  button,
+  a[href],
+  input,
+  select,
+  textarea,
+  summary,
+  [role="button"],
+  [role="tab"],
+  [role="switch"],
+  [role="option"],
+  [tabindex]:not([tabindex="-1"])
+):focus-visible {
+  outline: var(--focus-ring-ls);
+  outline-offset: var(--focus-ring-offset-ls);
+}
+
+/* PC-6 R-A11Y-6 减少动态全站兜底：tokens.css 只归零 --duration-ls-* 令牌，
+ * 盖不住 DS 组件过渡、内联 animation 与非令牌动画（StatePlaceholder/.animate-pulse
+ * 已有 !important 先例，见 console-chrome.css E3 块）。此处按业界通行 RM reset
+ * 统一压住：时长归零、循环一次、平滑滚动改自动；状态结果仍可读（spec 场景原话）。
+ * 不碰颜色与几何，恢复偏好后自动还原。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
