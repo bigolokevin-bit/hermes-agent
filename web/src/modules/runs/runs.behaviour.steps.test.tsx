@@ -2,7 +2,7 @@
 // 覆盖规格 Scenario: 回包带执行步数 / Scenario: 回包缺执行步数
 // 5.2a · 行为用例（总控 @2933 裁定：5.2 拆开，5.2a 只覆盖三件事，5.2 保持未勾）
 //   ① 进度缺总步数时不绘制进度条（无 progress / role=progressbar，也无「已完成 N%」）
-//   ② 缺号写「上游未提供执行步数」，不写 0 步
+//   ② 缺号写「服务端未提供执行步数」，不写 0 步
 //   ③ 详情读失败不改运行状态：行内状态（data-status / aria-label）与失败前逐字相同，
 //      且出现请求编号；不为失败补一个假状态。
 // 三条判据都只判目标块，不扫整页（3.2 的教训：整页找文案会被筛选器/侧栏状态词误伤）。
@@ -116,12 +116,12 @@ describe("5.2a 行为：进度不画 / 缺号不写 0 / 失败不改状态", () 
     expect(inBlock(block, /已完成\s*\d+\s*%/)).toBe(false);
   });
 
-  it("② 缺号：写「上游未提供执行步数」，不写 0 步，也不画进度条", async () => {
+  it("② 缺号：写「服务端未提供执行步数」，不写 0 步，也不画进度条", async () => {
     serve({ lastEventSeq: null });
     await render(DEEP_LINK);
     await waitFor(() => node("run6-steps-unknown") !== null, "steps unknown");
 
-    expect(text("run6-steps-unknown")).toContain("上游未提供执行步数");
+    expect(text("run6-steps-unknown")).toContain("服务端未提供执行步数");
     expect(node("run6-steps-executed")).toBeNull();
 
     const block = detailBlock();

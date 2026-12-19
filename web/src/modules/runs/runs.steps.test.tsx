@@ -93,7 +93,7 @@ describe("2.2 运行步数：只报已执行步数，不画进度条", () => {
 
     const line = node("run6-steps-executed") as HTMLElement;
     expect(line.textContent).toContain("已执行 7 步");
-    expect(line.textContent).toContain("上游不提供总步骤数");
+    expect(line.textContent).toContain("服务端不提供总步骤数");
     expect(line.textContent).toContain("不画进度条");
     expect(line.getAttribute("data-steps-source")).toBe("lastEventSeq");
     expect(node("run6-steps-unknown")).toBeNull();
@@ -102,12 +102,12 @@ describe("2.2 运行步数：只报已执行步数，不画进度条", () => {
     expect(document.body.textContent ?? "").not.toMatch(/已完成\s*\d+\s*%/);
   });
 
-  it("缺 lastEventSeq 时写「上游未提供执行步数」，不写 0 步，也不画进度条", async () => {
+  it("缺 lastEventSeq 时写「服务端未提供执行步数」，不写 0 步，也不画进度条", async () => {
     serve({});
     await render(DEEP_LINK);
     await waitFor(() => node("run6-steps-unknown") !== null, "unknown line");
 
-    expect(text("run6-steps-unknown")).toContain("上游未提供执行步数");
+    expect(text("run6-steps-unknown")).toContain("服务端未提供执行步数");
     expect(node("run6-steps-executed")).toBeNull();
     expect(document.body.textContent ?? "").not.toMatch(/已执行\s*0\s*步/);
     expect(document.querySelector('[role="progressbar"]')).toBeNull();

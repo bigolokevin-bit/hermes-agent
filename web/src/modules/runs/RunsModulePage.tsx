@@ -178,14 +178,14 @@ function RunCodeCell({ row, testId }: { row: RunRow; testId: string }): ReactNod
  */
 function UpstreamLine({ raw }: { raw?: string }): ReactNode {
   const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
-  if (!raw) return <Dashed reason="这条运行没有带上游编号" />;
+  if (!raw) return <Dashed reason="这条运行没有带来源运行编号" />;
   return (
     <span className="flex min-w-0 flex-col items-start gap-1">
       <span className="flex min-w-0 flex-wrap items-center gap-2" data-testid="run5-detail-upstream" title={raw}>
         <span className="ui-c-id">{runCode(raw)}</span>
         <button
           type="button"
-          aria-label="复制上游运行编号"
+          aria-label="复制来源运行编号"
           title="复制完整编号（供运行时侧排查）"
           className="ui-c-field-actions inline-flex shrink-0 items-center underline underline-offset-2"
           onClick={() => {
@@ -205,7 +205,7 @@ function UpstreamLine({ raw }: { raw?: string }): ReactNode {
         </button>
       </span>
       <span className="min-w-0 break-words text-[11px] leading-tight text-muted-foreground">
-        运行时侧的上游编号。控制台没有按上游编号查询的入口，所以这里只提供复制，不做会落空的跳转。
+        运行时侧的来源运行编号。控制台没有按来源运行编号查询的入口，所以这里只提供复制，不做会落空的跳转。
       </span>
     </span>
   );
@@ -809,7 +809,7 @@ function ListRows({
 /**
  * 2.2 降级形制：总步骤数 M 没有读口（运行读口只给 `lastEventSeq` 与事件流），
  * 所以这里只报**已执行步数 N**，并当场说明为什么没有进度条。
- * 缺号时写「上游未提供执行步数」——不写 0 步：0 步会被读成「一步都没跑」，
+ * 缺号时写「服务端未提供执行步数」——不写 0 步：0 步会被读成「一步都没跑」，
  * 而实际可能只是这一条没有序号。任何形似的进度条/百分比环一律不画。
  */
 function StepsLine({ lastEventSeq }: { lastEventSeq?: number }): ReactNode {
@@ -820,13 +820,13 @@ function StepsLine({ lastEventSeq }: { lastEventSeq?: number }): ReactNode {
         data-testid="run6-steps-executed"
         data-steps-source="lastEventSeq"
       >
-        已执行 {lastEventSeq} 步（上游不提供总步骤数，故不画进度条）。
+        已执行 {lastEventSeq} 步（服务端不提供总步骤数，故不画进度条）。
       </p>
     );
   }
   return (
     <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="run6-steps-unknown">
-      上游未提供执行步数。
+      服务端未提供执行步数。
     </p>
   );
 }
@@ -1242,7 +1242,7 @@ function RunMixCard({
   const total = totals?.runs ?? null;
   const emptyWindow = totals !== null && totals.runs === 0;
   const totalMissing = totals !== null && totals.runs === null;
-  // 3.3：失败主因不再由前端「按失败行文案聚类」推出——上游统计没有失败分类字段，
+  // 3.3：失败主因不再由前端「按失败行文案聚类」推出——运行统计没有失败分类字段，
   // 前端自行归类等于编类目（同一个原因换个措辞就被算成两类，读者还以为那是读数）。
   // 这里只陈述能力边界，逐行失败原因仍在列表里按行给出。
   // 3.3：P95 在样本不足时保留数值但标注样本数；样本充足时不加这句，
@@ -1255,7 +1255,7 @@ function RunMixCard({
   // 样本数为 0 写「—（窗口内无样本）」，绝不写 0%（0% 会被读成「全都失败」）。
   const rate = ((): string => {
     if (totals === null) return "—";
-    if (totals.sampleCount === null) return "上游未提供样本数";
+    if (totals.sampleCount === null) return "服务端未提供样本数";
     if (totals.sampleCount === 0) return "—（窗口内无样本）";
     const pct = totals.successRate === null ? "—" : `${Math.round(totals.successRate * 100)}%`;
     return `${pct}（成功 ${totals.succeeded ?? "—"} / 样本 ${totals.sampleCount}）`;
@@ -1265,7 +1265,7 @@ function RunMixCard({
     <ConsoleCard
       label="运行构成"
       action={<span className="console-mono">{sinceLabel(sinceKey)}</span>}
-      availability={[{ label: "平均耗时", reason: "统计读口只回 P95，不回平均耗时；这里不拿别的数顶替" }]}
+      availability={[{ label: "平均耗时", reason: "运行统计只回 P95，不回平均耗时；这里不拿别的数顶替" }]}
     >
       {stats.phase === "loading" ? (
         <p className="console-sub">正在读取运行统计…</p>
@@ -1283,7 +1283,7 @@ function RunMixCard({
             重新读取运行统计
           </button>
           <p className="console-sub">
-            这不等于「本窗口没有运行」：读口没答上来时，本卡不把缺数写成 0。
+            这不等于「本窗口没有运行」：统计没答上来时，本卡不把缺数写成 0。
           </p>
         </div>
       ) : (
@@ -1295,7 +1295,7 @@ function RunMixCard({
           ) : null}
           {totalMissing ? (
             <p className="console-sub" data-testid="run6-mix-total-missing">
-              上游没有提供运行总数：下面只列各状态的计数，条形不按比例绘制。
+              服务端没有提供运行总数：下面只列各状态的计数，条形不按比例绘制。
             </p>
           ) : null}
           <div className="console-bars">
@@ -1309,7 +1309,7 @@ function RunMixCard({
                   />
                 </span>
                 <span className="console-bar__value" data-testid={`run6-mix-count-${row.key}`}>
-                  {row.value === null ? "上游未提供" : row.value}
+                  {row.value === null ? "服务端未提供" : row.value}
                 </span>
               </div>
             ))}
@@ -1318,14 +1318,14 @@ function RunMixCard({
           <dl className="console-kv">
             <dt>样本数</dt>
             <dd className="console-mono" data-testid="run6-mix-samples" title="成功率的可用样本数；样本为 0 时不报百分比">
-              {totals.sampleCount === null ? "上游未提供样本数" : totals.sampleCount}
+              {totals.sampleCount === null ? "服务端未提供样本数" : totals.sampleCount}
             </dd>
             <dt>成功率</dt>
             <dd className="console-mono" data-testid="run6-mix-rate" title="只在样本数大于 0 时报百分比，并给出分子/分母原文">
               {rate}
             </dd>
             <dt data-testid="run6-mix-p95-label">95 分位耗时（不是平均耗时）</dt>
-            <dd className="console-mono" data-testid="run6-mix-p95" title="统计读口的 p95，单位毫秒；上游不提供平均值">
+            <dd className="console-mono" data-testid="run6-mix-p95" title="运行统计的 p95，单位毫秒；服务端不提供平均值">
               {totals.p95 === null ? "—" : `${totals.p95} ms`}
               {p95Note === null ? null : (
                 <span className="console-sub" data-testid="run6-mix-p95-note">
@@ -1340,7 +1340,7 @@ function RunMixCard({
             <dd
               className="console-mono"
               data-testid="run6-mix-average"
-              title="上游不提供平均值：这一位不落数字，也不拿 P95 顶替"
+              title="服务端不提供平均值：这一位不落数字，也不拿 P95 顶替"
             >
               —
             </dd>
@@ -1349,12 +1349,12 @@ function RunMixCard({
               {stats.todayCostUsd === null ? "—" : usd(stats.todayCostUsd)}
             </dd>
             <dt>失败主因</dt>
-            <dd data-testid="run6-mix-reason-gap" title="上游统计没有失败分类字段；逐行失败原因仍列在下方的运行行里">
-              失败主因：上游未提供分类字段，本卡不归因。
+            <dd data-testid="run6-mix-reason-gap" title="运行统计没有失败分类字段；逐行失败原因仍列在下方的运行行里">
+              失败主因：服务端未提供分类字段，本卡不归因。
             </dd>
           </dl>
           <p className="console-sub mt-2" data-testid="run6-mix-no-avg">
-            上游不提供平均耗时字段：本卡不显示平均值，也不拿 P95 顶替。
+            服务端不提供平均耗时字段：本卡不显示平均值，也不拿 P95 顶替。
           </p>
           <p className="console-sub" data-testid="run6-mix-approvals-note">
             待审批属审批域，本页不取。
@@ -2013,7 +2013,7 @@ const openRetriedRun = (newId: string) => {
                 </span>
               ) : null}
             </p>
-            <p data-testid="run-asof-line" title="采集时刻只在上游回答里给了才显示；没给就留空号，不拿本机时间顶替">
+            <p data-testid="run-asof-line" title="采集时刻只在服务端回答里给了才显示；没给就留空号，不拿本机时间顶替">
               采集时刻 <span data-testid="run-asof" title={asof.title}>{asof.text}</span>
             </p>
           </div>
@@ -2212,7 +2212,7 @@ const openRetriedRun = (newId: string) => {
                   : `${detail.events.length} 条${detail.hasMore ? "（服务说还有更多）" : ""}`}
               </DetailField>
               <div className="ui-c-field--span">
-                <DetailField label="上游运行">
+                <DetailField label="来源运行">
                   <UpstreamLine raw={detail.run.upstreamRunId} />
                 </DetailField>
               </div>
@@ -2225,7 +2225,7 @@ const openRetriedRun = (newId: string) => {
             <TechnicalDisclosure
               lines={[
                 `运行编号原值：${detail.run.runId}`,
-                detail.run.upstreamRunId ? `上游编号原值：${detail.run.upstreamRunId}` : null,
+                detail.run.upstreamRunId ? `来源编号原值：${detail.run.upstreamRunId}` : null,
                 detail.run.taskId ? `任务编号原值：${detail.run.taskId}` : null,
                 detail.run.reasonCode ? `原因代码原值：${detail.run.reasonCode}` : null,
               ].filter((line): line is string => line !== null)}
@@ -2318,7 +2318,7 @@ const openRetriedRun = (newId: string) => {
       ) : null}
       {rsort !== null && phase === "ready" ? (
         <p className="min-w-0 break-words text-xs text-muted-foreground" data-testid="run-sort-scope-note">
-          仅在当前已加载 {sortedRows.length} 行内排序；服务端读口不接受排序参数，点表头不会重新读取。
+          仅在当前已加载 {sortedRows.length} 行内排序；服务端不接受排序参数，点表头不会重新读取。
         </p>
       ) : null}
       {/* wave-125：复制/导出/链接是同一层级的次级动作，收进一条操作栏；

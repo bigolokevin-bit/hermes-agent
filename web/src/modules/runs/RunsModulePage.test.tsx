@@ -663,7 +663,7 @@ describe("the detail pane", () => {
     expect(line?.getAttribute("title")).toBe("run_upstream_9f3a");
     expect(text()).toContain("9F3A");
     expect(text()).not.toContain("run_upstream_9f3a"); // raw only in title/clipboard
-    expect(text()).toContain("没有按上游编号查询的入口");
+    expect(text()).toContain("没有按来源运行编号查询的入口");
     expect(document.querySelector("[data-testid='run5-upstream']")).toBeNull();
   });
 

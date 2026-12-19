@@ -128,7 +128,7 @@ export function useRunStats(sinceKey: SinceKey, enabled: boolean): RunStatsHook 
     const clamped = requested.getTime() < floor.getTime();
     const from = clamped ? floor : requested;
     const rangeNote = clamped
-      ? `统计读口单次最多 ${MAX_STATS_DAYS} 天：本卡按近 ${MAX_STATS_DAYS} 天统计，上面的列表窗口仍按所选范围。`
+      ? `运行统计单次最多 ${MAX_STATS_DAYS} 天：本卡按近 ${MAX_STATS_DAYS} 天统计，上面的列表窗口仍按所选范围。`
       : null;
     const qs = new URLSearchParams({
       from: from.toISOString(),

@@ -117,12 +117,12 @@ afterEach(() => {
 });
 
 describe("运行构成卡 3.1：五条口径", () => {
-  it("p95 标成 95 分位耗时，且常显「上游不提供平均耗时字段」", async () => {
+  it("p95 标成 95 分位耗时，且常显「服务端不提供平均耗时字段」", async () => {
     serve(totalsOf({}));
     await render();
     expect(text("run6-mix-p95-label")).toBe("95 分位耗时（不是平均耗时）");
     expect(text("run6-mix-p95")).toBe("25 ms");
-    expect(text("run6-mix-no-avg")).toContain("上游不提供平均耗时字段");
+    expect(text("run6-mix-no-avg")).toContain("服务端不提供平均耗时字段");
     expect(document.body.textContent ?? "").not.toMatch(/平均耗时\s*[:：]\s*\d/);
   });
 
@@ -145,20 +145,20 @@ describe("运行构成卡 3.1：五条口径", () => {
     expect(document.body.textContent ?? "").not.toContain("0%");
   });
 
-  it("缺哪一项就写「上游未提供」，不补 0", async () => {
+  it("缺哪一项就写「服务端未提供」，不补 0", async () => {
     serve({ omit: ["cancelled", "succeeded", "sampleCount"] });
     await render();
-    expect(text("run6-mix-count-cancelled")).toBe("上游未提供");
-    expect(text("run6-mix-count-succeeded")).toBe("上游未提供");
+    expect(text("run6-mix-count-cancelled")).toBe("服务端未提供");
+    expect(text("run6-mix-count-succeeded")).toBe("服务端未提供");
     expect(text("run6-mix-count-failed")).toBe("1");
-    expect(text("run6-mix-samples")).toBe("上游未提供样本数");
-    expect(text("run6-mix-rate")).toBe("上游未提供样本数");
+    expect(text("run6-mix-samples")).toBe("服务端未提供样本数");
+    expect(text("run6-mix-rate")).toBe("服务端未提供样本数");
   });
 
   it("缺运行总数时不画条形比例，也不说「窗口内没有运行」", async () => {
     serve({ omit: ["runs"] });
     await render();
-    expect(text("run6-mix-total-missing")).toContain("上游没有提供运行总数");
+    expect(text("run6-mix-total-missing")).toContain("服务端没有提供运行总数");
     expect(document.querySelector('[data-testid="run6-mix-empty"]')).toBeNull();
     expect(text("run6-mix-count-succeeded")).toBe("84");
     const widths = Array.from(document.querySelectorAll(".console-bar i")).map(
@@ -175,7 +175,7 @@ describe("运行构成卡 3.1：五条口径", () => {
     const days = (Date.now() - Date.parse(from)) / 86400000;
     expect(days).toBeGreaterThan(89);
     expect(days).toBeLessThan(91);
-    expect(text("run6-mix-range-note")).toContain("统计读口单次最多 90 天");
+    expect(text("run6-mix-range-note")).toContain("运行统计单次最多 90 天");
   });
 
   it("跨域数字不出现：写明待审批属审批域", async () => {
@@ -243,10 +243,10 @@ describe("运行构成卡 3.3：样本不足只标注，失败主因不自行归
     expect(document.querySelector('[data-testid="run6-mix-p95-note"]')).toBeNull();
   });
 
-  it("失败主因写「上游未提供分类字段，本卡不归因」，不按失败行文案聚类", async () => {
+  it("失败主因写「服务端未提供分类字段，本卡不归因」，不按失败行文案聚类", async () => {
     serve(totalsOf({ failed: 3, sampleCount: 85 }));
     await render();
-    expect(text("run6-mix-reason-gap")).toBe("失败主因：上游未提供分类字段，本卡不归因。");
+    expect(text("run6-mix-reason-gap")).toBe("失败主因：服务端未提供分类字段，本卡不归因。");
     expect(cardText()).not.toContain("本页无失败");
     expect(cardText()).not.toContain("失败 3 ");
   });
