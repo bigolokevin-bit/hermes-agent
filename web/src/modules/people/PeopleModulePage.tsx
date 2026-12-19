@@ -43,7 +43,7 @@ type Rec = Record<string, unknown>;
 
 export const PEOPLE_GAP = "GAP-02";
 export const PEOPLE_GAP_MESSAGE =
-  "人员目录未接入：上游用户中心接口尚未对控制台开放。接入后这里显示真实名单；现在不展示样例，也不把缺失值写成 0。";
+  "人员目录未接入：平台侧用户中心接口尚未对控制台开放。接入后这里显示真实名单；现在不展示样例，也不把缺失值写成 0。";
 
 /**
  * denied 腿话术：逐字抄 EmployeesPage.tsx ErrorStateBlock 的 403/404 整页标杆

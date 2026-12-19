@@ -147,7 +147,7 @@ describe("people directory ppl5", () => {
       await render();
       const body = container.querySelector('[data-testid="ppl5-unwired"]');
       expect(body?.textContent).toContain("人员目录未接入");
-      expect(body?.textContent).toContain("上游用户中心接口尚未对控制台开放");
+      expect(body?.textContent).toContain("平台侧用户中心接口尚未对控制台开放");
       expect(body?.getAttribute("title")).toBe("GAP-02");
       expect(container.textContent).not.toContain("GAP-");
       expect(container.querySelector('[data-testid="ppl5-list"]')).toBeNull();
