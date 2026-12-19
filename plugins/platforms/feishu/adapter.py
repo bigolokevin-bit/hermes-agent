@@ -2403,6 +2403,20 @@ class FeishuAdapter(FeishuChoiceCardsMixin, BasePlatformAdapter):
                 "Feishu button resolved %d approval(s) for session %s (choice=%s, user=%s)",
                 count, state["session_key"], choice, user_name,
             )
+            try:
+                from . import feishu_approval_bridge as _approval_bridge
+
+                _bridge_base = _approval_bridge.bridge_base()
+                if _bridge_base:
+                    await asyncio.to_thread(
+                        _approval_bridge.post_decision,
+                        _approval_bridge.build_payload(
+                            approval_id, choice, user_id=user_id, open_id=open_id
+                        ),
+                        base_url=_bridge_base,
+                    )
+            except Exception as bridge_exc:
+                logger.warning("Feishu approval bridge post failed: %s", bridge_exc)
             if not count and choice != "deny":
                 # The card already reads "Approved" (synchronous callback), but nothing was
                 # waiting — the wait timed out (fail-closed deny) or was resolved via /approve.
