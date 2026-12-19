@@ -716,13 +716,13 @@ export function KpiStrip({
           ? '日账本按员工求和（全员覆盖才算）'
           : displayCost !== null
             ? '日账本没有覆盖全员，今日实扣改取 /overview/summary 的运行统计口径'
-            : '今日实扣读不齐：日账本未覆盖全员，聚合读口也没给数',
+            : '今日实扣读不齐：日账本未覆盖全员，聚合数据源也没给数',
     },
     {
       key: 'daycap',
       label: '今日上限',
       value: '—',
-      title: '美元日上限没有读口：能力矩阵的预算只给每人每日 token 与单次金额上限，没有日金额上限',
+      title: '美元日上限没有数据源：能力矩阵的预算只给每人每日 token 与单次金额上限，没有日金额上限',
     },
     {
       key: 'month',
@@ -766,7 +766,7 @@ export function KpiStrip({
       key: 'waste',
       label: '浪费',
       value: '—',
-      title: '浪费金额没有读口：运行成本没有按成功 / 失败分账，算不出失败运行烧掉的钱',
+      title: '浪费金额没有数据源：运行成本没有按成功 / 失败分账，算不出失败运行烧掉的钱',
     },
     {
       key: 'coverage',
@@ -849,7 +849,7 @@ export function KpiStrip({
             { text: readySub, testid: 'ov6-kpi-employees-sub', title: `受限=可判定门未过的人数${topGate ? `；拦下最多的是「${topGate.name}」，${topGate.fail} 人` : ''}` },
           ]}
           popover={{
-            title: '可上岗 · 四门逐门明细（引用门无读口，不进分母）',
+            title: '可上岗 · 四门逐门明细（引用门无数据源，不进分母）',
             sections: [
               { key: 'gates', title: '四门', rows: gateRows },
               {
@@ -1008,7 +1008,7 @@ export function KpiStrip({
         <details className="ov5-kpi-diag">
           <summary>数据说明</summary>
         <span className="ov5-kpis-gaps" data-testid="ov6-kpi-gaps">
-          {`缺读口：${gapParts.join(' · ')}`}
+          {`缺数据源：${gapParts.join(' · ')}`}
         </span>
         </details>
         <Freshness
@@ -1062,7 +1062,7 @@ export function ChainStrip({
   const quota = monthQuota(matrix);
   const actual = kpis.costUsd ?? liveCostUsd;
   // 2.5 值班台「发布」链节：带员工与动作上下文（不发请求，只用本页已有的员工台账）。
-  // 发布状态本身没有读口（title 里如实写「发布链读口未接入」）；「去上线」是一条可执行路径。
+  // 发布状态本身没有读口（title 里如实写「发布链数据源未接入」）；「去上线」是一条可执行路径。
   const releaseCandidate =
     employees.k === 'ready'
       ? employees.data.find((e) => e.lifecycleState === 'draft' || e.lifecycleState === 'onboarding') ?? null
@@ -1087,8 +1087,8 @@ export function ChainStrip({
         data-release-action={releaseCandidate ? 'lifecycle' : ''}
         title={
           releaseCandidate
-            ? `去上线：${releaseEmpLabel}（生命周期切换） · 待批 ${pending ?? '未接入'} · 草稿 / 校验失败 / 发布超时：发布链读口未接入`
-            : `待批 ${pending ?? '未接入'} · 草稿 / 校验失败 / 发布超时：发布链读口未接入 · 花名册里没有草稿或入职中的员工`
+            ? `去上线：${releaseEmpLabel}（生命周期切换） · 待批 ${pending ?? '未接入'} · 草稿 / 校验失败 / 发布超时：发布链数据源未接入`
+            : `待批 ${pending ?? '未接入'} · 草稿 / 校验失败 / 发布超时：发布链数据源未接入 · 花名册里没有草稿或入职中的员工`
         }
       >
         <span className="ov5-cs-k">发布</span>
@@ -1112,7 +1112,7 @@ export function ChainStrip({
       <Link
         className="ov5-cs"
         to="/capabilities?tab=channels"
-        title={`${gatewayText} · 成功率 / 拒绝数 / 回执 P95：出站链读口未接入 · 平台 ${platformsOnline ?? '—'}/${platformsTotal ?? '—'} 在线`}
+        title={`${gatewayText} · 成功率 / 拒绝数 / 回执 P95：出站链数据源未接入 · 平台 ${platformsOnline ?? '—'}/${platformsTotal ?? '—'} 在线`}
       >
         <span className="ov5-cs-k">出站</span>
         <span className="ov5-cs-v">
