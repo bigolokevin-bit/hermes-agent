@@ -52,6 +52,7 @@ import { CommBridgeSection } from "@/modules/employee-detail/CommBridgeSection";
 import { ModelChoiceSection } from "@/modules/employee-detail/ModelChoiceSection";
 import { ConfigProposalSection } from "@/modules/employee-detail/ConfigProposalSection";
 import { employeeProfileName } from "@/modules/chat/employeeProfile";
+import { catalogEntry } from "@/modules/capabilities/toolsCatalog";
 import { priorityLabel, short8, statusLabel, statusLabelTitle, type Actor } from "@/modules/tasks/tasksBoard";
 import { riskView, statusView } from "@/modules/approvals/model";
 import { RelativeTime } from "@/modules/approvals/RelativeTime";
@@ -2731,11 +2732,20 @@ body: JSON.stringify({ enabled, profile: profileName, all_channels: true }),
                     </div>
                     <div className="mt-1 flex min-w-0 flex-wrap gap-1">
                       {inner.length ? (
-                        inner.map((name) => (
-                          <span key={name} className="rounded-[var(--r-sm)] border px-1.5 py-0.5 font-mono text-[11px] text-white/60">
-                            {name}
-                          </span>
-                        ))
+                        inner.map((name) => {
+                          // PC-3/3.3：与能力页同名——中文主线、英文括注进 title；
+                          // 目录未收录的工具照实显英文名，不猜中文名。
+                          const entry = catalogEntry(name);
+                          return (
+                            <span
+                              key={name}
+                              title={entry.name ? `${entry.name}（${name}）` : name}
+                              className="rounded-[var(--r-sm)] border px-1.5 py-0.5 font-mono text-[11px] text-white/60"
+                            >
+                              {entry.name ?? name}
+                            </span>
+                          );
+                        })
                       ) : (
                         <span className="text-[11px] text-white/45">组内无子工具</span>
                       )}

@@ -387,6 +387,24 @@ describe("EmployeeDetailModulePage — 配置竖栏写口形制", () => {
     expect(textOf("edcfg-tools-group-0")).toContain("已启用 否");
     expect(qid("edcfg-tools-empty")).toBeNull();
   });
+  it("PC-3/3.3: 子工具徽章与能力页同名——中文主线、英文进 title 括注，目录未收录照实显英文名", async () => {
+    serveAll((url) => {
+      if (String(url).startsWith("/api/tools/toolsets")) {
+        return Promise.resolve([
+          { name: "web", label: "Web Search & Scraping", enabled: true, tools: ["web_search", "unlisted_tool_xyz"] },
+        ]);
+      }
+      return null;
+    });
+    await openSub("tools");
+    const group = container.querySelector('[data-testid="edcfg-tools-group-0"]');
+    expect(group?.textContent).toContain("网页搜索");
+    expect(group?.textContent).not.toContain("web_search");
+    expect(container.querySelector('[title="网页搜索（web_search）"]')).toBeTruthy();
+    // 目录未收录：不猜中文名，照实显英文名，title 即原名
+    expect(group?.textContent).toContain("unlisted_tool_xyz");
+    expect(container.querySelector('[title="unlisted_tool_xyz"]')).toBeTruthy();
+  });
   it("停用某工具组：刷新后该组显示未启用，并写明下一次对话开始时生效", async () => {
     document.cookie = "console_csrf=csrf-test; path=/";
     let enabled = true;
