@@ -73,10 +73,10 @@ function item(root: Rec, key: string, label: string, keys: string[], source = "�
   const asOf = beijing(asOfRaw);
   return {
     key, label, state,
-    reason: state === "unknown" ? "上游配置没有给出这一项，按未知显示，不猜成已配置或未配置。" : "来自控制台配置（只读）",
+    reason: state === "unknown" ? "平台侧配置没有给出这一项，按未知显示，不猜成已配置或未配置。" : "来自控制台配置（只读）",
     source,
     asOf,
-    asOfReason: asOf ? null : asOfRaw ? "采集时间无法解析" : "上游配置没有带采集时间",
+    asOfReason: asOf ? null : asOfRaw ? "采集时间无法解析" : "平台侧配置没有带采集时间",
   };
 }
 
